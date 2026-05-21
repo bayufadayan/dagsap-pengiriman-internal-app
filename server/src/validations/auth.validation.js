@@ -18,3 +18,8 @@ export const registerSchema = z.object({
     .max(20, 'Nomor telepon maksimal 20 digit'),
   role: z.enum(['USER', 'DRIVER', 'ADMIN']).optional(),
 });
+
+export const changePasswordSchema = z.object({
+  oldPassword: z.string({ error: 'Password lama wajib diisi' }).min(1, 'Password lama tidak boleh kosong'),
+  newPassword: z.string({ error: 'Password baru wajib diisi' }).min(6, 'Password baru minimal 6 karakter'),
+})

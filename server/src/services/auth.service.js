@@ -84,3 +84,22 @@ export const registerService = async ({ fullname, email, password, phone, role }
     phone: newUser.phone,
   };
 };
+
+export const changePasswordService = async (userId, { oldPassword, newPassword }) => {
+  const user = await User.findByPk(userId);
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  const isPasswordValid = await bcrypt.compare(oldPassword, user.password);
+  if (!isPasswordValid) {
+    throw new AppError('Password lama tidak sesuai', 401);
+  }
+
+  const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+  
+  user.password = hashedNewPassword;
+  await user.save();
+
+  return true;
+};
