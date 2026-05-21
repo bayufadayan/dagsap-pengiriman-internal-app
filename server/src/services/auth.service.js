@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 
 import db from '#database/models/index';
 import { generateAccessToken } from '#utils/jwt';
+import { AppError } from '#errors/app.error';
 
 const { User, Role } = db;
 
@@ -17,23 +18,23 @@ export const loginService = async ({ email, password }) => {
   });
 
   if (!user) {
-    throw new Error('Invalid email or password');
+    throw new AppError('Invalid email or password', 401);
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    throw new Error('Invalid email or password');
+    throw new AppError('Invalid email or password', 401);
   }
 
   if (user.in_active) {
-    throw new Error('User account is inactive');
+    throw new AppError('User account is inactive', 401);
   }
 
   const token = generateAccessToken({
     id: user.id,
     email: user.email,
-    role: user.role.name,
+    role: user.role,
   });
 
   return {
