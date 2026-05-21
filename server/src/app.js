@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -6,9 +5,8 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import { rateLimit } from "express-rate-limit";
 
-import { AppError } from '#errors/app.error';
 import sequelize from '#config/db.config';
-import authRoutes from '#routes/auth.routes';
+import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -65,27 +63,8 @@ app.get('/ping', (req, res) => {
   });
 });
 
-app.use('/api/auth', authLimiter, authRoutes);
-app.get('/test-error', (req, res) => {
-  throw new AppError('Unauthorized access', 401);
-});
-
-app.use((req, res, next) => {
-  next(new AppError('Route not found', 404));
-});
-
-app.use((err, req, res, next) => {
-  console.error({
-    message: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-  });
-
-  return res.status(err.statusCode || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-    data: null,
-  });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 const startServer = async () => {
   try {
