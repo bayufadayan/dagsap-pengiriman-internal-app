@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import db from '#database/models/index';
-import { generateAccessToken } from '#utils/jwt';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#utils/jwt';
 import { AppError } from '#errors/app.error';
 
 const { User } = db;
@@ -17,14 +17,18 @@ export const loginService = async ({ email, password }) => {
     throw new AppError('Invalid email or password', 401);
   }
 
-  const token = generateAccessToken({
+  const tokenPayload = {
     id: user.id,
     email: user.email,
     role: user.role,
-  });
+  };
+
+  const accessToken = generateAccessToken(tokenPayload);
+  const refreshToken = generateRefreshToken(tokenPayload);
 
   return {
-    token,
+    accessToken,
+    refreshToken,
     user: {
       id: user.id,
       fullname: user.fullname,
@@ -32,6 +36,28 @@ export const loginService = async ({ email, password }) => {
       role: user.role,
     },
   };
+};
+
+export const refreshSessionService = async (token) => {
+  if (!token) {
+    throw new AppError('Refresh token wajib disertakan', 400);
+  }
+
+  try {
+    const decoded = verifyRefreshToken(token);
+    const newAccessToken = generateAccessToken({
+      id: decoded.id,
+      email: decoded.email,
+      role: decoded.role,
+    });
+
+    return { accessToken: newAccessToken };
+  } catch {
+    throw new AppError(
+      'Refresh token tidak valid atau sudah kedaluwarsa, silakan login ulang',
+      401
+    );
+  }
 };
 
 export const registerService = async ({ fullname, email, password, phone, role }) => {
