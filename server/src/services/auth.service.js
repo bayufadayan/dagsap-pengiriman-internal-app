@@ -33,3 +33,28 @@ export const loginService = async ({ email, password }) => {
     },
   };
 };
+
+export const registerService = async ({ fullname, email, password, phone, role }) => {
+  const isEmailExist = await User.findOne({ where: { email } });
+  if (isEmailExist) {
+    throw new AppError('Email sudah terdaftar', 409);
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const newUser = await User.create({
+    fullname,
+    email,
+    password: hashedPassword,
+    phone,
+    role: role || 'USER',
+  });
+
+  return {
+    id: newUser.id,
+    fullname: newUser.fullname,
+    email: newUser.email,
+    role: newUser.role,
+    phone: newUser.phone,
+  };
+};
