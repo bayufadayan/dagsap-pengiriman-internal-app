@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -45,7 +44,7 @@ app.use((req, res) => {
   });
 });
 
-app.use((err, req, res, next) => {
+app.use((err, req, res) => {
   console.error(err);
 
   return res.status(500).json({

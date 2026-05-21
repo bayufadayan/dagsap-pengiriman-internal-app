@@ -1,6 +1,6 @@
 # Backend API - Dagsap JNT Internal App
 
-REST API Backend untuk aplikasi Dagsap menggunakan Express.js, Sequelize, dan MySQL.
+REST API Backend untuk aplikasi Dagsap JNT Internal menggunakan Express.js, Sequelize, dan MySQL.
 
 ## 🏗️ Struktur Project
 

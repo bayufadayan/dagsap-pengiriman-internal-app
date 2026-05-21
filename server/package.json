@@ -1,5 +1,5 @@
 {
-  "name": "dagsapjntinternal-backend",
+  "name": "dagsap-jnt-internal-backend",
   "version": "1.0.0",
   "description": "Aplikasi pengantaran dokumen atau barang internal Dagsap - Backend API",
   "main": "src/app.js",
@@ -23,9 +23,9 @@
     "API"
   ],
   "author": {
-    "name": "dagsapjntinternal-backend",
+    "name": "bayufadayan",
     "email": "bayufadayan@email.com",
-    "url": "https://github.com/bayufadayan"
+    "url": "https://github.com/bayufadayan/dagsap-jnt-internal"
   },
   "license": "ISC",
   "type": "module",
