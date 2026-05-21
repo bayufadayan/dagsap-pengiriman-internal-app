@@ -4,9 +4,10 @@ import cors from 'cors';
 import morgan from 'morgan';
 import helmet from 'helmet';
 import { rateLimit } from "express-rate-limit";
-
 import sequelize from '#config/db.config';
 import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
+
+import authRoutes from '#routes/auth.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -62,7 +63,7 @@ app.get('/ping', (req, res) => {
     },
   });
 });
-
+app.use('/api/auth', authLimiter, authRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

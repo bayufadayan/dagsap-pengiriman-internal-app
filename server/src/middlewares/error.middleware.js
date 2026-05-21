@@ -13,12 +13,12 @@ export const errorHandler = (err, req, res, next) => {
   if (err.name === 'ZodError') {
     statusCode = 400;
     message = 'Validation Error';
-    data = err.errors.map((e) => ({
+    data = err.issues.map((e) => ({
       field: e.path.join('.'),
       message: e.message,
     }));
   } 
-
+  // Biarkan err.errors untuk Sequelize
   else if (err.name === 'SequelizeUniqueConstraintError') {
     statusCode = 409;
     message = 'Data already exists';
