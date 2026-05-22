@@ -65,6 +65,14 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(20),
         allowNull: false,
       },
+      reset_password_token: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      reset_password_expires: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       sequelize,

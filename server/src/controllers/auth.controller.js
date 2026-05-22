@@ -1,10 +1,18 @@
 import { asyncHandler } from '#utils/asyncHandler';
-import { loginSchema, registerSchema, changePasswordSchema } from '#validations/auth.validation';
+import {
+  loginSchema,
+  registerSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from '#validations/auth.validation';
 import {
   loginService,
   registerService,
   refreshSessionService,
   changePasswordService,
+  forgotPasswordService,
+  resetPasswordService,
 } from '#services/auth.service';
 
 export const login = asyncHandler(async (req, res) => {
@@ -61,6 +69,30 @@ export const changePassword = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Password berhasil diubah',
+    data: null,
+  });
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const validatedData = forgotPasswordSchema.parse(req.body);
+
+  await forgotPasswordService(validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Instruksi reset password telah dikirim ke email Anda',
+    data: null,
+  });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const validatedData = resetPasswordSchema.parse(req.body);
+
+  await resetPasswordService(validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Password berhasil direset. Silakan login kembali',
     data: null,
   });
 });

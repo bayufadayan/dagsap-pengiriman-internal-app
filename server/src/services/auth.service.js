@@ -1,7 +1,10 @@
+import { Op } from 'sequelize';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 import db from '#database/models/index';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#utils/jwt';
 import { AppError } from '#errors/app.error';
+import { sendEmail } from '#utils/sendEmail';
 
 const { User } = db;
 
@@ -97,8 +100,67 @@ export const changePasswordService = async (userId, { oldPassword, newPassword }
   }
 
   const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-  
+
   user.password = hashedNewPassword;
+  await user.save();
+
+  return true;
+};
+
+export const forgotPasswordService = async ({ email }) => {
+  const user = await User.findOne({ where: { email } });
+  if (!user) {
+    throw new AppError('Email tidak ditemukan', 404);
+  }
+
+  const resetToken = crypto.randomBytes(32).toString('hex');
+
+  user.reset_password_token = resetToken;
+  user.reset_password_expires = new Date(Date.now() + 15 * 60 * 1000);
+  await user.save();
+
+  const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+
+  const message = `
+    <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333;">
+      <h2>Halo ${user.fullname},</h2>
+      <p>Kamu baru saja meminta instruksi untuk mereset password akunmu.</p>
+      <p>Silakan klik tombol di bawah ini untuk membuat password baru:</p>
+      <a href="${resetUrl}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Reset Password</a>
+      <p style="margin-top: 20px;">Link ini hanya berlaku selama <strong>15 menit</strong>.</p>
+      <p>Jika kamu tidak pernah meminta reset password, abaikan saja email ini. Akunmu tetap aman.</p>
+    </div>
+  `;
+
+  await sendEmail({
+    email: user.email,
+    subject: 'Reset Password - JNT Internal Dagsap',
+    message,
+  });
+
+  return true;
+};
+
+export const resetPasswordService = async ({ token, newPassword }) => {
+  const user = await User.findOne({
+    where: {
+      reset_password_token: token,
+      reset_password_expires: {
+        [Op.gt]: new Date(),
+      },
+    },
+  });
+
+  if (!user) {
+    throw new AppError('Token tidak valid atau sudah kedaluwarsa', 400);
+  }
+
+  const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+
+  user.password = hashedNewPassword;
+  user.reset_password_token = null;
+  user.reset_password_expires = null;
+
   await user.save();
 
   return true;

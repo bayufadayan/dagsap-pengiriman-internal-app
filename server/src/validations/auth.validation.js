@@ -20,6 +20,21 @@ export const registerSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  oldPassword: z.string({ error: 'Password lama wajib diisi' }).min(1, 'Password lama tidak boleh kosong'),
-  newPassword: z.string({ error: 'Password baru wajib diisi' }).min(6, 'Password baru minimal 6 karakter'),
-})
+  oldPassword: z
+    .string({ error: 'Password lama wajib diisi' })
+    .min(1, 'Password lama tidak boleh kosong'),
+  newPassword: z
+    .string({ error: 'Password baru wajib diisi' })
+    .min(6, 'Password baru minimal 6 karakter'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.email({ error: 'Email wajib diisi dengan format yang valid' }),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string({ error: 'Token reset password wajib disertakan' }).min(1, 'Token tidak boleh kosong'),
+  newPassword: z
+    .string({ error: 'Password baru wajib diisi' })
+    .min(6, 'Password baru minimal 6 karakter'),
+});
