@@ -1,7 +1,7 @@
 import db from '#database/models/index';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 
-const { Shipment, ShipmentItem, ShipmentRoute, ShipmentLog, sequelize } = db;
+const { Shipment, ShipmentItem, ShipmentRoute, ShipmentLog, User, sequelize } = db;
 
 export const createShipmentService = async (creatorUserId, payload) => {
   const t = await sequelize.transaction();
@@ -52,4 +52,45 @@ export const createShipmentService = async (creatorUserId, payload) => {
     await t.rollback();
     throw error;
   }
+};
+
+export const getAllShipmentsService = async () => {
+  const shipments = await Shipment.findAll({
+    order: [['createdAt', 'DESC']],
+    include: [
+      {
+        model: User,
+        as: 'creator',
+        attributes: ['id', 'fullname', 'role'],
+      },
+    ],
+  });
+
+  return shipments;
+};
+
+export const getShipmentByCodeService = async (shipmentCode) => {
+  const shipment = await Shipment.findOne({
+    where: { shipment_code: shipmentCode },
+    include: [
+      { model: User, as: 'creator', attributes: ['id', 'fullname', 'role'] },
+      { model: ShipmentItem, as: 'items' },
+      {
+        model: ShipmentRoute,
+        as: 'routes',
+        include: [{ model: User, as: 'recipient', attributes: ['id', 'fullname'] }],
+      },
+      {
+        model: ShipmentLog,
+        as: 'logs',
+        include: [{ model: User, as: 'actor', attributes: ['id', 'fullname'] }],
+      },
+    ],
+    order: [
+      [[{ model: ShipmentRoute, as: 'routes' }, 'route_order', 'ASC']],
+      [[{ model: ShipmentLog, as: 'logs' }, 'createdAt', 'DESC']],
+    ],
+  });
+
+  return shipment;
 };
