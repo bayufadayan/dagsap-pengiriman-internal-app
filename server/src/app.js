@@ -10,6 +10,7 @@ import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
 
 import authRoutes from '#routes/auth.routes';
 import userRoutes from '#routes/user.routes';
+import shipmentRoutes from '#routes/shipment.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -68,6 +69,7 @@ app.get('/ping', (req, res) => {
 });
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/shipments', shipmentRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
