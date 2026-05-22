@@ -8,3 +8,11 @@ export const updateProfileSchema = z.object({
     .optional(),
   phone: z.string().min(10, 'Nomor HP tidak valid').optional(),
 });
+
+export const updateUserByAdminSchema = z.object({
+  fullname: z.string().min(3, 'Nama minimal 3 karakter').optional(),
+  phone: z.string().min(10, 'Nomor HP tidak valid').optional(),
+  role: z
+    .enum(['ADMIN', 'DRIVER', 'USER'], { error: 'Role hanya boleh ADMIN, DRIVER, atau USER' })
+    .optional(),
+});

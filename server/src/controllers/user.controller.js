@@ -1,6 +1,13 @@
 import { asyncHandler } from '#utils/asyncHandler';
-import { getProfileService, updateProfileService } from '#services/user.service';
-import { updateProfileSchema } from '#validations/user.validation';
+import {
+  getProfileService,
+  updateProfileService,
+  getAllUsersService,
+  getUserByIdService,
+  updateUserByIdService,
+  deleteUserByIdService,
+} from '#services/user.service';
+import { updateProfileSchema, updateUserByAdminSchema } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
   const userId = req.user.id;
@@ -24,5 +31,54 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
     success: true,
     message: 'Profil berhasil diperbarui',
     data: updatedUser,
+  });
+});
+
+export const getAllUsers = asyncHandler(async (req, res) => {
+  const { role } = req.query;
+
+  const users = await getAllUsersService(role);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar pengguna berhasil diambil',
+    data: users,
+  });
+});
+
+export const getUserById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const user = await getUserByIdService(id);
+  
+  return res.status(200).json({
+    success: true,
+    message: 'Detail pengguna berhasil diambil',
+    data: user,
+  });
+});
+
+export const updateUserById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const validatedData = updateUserByAdminSchema.parse(req.body);
+
+  const updatedUser = await updateUserByIdService(id, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Data pegawai berhasil diperbarui',
+    data: updatedUser,
+  });
+});
+
+export const deleteUserById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  await deleteUserByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Data pegawai berhasil dihapus',
+    data: null,
   });
 });

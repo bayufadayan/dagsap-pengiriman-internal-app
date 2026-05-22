@@ -30,3 +30,58 @@ export const updateProfileService = async (userId, data) => {
 
   return updatedUser;
 };
+
+export const getAllUsersService = async (queryRole) => {
+  const whereCondition = {};
+
+  if (queryRole) {
+    whereCondition.role = queryRole.toUpperCase();
+  }
+
+  const users = await User.findAll({
+    where: whereCondition,
+    attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
+    order: [['createdAt', 'DESC']],
+  });
+
+  return users;
+};
+
+export const getUserByIdService = async (userId) => {
+  const user = await User.findByPk(userId, {
+    attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
+  });
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  return user;
+};
+
+export const updateUserByIdService = async (userId, data) => {
+  const user = await User.findByPk(userId);
+  if (!user) throw new AppError('User tidak ditemukan', 404);
+
+  if (data.fullname) user.fullname = data.fullname;
+  if (data.phone) user.phone = data.phone;
+  if (data.role) user.role = data.role;
+
+  await user.save();
+
+  const updatedUser = user.toJSON();
+  delete updatedUser.password;
+  delete updatedUser.reset_password_token;
+  delete updatedUser.reset_password_expires;
+
+  return updatedUser;
+};
+
+export const deleteUserByIdService = async (userId) => {
+  const user = await User.findByPk(userId);
+  if (!user) throw new AppError('User tidak ditemukan', 404);
+
+  await user.destroy();
+
+  return true;
+};
