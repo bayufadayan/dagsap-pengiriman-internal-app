@@ -1,5 +1,9 @@
 import db from '#database/models/index';
-import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
+import {
+  generateShipmentCode,
+  generateItemCode,
+  generateBarcode,
+} from '#utils/shipmentCodeGenerator';
 
 const { Shipment, ShipmentItem, ShipmentRoute, ShipmentLog, User, sequelize } = db;
 
@@ -23,6 +27,8 @@ export const createShipmentService = async (creatorUserId, payload) => {
     const itemsData = payload.items.map((item) => ({
       ...item,
       shipment_id: newShipment.id,
+      item_code: generateItemCode(),
+      barcode_value: generateBarcode(),
       status: 'PENDING',
     }));
     await ShipmentItem.bulkCreate(itemsData, { transaction: t });
