@@ -1,92 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Figtree:ital,wght@0,300..900;1,300..900&display=swap');
+
 html,
 body,
 #root {
     min-height: 100%;
+    font-family: 'DM Sans', 'Segoe UI', sans-serif;
 }
 
-.app-wrapper {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: #f8fafc;
+.header-font {
+    font-family: 'Figtree', 'Segoe UI', sans-serif;
 }
 
-.main-content {
-    flex: 1;
+.my-input-group {
+    position: relative;
 }
 
-.hero-section,
-.features-section,
-.info-section {
-    border-radius: 1.5rem;
+.my-input-label {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 0 0.35rem;
+    color: #6b7280;
+    background: var(--bs-body-bg, #ffffff);
+    pointer-events: none;
+    transition: all 0.18s ease;
+    z-index: 1;
 }
 
-.hero-section {
-    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0f766e 100%);
-    color: #fff;
+.my-input-control {
+    height: 3.25rem;
+    padding-block: 1rem;
 }
 
-.hero-title {
-    font-weight: 800;
+.my-input-control::placeholder {
+    color: transparent;
 }
 
-.hero-subtitle {
-    color: rgba(255, 255, 255, 0.8) !important;
+.my-input-control:focus {
+    box-shadow: none;
 }
 
-.btn-custom {
-    border-radius: 999px;
-    padding-inline: 1.5rem;
+.my-input-control:focus+.my-input-label,
+.my-input-control:not(:placeholder-shown)+.my-input-label {
+    top: 0;
+    transform: translateY(-50%) scale(1);
+    font-size: 0.78rem;
+    color: #0d6efd;
 }
 
-.features-section,
-.info-section {
-    background: #fff;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-}
-
-.feature-card,
-.info-box {
-    height: 100%;
-    border: 1px solid #e2e8f0;
-    border-radius: 1rem;
-    background: #fff;
-}
-
-.feature-card {
-    padding: 1.5rem;
-    text-align: center;
-}
-
-.feature-icon {
-    width: 3.5rem;
-    height: 3.5rem;
-    margin: 0 auto;
-    border-radius: 999px;
-    display: grid;
-    place-items: center;
-    color: #fff;
-    font-size: 1.5rem;
-}
-
-.footer {
-    margin-top: auto;
-}
-
-@media (max-width: 768px) {
-
-    .hero-section,
-    .features-section,
-    .info-section {
-        border-radius: 1rem;
-    }
-
-    .btn-custom {
-        width: 100%;
-    }
-
-    .cta-buttons {
-        display: grid;
-        gap: 0.75rem;
-    }
+.my-input-control:focus,
+.my-input-control:not(:placeholder-shown) {
+    border-color: #0d6efd;
 }
