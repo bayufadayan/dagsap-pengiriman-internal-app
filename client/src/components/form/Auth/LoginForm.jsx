@@ -1,14 +1,14 @@
 import { Form } from "react-bootstrap";
-import { MyInputField } from "../ui/MyInputField";
-import MyTextLink from "../ui/MyTextLink";
-import { MyButton } from "../ui/MyButton";
+import { MyInputField } from "../../ui/MyInputField";
+import MyTextLink from "../../ui/MyTextLink";
+import { MyButton } from "../../ui/MyButton";
 
 export default function LoginForm() {
   return (
     <Form className="d-flex flex-column gap-3">
       <MyInputField label="Email" id="email" placeholder="Email" />
       <MyInputField label="Password" id="password" placeholder="Password" type="password" />
-      <MyTextLink>Lupa kata sandi</MyTextLink>
+      <MyTextLink href="/forgot-password">Lupa kata sandi</MyTextLink>
       <MyButton>Masuk</MyButton>
     </Form>
   );
