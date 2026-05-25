@@ -54,3 +54,28 @@ body,
 .my-input-control:not(:placeholder-shown) {
     border-color: #0d6efd;
 }
+
+.my-mobile-nav-container {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: #ffffff;
+    border-top: 1px solid #dee2e6;
+    z-index: 1000;
+}
+
+.my-mobile-nav-container ul {
+    display: flex;
+    justify-content: space-around;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.my-mobile-nav-container li {
+    text-align: center;
+    width: 100%;
+    height: 100%;
+    padding: 0.5rem 0;
+}

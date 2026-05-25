@@ -5,13 +5,13 @@ export function CrashButton() {
   const [shouldCrash, setShouldCrash] = useState(false);
 
   if (shouldCrash) {
-    const objekKosong = null;
-    return <div>{objekKosong.namaUser}</div>;
+    const emptyObject = null;
+    return <div>{emptyObject.username}</div>;
   }
 
   return (
     <Button variant="danger" className="mt-3 w-100" onClick={() => setShouldCrash(true)}>
-      💥 Simulasikan Aplikasi Crash
+      Simulasikan Aplikasi Crash
     </Button>
   );
 }

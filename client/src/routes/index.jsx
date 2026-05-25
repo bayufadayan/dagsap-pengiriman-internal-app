@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import GetStarted from "@/pages/GetStarted";
+import DashboardUserPage from "@/pages/User/DashboardUserPage";
 import LoginPage from "@/pages/Auth/LoginPage.jsx";
 import ForgotPasswordPage from "@/pages/Auth/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "@/pages/Auth/ResetPasswordPage.jsx";
@@ -9,7 +9,7 @@ import NotFoundPage from "@/pages/Error/NotFoundPage";
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<GetStarted />} />
+      <Route path="/" element={<DashboardUserPage />} />
 
       {/* AUTH ROUTES */}
       <Route path="/login" element={<LoginPage />} />
