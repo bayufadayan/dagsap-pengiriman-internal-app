@@ -1,18 +1,26 @@
-import { Navigate, Route, Routes } from "react-router-dom";
-import GetStarted from "../pages/GetStarted.jsx";
-import LoginPage from "../pages/Auth/LoginPage.jsx";
+import { Route, Routes } from "react-router-dom";
+import GetStarted from "@/pages/GetStarted";
+import LoginPage from "@/pages/Auth/LoginPage.jsx";
 import ForgotPasswordPage from "@/pages/Auth/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "@/pages/Auth/ResetPasswordPage.jsx";
+import DashboardAdminPage from "@/pages/Admin/DashboardAdminPage";
+import NotFoundPage from "@/pages/Error/NotFoundPage";
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<GetStarted />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
 
+      {/* AUTH ROUTES */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+      {/* ADMIN ROUTES */}
+      <Route path="/admin" element={<DashboardAdminPage />} />
+
+      {/* NOT FOUND ROUTES */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
