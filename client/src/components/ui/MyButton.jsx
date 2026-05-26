@@ -21,6 +21,8 @@ export function MyButton({
         className,
       )}
       {...props}
+
+      style={{ height: "3rem" }}
     >
       {children}
     </Button>
