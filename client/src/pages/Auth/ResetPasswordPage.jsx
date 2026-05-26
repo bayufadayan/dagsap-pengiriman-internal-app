@@ -4,8 +4,8 @@ import ResetPasswordForm from "@/components/form/Auth/ResetPasswordForm";
 export default function ResetPasswordPage() {
   return (
     <AuthLayout
-      title="Reset kata sandi"
-      description="Silakan buat password baru untuk akun kamu."
+      title="Buat Kata Sandi Baru"
+      description="Masukkan kata sandi baru untuk mengamankan kembali akun Anda."
     >
       <ResetPasswordForm />
     </AuthLayout>

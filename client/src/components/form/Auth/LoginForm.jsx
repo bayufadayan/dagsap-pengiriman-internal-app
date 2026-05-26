@@ -8,7 +8,13 @@ export default function LoginForm() {
     <Form className="d-flex flex-column gap-3">
       <MyInputField label="Email" id="email" placeholder="Email" />
       <MyInputField label="Password" id="password" placeholder="Password" type="password" />
-      <MyTextLink href="/forgot-password">Lupa kata sandi</MyTextLink>
+      <MyTextLink
+        href="/forgot-password"
+        className="text-decoration-underline align-self-end"
+        style={{ textUnderlineOffset: "3px" }}
+      >
+        Lupa kata sandi
+      </MyTextLink>
       <MyButton>Masuk</MyButton>
     </Form>
   );

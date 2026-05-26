@@ -1,0 +1,31 @@
+@import "./animations.css";
+@import "./variables.css";
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Figtree:ital,wght@0,300..900;1,300..900&display=swap');
+
+.header-font {
+    font-family: 'Figtree', 'Segoe UI', sans-serif;
+}
+
+.primary-font-color{
+    color: var(--primary-color);
+}
+
+.secondary-font-color{
+    color: var(--secondary-color);
+}
+
+.dark-font-color{
+    color: var(--dark-color);
+}
+
+.light-font-color{
+    color: var(--light-color);
+}
+
+.background-light {
+    background-color: var(--light-color);
+}
+
+.background-dark {
+    background-color: var(--dark-color);
+}
