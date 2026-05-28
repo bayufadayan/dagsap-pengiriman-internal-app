@@ -4,6 +4,7 @@ import LoginPage from "@/pages/Auth/LoginPage.jsx";
 import ForgotPasswordPage from "@/pages/Auth/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "@/pages/Auth/ResetPasswordPage.jsx";
 import DashboardAdminPage from "@/pages/Admin/DashboardAdminPage";
+import ShipmentsAdminPage from "@/pages/Admin/ShipmentsAdminPage";
 import NotFoundPage from "@/pages/Error/NotFoundPage";
 
 function AppRoutes() {
@@ -17,7 +18,8 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* ADMIN ROUTES */}
-      <Route path="/admin" element={<DashboardAdminPage />} />
+      <Route path="/admin/" element={<DashboardAdminPage />} />
+      <Route path="/admin/shipment" element={<ShipmentsAdminPage />} />
 
       {/* NOT FOUND ROUTES */}
       <Route path="*" element={<NotFoundPage />} />
