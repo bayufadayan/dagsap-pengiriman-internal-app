@@ -2,7 +2,7 @@ import { Menu, Bell } from "lucide-react";
 
 export default function AdminTopbar({ title = "Dashboard" }) {
   return (
-    <nav className="d-flex align-items-center justify-content-between bg-white border-bottom shadow-sm px-4 py-3 text-capitalize">
+    <div className="d-flex align-items-center justify-content-between bg-white border-bottom shadow-sm px-4 py-3 text-capitalize">
       <div className="d-flex align-items-center gap-3">
         <button
           type="button"
@@ -29,6 +29,6 @@ export default function AdminTopbar({ title = "Dashboard" }) {
           4
         </span>
       </button>
-    </nav>
+    </div>
   );
 }

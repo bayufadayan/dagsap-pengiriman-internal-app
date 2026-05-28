@@ -33,3 +33,40 @@
 .background-dark {
     background-color: var(--dark-color);
 }
+
+.scrollbar-thin-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+.scrollbar-thin-y {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar {
+  height: 5px;
+}
+
+.scrollbar-thin-y::-webkit-scrollbar {
+  width: 5px;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-track,
+.scrollbar-thin-y::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-thumb,
+.scrollbar-thin-y::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-thumb:hover,
+.scrollbar-thin-y::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.3);
+}

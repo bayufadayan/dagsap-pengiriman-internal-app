@@ -1,14 +1,16 @@
 import AppIcon from "@/assets/app-icon.svg";
 import { CircleUserRound, LogOut } from "lucide-react";
-import menuGroups from "@/utils/constants/adminSidebarOption";
+import sidebarNavigation from "@/utils/constants/sidebarNavigation";
+import SidebarGroup from "./SidebarGroup";
 
 export default function AdminSidebar() {
   return (
     <aside
-      className="d-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0"
-      style={{ width: 260 }}
+      className="d-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 scrollbar-thin-x"
+      style={{ width: 262 }}
     >
       <div className="d-flex flex-column gap-4">
+        {/* Logo Aplikasi */}
         <div
           className="d-flex align-items-center gap-2 rounded-4 border py-1 px-2 shadow-sm bg-white"
           style={{ minHeight: 50 }}
@@ -28,33 +30,10 @@ export default function AdminSidebar() {
           </div>
         </div>
 
+        {/* Navigasi Sidebar */}
         <nav className="d-flex flex-column gap-3">
-          {menuGroups.map((group) => (
-            <div key={group.title} className="d-flex flex-column gap-2">
-              <div className="text-secondary fw-medium" style={{ fontSize: 12 }}>
-                {group.title}
-              </div>
-
-              <div className="d-flex flex-column">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <a
-                      key={item.label}
-                      href="#"
-                      className={`d-flex align-items-center gap-2 rounded-3 text-decoration-none px-3 py-2 fw-medium ${
-                        item.active ? "bg-primary-subtle text-primary" : "text-dark"
-                      }`}
-                      style={{ transition: "background-color 0.2s ease, color 0.2s ease" }}
-                    >
-                      <Icon size={18} strokeWidth={2} />
-                      <span>{item.label}</span>
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
+          {sidebarNavigation.map((group) => (
+            <SidebarGroup key={group.title} group={group} />
           ))}
         </nav>
       </div>

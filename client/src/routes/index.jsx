@@ -5,6 +5,12 @@ import ForgotPasswordPage from "@/pages/Auth/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "@/pages/Auth/ResetPasswordPage.jsx";
 import DashboardAdminPage from "@/pages/Admin/DashboardAdminPage";
 import ShipmentsAdminPage from "@/pages/Admin/ShipmentsAdminPage";
+import TrackingsAdminPage from "@/pages/Admin/TrackingsAdminPage";
+import AssignmentsAdminPage from "@/pages/Admin/AssignmentsAdminPage";
+import UsersAdminPage from "@/pages/Admin/UsersAdminPage";
+import DriversAdminPage from "@/pages/Admin/DriversAdminPage";
+import ReportsAdminPage from "@/pages/Admin/ReportsAdminPage";
+import SettingsAdminPage from "@/pages/Admin/SettingsAdminPage";
 import NotFoundPage from "@/pages/Error/NotFoundPage";
 
 function AppRoutes() {
@@ -19,7 +25,13 @@ function AppRoutes() {
 
       {/* ADMIN ROUTES */}
       <Route path="/admin/" element={<DashboardAdminPage />} />
-      <Route path="/admin/shipment" element={<ShipmentsAdminPage />} />
+      <Route path="/admin/shipments" element={<ShipmentsAdminPage />} />
+      <Route path="/admin/trackings" element={<TrackingsAdminPage />} />
+      <Route path="/admin/assignments" element={<AssignmentsAdminPage />} />
+      <Route path="/admin/users" element={<UsersAdminPage />} />
+      <Route path="/admin/drivers" element={<DriversAdminPage />} />
+      <Route path="/admin/reports" element={<ReportsAdminPage />} />
+      <Route path="/admin/settings" element={<SettingsAdminPage />} />
 
       {/* NOT FOUND ROUTES */}
       <Route path="*" element={<NotFoundPage />} />
