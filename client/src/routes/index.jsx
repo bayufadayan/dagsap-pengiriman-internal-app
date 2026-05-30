@@ -11,12 +11,15 @@ import UsersAdminPage from "@/pages/Admin/UsersAdminPage";
 import DriversAdminPage from "@/pages/Admin/DriversAdminPage";
 import ReportsAdminPage from "@/pages/Admin/ReportsAdminPage";
 import SettingsAdminPage from "@/pages/Admin/SettingsAdminPage";
+
+import CreateShipmentPage from "@/pages/User/CreateShipmentPage";
 import NotFoundPage from "@/pages/Error/NotFoundPage";
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<DashboardUserPage />} />
+      <Route path="/create-shipment" element={<CreateShipmentPage />} />
 
       {/* AUTH ROUTES */}
       <Route path="/login" element={<LoginPage />} />
