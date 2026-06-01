@@ -13,7 +13,7 @@ const adminNavigation = [
   {
     title: "Menu Utama",
     items: [
-      { label: "Dashboard", icon: LayoutGrid, path: "/admin/" },
+      { label: "Dashboard", icon: LayoutGrid, path: "/admin/", end: true },
       { label: "Pengiriman", icon: Package, path: "/admin/shipments" },
       { label: "Tracking", icon: Route, path: "/admin/trackings" },
       { label: "Assignment", icon: ClipboardList, path: "/admin/assignments" },

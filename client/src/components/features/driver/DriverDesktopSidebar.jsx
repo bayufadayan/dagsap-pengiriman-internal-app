@@ -6,7 +6,7 @@ import SidebarItem from "../../shared/sidebar/SidebarItem";
 export default function DriverDesktopSidebar() {
   return (
     <aside
-      className="d-none d-lg-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 scrollbar-thin-x"
+      className="d-none d-lg-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 scrollbar-thin-x position-sticky top-0 align-self-start"
       style={{ width: 262 }}
     >
       <div className="d-flex flex-column gap-4">
