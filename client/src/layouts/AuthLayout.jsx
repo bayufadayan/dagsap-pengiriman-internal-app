@@ -44,7 +44,7 @@ export default function AuthLayout({
         </div>
 
         {/* Mobile Layout */}
-        <div className="auth-mobile-wrapper d-lg-none">
+        <div className="auth-mobile-wrapper d-lg-none margin-negative-top-5">
           <section
             className={cn(
               "auth-mobile-card position-relative bg-white border",

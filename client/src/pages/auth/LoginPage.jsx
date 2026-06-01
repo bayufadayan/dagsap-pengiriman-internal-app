@@ -20,9 +20,9 @@ export default function LoginPage() {
           />
         </>
       }
-      mobileDescription="Sistem pengelolaan pengiriman dan pelacakan dokumen internal PT Dagsap Endura Eatore"
+      mobileDescription="Sistem pengiriman internal dokumen dan barang PT Dagsap Endura Eatore"
       icon={LogIn}
-      isLoginPage
+      isLoginPage={true}
     >
       <LoginForm />
     </AuthLayout>
