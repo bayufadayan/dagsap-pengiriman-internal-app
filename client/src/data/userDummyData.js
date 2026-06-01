@@ -1,0 +1,146 @@
+export const userSummary = [
+  {
+    label: "Aktif",
+    value: 3,
+    description: "Dalam perjalanan",
+    variant: "primary",
+  },
+  {
+    label: "Menunggu",
+    value: 1,
+    description: "Menunggu diproses",
+    variant: "warning",
+  },
+  {
+    label: "Selesai",
+    value: 8,
+    description: "Selesai dikirim",
+    variant: "success",
+  },
+];
+
+export const userShipments = [
+  {
+    id: "SPID-00024",
+    title: "Dokumen Kontrak Finance",
+    itemCount: 2,
+    routeCount: 3,
+    status: "Dalam Perjalanan",
+    statusVariant: "primary",
+    currentRoute: "HRD",
+    driver: "Bamsyah",
+    time: "Hari ini, 09:15",
+    type: "document",
+  },
+  {
+    id: "SPID-00023",
+    title: "Paket ATK Kantor",
+    itemCount: 1,
+    routeCount: 1,
+    status: "Menunggu",
+    statusVariant: "warning",
+    currentRoute: "Menunggu diproses admin",
+    driver: null,
+    time: "Kemarin, 14:30",
+    type: "package",
+  },
+  {
+    id: "SPID-00022",
+    title: "Dokumen Laporan Bulanan",
+    itemCount: 3,
+    routeCount: 2,
+    status: "Selesai",
+    statusVariant: "success",
+    currentRoute: "Selesai diterima",
+    driver: "Bamsyah",
+    time: "12 Mei 2025, 11:20",
+    type: "document",
+  },
+  {
+    id: "SPID-00021",
+    title: "Paket Sample Produk",
+    itemCount: 2,
+    routeCount: 1,
+    status: "Dibatalkan",
+    statusVariant: "danger",
+    currentRoute: "Dibatalkan oleh pengirim",
+    driver: null,
+    time: "10 Mei 2025, 16:45",
+    type: "cancelled",
+  },
+];
+
+export const incomingShipments = [
+  {
+    id: "SPID-00018",
+    title: "Paket Sample Produk",
+    itemCount: 1,
+    sender: "Rina Finance",
+    status: "Menunggu Diterima",
+    statusVariant: "purple",
+    time: "Hari ini, 10:05",
+  },
+];
+
+export const shipmentDetail = {
+  id: "SPID-00024",
+  title: "Dokumen Kontrak Finance",
+  description: "Pengiriman dokumen untuk proses approval finance.",
+  status: "Dalam Perjalanan",
+  itemCount: 2,
+  routeCount: 3,
+  createdAt: "Hari ini, 08:30",
+  currentRoute: "HRD",
+  driver: {
+    name: "Bamsyah",
+    phone: "0857 1234 5678",
+    rating: 4.8,
+    status: "Sedang Mengantar",
+  },
+  routes: [
+    {
+      order: 1,
+      name: "Gudang Utama",
+      person: "Rina Finance",
+      status: "Selesai",
+      time: "Hari ini, 09:40",
+    },
+    {
+      order: 2,
+      name: "HRD",
+      person: "Dedi HRD",
+      status: "Tujuan Saat Ini",
+      time: "Tiba estimasi 10:15",
+    },
+    {
+      order: 3,
+      name: "Finance",
+      person: "Sari Finance",
+      status: "Menunggu",
+      time: "Estimasi 11:00",
+    },
+  ],
+  items: [
+    {
+      code: "DOK-001",
+      name: "Dokumen Kontrak",
+      description: "Dokumen penting untuk proses approval",
+      status: "Dibawa Driver",
+      type: "document",
+    },
+    {
+      code: "DOK-002",
+      name: "Surat Lampiran",
+      description: "Surat pendukung dokumen kontrak",
+      status: "Dibawa Driver",
+      type: "package",
+    },
+  ],
+  activities: [
+    "Driver Bamsyah mengambil barang",
+    "Admin menugaskan driver",
+    "Pengiriman dibuat",
+    "Rute pengiriman dibuat",
+    "Detail pengiriman diisi",
+  ],
+};

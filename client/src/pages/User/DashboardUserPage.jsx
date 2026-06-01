@@ -1,219 +1,133 @@
-import { Home, History, Plus, Bell, Search } from "lucide-react";
+import { Bell, Plus, ChevronRight, Box } from "lucide-react";
+import { Link } from "react-router-dom";
+import UserMobileLayout from "@/layouts/UserMobileLayout";
+import SummaryCard from "@/components/user/SummaryCard";
+import ShipmentCard from "@/components/user/ShipmentCard";
+import { userSummary, userShipments, incomingShipments } from "@/data/userDummyData";
 
 export default function DashboardUserPage() {
   return (
-    <div className="d-flex flex-column vh-100 bg-light">
-      {/* LOGO */}
-      <div className="py-3 text-center">
-        <img src="/logo192.png" alt="logo" style={{ height: 36 }} />
-      </div>
-
-      {/* GREETING + ACTION */}
-      <div className="px-3 mb-2 d-flex align-items-center justify-content-between">
-        <div>
-          <div className="small text-muted">Selamat pagi,</div>
-          <div className="h5 fw-bold mb-0">Jack Chaiss</div>
-        </div>
-
-        <div className="d-flex align-items-center gap-2">
-          <button className="btn btn-outline-secondary rounded-pill d-flex align-items-center gap-2">
-            <Search size={16} />
-            Cari
-          </button>
-          <button className="btn btn-primary rounded-pill d-flex align-items-center gap-2 px-3">
-            <Plus size={18} />
-            Buat Pengiriman
-          </button>
-        </div>
-      </div>
-
-      {/* SEARCH BAR */}
-      <div className="px-3 mb-3">
-        <div className="input-group shadow-sm rounded-pill overflow-hidden">
-          <span className="input-group-text bg-white border-0">
-            <Search size={16} />
-          </span>
-          <input type="search" className="form-control border-0" placeholder="Cari pengiriman" />
-          <button className="btn btn-primary">Cari</button>
-        </div>
-      </div>
-
-      {/* SUMMARY CARDS */}
-      <div className="px-3 d-flex gap-3 mb-3">
-        <div className="flex-fill bg-white rounded-3 p-3 shadow-sm d-flex align-items-center justify-content-between">
+    <UserMobileLayout>
+      <div className="px-3 pt-4 pb-3">
+        <header className="d-flex justify-content-between align-items-start mb-4">
           <div>
-            <div className="small text-muted">Sedang Berlangsung</div>
-            <div className="h4 fw-bold">3</div>
-          </div>
-          <div className="text-center">
-            <div
-              className="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center"
-              style={{ width: 48, height: 48 }}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              </svg>
-            </div>
-            <div className="small text-muted mt-1"> </div>
-          </div>
-        </div>
-
-        <div className="flex-fill bg-white rounded-3 p-3 shadow-sm d-flex align-items-center justify-content-between">
-          <div>
-            <div className="small text-muted">Pengiriman Selesai</div>
-            <div className="h4 fw-bold">10</div>
-          </div>
-          <div className="text-center">
-            <div
-              className="bg-warning text-dark rounded-circle d-inline-flex align-items-center justify-content-center"
-              style={{ width: 48, height: 48 }}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* MAIN CONTENT */}
-      <main className="flex-grow-1 overflow-auto px-3">
-        <h6 className="fw-semibold mb-2">Pengiriman Aktif</h6>
-
-        <div className="d-flex flex-column gap-3 mb-4">
-          {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="bg-white rounded-3 shadow-sm p-3 d-flex align-items-center justify-content-between"
-            >
-              <div style={{ flex: 1 }}>
-                <div className="mb-2 d-flex align-items-center gap-2">
-                  <span className="badge bg-primary">JDK-SKLD-110</span>
-                </div>
-                <div className="fw-semibold">In Transit</div>
-                <div className="text-muted small">at @destination0{i}</div>
-                <div className="text-muted small mt-2">
-                  Penerima
-                  <br />
-                  Pak Habibie, Pak Eduardo, Bu Puan, etc.
-                </div>
-              </div>
-
-              <div className="d-flex flex-column align-items-end ms-3">
-                <div style={{ width: 96, height: 64 }}>
-                  <svg
-                    width="96"
-                    height="64"
-                    viewBox="0 0 96 64"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <rect
-                      x="6"
-                      y="18"
-                      width="60"
-                      height="36"
-                      rx="6"
-                      fill="#F8F9FA"
-                      stroke="#E9ECEF"
-                    />
-                    <rect
-                      x="68"
-                      y="24"
-                      width="22"
-                      height="22"
-                      rx="4"
-                      fill="#FFD8A8"
-                      stroke="#F1C27D"
-                    />
-                  </svg>
-                </div>
-                <button className="btn btn-outline-secondary btn-sm mt-2">Lihat Detail</button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <h6 className="fw-semibold mb-2">Selesai Dikirim</h6>
-        <div className="d-flex flex-column gap-3 mb-5">
-          {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="bg-white rounded-3 shadow-sm p-3 d-flex align-items-center justify-content-between"
-            >
-              <div>
-                <div className="fw-semibold">Dokumen A</div>
-                <div className="text-muted small">
-                  Penerima
-                  <br />
-                  Pak Habibie, Pak Eduardo, Bu Puan, etc.
-                </div>
-              </div>
-              <div>
-                <button className="btn btn-outline-secondary btn-sm">Lihat Detail</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </main>
-
-      {/* BOTTOM NAV */}
-      <nav className="bg-white border-top py-3 position-relative" style={{ zIndex: 20 }}>
-        <div className="container d-flex align-items-center justify-content-between px-0">
-          <div className="d-flex gap-3 align-items-center">
-            <div className="text-center text-primary">
-              <Home size={20} />
-              <div className="small">Home</div>
-            </div>
-
-            <div className="text-center text-muted">
-              <Bell size={20} />
-              <div className="small">Notifikasi</div>
-            </div>
+            <h1 className="h4 fw-bold mb-1">Halo, Bayu 👋</h1>
+            <p className="text-secondary small mb-0">Pantau pengiriman internalmu di sini.</p>
           </div>
 
-          <div style={{ width: 76 }} />
-
-          <div className="d-flex gap-3 align-items-center">
-            <div className="text-center text-muted">
-              <History size={20} />
-              <div className="small">Riwayat</div>
-            </div>
-            <div className="text-center text-muted">
-              <div style={{ width: 20, height: 20 }} />
-              <div className="small">Profil</div>
-            </div>
-          </div>
-
-          {/* FAB */}
           <button
             type="button"
-            className="btn btn-primary rounded-circle d-flex align-items-center justify-content-center position-absolute"
-            style={{ width: 64, height: 64, left: "50%", transform: "translateX(-50%)", top: -32 }}
+            className="btn btn-light border rounded-4 position-relative shadow-sm"
+            style={{ width: 44, height: 44 }}
           >
-            <Plus size={28} />
+            <Bell size={20} />
+            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+              3
+            </span>
           </button>
-        </div>
-      </nav>
-    </div>
+        </header>
+
+        <Link to="/user/create-shipment" className="text-decoration-none">
+          <section
+            className="bg-white border rounded-4 p-3 shadow-sm mb-4 overflow-hidden position-relative"
+            style={{
+              background: "linear-gradient(135deg, rgba(13,110,253,.08), rgba(255,255,255,1))",
+            }}
+          >
+            <div className="d-flex align-items-center gap-3">
+              <div
+                className="rounded-4 bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+                style={{ width: 58, height: 58 }}
+              >
+                <Box size={30} />
+              </div>
+
+              <div className="flex-grow-1 text-dark">
+                <h2 className="h6 fw-bold mb-1">Buat Pengiriman Baru</h2>
+                <p className="small text-secondary mb-3">
+                  Kirim dokumen atau paket ke tujuan internal perusahaan.
+                </p>
+
+                <button className="btn btn-primary btn-sm rounded-3 px-4 fw-semibold">
+                  <Plus size={16} className="me-1" />
+                  Buat Sekarang
+                </button>
+              </div>
+
+              <ChevronRight className="text-secondary" />
+            </div>
+          </section>
+        </Link>
+
+        <section className="mb-4">
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <h2 className="h6 fw-bold mb-0">Ringkasan Pengiriman</h2>
+            <Link to="/user/shipments" className="small fw-semibold text-decoration-none">
+              Lihat semua
+            </Link>
+          </div>
+
+          <div className="d-flex gap-2">
+            {userSummary.map((item) => (
+              <SummaryCard key={item.label} item={item} />
+            ))}
+          </div>
+        </section>
+
+        <section className="mb-4">
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <h2 className="h6 fw-bold mb-0">Pengiriman Terbaru</h2>
+            <Link to="/user/shipments" className="small fw-semibold text-decoration-none">
+              Lihat semua
+            </Link>
+          </div>
+
+          <div className="d-flex flex-column gap-2">
+            {userShipments.slice(0, 3).map((shipment) => (
+              <ShipmentCard key={shipment.id} shipment={shipment} compact />
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <h2 className="h6 fw-bold mb-0">Penerimaan Untuk Saya</h2>
+            <Link to="/user/incoming" className="small fw-semibold text-decoration-none">
+              Lihat semua
+            </Link>
+          </div>
+
+          <div className="d-flex flex-column gap-2">
+            {incomingShipments.map((item) => (
+              <article key={item.id} className="bg-white border rounded-4 p-3 shadow-sm">
+                <div className="d-flex align-items-center gap-3">
+                  <div
+                    className="rounded-4 d-flex align-items-center justify-content-center"
+                    style={{
+                      width: 52,
+                      height: 52,
+                      backgroundColor: "#F3E8FF",
+                      color: "#7C3AED",
+                    }}
+                  >
+                    <Box size={24} />
+                  </div>
+
+                  <div className="flex-grow-1">
+                    <div className="fw-bold">{item.id}</div>
+                    <div className="small fw-semibold">{item.title}</div>
+                    <div className="small text-secondary">
+                      {item.itemCount} barang • Dari: {item.sender}
+                    </div>
+                  </div>
+
+                  <ChevronRight className="text-secondary" />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </UserMobileLayout>
   );
 }

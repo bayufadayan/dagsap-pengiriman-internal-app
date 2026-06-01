@@ -1,250 +1,390 @@
 import { useState } from "react";
-import { Form, Button, Card } from "react-bootstrap";
-import { ArrowLeft } from "lucide-react";
+import { Form } from "react-bootstrap";
+import { ArrowLeft, Check, Plus, Trash2, Package } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import UserMobileLayout from "@/layouts/UserMobileLayout";
+import { MyButton } from "@/components/ui/MyButton";
+import { MyInputField, MyTextAreaField } from "@/components/ui/MyInputField";
 
-export default function CreateShipment() {
-  const [step, setStep] = useState(1); // 1: info dasar, 2: tujuan, 3: info barang
+const steps = ["Informasi", "Tujuan", "Barang", "Review"];
 
-  const [basic, setBasic] = useState({ title: "", description: "", returnToSender: false });
-  const [recipients, setRecipients] = useState([{ name: "", location: "", notes: "" }]);
-  const [items, setItems] = useState([{ name: "", type: "dokumen", description: "" }]);
+export default function CreateShipmentPage() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(1);
 
-  function addRecipient() {
-    setRecipients((s) => [...s, { name: "", location: "", notes: "" }]);
-  }
+  const [form, setForm] = useState({
+    title: "Dokumen Kontrak Finance",
+    shipmentType: "Dokumen",
+    description: "Pengiriman dokumen untuk proses approval finance.",
+    isRoundTrip: true,
+  });
 
-  function updateRecipient(idx, field, value) {
-    setRecipients((s) => s.map((r, i) => (i === idx ? { ...r, [field]: value } : r)));
-  }
+  const [routes] = useState([
+    { name: "Rina Finance", department: "Finance Department" },
+    { name: "Dedi HRD", department: "Human Resource" },
+  ]);
 
-  function addItem() {
-    setItems((s) => [...s, { name: "", type: "dokumen", description: "" }]);
-  }
-
-  function updateItem(idx, field, value) {
-    setItems((s) => s.map((it, i) => (i === idx ? { ...it, [field]: value } : it)));
-  }
+  const [items] = useState([
+    { name: "Dokumen Kontrak Finance", type: "Dokumen" },
+    { name: "Paket ATK Kantor", type: "Paket" },
+  ]);
 
   function next() {
-    setStep((s) => Math.min(3, s + 1));
+    setStep((current) => Math.min(current + 1, 4));
   }
 
   function back() {
-    setStep((s) => Math.max(1, s - 1));
-  }
-
-  function submit() {
-    // For now, just log the payload. Replace with actual submit logic.
-    console.log({ basic, recipients, items });
-    alert("Permintaan pengiriman dibuat (lihat console)");
+    setStep((current) => Math.max(current - 1, 1));
   }
 
   return (
-    <div className="d-flex flex-column vh-100 bg-light position-relative">
-      {/* HEADER */}
-      <header className="bg-white border-bottom p-3 d-flex align-items-center sticky-top z-3">
-        <ArrowLeft size={24} className="text-dark me-3 cursor-pointer" />
-        <h5 className="mb-0 fw-bold">Buat Pengiriman Baru</h5>
-      </header>
+    <UserMobileLayout hideBottomNav>
+      <div className="min-vh-100 d-flex flex-column bg-white">
+        <header className="px-3 pt-3 pb-2 border-bottom">
+          <div className="d-flex align-items-center justify-content-between">
+            <button className="btn btn-link text-dark p-0" onClick={() => navigate(-1)}>
+              <ArrowLeft size={22} />
+            </button>
 
-      {/* STEPPER */}
-      <div className="px-3 py-3">
-        <div className="d-flex align-items-center justify-content-between">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="d-flex align-items-center" style={{ flex: 1 }}>
-              <div
-                className={`rounded-circle d-inline-flex align-items-center justify-content-center me-2 ${
-                  step === n
-                    ? "border border-2 border-primary text-primary"
-                    : step > n
-                      ? "bg-primary text-white"
-                      : "border"
-                }`}
-                style={{ width: 34, height: 34 }}
-              >
-                {n}
-              </div>
-              <div
-                className={`small ${step === n ? "text-primary" : step > n ? "text-muted" : "text-muted"}`}
-              >
-                {n === 1 ? "Informasi Dasar" : n === 2 ? "Tujuan Pengiriman" : "Informasi Barang"}
-              </div>
-              {n < 3 && (
-                <div
-                  style={{
-                    flex: 1,
-                    height: 2,
-                    background: step > n ? "#0d6efd" : "#e9ecef",
-                    marginLeft: 12,
-                  }}
-                />
-              )}
+            <div className="text-center">
+              <h1 className="h6 fw-bold mb-0">Buat Pengiriman</h1>
+              <div className="small text-secondary">Langkah {step} dari 4</div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* FORM AREA */}
-      <main className="flex-grow-1 overflow-auto p-3 p-md-4 pb-5 mb-5">
-        {step === 1 && (
-          <Card className="border-0 shadow-sm rounded-4 mb-4">
-            <Card.Body className="p-3">
-              <h6 className="fw-bold mb-3">Informasi Dasar</h6>
-              <Form.Group className="mb-3">
-                <Form.Control
-                  placeholder="Judul Pengiriman"
-                  value={basic.title}
-                  onChange={(e) => setBasic((b) => ({ ...b, title: e.target.value }))}
-                  className="rounded-3"
-                />
-              </Form.Group>
+            <span style={{ width: 22 }} />
+          </div>
 
-              <Form.Group className="mb-3">
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  placeholder="Deskripsi"
-                  value={basic.description}
-                  onChange={(e) => setBasic((b) => ({ ...b, description: e.target.value }))}
-                  className="rounded-3"
-                />
-              </Form.Group>
+          <div className="d-flex align-items-center mt-3">
+            {steps.map((label, index) => {
+              const number = index + 1;
+              const active = step === number;
+              const done = step > number;
 
-              <Form.Group className="mb-3 d-flex align-items-center justify-content-between border rounded-3 p-2">
-                <div className="small">Kembali ke pengirim?</div>
-                <Form.Check
-                  type="switch"
-                  id="returnToSender"
-                  checked={basic.returnToSender}
-                  onChange={(e) => setBasic((b) => ({ ...b, returnToSender: e.target.checked }))}
-                />
-              </Form.Group>
-            </Card.Body>
-          </Card>
-        )}
-
-        {step === 2 && (
-          <Card className="border-0 shadow-sm rounded-4 mb-4">
-            <Card.Body className="p-3">
-              <h6 className="fw-bold mb-3">Tujuan Pengiriman</h6>
-              {recipients.map((r, idx) => (
-                <div key={idx} className="mb-4">
-                  <div className="small text-muted mb-2">Tujuan {idx + 1}</div>
-                  <Form.Control
-                    placeholder="Nama Penerima"
-                    value={r.name}
-                    onChange={(e) => updateRecipient(idx, "name", e.target.value)}
-                    className="rounded-3 mb-2"
-                  />
-                  <Form.Control
-                    placeholder="Lokasi Penerima"
-                    value={r.location}
-                    onChange={(e) => updateRecipient(idx, "location", e.target.value)}
-                    className="rounded-3 mb-2"
-                  />
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    placeholder="Catatan"
-                    value={r.notes}
-                    onChange={(e) => updateRecipient(idx, "notes", e.target.value)}
-                    className="rounded-3"
-                  />
-                  {idx < recipients.length - 1 && <hr className="my-3" />}
-                </div>
-              ))}
-
-              <div className="d-flex justify-content-end">
-                <Button variant="primary" size="sm" onClick={addRecipient}>
-                  Tambah Penerima Baru
-                </Button>
-              </div>
-            </Card.Body>
-          </Card>
-        )}
-
-        {step === 3 && (
-          <Card className="border-0 shadow-sm rounded-4 mb-4">
-            <Card.Body className="p-3">
-              <h6 className="fw-bold mb-3">Informasi Barang</h6>
-              {items.map((it, idx) => (
-                <div key={idx} className="mb-4">
-                  <div className="small text-muted mb-2">Barang {idx + 1}</div>
-                  <Form.Control
-                    placeholder="Nama Barang"
-                    value={it.name}
-                    onChange={(e) => updateItem(idx, "name", e.target.value)}
-                    className="rounded-3 mb-2"
-                  />
-                  <div className="mb-2">
-                    <Form.Check
-                      type="radio"
-                      label="Dokumen"
-                      name={`type-${idx}`}
-                      id={`dokumen-${idx}`}
-                      checked={it.type === "dokumen"}
-                      onChange={() => updateItem(idx, "type", "dokumen")}
-                    />
-                    <Form.Check
-                      type="radio"
-                      label="Paket"
-                      name={`type-${idx}`}
-                      id={`paket-${idx}`}
-                      checked={it.type === "paket"}
-                      onChange={() => updateItem(idx, "type", "paket")}
-                      className="mt-1"
-                    />
+              return (
+                <div key={label} className="d-flex align-items-center flex-fill">
+                  <div className="text-center flex-fill">
+                    <div
+                      className={[
+                        "rounded-circle d-inline-flex align-items-center justify-content-center fw-bold small",
+                        done || active ? "bg-primary text-white" : "bg-white border text-secondary",
+                      ].join(" ")}
+                      style={{ width: 28, height: 28 }}
+                    >
+                      {done ? <Check size={15} /> : number}
+                    </div>
+                    <div
+                      className={`small mt-1 ${
+                        active ? "text-primary fw-semibold" : "text-secondary"
+                      }`}
+                      style={{ fontSize: 11 }}
+                    >
+                      {label}
+                    </div>
                   </div>
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    placeholder="Deskripsi"
-                    value={it.description}
-                    onChange={(e) => updateItem(idx, "description", e.target.value)}
-                    className="rounded-3"
-                  />
-                  {idx < items.length - 1 && <hr className="my-3" />}
+
+                  {number < steps.length && (
+                    <div
+                      className={done ? "bg-primary" : "bg-secondary-subtle"}
+                      style={{ height: 2, width: 34 }}
+                    />
+                  )}
                 </div>
-              ))}
+              );
+            })}
+          </div>
+        </header>
 
-              <div className="d-flex justify-content-end">
-                <Button variant="primary" size="sm" onClick={addItem}>
-                  Tambah Barang
-                </Button>
+        <main className="flex-grow-1 overflow-auto p-3">
+          {step === 1 && (
+            <section>
+              <h2 className="h5 fw-bold mb-1">Informasi Pengiriman</h2>
+              <p className="small text-secondary mb-4">
+                Isi data dasar sebelum menentukan tujuan dan barang.
+              </p>
+
+              <div className="d-flex flex-column gap-3">
+                <MyInputField
+                  label="Judul Pengiriman"
+                  id="title"
+                  value={form.title}
+                  onChange={(e) => setForm((current) => ({ ...current, title: e.target.value }))}
+                />
+
+                <div>
+                  <label className="form-label small fw-semibold">Jenis Pengiriman</label>
+
+                  <div className="row g-2">
+                    {["Dokumen", "Paket", "Campuran"].map((type) => (
+                      <div className="col" key={type}>
+                        <button
+                          type="button"
+                          className={`btn w-100 rounded-3 ${
+                            form.shipmentType === type ? "btn-primary" : "btn-light border"
+                          }`}
+                          onClick={() =>
+                            setForm((current) => ({
+                              ...current,
+                              shipmentType: type,
+                            }))
+                          }
+                        >
+                          {type}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <MyTextAreaField
+                  label="Deskripsi"
+                  id="description"
+                  rows={4}
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm((current) => ({
+                      ...current,
+                      description: e.target.value,
+                    }))
+                  }
+                />
+
+                <div className="d-flex justify-content-between align-items-center border rounded-4 p-3">
+                  <div>
+                    <div className="fw-semibold small">Kembali ke Pengirim</div>
+                    <div className="small text-secondary">
+                      Aktifkan jika barang perlu dikembalikan setelah selesai.
+                    </div>
+                  </div>
+
+                  <Form.Check
+                    type="switch"
+                    checked={form.isRoundTrip}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        isRoundTrip: e.target.checked,
+                      }))
+                    }
+                  />
+                </div>
+
+                {form.isRoundTrip && (
+                  <div className="alert alert-primary small rounded-4 mb-0">
+                    Pengiriman akan otomatis memiliki tujuan akhir kembali ke kamu.
+                  </div>
+                )}
               </div>
-            </Card.Body>
-          </Card>
-        )}
-      </main>
+            </section>
+          )}
 
-      {/* STICKY BOTTOM BUTTON */}
-      <div
-        className="bg-white p-3 border-top position-fixed bottom-0 w-100 z-3"
-        style={{ left: 0 }}
-      >
-        <div className="container px-0">
+          {step === 2 && (
+            <section>
+              <h2 className="h5 fw-bold mb-1">Tujuan Pengiriman</h2>
+              <p className="small text-secondary mb-3">
+                Tambahkan penerima sesuai urutan pengiriman.
+              </p>
+
+              <div className="input-group border rounded-4 overflow-hidden mb-3">
+                <input
+                  className="form-control border-0"
+                  placeholder="Cari nama atau email penerima"
+                />
+                <button className="btn btn-light border-0">Cari</button>
+              </div>
+
+              <div className="border rounded-4 p-3 mb-3">
+                <div className="small text-secondary fw-semibold mb-2">REKOMENDASI</div>
+
+                {["Rina Finance", "Dedi HRD", "Sari Finance"].map((name) => (
+                  <div key={name} className="d-flex align-items-center gap-3 py-2">
+                    <div
+                      className="rounded-circle bg-secondary-subtle"
+                      style={{ width: 40, height: 40 }}
+                    />
+                    <div className="flex-grow-1">
+                      <div className="fw-semibold small">{name}</div>
+                      <div className="small text-secondary">
+                        {name.toLowerCase().replace(" ", ".")}@dagsap.co.id
+                      </div>
+                    </div>
+                    <button className="btn btn-primary btn-sm rounded-3">Tambah</button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="small text-secondary fw-semibold mb-2">
+                DAFTAR TUJUAN ({routes.length})
+              </div>
+
+              <div className="d-flex flex-column gap-2">
+                {routes.map((route, index) => (
+                  <div
+                    key={route.name}
+                    className="border rounded-4 p-3 d-flex align-items-center gap-3"
+                  >
+                    <span
+                      className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center small fw-bold"
+                      style={{ width: 28, height: 28 }}
+                    >
+                      {index + 1}
+                    </span>
+
+                    <div className="flex-grow-1">
+                      <div className="fw-semibold small">{route.name}</div>
+                      <div className="small text-secondary">{route.department}</div>
+                    </div>
+
+                    <button className="btn btn-link text-danger p-0">
+                      <Trash2 size={17} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {form.isRoundTrip && (
+                <div className="alert alert-primary small rounded-4 mt-3 mb-0">
+                  Pengiriman akan kembali ke kamu setelah semua tujuan selesai.
+                </div>
+              )}
+            </section>
+          )}
+
+          {step === 3 && (
+            <section>
+              <h2 className="h5 fw-bold mb-1">Barang / Dokumen</h2>
+              <p className="small text-secondary mb-3">Tambahkan item yang akan dikirim.</p>
+
+              <button className="btn btn-outline-primary border-dashed w-100 rounded-4 py-3 fw-semibold mb-3">
+                <Plus size={18} className="me-1" />
+                Tambah Barang / Dokumen
+              </button>
+
+              <div className="small text-secondary fw-semibold mb-2">
+                DAFTAR ITEM ({items.length})
+              </div>
+
+              <div className="d-flex flex-column gap-2">
+                {items.map((item) => (
+                  <div key={item.name} className="border rounded-4 p-3">
+                    <div className="d-flex gap-3">
+                      <div
+                        className="rounded-4 bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+                        style={{ width: 52, height: 52 }}
+                      >
+                        <Package size={24} />
+                      </div>
+
+                      <div className="flex-grow-1">
+                        <div className="fw-bold small">{item.name}</div>
+                        <span className="badge bg-primary-subtle text-primary">{item.type}</span>
+                        <p className="small text-secondary mb-0 mt-2">
+                          Dokumen penting untuk proses approval finance.
+                        </p>
+                      </div>
+
+                      <button className="btn btn-link text-danger p-0">
+                        <Trash2 size={17} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {step === 4 && (
+            <section>
+              <h2 className="h5 fw-bold mb-1">Review Pengiriman</h2>
+              <p className="small text-secondary mb-3">
+                Pastikan semua data sudah benar sebelum diajukan.
+              </p>
+
+              <div className="d-flex flex-column gap-3">
+                <ReviewCard title="Informasi Pengiriman">
+                  <ReviewRow label="Judul" value={form.title} />
+                  <ReviewRow label="Jenis Pengiriman" value={form.shipmentType} />
+                  <ReviewRow label="Deskripsi" value={form.description} />
+                  <ReviewRow
+                    label="Kembali ke Pengirim"
+                    value={form.isRoundTrip ? "Ya" : "Tidak"}
+                  />
+                </ReviewCard>
+
+                <ReviewCard title="Tujuan Pengiriman">
+                  {routes.map((route, index) => (
+                    <ReviewRow
+                      key={route.name}
+                      label={`${index + 1}. ${route.name}`}
+                      value={route.department}
+                    />
+                  ))}
+                  <ReviewRow label="Tujuan akhir" value="Kembali ke Bayu Fadayan" />
+                </ReviewCard>
+
+                <ReviewCard title="Barang / Dokumen">
+                  {items.map((item, index) => (
+                    <ReviewRow
+                      key={item.name}
+                      label={`${index + 1}. ${item.name}`}
+                      value={item.type}
+                    />
+                  ))}
+                </ReviewCard>
+
+                <div className="alert alert-warning small rounded-4">
+                  Setelah diajukan, pengiriman akan masuk ke status Menunggu Diproses dan perlu
+                  diproses oleh admin.
+                </div>
+              </div>
+            </section>
+          )}
+        </main>
+
+        <footer className="bg-white border-top p-3">
           <div className="d-flex gap-2">
-            <Button
-              variant="light"
-              className="flex-grow-1 rounded-pill"
+            <button
+              className="btn btn-outline-primary rounded-3 flex-fill"
               onClick={back}
               disabled={step === 1}
             >
               Kembali
-            </Button>
+            </button>
 
-            {step < 3 ? (
-              <Button variant="primary" className="flex-grow-1 rounded-pill" onClick={next}>
-                Lanjut
-              </Button>
+            {step < 4 ? (
+              <MyButton className="flex-fill" onClick={next}>
+                {step === 1
+                  ? "Lanjut ke Tujuan"
+                  : step === 2
+                    ? "Lanjut ke Barang"
+                    : "Lanjut ke Review"}
+              </MyButton>
             ) : (
-              <Button variant="primary" className="flex-grow-1 rounded-pill" onClick={submit}>
-                Buat Pengiriman
-              </Button>
+              <MyButton className="flex-fill">Ajukan Pengiriman</MyButton>
             )}
           </div>
-        </div>
+        </footer>
       </div>
+    </UserMobileLayout>
+  );
+}
+
+function ReviewCard({ title, children }) {
+  return (
+    <div className="border rounded-4 p-3 bg-white">
+      <div className="d-flex justify-content-between mb-2">
+        <h3 className="h6 fw-bold mb-0">{title}</h3>
+        <button className="btn btn-link btn-sm p-0 text-decoration-none">Ubah</button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ReviewRow({ label, value }) {
+  return (
+    <div className="row small py-1">
+      <div className="col-5 text-secondary">{label}</div>
+      <div className="col-7 fw-semibold">{value}</div>
     </div>
   );
 }

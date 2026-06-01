@@ -266,3 +266,7 @@ body,
     color: var(--dark-color);
     font-size: 12px;
 }
+
+.border-dashed {
+    border-style: dashed !important;
+}

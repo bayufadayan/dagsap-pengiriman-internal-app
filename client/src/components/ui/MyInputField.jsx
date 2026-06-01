@@ -52,3 +52,39 @@ export function MyInputField({
     </Form.Group>
   );
 }
+
+export function MyTextAreaField({
+  label,
+  id,
+  placeholder,
+  rows = 4,
+  className = "",
+  isError,
+  style,
+  ...props
+}) {
+  return (
+    <Form.Group className={cn("my-input-group", label && "is-floating")}>
+      <Form.Control
+        as="textarea"
+        id={id}
+        rows={rows}
+        placeholder={placeholder || label || " "}
+        className={cn("my-input-control rounded-3", isError && "is-invalid", className)}
+        style={{
+          minHeight: rows * 24,
+          height: "auto",
+          resize: "vertical",
+          ...style,
+        }}
+        {...props}
+      />
+
+      {label && (
+        <Form.Label htmlFor={id} className="my-input-label">
+          {label}
+        </Form.Label>
+      )}
+    </Form.Group>
+  );
+}
