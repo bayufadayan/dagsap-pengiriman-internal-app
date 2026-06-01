@@ -1,5 +1,5 @@
-import AdminSidebar from "@/components/AdminSidebar";
-import AdminTopbar from "@/components/AdminTopbar";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminTopbar from "@/components/admin/AdminTopbar";
 
 export default function AdminLayout({ title = "Dashboard", children }) {
   return (

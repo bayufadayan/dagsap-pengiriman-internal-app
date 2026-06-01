@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import cn from "@/utils/cn";
+import cn from "@/lib/utils/cn";
 
 export default function MyTextLink({ to = "#", children, className, ...props }) {
   return (

@@ -10,7 +10,7 @@
                 "src/components/*"
             ],
             "@utils/*": [
-                "src/utils/*"
+                "src/lib/*"
             ]
         },
         "jsx": "react-jsx"

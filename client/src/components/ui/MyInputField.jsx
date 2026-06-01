@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-bootstrap";
 import { Eye, EyeOff } from "lucide-react";
-import cn from "@/utils/cn";
+import cn from "@/lib/utils/cn";
 
 export function MyInputField({
   label,
