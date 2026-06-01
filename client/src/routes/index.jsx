@@ -13,7 +13,9 @@ import ReportsAdminPage from "@/pages/Admin/ReportsAdminPage";
 import SettingsAdminPage from "@/pages/Admin/SettingsAdminPage";
 import ShipmentsUserPage from "@/pages/User/ShipmentsUserPage";
 import ShipmentDetailUserPage from "@/pages/User/ShipmentDetailUserPage";
-
+import IncomingUserPage from "@/pages/User/IncomingUserPage";
+import IncomingDetailUserPage from "@/pages/User/IncomingDetailUserPage";
+import ProfileUserPage from "@/pages/User/ProfileUserPage";
 import CreateShipmentPage from "@/pages/User/CreateShipmentPage";
 import NotFoundPage from "@/pages/Error/NotFoundPage";
 
@@ -25,6 +27,9 @@ function AppRoutes() {
       <Route path="/user/shipments" element={<ShipmentsUserPage />} />
       <Route path="/user/shipments/:shipmentId" element={<ShipmentDetailUserPage />} />
       <Route path="/user/create-shipment" element={<CreateShipmentPage />} />
+      <Route path="/user/incoming" element={<IncomingUserPage />} />
+      <Route path="/user/incoming/:incomingId" element={<IncomingDetailUserPage />} />
+      <Route path="/user/profile" element={<ProfileUserPage />} />
 
       {/* AUTH ROUTES */}
       <Route path="/login" element={<LoginPage />} />
