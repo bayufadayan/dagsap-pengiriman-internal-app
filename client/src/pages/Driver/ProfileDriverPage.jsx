@@ -1,0 +1,172 @@
+import {
+  Bell,
+  ChevronRight,
+  UserRound,
+  Mail,
+  Phone,
+  ShieldCheck,
+  LockKeyhole,
+  Headphones,
+  Info,
+  LogOut,
+  ClipboardCheck,
+  Truck,
+  CalendarDays,
+} from "lucide-react";
+import DriverMobileLayout from "@/layouts/DriverMobileLayout";
+import { driverProfile } from "@/data/driverDummyData";
+
+function InfoRow({ icon, label, value }) {
+  return (
+    <div className="d-flex align-items-center gap-3 py-3 border-bottom">
+      <div
+        className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
+        style={{ width: 44, height: 44 }}
+      >
+        {icon}
+      </div>
+
+      <div className="flex-grow-1">
+        <div className="small text-secondary">{label}</div>
+        <div className="fw-semibold">{value}</div>
+      </div>
+
+      <ChevronRight size={20} className="text-secondary" />
+    </div>
+  );
+}
+
+function MenuRow({ icon, title, description, danger = false }) {
+  return (
+    <button className="btn w-100 text-start bg-white d-flex align-items-center gap-3 py-3 border-bottom">
+      <div
+        className={`rounded-circle d-flex align-items-center justify-content-center ${
+          danger ? "bg-danger-subtle text-danger" : "bg-primary-subtle text-primary"
+        }`}
+        style={{ width: 44, height: 44 }}
+      >
+        {icon}
+      </div>
+
+      <div className="flex-grow-1">
+        <div className={`fw-bold ${danger ? "text-danger" : "text-dark"}`}>{title}</div>
+        <div className="small text-secondary">{description}</div>
+      </div>
+
+      <ChevronRight className={danger ? "text-danger" : "text-secondary"} />
+    </button>
+  );
+}
+
+export default function ProfileDriverPage() {
+  return (
+    <DriverMobileLayout>
+      <div className="px-3 pt-4 pb-3">
+        <header className="d-flex justify-content-between align-items-start mb-4">
+          <div>
+            <h1 className="h3 fw-bold mb-2">Profil Driver</h1>
+            <p className="text-secondary mb-0">Kelola akun dan akses tugas driver.</p>
+          </div>
+
+          <button
+            className="btn btn-light border rounded-4 position-relative shadow-sm"
+            style={{ width: 48, height: 48 }}
+          >
+            <Bell size={22} />
+            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+              3
+            </span>
+          </button>
+        </header>
+
+        <section className="bg-white border rounded-4 overflow-hidden shadow-sm mb-4">
+          <div
+            className="p-4 text-white"
+            style={{
+              background: "linear-gradient(135deg, #1D72B8, #075BD8)",
+            }}
+          >
+            <div className="d-flex align-items-center gap-3">
+              <div
+                className="rounded-circle bg-white d-flex align-items-center justify-content-center text-primary fw-bold"
+                style={{ width: 86, height: 86, fontSize: 28 }}
+              >
+                DB
+              </div>
+
+              <div className="flex-grow-1">
+                <div className="fs-4 fw-bold">{driverProfile.name}</div>
+                <div>{driverProfile.email}</div>
+                <span className="badge bg-success rounded-pill mt-2">{driverProfile.status}</span>
+              </div>
+
+              <ChevronRight />
+            </div>
+          </div>
+
+          <div className="row text-center py-3">
+            <div className="col border-end">
+              <ClipboardCheck className="text-primary mb-2" />
+              <div className="fs-3 fw-bold">{driverProfile.completed}</div>
+              <div className="small text-secondary">Total</div>
+            </div>
+            <div className="col border-end">
+              <Truck className="text-warning mb-2" />
+              <div className="fs-3 fw-bold">{driverProfile.inProgress}</div>
+              <div className="small text-secondary">Tugas</div>
+            </div>
+            <div className="col">
+              <CalendarDays className="text-success mb-2" />
+              <div className="fs-3 fw-bold">{driverProfile.monthlyDone}</div>
+              <div className="small text-secondary">Selesai</div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mb-4">
+          <h2 className="h4 fw-bold mb-3">Informasi Akun</h2>
+
+          <div className="bg-white border rounded-4 px-3 shadow-sm">
+            <InfoRow
+              icon={<UserRound size={22} />}
+              label="Nama Lengkap"
+              value={driverProfile.name}
+            />
+            <InfoRow icon={<Mail size={22} />} label="Email" value={driverProfile.email} />
+            <InfoRow icon={<Phone size={22} />} label="Nomor Telepon" value={driverProfile.phone} />
+            <InfoRow icon={<ShieldCheck size={22} />} label="Role" value={driverProfile.role} />
+          </div>
+        </section>
+
+        <section className="mb-4">
+          <h2 className="h4 fw-bold mb-3">Keamanan</h2>
+
+          <div className="bg-white border rounded-4 px-3 shadow-sm">
+            <MenuRow
+              icon={<LockKeyhole size={22} />}
+              title="Ubah Kata Sandi"
+              description="Perbarui kata sandi akun kamu"
+            />
+          </div>
+        </section>
+
+        <section className="mb-4">
+          <h2 className="h4 fw-bold mb-3">Bantuan & Lainnya</h2>
+
+          <div className="bg-white border rounded-4 px-3 shadow-sm">
+            <MenuRow
+              icon={<Headphones size={22} />}
+              title="Hubungi Admin"
+              description="Ada masalah? Hubungi admin"
+            />
+            <MenuRow icon={<Info size={22} />} title="Tentang SPID" description="Versi 1.0.0" />
+          </div>
+        </section>
+
+        <section className="bg-white border border-danger rounded-4 px-3 shadow-sm">
+          <MenuRow icon={<LogOut size={22} />} title="Keluar dari Akun" description="" danger />
+        </section>
+      </div>
+    </DriverMobileLayout>
+  );
+}

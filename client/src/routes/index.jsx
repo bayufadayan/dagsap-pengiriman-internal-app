@@ -17,6 +17,11 @@ import IncomingUserPage from "@/pages/User/IncomingUserPage";
 import IncomingDetailUserPage from "@/pages/User/IncomingDetailUserPage";
 import ProfileUserPage from "@/pages/User/ProfileUserPage";
 import CreateShipmentPage from "@/pages/User/CreateShipmentPage";
+import TasksDriverPage from "@/pages/Driver/TasksDriverPage";
+import TaskDetailDriverPage from "@/pages/Driver/TaskDetailDriverPage";
+import ScanDriverPage from "@/pages/Driver/ScanDriverPage";
+import HistoryDriverPage from "@/pages/Driver/HistoryDriverPage";
+import ProfileDriverPage from "@/pages/Driver/ProfileDriverPage";
 import NotFoundPage from "@/pages/Error/NotFoundPage";
 
 function AppRoutes() {
@@ -30,6 +35,13 @@ function AppRoutes() {
       <Route path="/user/incoming" element={<IncomingUserPage />} />
       <Route path="/user/incoming/:incomingId" element={<IncomingDetailUserPage />} />
       <Route path="/user/profile" element={<ProfileUserPage />} />
+
+      {/* DRIVER ROUTES */}
+      <Route path="/driver" element={<TasksDriverPage />} />
+      <Route path="/driver/tasks/:taskId" element={<TaskDetailDriverPage />} />
+      <Route path="/driver/scan" element={<ScanDriverPage />} />
+      <Route path="/driver/history" element={<HistoryDriverPage />} />
+      <Route path="/driver/profile" element={<ProfileDriverPage />} />
 
       {/* AUTH ROUTES */}
       <Route path="/login" element={<LoginPage />} />
