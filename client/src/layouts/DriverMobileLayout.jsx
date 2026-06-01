@@ -3,18 +3,20 @@ import DriverDesktopSidebar from "@/components/driver/DriverDesktopSidebar";
 
 export default function DriverMobileLayout({ children, hideBottomNav = false, maxWidth = 430 }) {
   return (
-    <div className="min-vh-100 d-flex bg-light">
+    <div className="driver-shell min-vh-100 d-flex bg-light">
       <DriverDesktopSidebar />
 
-      <main className="flex-grow-1">
+      <main className="driver-shell-main flex-grow-1">
         <div
-          className="mx-auto bg-light min-vh-100 position-relative"
-          style={{
-            maxWidth: `min(100%, ${maxWidth}px)`,
-            paddingBottom: hideBottomNav ? 0 : 88,
-          }}
+          className="driver-shell-content"
+          style={{ "--driver-mobile-max-width": `${maxWidth}px` }}
         >
-          {children}
+          <div
+            className="driver-shell-frame min-vh-100 position-relative"
+            style={{ paddingBottom: hideBottomNav ? 0 : 88 }}
+          >
+            {children}
+          </div>
         </div>
       </main>
 
