@@ -1,7 +1,7 @@
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
 import AppRoutes from "./routes/index.jsx";
-import ServerErrorPage from "@/pages/error-temp/ServerErrorPage.jsx";
+import ServerErrorPage from "@/pages/error/ServerErrorPage.jsx";
 import "./App.css";
 
 function App() {
