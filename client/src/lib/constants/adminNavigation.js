@@ -9,7 +9,7 @@ import {
   Settings,
 } from "lucide-react";
 
-const sidebarNavigation = [
+const adminNavigation = [
   {
     title: "Menu Utama",
     items: [
@@ -35,4 +35,4 @@ const sidebarNavigation = [
   },
 ];
 
-export default sidebarNavigation;
+export default adminNavigation;

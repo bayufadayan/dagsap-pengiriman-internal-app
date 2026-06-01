@@ -1,13 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { Home, Package, Plus, Inbox, UserRound } from "lucide-react";
-
-const navItems = [
-  { label: "Beranda", path: "/user", icon: Home },
-  { label: "Pengiriman", path: "/user/shipments", icon: Package },
-  { label: "Buat", path: "/user/create-shipment", icon: Plus, isMain: true },
-  { label: "Penerimaan", path: "/user/incoming", icon: Inbox },
-  { label: "Profil", path: "/user/profile", icon: UserRound },
-];
+import userNavigation from "@/lib/constants/userNavigation";
 
 export default function UserBottomNav() {
   return (
@@ -40,7 +32,7 @@ export default function UserBottomNav() {
         </svg>
 
         <div className="user-bottom-nav-menu">
-          {navItems.map((item) => {
+          {userNavigation.map((item) => {
             const Icon = item.icon;
 
             return (

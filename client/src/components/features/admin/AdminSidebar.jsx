@@ -1,6 +1,6 @@
 import AppIcon from "@/assets/app-icon.svg";
 import { CircleUserRound, LogOut } from "lucide-react";
-import sidebarNavigation from "@/lib/constants/sidebarNavigation";
+import sidebarNavigation from "@/lib/constants/adminNavigation";
 import SidebarGroup from "../../shared/sidebar/SidebarGroup";
 
 export default function AdminSidebar() {
