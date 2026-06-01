@@ -6,18 +6,26 @@ export default function ResetPasswordForm() {
   return (
     <Form className="d-flex flex-column gap-3">
       <MyInputField
-        label="Kata Sandi Baru"
         id="new-password"
+        label="Kata sandi baru"
         placeholder="Masukkan kata sandi baru"
         type="password"
       />
+
       <MyInputField
-        label="Konfirmasi Kata Sandi"
         id="confirm-password"
-        placeholder="Ulangi kata sandi baru"
+        label="Ulangi kata sandi"
+        placeholder="Ulangi kata sandi"
         type="password"
       />
-      <MyButton>Simpan Kata Sandi</MyButton>
+
+      <MyButton type="submit">Simpan Kata Sandi</MyButton>
+
+      <p className="small mb-0 mt-3">
+        Minimal 8 karakter, kombinasi
+        <br />
+        huruf dan angka lebih disarankan.
+      </p>
     </Form>
   );
 }

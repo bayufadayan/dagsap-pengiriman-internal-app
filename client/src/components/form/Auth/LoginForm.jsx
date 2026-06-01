@@ -6,16 +6,19 @@ import { MyButton } from "../../ui/MyButton";
 export default function LoginForm() {
   return (
     <Form className="d-flex flex-column gap-3">
-      <MyInputField label="Email" id="email" placeholder="Email" />
-      <MyInputField label="Password" id="password" placeholder="Password" type="password" />
+      <MyInputField id="email" label="Email" placeholder="Email" />
+
+      <MyInputField id="password" label="Kata sandi" placeholder="Kata sandi" type="password" />
+
       <MyTextLink
-        href="/forgot-password"
+        to="/forgot-password"
         className="text-decoration-underline align-self-end"
         style={{ textUnderlineOffset: "3px" }}
       >
         Lupa kata sandi
       </MyTextLink>
-      <MyButton>Masuk</MyButton>
+
+      <MyButton type="submit">Masuk</MyButton>
     </Form>
   );
 }

@@ -1,13 +1,14 @@
+import { Link } from "react-router-dom";
 import cn from "@/utils/cn";
 
-export default function TextLink({ href = "#", children, className, ...props }) {
+export default function MyTextLink({ to = "#", children, className, ...props }) {
   return (
-    <a
-      href={href}
+    <Link
+      to={to}
       className={cn("link-primary text-decoration-none small fw-medium transition-all", className)}
       {...props}
     >
       {children}
-    </a>
+    </Link>
   );
 }

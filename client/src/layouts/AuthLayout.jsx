@@ -2,30 +2,71 @@ import { Container } from "react-bootstrap";
 import cn from "@/utils/cn";
 import AuthBackground from "@/assets/images/auth-background.png";
 import AppLogo from "@/assets/app-logo.svg";
+import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
 
-export default function AuthLayout({ title, description, children, isLoginPage = false }) {
+export default function AuthLayout({
+  title,
+  description,
+  mobileTitle,
+  mobileDescription,
+  icon: Icon,
+  children,
+  isLoginPage = false,
+}) {
+  const finalMobileTitle = mobileTitle ?? title;
+  const finalMobileDescription = mobileDescription ?? description;
+
   return (
-    <main className="background-light position-relative d-flex flex-column justify-content-center vh-100 px-3 overflow-hidden">
-      <div className="position-absolute top-0 start-0 w-100 h-100 z-0">
-        <img
-          src={AuthBackground}
-          alt="Auth Background"
-          className="w-100 h-100"
-          style={{ objectFit: "cover", opacity: 0.5 }}
-        />
-      </div>
+    <main className="auth-page position-relative min-vh-100 overflow-hidden">
+      <img src={AuthBackground} alt="" aria-hidden="true" className="auth-bg" />
 
-     <Container className={cn("position-relative z-1 d-inline-block p-4 rounded border bg-white", isLoginPage ? "pt-0" : "pt-5")}>
-        {!isLoginPage && (
-          <figure className="position-absolute top-0 start-50 translate-middle bg-white border rounded-circle p-3 m-0 shadow-sm d-flex align-items-center justify-content-center">
-            <img className="d-block auth-logo" src={AppLogo} alt="App Logo" />
-          </figure>
-        )}
-        <div className="d-flex flex-column gap-1 mt-4 mb-2 text-center">
-          <h1 className="header-font primary-font-color fw-bold">{title}</h1>
-          <p className="dark-font-color">{description}</p>
+      <Container className="auth-container position-relative z-1">
+        {/* Desktop Layout */}
+        <div className="auth-shell d-none d-lg-grid">
+          <AuthBrandPanel />
+
+          <section className="auth-form-panel d-flex align-items-center justify-content-center">
+            <div className="auth-form-content w-100">
+              {Icon && (
+                <div className="auth-icon-badge mx-auto mb-3">
+                  <Icon size={38} strokeWidth={2.5} />
+                </div>
+              )}
+
+              <div className="text-center mb-4">
+                <h2 className="auth-form-title mb-3">{title}</h2>
+                <p className="auth-form-description mb-0">{description}</p>
+              </div>
+
+              {children}
+            </div>
+          </section>
         </div>
-        {children}
+
+        {/* Mobile Layout */}
+        <div className="auth-mobile-wrapper d-lg-none">
+          <section
+            className={cn(
+              "auth-mobile-card position-relative bg-white border",
+              isLoginPage ? "pt-4" : "pt-5",
+            )}
+          >
+            {!isLoginPage && (
+              <figure className="auth-mobile-logo-badge">
+                <img src={AppLogo} alt="SPID" />
+              </figure>
+            )}
+
+            <div className="text-center mb-4">
+              <h1 className="auth-mobile-title mb-3 header-font">{finalMobileTitle}</h1>
+              <p className="auth-mobile-description mb-0">{finalMobileDescription}</p>
+            </div>
+
+            {children}
+          </section>
+
+          {isLoginPage && <p className="auth-mobile-version mb-0">Version 1.0.0</p>}
+        </div>
       </Container>
     </main>
   );
