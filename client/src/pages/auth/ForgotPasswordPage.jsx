@@ -1,6 +1,6 @@
 import { LockKeyhole } from "lucide-react";
 import AuthLayout from "@/layouts/AuthLayout";
-import ForgotPasswordForm from "@/components/form/Auth/ForgotPasswordForm";
+import ForgotPasswordForm from "@/components/forms/auth/ForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
   return (

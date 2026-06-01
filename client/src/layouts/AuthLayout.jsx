@@ -2,7 +2,7 @@ import { Container } from "react-bootstrap";
 import cn from "@/lib/utils/cn";
 import AuthBackground from "@/assets/images/auth-background.png";
 import AppLogo from "@/assets/app-logo.svg";
-import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
+import AuthBrandPanel from "@/components/features/auth/AuthBrandPanel";
 
 export default function AuthLayout({
   title,

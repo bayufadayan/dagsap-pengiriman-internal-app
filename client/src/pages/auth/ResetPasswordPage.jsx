@@ -1,6 +1,6 @@
 import { KeyRound } from "lucide-react";
 import AuthLayout from "@/layouts/AuthLayout";
-import ResetPasswordForm from "@/components/form/Auth/ResetPasswordForm";
+import ResetPasswordForm from "@/components/forms/auth/ResetPasswordForm";
 
 export default function ResetPasswordPage() {
   return (

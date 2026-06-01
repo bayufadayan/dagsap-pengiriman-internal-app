@@ -10,7 +10,7 @@ import {
   Info,
   LogOut,
 } from "lucide-react";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
+import UserLayout from "@/layouts/UserLayout";
 import { userProfile } from "@/data/userDummyData";
 
 function ProfileMenuItem({ icon, title, description, danger = false, withBorder = true }) {
@@ -66,7 +66,7 @@ function AccountInfoRow({ icon, label, value, withBorder = true }) {
 
 export default function ProfileUserPage() {
   return (
-    <UserMobileLayout>
+    <UserLayout>
       <div className="px-3 px-lg-4 py-3 py-lg-4">
         <header className="d-flex justify-content-between align-items-start mb-4">
           <div>
@@ -198,6 +198,6 @@ export default function ProfileUserPage() {
           </div>
         </div>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }

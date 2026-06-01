@@ -1,5 +1,5 @@
-import DriverBottomNav from "@/components/driver/DriverBottomNav";
-import DriverDesktopSidebar from "@/components/driver/DriverDesktopSidebar";
+import DriverBottomNav from "@/components/features/driver/DriverBottomNav";
+import DriverDesktopSidebar from "@/components/features/driver/DriverDesktopSidebar";
 
 export default function DriverMobileLayout({ children, hideBottomNav = false, maxWidth = 430 }) {
   return (

@@ -1,13 +1,13 @@
 import { Bell, Search, SlidersHorizontal } from "lucide-react";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
-import ShipmentCard from "@/components/user/ShipmentCard";
+import UserLayout from "@/layouts/UserLayout";
+import ShipmentCard from "@/components/features/user/ShipmentCard";
 import { userShipments } from "@/data/userDummyData";
 
 const filters = ["Semua", "Aktif", "Menunggu", "Selesai", "Dibatalkan"];
 
 export default function ShipmentsUserPage() {
   return (
-    <UserMobileLayout>
+    <UserLayout>
       <div className="px-3 px-lg-4 py-3 py-lg-4">
         <header className="d-flex justify-content-between align-items-start mb-4">
           <div>
@@ -129,6 +129,6 @@ export default function ShipmentsUserPage() {
           </div>
         </div>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }

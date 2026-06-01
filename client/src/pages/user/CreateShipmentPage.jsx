@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Form } from "react-bootstrap";
 import { ArrowLeft, Check, Plus, Trash2, Package } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
+import UserLayout from "@/layouts/UserLayout";
 import { MyButton } from "@/components/ui/MyButton";
 import { MyInputField, MyTextAreaField } from "@/components/ui/MyInputField";
 
@@ -38,7 +38,7 @@ export default function CreateShipmentPage() {
   }
 
   return (
-    <UserMobileLayout hideBottomNav>
+    <UserLayout hideBottomNav>
       <div className="min-vh-100 d-flex flex-column bg-white">
         <header className="px-3 pt-3 pb-2 border-bottom">
           <div className="d-flex align-items-center justify-content-between">
@@ -364,7 +364,7 @@ export default function CreateShipmentPage() {
           </div>
         </footer>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }
 

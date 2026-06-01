@@ -13,7 +13,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
+import UserLayout from "@/layouts/UserLayout";
 import { incomingDetail } from "@/data/userDummyData";
 import { MyButton } from "@/components/ui/MyButton";
 
@@ -59,7 +59,7 @@ export default function IncomingDetailUserPage() {
   const navigate = useNavigate();
 
   return (
-    <UserMobileLayout hideBottomNav>
+    <UserLayout hideBottomNav>
       <div className="min-vh-100 bg-white d-flex flex-column">
         <header className="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
           <button className="btn btn-link text-primary p-0" onClick={() => navigate(-1)}>
@@ -222,6 +222,6 @@ export default function IncomingDetailUserPage() {
           </MyButton>
         </footer>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }

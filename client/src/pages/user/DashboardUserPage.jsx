@@ -1,13 +1,13 @@
 import { Bell, Plus, ChevronRight, Box } from "lucide-react";
 import { Link } from "react-router-dom";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
-import SummaryCard from "@/components/user/SummaryCard";
-import ShipmentCard from "@/components/user/ShipmentCard";
+import UserLayout from "@/layouts/UserLayout";
+import SummaryCard from "@/components/features/user/SummaryCard";
+import ShipmentCard from "@/components/features/user/ShipmentCard";
 import { userSummary, userShipments, incomingShipments } from "@/data/userDummyData";
 
 export default function DashboardUserPage() {
   return (
-    <UserMobileLayout>
+    <UserLayout>
       <div className="px-3 px-lg-4 pt-4 pb-3 pb-lg-4">
         <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3 mb-4">
           <div>
@@ -160,6 +160,6 @@ export default function DashboardUserPage() {
           </div>
         </div>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }

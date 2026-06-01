@@ -12,14 +12,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import UserMobileLayout from "@/layouts/UserMobileLayout";
+import UserLayout from "@/layouts/UserLayout";
 import { shipmentDetail } from "@/data/userDummyData";
 
 export default function ShipmentDetailUserPage() {
   const navigate = useNavigate();
 
   return (
-    <UserMobileLayout maxWidth={1280}>
+    <UserLayout maxWidth={1280}>
       <div className="px-3 px-lg-4 py-3 py-lg-4">
         <header className="d-flex align-items-center justify-content-between mb-3">
           <button className="btn btn-link text-dark p-0" onClick={() => navigate(-1)}>
@@ -249,6 +249,6 @@ export default function ShipmentDetailUserPage() {
           Pembatalan hanya dapat dilakukan sebelum barang diambil driver.
         </p>
       </div>
-    </UserMobileLayout>
+    </UserLayout>
   );
 }

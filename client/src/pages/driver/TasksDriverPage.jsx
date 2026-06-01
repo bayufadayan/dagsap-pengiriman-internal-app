@@ -1,7 +1,7 @@
 import { Bell, Search, SlidersHorizontal } from "lucide-react";
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
-import DriverStatCard from "@/components/driver/DriverStatCard";
-import DriverTaskCard from "@/components/driver/DriverTaskCard";
+import DriverStatCard from "@/components/features/driver/DriverStatCard";
+import DriverTaskCard from "@/components/features/driver/DriverTaskCard";
 import { driverStats, driverTasks } from "@/data/driverDummyData";
 
 const filters = ["Semua", "Pickup", "Diantar", "Selesai"];

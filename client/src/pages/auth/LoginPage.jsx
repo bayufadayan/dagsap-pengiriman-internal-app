@@ -1,6 +1,6 @@
 import { LogIn } from "lucide-react";
 import AuthLayout from "@/layouts/AuthLayout";
-import LoginForm from "@/components/form/Auth/LoginForm";
+import LoginForm from "@/components/forms/auth/LoginForm";
 import AppLogo from "@/assets/app-logo.svg";
 
 export default function LoginPage() {
