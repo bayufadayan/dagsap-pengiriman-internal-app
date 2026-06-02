@@ -3,8 +3,18 @@ import { AppError } from '#errors/app.error';
 import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
 import { saveUploadedImage } from '#utils/uploadImage';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-
-const { Shipment, ShipmentItem, ShipmentRoute, ShipmentLog, User, OfficeLocation, sequelize } = db;
+import { Sequelize } from 'sequelize';
+import { Op } from 'sequelize';
+const {
+  Shipment,
+  ShipmentItem,
+  ShipmentRoute,
+  ShipmentLog,
+  ShipmentAssignment,
+  User,
+  OfficeLocation,
+  sequelize,
+} = db;
 
 export const createShipmentService = async (creatorUserId, payload, files) => {
   const t = await sequelize.transaction();
@@ -77,7 +87,7 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
         item_type: item.item_type?.toUpperCase() || 'PACKAGE',
         description: item.description || null,
         img_item_url: imgItemUrl,
-        qr_code_url: qrCodeUrl,
+        img_qrcode_url: qrCodeUrl,
         status: 'PENDING',
       });
     }
@@ -186,4 +196,62 @@ export const getShipmentByCodeService = async (shipmentCode) => {
   });
 
   return shipment;
+};
+
+export const getMyShipmentsService = async (userId) => {
+  const shipments = await Shipment.findAll({
+    where: {
+      creator_user_id: userId,
+    },
+    attributes: [
+      'id',
+      'shipment_code',
+      'title',
+      'description',
+      'is_round_trip',
+      'status',
+      'createdAt',
+      // Hitung total item
+      [
+        Sequelize.literal(`(
+          SELECT COUNT(*)
+          FROM shipment_items
+          WHERE shipment_items.shipment_id = Shipment.id
+        )`),
+        'itemCount',
+      ],
+      // Hitung total tujuan rute
+      [
+        Sequelize.literal(`(
+          SELECT COUNT(*)
+          FROM shipment_routes
+          WHERE shipment_routes.shipment_id = Shipment.id
+        )`),
+        'routeCount',
+      ],
+    ],
+    include: [
+      {
+        model: ShipmentAssignment,
+        as: 'assignments',
+        required: false, // Boleh kosong (belum ada driver)
+        where: {
+          // Kalau ada history ganti driver, ambil yang aktif aja
+          status: {
+            [Op.notIn]: ['CANCELLED', 'COMPLETED'],
+          },
+        },
+        include: [
+          {
+            model: User,
+            as: 'driver',
+            attributes: ['id', 'fullname', 'phone'],
+          },
+        ],
+      },
+    ],
+    order: [['createdAt', 'DESC']],
+  });
+
+  return shipments;
 };

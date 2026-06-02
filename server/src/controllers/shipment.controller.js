@@ -5,6 +5,7 @@ import {
   createShipmentService,
   getAllShipmentsService,
   getShipmentByCodeService,
+  getMyShipmentsService,
 } from '#services/shipment.service';
 
 export const createShipment = asyncHandler(async (req, res) => {
@@ -56,5 +57,16 @@ export const getShipmentByCode = asyncHandler(async (req, res) => {
     success: true,
     message: 'Detail resi berhasil diambil',
     data: shipment,
+  });
+});
+
+export const getMyShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const shipments = await getMyShipmentsService(userId);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Riwayat pengiriman saya berhasil diambil',
+    data: shipments,
   });
 });
