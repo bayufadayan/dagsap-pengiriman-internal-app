@@ -1,27 +1,49 @@
 import { z } from 'zod';
 
-export const createShipmentSchema = z.object({
-  title: z.string().min(3, 'Judul wajib diisi (min 3 karakter)'),
-  description: z.string().optional(),
-  is_round_trip: z.boolean().default(false),
+const optionalText = z.string().trim().optional().default('');
 
-  items: z
-    .array(
-      z.object({
-        item_name: z.string().min(1, 'Nama barang wajib diisi'),
-        description: z.string().optional(),
-        photo_url: z.string().url('Format URL foto tidak valid').optional(),
-      })
-    )
-    .min(1, 'Minimal harus ada 1 barang dikirim'),
+const booleanFromFormData = z.preprocess((value) => {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
+}, z.boolean().default(false));
+
+const itemTypeSchema = z.preprocess(
+  (value) => {
+    if (typeof value === 'string') return value.toLowerCase();
+    return value;
+  },
+  z.enum(['document', 'package'], {
+    error: 'Tipe barang harus document atau package',
+  })
+);
+
+export const createShipmentSchema = z.object({
+  title: z.string().trim().min(3, 'Judul wajib diisi (min 3 karakter)'),
+
+  description: optionalText,
+
+  is_round_trip: booleanFromFormData,
 
   routes: z
     .array(
       z.object({
-        recipient_user_id: z.string().uuid('ID Penerima tidak valid wajib diisi'),
-        route_type: z.string().optional(),
-        notes: z.string().optional(),
+        recipient_user_id: z.string().uuid('ID penerima tidak valid'),
+
+        office_location_id: z.string().uuid('ID lokasi tidak valid'),
+
+        notes: optionalText,
       })
     )
     .min(1, 'Minimal harus ada 1 rute tujuan'),
+
+  items: z
+    .array(
+      z.object({
+        item_name: z.string().trim().min(1, 'Nama barang wajib diisi'),
+        item_type: itemTypeSchema.default('package'),
+        description: optionalText,
+      })
+    )
+    .min(1, 'Minimal harus ada 1 barang dikirim'),
 });

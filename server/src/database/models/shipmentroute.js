@@ -8,14 +8,17 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
       ShipmentRoute.belongsTo(models.User, {
         foreignKey: 'recipient_user_id',
         as: 'recipient',
       });
+
       ShipmentRoute.belongsTo(models.OfficeLocation, {
         foreignKey: 'office_location_id',
         as: 'location',
       });
+
       ShipmentRoute.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_route_id',
         as: 'conditionLogs',
@@ -48,10 +51,6 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: 0,
       },
-      route_type: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
-      },
       status: {
         type: DataTypes.STRING(50),
         allowNull: true,
@@ -73,5 +72,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ShipmentRoute;
 };

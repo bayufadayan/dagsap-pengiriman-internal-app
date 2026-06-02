@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 'use strict';
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -45,10 +46,6 @@ module.exports = {
         allowNull: false,
         defaultValue: 0,
       },
-      route_type: {
-        type: Sequelize.STRING(50),
-        allowNull: true,
-      },
       status: {
         type: Sequelize.STRING(50),
         allowNull: true,
@@ -73,6 +70,7 @@ module.exports = {
       },
     });
   },
+
   async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('shipment_routes');
   },

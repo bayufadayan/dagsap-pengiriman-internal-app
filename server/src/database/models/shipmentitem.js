@@ -8,10 +8,12 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
       ShipmentItem.hasMany(models.ScanLog, {
         foreignKey: 'shipment_item_id',
         as: 'scans',
       });
+
       ShipmentItem.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_item_id',
         as: 'conditionLogs',
@@ -39,15 +41,20 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
+      item_type: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+        defaultValue: 'PACKAGE',
+      },
       description: {
         type: DataTypes.TEXT,
         allowNull: true,
       },
-      photo_url: {
+      img_item_url: {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
-      barcode_value: {
+      img_barcode_url: {
         type: DataTypes.STRING(100),
         allowNull: true,
       },
@@ -64,5 +71,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ShipmentItem;
 };

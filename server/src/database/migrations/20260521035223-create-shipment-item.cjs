@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 'use strict';
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -28,15 +29,20 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: true,
       },
+      item_type: {
+        type: Sequelize.STRING(50),
+        allowNull: false,
+        defaultValue: 'PACKAGE',
+      },
       description: {
         type: Sequelize.TEXT,
         allowNull: true,
       },
-      photo_url: {
+      img_item_url: {
         type: Sequelize.STRING(255),
         allowNull: true,
       },
-      barcode_value: {
+      img_barcode_url: {
         type: Sequelize.STRING(100),
         allowNull: true,
       },
@@ -56,6 +62,7 @@ module.exports = {
       },
     });
   },
+
   async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('shipment_items');
   },
