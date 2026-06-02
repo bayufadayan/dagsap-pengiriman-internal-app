@@ -17,5 +17,6 @@
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "tailwindCSS.validate": false
+  "tailwindCSS.validate": false,
+  "postman.settings.dotenv-detection-notification-visibility": false
 }
