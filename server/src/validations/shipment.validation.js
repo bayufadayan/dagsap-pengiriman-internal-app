@@ -45,3 +45,18 @@ export const createShipmentSchema = z.object({
     )
     .min(1, 'Minimal harus ada 1 barang dikirim'),
 });
+
+export const assignDriverSchema = z.object({
+  driver_user_id: z.string().uuid('ID Driver tidak valid'),
+});
+
+// Validasi untuk Update Status (oleh Driver)
+export const updateStatusSchema = z.object({
+  status: z.string().min(1, 'Status wajib diisi'),
+  notes: optionalText,
+});
+
+// Validasi untuk Terima Barang (Receive)
+export const receiveShipmentSchema = z.object({
+  notes: optionalText,
+});

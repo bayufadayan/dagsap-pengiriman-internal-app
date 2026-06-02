@@ -255,3 +255,184 @@ export const getMyShipmentsService = async (userId) => {
 
   return shipments;
 };
+
+export const getIncomingShipmentsService = async (userId) => {
+  const shipments = await Shipment.findAll({
+    include: [
+      {
+        model: User,
+        as: 'creator',
+        attributes: ['id', 'fullname', 'phone'],
+      },
+      {
+        model: ShipmentRoute,
+        as: 'routes',
+        // Filter: Hanya ambil shipment yang salah satu rutenya ditujukan ke user ini
+        where: { recipient_user_id: userId },
+        include: [
+          { model: OfficeLocation, as: 'location', attributes: ['name', 'building', 'room'] },
+        ],
+      },
+    ],
+    order: [['createdAt', 'DESC']],
+  });
+  return shipments;
+};
+
+export const getDriverTasksService = async (driverId) => {
+  const tasks = await Shipment.findAll({
+    include: [
+      {
+        model: ShipmentAssignment,
+        as: 'assignments',
+        where: { driver_user_id: driverId },
+        required: true, // INNER JOIN: Wajib ada assignment untuk driver ini
+      },
+      {
+        model: User,
+        as: 'creator',
+        attributes: ['fullname', 'phone'],
+      },
+      {
+        model: ShipmentRoute,
+        as: 'routes',
+        include: [{ model: OfficeLocation, as: 'location', attributes: ['name'] }],
+      },
+    ],
+    order: [['createdAt', 'DESC']],
+  });
+  return tasks;
+};
+
+export const assignDriverService = async (shipmentId, assignerId, payload) => {
+  const t = await sequelize.transaction();
+
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, { transaction: t });
+    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+
+    const driver = await User.findOne({
+      where: { id: payload.driver_user_id, role: 'DRIVER' },
+      transaction: t,
+    });
+    if (!driver) throw new AppError('Driver tidak ditemukan atau role tidak valid', 404);
+
+    await ShipmentAssignment.create(
+      {
+        shipment_id: shipmentId,
+        driver_user_id: driver.id,
+        assigned_by: assignerId,
+        assigned_at: new Date(),
+        status: 'ASSIGNED',
+      },
+      { transaction: t }
+    );
+
+    // Update Status Shipment
+    shipment.status = 'DRIVER_ASSIGNED';
+    await shipment.save({ transaction: t });
+
+    // Catat Log
+    await ShipmentLog.create(
+      {
+        shipment_id: shipmentId,
+        actor_user_id: assignerId,
+        action: 'DRIVER_ASSIGNED',
+        description: `Driver ${driver.fullname} ditugaskan untuk pengiriman ini.`,
+      },
+      { transaction: t }
+    );
+
+    await t.commit();
+    return shipment;
+  } catch (error) {
+    await t.rollback();
+    throw error;
+  }
+};
+
+export const updateShipmentStatusService = async (shipmentId, actorId, payload) => {
+  const t = await sequelize.transaction();
+
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, { transaction: t });
+    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+
+    shipment.status = payload.status;
+    await shipment.save({ transaction: t });
+
+    await ShipmentLog.create(
+      {
+        shipment_id: shipmentId,
+        actor_user_id: actorId,
+        action: `STATUS_UPDATED: ${payload.status}`,
+        description: payload.notes || `Status diubah menjadi ${payload.status}`,
+      },
+      { transaction: t }
+    );
+
+    await t.commit();
+    return shipment;
+  } catch (error) {
+    await t.rollback();
+    throw error;
+  }
+};
+
+export const receiveShipmentService = async (shipmentId, receiverId, payload) => {
+  const t = await sequelize.transaction();
+
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      include: [{ model: ShipmentRoute, as: 'routes' }],
+      transaction: t,
+    });
+
+    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+
+    // Cari rute spesifik untuk penerima ini yang statusnya belum selesai
+    const currentRoute = shipment.routes.find(
+      (r) => r.recipient_user_id === receiverId && r.status !== 'RECEIVED'
+    );
+
+    if (!currentRoute) {
+      throw new AppError(
+        'Anda bukan penerima yang sah untuk tahap ini, atau barang sudah Anda terima.',
+        403
+      );
+    }
+
+    // Update rute jadi RECEIVED
+    currentRoute.status = 'RECEIVED';
+    currentRoute.receive_at = new Date();
+    await currentRoute.save({ transaction: t });
+
+    // Cek apakah semua rute sudah komplit
+    const allReceived = shipment.routes.every(
+      (r) => r.status === 'RECEIVED' || r.id === currentRoute.id
+    );
+
+    // Update status Shipment utama
+    shipment.status = allReceived ? 'COMPLETED' : 'PARTIAL_DELIVERED';
+    shipment.current_route_order = currentRoute.route_order;
+    await shipment.save({ transaction: t });
+
+    // Catat ke Log
+    await ShipmentLog.create(
+      {
+        shipment_id: shipmentId,
+        actor_user_id: receiverId,
+        action: 'RECEIVED',
+        description:
+          payload.notes || `Barang diterima oleh pengguna pada rute ke-${currentRoute.route_order}`,
+      },
+      { transaction: t }
+    );
+
+    await t.commit();
+    return shipment;
+  } catch (error) {
+    await t.rollback();
+    throw error;
+  }
+};
