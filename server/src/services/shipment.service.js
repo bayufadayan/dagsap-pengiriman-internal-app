@@ -1,13 +1,12 @@
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import {
-  generateShipmentCode,
-  generateItemCode,
-} from '#utils/shipmentCodeGenerator';
+import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
+import { saveUploadedImage } from '#utils/uploadImage';
+import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
 const { Shipment, ShipmentItem, ShipmentRoute, ShipmentLog, User, OfficeLocation, sequelize } = db;
 
-export const createShipmentService = async (creatorUserId, payload) => {
+export const createShipmentService = async (creatorUserId, payload, files) => {
   const t = await sequelize.transaction();
 
   try {
@@ -15,9 +14,7 @@ export const createShipmentService = async (creatorUserId, payload) => {
     const officeLocationIds = payload.routes.map((route) => route.office_location_id);
 
     const existingRecipientsCount = await User.count({
-      where: {
-        id: recipientIds,
-      },
+      where: { id: recipientIds },
       transaction: t,
     });
 
@@ -26,10 +23,7 @@ export const createShipmentService = async (creatorUserId, payload) => {
     }
 
     const existingLocationsCount = await OfficeLocation.count({
-      where: {
-        id: officeLocationIds,
-        is_active: true,
-      },
+      where: { id: officeLocationIds, is_active: true },
       transaction: t,
     });
 
@@ -37,9 +31,13 @@ export const createShipmentService = async (creatorUserId, payload) => {
       throw new AppError('Salah satu lokasi tujuan tidak ditemukan atau tidak aktif', 404);
     }
 
+    // 1. Generate Shipment Code
+    const shipmentCode = await generateShipmentCode(Shipment);
+
+    // 2. Insert Shipment
     const newShipment = await Shipment.create(
       {
-        shipment_code: generateShipmentCode(),
+        shipment_code: shipmentCode,
         creator_user_id: creatorUserId,
         title: payload.title,
         description: payload.description || null,
@@ -50,15 +48,39 @@ export const createShipmentService = async (creatorUserId, payload) => {
       { transaction: t }
     );
 
-    const itemsData = payload.items.map((item) => ({
-      shipment_id: newShipment.id,
-      item_code: generateItemCode(),
-      item_name: item.item_name,
-      item_type: item.item_type?.toUpperCase() || 'PACKAGE',
-      description: item.description || null,
-      img_item_url: item.photo_url || null,
-      status: 'PENDING',
-    }));
+    // 3. Olah Items: Generate Code, Save File Image, Save QR Code
+    const itemsData = [];
+    for (let i = 0; i < payload.items.length; i++) {
+      const item = payload.items[i];
+
+      const itemCode = generateItemCode({
+        shipmentCode: shipmentCode,
+        itemType: item.item_type,
+        itemIndex: i,
+      });
+
+      // Sinkronisasi index file dengan index item
+      const file = files && files[i] ? files[i] : null;
+      let imgItemUrl = null;
+
+      if (file) {
+        imgItemUrl = await saveUploadedImage(file, itemCode);
+      }
+
+      // Generate QR Code
+      const qrCodeUrl = await generateAndSaveQRCode(itemCode);
+
+      itemsData.push({
+        shipment_id: newShipment.id,
+        item_code: itemCode,
+        item_name: item.item_name,
+        item_type: item.item_type?.toUpperCase() || 'PACKAGE',
+        description: item.description || null,
+        img_item_url: imgItemUrl,
+        qr_code_url: qrCodeUrl,
+        status: 'PENDING',
+      });
+    }
 
     await ShipmentItem.bulkCreate(itemsData, { transaction: t });
 

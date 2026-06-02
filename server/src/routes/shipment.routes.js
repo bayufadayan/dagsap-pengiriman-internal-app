@@ -1,11 +1,20 @@
 import express from 'express';
-import { createShipment, getAllShipments, getShipmentByCode } from '#controllers/shipment.controller';
+import multer from 'multer';
+import {
+  createShipment,
+  getAllShipments,
+  getShipmentByCode,
+} from '#controllers/shipment.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = express.Router();
 
+const upload = multer({ storage: multer.memoryStorage() });
+
 router.use(authenticate);
-router.post('/', createShipment);
+
+router.post('/', upload.array('image'), createShipment);
+
 router.get('/', authorize('ADMIN'), getAllShipments);
 router.get('/:code', getShipmentByCode);
 

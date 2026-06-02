@@ -54,7 +54,7 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
-      img_barcode_url: {
+      img_qrcode_url: {
         type: DataTypes.STRING(100),
         allowNull: true,
       },

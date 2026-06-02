@@ -42,7 +42,7 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: true,
       },
-      img_barcode_url: {
+      img_qrcode_url: {
         type: Sequelize.STRING(100),
         allowNull: true,
       },

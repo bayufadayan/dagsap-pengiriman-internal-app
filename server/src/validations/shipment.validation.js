@@ -29,9 +29,7 @@ export const createShipmentSchema = z.object({
     .array(
       z.object({
         recipient_user_id: z.string().uuid('ID penerima tidak valid'),
-
         office_location_id: z.string().uuid('ID lokasi tidak valid'),
-
         notes: optionalText,
       })
     )

@@ -1,15 +1,28 @@
+/* eslint-disable no-unused-vars */
 import { asyncHandler } from '#utils/asyncHandler';
 import { createShipmentSchema } from '#validations/shipment.validation';
 import {
   createShipmentService,
   getAllShipmentsService,
-  getShipmentByCodeService
+  getShipmentByCodeService,
 } from '#services/shipment.service';
 
 export const createShipment = asyncHandler(async (req, res) => {
-  const validatedData = createShipmentSchema.parse(req.body);
+  let parsedPayload;
+  try {
+    parsedPayload = JSON.parse(req.body.payload);
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: 'Format payload tidak valid. Pastikan formatnya JSON string.',
+    });
+  }
+
+  const validatedData = createShipmentSchema.parse(parsedPayload);
   const creatorUserId = req.user.id;
-  const result = await createShipmentService(creatorUserId, validatedData);
+  const files = req.files;
+
+  const result = await createShipmentService(creatorUserId, validatedData, files);
 
   return res.status(201).json({
     success: true,
