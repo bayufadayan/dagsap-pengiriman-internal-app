@@ -9,6 +9,7 @@ import ShipmentItemModel from './shipmentitem.js';
 import ShipmentLogModel from './shipmentlog.js';
 import ItemConditionLogModel from './itemconditionlog.js';
 import ScanLogModel from './scanlog.js';
+import OfficeLocationModel from './officelocation.js';
 
 const db = {};
 
@@ -20,6 +21,7 @@ db.ShipmentItem = ShipmentItemModel(sequelize, DataTypes);
 db.ShipmentLog = ShipmentLogModel(sequelize, DataTypes);
 db.ItemConditionLog = ItemConditionLogModel(sequelize, DataTypes);
 db.ScanLog = ScanLogModel(sequelize, DataTypes);
+db.OfficeLocation = OfficeLocationModel(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {

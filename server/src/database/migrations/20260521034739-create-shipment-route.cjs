@@ -30,6 +30,16 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
+      office_location_id: {
+        type: Sequelize.UUID,
+        allowNull: true,
+        references: {
+          model: 'office_locations',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
       route_order: {
         type: Sequelize.INTEGER,
         allowNull: false,

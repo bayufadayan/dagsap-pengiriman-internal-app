@@ -12,6 +12,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'recipient_user_id',
         as: 'recipient',
       });
+      ShipmentRoute.belongsTo(models.OfficeLocation, {
+        foreignKey: 'office_location_id',
+        as: 'location',
+      });
       ShipmentRoute.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_route_id',
         as: 'conditionLogs',
@@ -32,6 +36,10 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       recipient_user_id: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      office_location_id: {
         type: DataTypes.UUID,
         allowNull: true,
       },
