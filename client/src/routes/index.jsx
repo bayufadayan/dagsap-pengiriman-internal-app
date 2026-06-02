@@ -23,12 +23,11 @@ import ProfileDriverPage from "@/pages/driver/ProfileDriverPage";
 
 import DashboardAdminPage from "@/pages/admin/DashboardAdminPage";
 import ShipmentsAdminPage from "@/pages/admin/ShipmentsAdminPage";
-import TrackingsAdminPage from "@/pages/admin/TrackingsAdminPage";
+import MonitoringAdminPage from "@/pages/admin/MonitoringAdminPage";
 import AssignmentsAdminPage from "@/pages/admin/AssignmentsAdminPage";
 import DriversAdminPage from "@/pages/admin/DriversAdminPage";
 import UsersAdminPage from "@/pages/admin/UsersAdminPage";
-import ReportsAdminPage from "@/pages/admin/ReportsAdminPage";
-import SettingsAdminPage from "@/pages/admin/SettingsAdminPage";
+import ProfileAdminPage from "@/pages/admin/ProfileAdminPage";
 
 import NotFoundPage from "@/pages/error/NotFoundPage";
 
@@ -68,12 +67,11 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
         <Route path="/admin" element={<DashboardAdminPage />} />
         <Route path="/admin/shipments" element={<ShipmentsAdminPage />} />
-        <Route path="/admin/trackings" element={<TrackingsAdminPage />} />
+        <Route path="/admin/monitoring" element={<MonitoringAdminPage />} />
         <Route path="/admin/assignments" element={<AssignmentsAdminPage />} />
         <Route path="/admin/drivers" element={<DriversAdminPage />} />
         <Route path="/admin/users" element={<UsersAdminPage />} />
-        <Route path="/admin/reports" element={<ReportsAdminPage />} />
-        <Route path="/admin/settings" element={<SettingsAdminPage />} />
+        <Route path="/admin/profile" element={<ProfileAdminPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />
