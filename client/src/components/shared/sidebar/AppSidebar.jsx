@@ -3,6 +3,9 @@ import { CircleUserRound, LogOut } from "lucide-react";
 import SidebarItem from "./SidebarItem";
 import SidebarGroup from "./SidebarGroup";
 
+import { useNavigate } from "react-router-dom";
+import useAuthStore from "@/stores/authStore";
+
 export default function AppSidebar({
   navigation = [],
   username = "Bayu Fadayan",
@@ -10,8 +13,15 @@ export default function AppSidebar({
   grouped = false,
 }) {
   const mainMenu = !grouped ? navigation.find((item) => item.isMain) : null;
-
   const regularMenus = !grouped ? navigation.filter((item) => !item.isMain) : [];
+
+  const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <aside
@@ -76,6 +86,7 @@ export default function AppSidebar({
         <button
           type="button"
           className="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 mt-3 rounded-3"
+          onClick={handleLogout}
         >
           <LogOut size={16} />
           <span>Keluar</span>
