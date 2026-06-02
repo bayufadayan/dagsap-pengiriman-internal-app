@@ -3,35 +3,35 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Figtree:ital,wght@0,300..900;1,300..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 
 .header-font {
-    font-family: 'Figtree', 'Segoe UI', sans-serif;
+  font-family: 'Figtree', 'Segoe UI', sans-serif;
 }
 
 .logo-font {
-    font-family: 'Open Sans', 'Segoe UI', sans-serif;
+  font-family: 'Open Sans', 'Segoe UI', sans-serif;
 }
 
-.primary-font-color{
-    color: var(--primary-color);
+.primary-font-color {
+  color: var(--primary-color);
 }
 
-.secondary-font-color{
-    color: var(--secondary-color);
+.secondary-font-color {
+  color: var(--secondary-color);
 }
 
-.dark-font-color{
-    color: var(--dark-color);
+.dark-font-color {
+  color: var(--dark-color);
 }
 
-.light-font-color{
-    color: var(--light-color);
+.light-font-color {
+  color: var(--light-color);
 }
 
 .background-light {
-    background-color: var(--light-color);
+  background-color: var(--light-color);
 }
 
 .background-dark {
-    background-color: var(--dark-color);
+  background-color: var(--dark-color);
 }
 
 .scrollbar-thin-x {
@@ -73,4 +73,27 @@
 
 .margin-negative-top-5 {
   margin-top: -80px;
+}
+
+.truncate-container {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.truncate-text {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

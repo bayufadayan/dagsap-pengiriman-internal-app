@@ -33,10 +33,13 @@ body,
     width: 100%;
     max-width: min(100%, var(--user-mobile-max-width, 430px));
     margin-inline: auto;
+    overflow-x: clip;
 }
 
 .user-shell-frame {
     background: #f8fafc;
+    width: 100%;
+    overflow-x: clip;
 }
 
 @media (min-width: 992px) {
@@ -64,10 +67,13 @@ body,
     width: 100%;
     max-width: min(100%, var(--driver-mobile-max-width, 430px));
     margin-inline: auto;
+    overflow-x: clip;
 }
 
 .driver-shell-frame {
     background: #f8fafc;
+    width: 100%;
+    overflow-x: clip;
 }
 
 @media (min-width: 992px) {

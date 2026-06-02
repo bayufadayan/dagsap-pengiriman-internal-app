@@ -1,7 +1,8 @@
-import { Bell, Search, SlidersHorizontal } from "lucide-react";
+import { Bell  } from "lucide-react";
 import UserLayout from "@/layouts/UserLayout";
 import ShipmentCard from "@/components/features/user/ShipmentCard";
 import { userShipments } from "@/data/userDummyData";
+import SearchBar from "@/components/shared/search/SearchBar";
 
 const filters = ["Semua", "Aktif", "Menunggu", "Selesai", "Dibatalkan"];
 
@@ -30,19 +31,7 @@ export default function ShipmentsUserPage() {
 
         <div className="row g-4">
           <div className="col-12 col-xxl-8 d-flex flex-column gap-3">
-            <div className="input-group bg-white border rounded-4 shadow-sm overflow-hidden">
-              <span className="input-group-text bg-white border-0">
-                <Search size={18} className="text-secondary" />
-              </span>
-              <input
-                type="search"
-                className="form-control border-0"
-                placeholder="Cari kode atau judul pengiriman..."
-              />
-              <button className="btn btn-light border-0">
-                <SlidersHorizontal size={18} />
-              </button>
-            </div>
+            <SearchBar />
 
             <div className="d-flex gap-2 overflow-auto pb-2 d-xxl-none">
               {filters.map((filter, index) => (

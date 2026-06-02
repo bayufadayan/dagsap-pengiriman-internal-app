@@ -2,20 +2,23 @@ export const userSummary = [
   {
     label: "Aktif",
     value: 3,
-    description: "Dalam perjalanan",
+    description: "Pengiriman",
     variant: "primary",
-  },
-  {
-    label: "Menunggu",
-    value: 1,
-    description: "Menunggu diproses",
-    variant: "warning",
+    type: "active",
   },
   {
     label: "Selesai",
     value: 8,
-    description: "Selesai dikirim",
+    description: "Pengiriman",
     variant: "success",
+    type: "done",
+  },
+  {
+    label: "Penerimaan",
+    value: 5,
+    description: "Untuk saya",
+    variant: "warning",
+    type: "incoming",
   },
 ];
 

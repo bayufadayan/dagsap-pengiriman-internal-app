@@ -1,9 +1,9 @@
 import UserBottomNav from "@/components/features/user/UserBottomNav";
 import UserDesktopSidebar from "@/components/features/user/UserDesktopSidebar";
 
-export default function UserMobileLayout({ children, hideBottomNav = false, maxWidth = 430 }) {
+export default function UserLayout({ children, hideBottomNav = false, maxWidth = 430 }) {
   return (
-    <div className="user-shell min-vh-100 d-flex bg-light">
+    <div className="user-shell min-vh-100 d-lg-flex bg-light">
       <UserDesktopSidebar />
 
       <main className="user-shell-main flex-grow-1">

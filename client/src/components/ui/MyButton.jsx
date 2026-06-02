@@ -22,6 +22,7 @@ export function MyButton({
       )}
       style={{
         minHeight: "3rem",
+        maxHeight: "3rem",
         ...style,
       }}
       {...props}
