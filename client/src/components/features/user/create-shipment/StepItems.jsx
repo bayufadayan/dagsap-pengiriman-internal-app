@@ -1,23 +1,8 @@
 import { Plus, Trash2, Image as ImageIcon, Package } from "lucide-react";
+import useCreateShipmentStore from "@/stores/createShipmentStore";
 
-export default function StepItems({ formData, updateFormData }) {
-  const addItem = () => {
-    updateFormData("items", [
-      ...formData.items,
-      { item_name: "", item_type: "document", description: "", image_file: null },
-    ]);
-  };
-
-  const removeItem = (index) => {
-    const newItems = formData.items.filter((_, i) => i !== index);
-    updateFormData("items", newItems);
-  };
-
-  const handleChange = (index, field, value) => {
-    const newItems = [...formData.items];
-    newItems[index][field] = value;
-    updateFormData("items", newItems);
-  };
+export default function StepItems() {
+  const { items, addItem, removeItem, updateItem } = useCreateShipmentStore();
 
   return (
     <section className="animate__animated animate__fadeIn">
@@ -26,8 +11,14 @@ export default function StepItems({ formData, updateFormData }) {
         Masukkan detail barang atau dokumen yang akan dibawa kurir.
       </p>
 
+      {/* Info peringatan gambar hilang saat refresh */}
+      <div className="alert alert-info small rounded-3 border-0 bg-info-subtle text-info-emphasis mb-4">
+        💡 Data form akan tersimpan otomatis. Namun, jika Anda me-refresh halaman,{" "}
+        <strong>file foto harus diunggah ulang</strong>.
+      </div>
+
       <div className="d-flex flex-column gap-3 mb-4">
-        {formData.items.map((item, index) => (
+        {items.map((item, index) => (
           <div key={index} className="border border-2 rounded-4 p-4 bg-white">
             <div className="d-flex justify-content-between align-items-center mb-3">
               <span className="fw-bold d-flex align-items-center text-primary">
@@ -41,7 +32,6 @@ export default function StepItems({ formData, updateFormData }) {
               </button>
             </div>
 
-            {/* Grid 3 Kolom Sejajar di Desktop */}
             <div className="row g-3">
               <div className="col-12 col-lg-5">
                 <label className="form-label fw-semibold small text-secondary">Nama Barang</label>
@@ -50,7 +40,7 @@ export default function StepItems({ formData, updateFormData }) {
                   className="form-control form-control-lg"
                   placeholder="Misal: Laporan Keuangan"
                   value={item.item_name}
-                  onChange={(e) => handleChange(index, "item_name", e.target.value)}
+                  onChange={(e) => updateItem(index, "item_name", e.target.value)}
                 />
               </div>
               <div className="col-12 col-lg-3">
@@ -58,7 +48,7 @@ export default function StepItems({ formData, updateFormData }) {
                 <select
                   className="form-select form-select-lg"
                   value={item.item_type}
-                  onChange={(e) => handleChange(index, "item_type", e.target.value)}
+                  onChange={(e) => updateItem(index, "item_type", e.target.value)}
                 >
                   <option value="document">Dokumen</option>
                   <option value="package">Paket</option>
@@ -76,18 +66,25 @@ export default function StepItems({ formData, updateFormData }) {
                     type="file"
                     className="form-control"
                     accept="image/*"
-                    onChange={(e) => handleChange(index, "image_file", e.target.files[0])}
+                    onChange={(e) => updateItem(index, "image_file", e.target.files[0])}
                   />
                 </div>
+                {/* Tanda UI kalau file sudah dipilih (berguna setelah refresh jika file hilang) */}
+                {item.image_file ? (
+                  <div className="small text-success mt-1 text-truncate">
+                    File terpilih: {item.image_file.name}
+                  </div>
+                ) : (
+                  <div className="small text-danger mt-1">Belum ada file dipilih</div>
+                )}
               </div>
-
               <div className="col-12">
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Catatan tambahan untuk barang ini (opsional)"
+                  placeholder="Catatan tambahan (opsional)"
                   value={item.description}
-                  onChange={(e) => handleChange(index, "description", e.target.value)}
+                  onChange={(e) => updateItem(index, "description", e.target.value)}
                 />
               </div>
             </div>

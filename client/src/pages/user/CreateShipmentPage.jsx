@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, ChevronRight } from "lucide-react";
+import { Alert } from "react-bootstrap";
 import UserLayout from "@/layouts/UserLayout";
 
 import StepInformation from "@/components/features/user/create-shipment/StepInformation";
 import StepRoutes from "@/components/features/user/create-shipment/StepRoutes";
 import StepItems from "@/components/features/user/create-shipment/StepItems";
 import StepReview from "@/components/features/user/create-shipment/StepReview";
+
+import useCreateShipmentStore from "@/stores/createShipmentStore";
+import { shipmentFormSchema } from "@/validations/shipmentFormSchema";
+import { createShipmentRequest } from "@/api/shipmentService";
 
 const STEPS = [
   { id: 1, label: "Informasi", desc: "Data dasar pengiriman" },
@@ -18,53 +23,84 @@ const STEPS = [
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
+  const [errorMsg, setErrorMsg] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    is_round_trip: false,
-    routes: [],
-    items: [],
-  });
+  // Ambil semua data dari store (readonly buat validasi/submit)
+  const storeData = useCreateShipmentStore();
 
-  const nextStep = () => setCurrentStep((prev) => Math.min(prev + 1, 4));
-  const prevStep = () => setCurrentStep((prev) => Math.max(prev - 1, 1));
-
-  const updateFormData = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const nextStep = () => {
+    setErrorMsg(null);
+    setCurrentStep((prev) => Math.min(prev + 1, 4));
+  };
+  const prevStep = () => {
+    setErrorMsg(null);
+    setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
   const handleSubmit = async () => {
-    const payloadData = {
-      title: formData.title,
-      description: formData.description,
-      is_round_trip: formData.is_round_trip,
-      routes: formData.routes.map((r) => ({
-        recipient_user_id: r.recipient_user_id,
-        office_location_id: r.office_location_id,
-        notes: r.notes,
-      })),
-      items: formData.items.map((i) => ({
-        item_name: i.item_name,
-        item_type: i.item_type,
-        description: i.description,
-      })),
-    };
+    setErrorMsg(null);
+    setIsSubmitting(true);
 
-    const finalFormData = new FormData();
-    finalFormData.append("payload", JSON.stringify(payloadData));
+    try {
+      // 1. Zod Validation (akan lempar error otomatis kalau gagal)
+      shipmentFormSchema.parse(storeData);
 
-    formData.items.forEach((item) => {
-      if (item.image_file) finalFormData.append("image", item.image_file);
-    });
+      // 2. Siapkan Payload Sesuai Format API
+      const payloadData = {
+        title: storeData.title,
+        description: storeData.description,
+        is_round_trip: storeData.is_round_trip,
+        routes: storeData.routes.map((r) => ({
+          recipient_user_id: r.recipient_user_id,
+          office_location_id: r.office_location_id,
+          notes: r.notes,
+        })),
+        items: storeData.items.map((i) => ({
+          item_name: i.item_name,
+          item_type: i.item_type,
+          description: i.description,
+        })),
+      };
 
-    console.log("FormData siap dikirim!", formData);
+      // 3. Masukkan ke FormData (karena ada gambar)
+      const finalFormData = new FormData();
+      finalFormData.append("payload", JSON.stringify(payloadData));
+
+      storeData.items.forEach((item) => {
+        if (item.image_file) {
+          finalFormData.append("image", item.image_file);
+        }
+      });
+
+      // 4. Hit API
+      await createShipmentRequest(finalFormData);
+
+      // 5. Bersihkan form & Redirect
+      storeData.resetForm();
+      alert("Shipment berhasil dibuat!");
+      navigate("/user/shipments", { replace: true });
+    } catch (err) {
+      // Tangkap Error Zod
+      if (err.name === "ZodError") {
+        setErrorMsg(err.errors[0].message);
+        // Otomatis arahkan ke step yang bersangkutan berdasarkan path error (Opsional tapi keren)
+        if (err.errors[0].path.includes("title")) setCurrentStep(1);
+        if (err.errors[0].path.includes("routes")) setCurrentStep(2);
+        if (err.errors[0].path.includes("items")) setCurrentStep(3);
+      } else {
+        // Error dari Backend API
+        setErrorMsg(err?.response?.data?.message || "Terjadi kesalahan server saat menyimpan.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <UserLayout hideBottomNav>
       <div className="bg-light min-vh-100 pb-5">
-        {/* Header Navigation (Global) */}
+        {/* Header Navigation */}
         <div className="bg-white border-bottom px-4 py-3 sticky-top z-3">
           <div className="container-fluid max-w-1200 d-flex align-items-center gap-3">
             <button
@@ -82,7 +118,7 @@ export default function CreateShipmentPage() {
 
         <div className="container-fluid py-4" style={{ maxWidth: "1200px" }}>
           <div className="row g-4">
-            {/* SIDEBAR STEPPER (Tampil keren di Desktop) */}
+            {/* Sidebar Desktop Stepper (Kode sama seperti sebelumnya) */}
             <div className="col-12 col-lg-4 col-xl-3 d-none d-lg-block">
               <div
                 className="card border-0 shadow-sm rounded-4 p-4 sticky-top"
@@ -93,13 +129,11 @@ export default function CreateShipmentPage() {
                   {STEPS.map((step) => {
                     const isActive = currentStep === step.id;
                     const isDone = currentStep > step.id;
-
                     return (
                       <div
                         key={step.id}
                         className="d-flex align-items-start gap-3 position-relative"
                       >
-                        {/* Garis vertikal penghubung */}
                         {step.id < 4 && (
                           <div
                             className={`position-absolute ${isDone ? "bg-primary" : "bg-light"}`}
@@ -112,18 +146,12 @@ export default function CreateShipmentPage() {
                             }}
                           />
                         )}
-
                         <div
-                          className={`rounded-circle d-flex align-items-center justify-content-center fw-bold transition-all flex-shrink-0 ${
-                            isDone || isActive
-                              ? "bg-primary text-white shadow-sm"
-                              : "bg-light text-secondary border"
-                          }`}
+                          className={`rounded-circle d-flex align-items-center justify-content-center fw-bold transition-all flex-shrink-0 ${isDone || isActive ? "bg-primary text-white shadow-sm" : "bg-light text-secondary border"}`}
                           style={{ width: 40, height: 40, zIndex: 2, position: "relative" }}
                         >
                           {isDone ? <Check size={20} /> : step.id}
                         </div>
-
                         <div className="pt-1">
                           <div className={`fw-bold ${isActive ? "text-primary" : "text-dark"}`}>
                             {step.label}
@@ -139,16 +167,13 @@ export default function CreateShipmentPage() {
               </div>
             </div>
 
-            {/* MOBILE STEPPER (Tampil horizontal cuma di HP) */}
+            {/* Mobile Stepper (Kode sama seperti sebelumnya) */}
             <div className="col-12 d-lg-none">
-              {/* Horizontal minimalis stepper untuk mobile */}
               <div className="card border-0 shadow-sm rounded-4 px-3 py-2 d-flex flex-row align-items-center justify-content-between">
                 {STEPS.map((step) => (
                   <div key={step.id} className="d-flex align-items-center flex-fill">
                     <div
-                      className={`rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0 ${
-                        currentStep >= step.id ? "bg-primary text-white" : "bg-light text-secondary"
-                      }`}
+                      className={`rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0 ${currentStep >= step.id ? "bg-primary text-white" : "bg-light text-secondary"}`}
                       style={{ width: 28, height: 28, fontSize: 12 }}
                     >
                       {currentStep > step.id ? <Check size={14} /> : step.id}
@@ -166,38 +191,45 @@ export default function CreateShipmentPage() {
 
             {/* MAIN CONTENT AREA */}
             <div className="col-12 col-lg-8 col-xl-9">
+              {errorMsg && (
+                <Alert variant="danger" className="mb-4 rounded-4 shadow-sm fw-semibold border-0">
+                  ⚠️ {errorMsg}
+                </Alert>
+              )}
+
               <div
                 className="card border-0 shadow-sm rounded-4 overflow-hidden d-flex flex-column"
                 style={{ minHeight: "65vh" }}
               >
                 <main className="p-4 p-lg-5 flex-grow-1">
-                  {currentStep === 1 && (
-                    <StepInformation formData={formData} updateFormData={updateFormData} />
-                  )}
-                  {currentStep === 2 && (
-                    <StepRoutes formData={formData} updateFormData={updateFormData} />
-                  )}
-                  {currentStep === 3 && (
-                    <StepItems formData={formData} updateFormData={updateFormData} />
-                  )}
-                  {currentStep === 4 && <StepReview formData={formData} setStep={setCurrentStep} />}
+                  {currentStep === 1 && <StepInformation />}
+                  {currentStep === 2 && <StepRoutes />}
+                  {currentStep === 3 && <StepItems />}
+                  {currentStep === 4 && <StepReview setStep={setCurrentStep} />}
                 </main>
 
                 <footer className="bg-white border-top p-4 d-flex justify-content-between align-items-center">
                   <button
                     className={`btn btn-light border px-4 py-2 rounded-3 fw-semibold ${currentStep === 1 ? "invisible" : ""}`}
                     onClick={prevStep}
+                    disabled={isSubmitting}
                   >
-                    <ArrowLeft size={18} className="me-2" />
-                    Kembali
+                    <ArrowLeft size={18} className="me-2" /> Kembali
                   </button>
 
                   <button
-                    className="btn btn-primary px-5 py-2 rounded-3 fw-bold d-flex align-items-center"
+                    className="btn btn-primary px-5 py-2 rounded-3 fw-bold d-flex align-items-center shadow-sm"
                     onClick={currentStep === 4 ? handleSubmit : nextStep}
+                    disabled={isSubmitting}
                   >
-                    {currentStep === 4 ? "Ajukan Pengiriman" : "Lanjutkan"}
-                    {currentStep !== 4 && <ChevronRight size={18} className="ms-2" />}
+                    {isSubmitting
+                      ? "Memproses..."
+                      : currentStep === 4
+                        ? "Ajukan Pengiriman"
+                        : "Lanjutkan"}
+                    {!isSubmitting && currentStep !== 4 && (
+                      <ChevronRight size={18} className="ms-2" />
+                    )}
                   </button>
                 </footer>
               </div>
