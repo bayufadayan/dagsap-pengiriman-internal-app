@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
@@ -84,4 +85,20 @@ export const deleteUserByIdService = async (userId) => {
   await user.destroy();
 
   return true;
+};
+
+export const searchUsersService = async (searchQuery) => {
+  const users = await User.findAll({
+    where: {
+      [Op.or]: [
+        { fullname: { [Op.like]: `%${searchQuery}%` } },
+        { email: { [Op.like]: `%${searchQuery}%` } },
+      ],
+    },
+
+    attributes: ['id', 'fullname', 'email', 'role', 'phone'],
+    limit: 10,
+  });
+
+  return users;
 };

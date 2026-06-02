@@ -6,6 +6,7 @@ import {
   getUserByIdService,
   updateUserByIdService,
   deleteUserByIdService,
+  searchUsersService,
 } from '#services/user.service';
 import { updateProfileSchema, updateUserByAdminSchema } from '#validations/user.validation';
 
@@ -50,7 +51,7 @@ export const getUserById = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
   const user = await getUserByIdService(id);
-  
+
   return res.status(200).json({
     success: true,
     message: 'Detail pengguna berhasil diambil',
@@ -80,5 +81,18 @@ export const deleteUserById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Data pegawai berhasil dihapus',
     data: null,
+  });
+});
+
+export const searchUsers = asyncHandler(async (req, res) => {
+  const { q } = req.query;
+  const searchQuery = q || '';
+
+  const users = await searchUsersService(searchQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Hasil pencarian pengguna berhasil diambil',
+    data: users,
   });
 });

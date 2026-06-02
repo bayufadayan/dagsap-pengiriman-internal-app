@@ -6,6 +6,7 @@ import {
   getUserById,
   updateUserById,
   deleteUserById,
+  searchUsers
 } from '#controllers/user.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
 
@@ -15,8 +16,7 @@ router.use(authenticate);
 router.get('/me', getMyProfile);
 router.patch('/me', updateMyProfile);
 
-// router.use(authorize('ADMIN'));
-// router.get('/', getAllUsers);
+router.get('/search', authorize('ADMIN', 'USER'), searchUsers);
 
 router.get('/', authorize('ADMIN'), getAllUsers);
 router.get('/:id', authorize('ADMIN'), getUserById);

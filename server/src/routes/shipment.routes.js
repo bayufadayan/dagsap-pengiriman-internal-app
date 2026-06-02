@@ -13,7 +13,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 router.use(authenticate);
 
-router.post('/', upload.array('image'), createShipment);
+router.post('/', authorize('ADMIN', 'USER'), upload.array('image'), createShipment);
 
 router.get('/', authorize('ADMIN'), getAllShipments);
 router.get('/:code', getShipmentByCode);
