@@ -6,17 +6,38 @@ import SidebarGroup from "./SidebarGroup";
 import { useNavigate } from "react-router-dom";
 import useAuthStore from "@/stores/authStore";
 
-export default function AppSidebar({
-  navigation = [],
-  username = "Bayu Fadayan",
-  role = "User",
-  grouped = false,
-}) {
+function formatRole(role) {
+  const roleMap = {
+    ADMIN: "Administrator",
+    USER: "User",
+    DRIVER: "Driver",
+  };
+
+  return roleMap[role] || "User";
+}
+
+function getInitialName(name = "") {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+export default function AppSidebar({ navigation = [], grouped = false }) {
+  const navigate = useNavigate();
+
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
   const mainMenu = !grouped ? navigation.find((item) => item.isMain) : null;
   const regularMenus = !grouped ? navigation.filter((item) => !item.isMain) : [];
 
-  const navigate = useNavigate();
-  const logout = useAuthStore((state) => state.logout);
+  const username = user?.fullname || "User";
+  const role = formatRole(user?.role);
+  const initialName = getInitialName(username) || "U";
 
   function handleLogout() {
     logout();
@@ -69,14 +90,18 @@ export default function AppSidebar({
       <div className="rounded-4 border bg-white p-3 shadow-sm">
         <div className="d-flex align-items-center gap-3">
           <div
-            className="d-flex align-items-center justify-content-center rounded-circle border"
+            className="d-flex align-items-center justify-content-center rounded-circle border bg-primary-subtle text-primary fw-bold flex-shrink-0"
             style={{ width: 52, height: 52 }}
+            title={username}
           >
-            <CircleUserRound size={30} strokeWidth={1.75} />
+            {initialName || <CircleUserRound size={30} strokeWidth={1.75} />}
           </div>
 
-          <div className="flex-grow-1 lh-sm">
-            <div className="fw-semibold text-dark">{username}</div>
+          <div className="flex-grow-1 lh-sm" style={{ minWidth: 0 }}>
+            <div className="fw-semibold text-dark text-truncate" title={username}>
+              {username}
+            </div>
+
             <div className="text-secondary" style={{ fontSize: 12 }}>
               {role}
             </div>
