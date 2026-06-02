@@ -5,7 +5,6 @@ import ShipmentCard from "@/components/features/user/ShipmentCard";
 import SearchBar from "@/components/shared/search/SearchBar";
 import { getMyShipmentsApi } from "@/api/shipmentService";
 
-// Helper Format Tanggal
 function formatDateTime(isoString) {
   const date = new Date(isoString);
   return date.toLocaleDateString("id-ID", {
@@ -17,10 +16,8 @@ function formatDateTime(isoString) {
   });
 }
 
-// Mapper: Menerjemahkan data dari Backend agar sesuai dengan format UI (ShipmentCard)
 function mapShipmentData(apiData) {
   return apiData.map((item) => {
-    // Penentuan warna UI berdasarkan status backend
     const getStatusVariant = (status) => {
       if (status === "PENDING") return "warning";
       if (status === "COMPLETED") return "success";
@@ -28,7 +25,6 @@ function mapShipmentData(apiData) {
       return "primary";
     };
 
-    // Penentuan label bahasa Indonesia
     const getStatusLabel = (status) => {
       const map = {
         PENDING: "Menunggu",
@@ -41,13 +37,10 @@ function mapShipmentData(apiData) {
       return map[status] || status;
     };
 
-    // Cek apakah ada assignment driver yang aktif (bukan cancelled)
     const activeAssignment = item.assignments?.find((a) => a.status !== "CANCELLED");
-    const driverName = activeAssignment?.driver?.fullname || null;
-
     return {
-      dbId: item.id, // ID Angka (BIGINT)
-      id: item.shipment_code, // SPID-xxxx (Ini yang akan dipakai di URL)
+      dbId: item.id,
+      id: item.shipment_code,
       title: item.title,
       status: getStatusLabel(item.status),
       rawStatus: item.status,
@@ -55,7 +48,7 @@ function mapShipmentData(apiData) {
       itemCount: item.itemCount || 0,
       routeCount: item.routeCount || 0,
       currentRoute: item.status === "PENDING" ? "Menunggu admin" : "Sedang diproses",
-      driver: driverName,
+      driver: activeAssignment?.driver?.fullname || null,
       time: formatDateTime(item.createdAt),
       type: "package",
     };
@@ -68,20 +61,15 @@ export default function ShipmentsUserPage() {
   const [shipments, setShipments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fungsi Fetch API
   const fetchShipments = async () => {
     setIsLoading(true);
     setError(null);
     try {
       const res = await getMyShipmentsApi();
-      if (res.success) {
-        const mappedData = mapShipmentData(res.data);
-        setShipments(mappedData);
-      }
+      if (res.success) setShipments(mapShipmentData(res.data));
     // eslint-disable-next-line no-unused-vars
     } catch (err) {
       setError("Gagal mengambil data pengiriman. Silakan muat ulang.");
@@ -95,33 +83,23 @@ export default function ShipmentsUserPage() {
     fetchShipments();
   }, []);
 
-  // Logika Filter & Search otomatis update
   const filteredShipments = useMemo(() => {
     return shipments.filter((item) => {
-      // 1. Text Search (Judul atau SPID)
       const matchesSearch =
         item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.id.toLowerCase().includes(searchQuery.toLowerCase());
-
-      // 2. Tab Kategori
       let matchesFilter = true;
-      if (activeFilter === "Aktif") {
+      if (activeFilter === "Aktif")
         matchesFilter = ["DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(
           item.rawStatus,
         );
-      } else if (activeFilter === "Menunggu") {
-        matchesFilter = item.rawStatus === "PENDING";
-      } else if (activeFilter === "Selesai") {
-        matchesFilter = item.rawStatus === "COMPLETED";
-      } else if (activeFilter === "Dibatalkan") {
-        matchesFilter = item.rawStatus === "CANCELLED";
-      }
-
+      else if (activeFilter === "Menunggu") matchesFilter = item.rawStatus === "PENDING";
+      else if (activeFilter === "Selesai") matchesFilter = item.rawStatus === "COMPLETED";
+      else if (activeFilter === "Dibatalkan") matchesFilter = item.rawStatus === "CANCELLED";
       return matchesSearch && matchesFilter;
     });
   }, [shipments, searchQuery, activeFilter]);
 
-  // Kalkulasi Angka Summary
   const summary = useMemo(() => {
     return {
       aktif: shipments.filter((i) =>
@@ -142,12 +120,7 @@ export default function ShipmentsUserPage() {
             <h1 className="display-6 fw-bold mb-1">Pengiriman Saya</h1>
             <p className="text-secondary mb-0">Pantau semua pengiriman yang kamu buat.</p>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-            style={{ width: 48, height: 48 }}
-          >
+          <button className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex">
             <Bell size={20} />
             <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
               3
@@ -156,8 +129,7 @@ export default function ShipmentsUserPage() {
         </header>
 
         <div className="row g-4">
-          {/* KOLOM DAFTAR PENGIRIMAN */}
-          <div className="col-12 col-xxl-8 d-flex flex-column gap-3">
+          <div className="col-12 col-xl-8 d-flex flex-column gap-3">
             <SearchBar
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -165,7 +137,7 @@ export default function ShipmentsUserPage() {
             />
 
             <div
-              className="d-flex gap-2 overflow-auto pb-2 d-xxl-none"
+              className="d-flex gap-2 overflow-auto pb-2 d-xl-none"
               style={{ scrollbarWidth: "none" }}
             >
               {FILTERS.map((filter) => (
@@ -173,9 +145,7 @@ export default function ShipmentsUserPage() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`btn btn-sm rounded-pill px-3 flex-shrink-0 ${
-                    activeFilter === filter ? "btn-primary" : "btn-light border"
-                  }`}
+                  className={`btn btn-sm rounded-pill px-3 flex-shrink-0 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
                 >
                   {filter}
                 </button>
@@ -191,14 +161,13 @@ export default function ShipmentsUserPage() {
               </div>
             </div>
 
-            {/* AREA RENDER */}
             {isLoading ? (
               <div className="d-flex justify-content-center align-items-center py-5">
                 <Loader2 size={32} className="text-primary animate-spin" />
               </div>
             ) : error ? (
               <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4">
-                {error}
+                {error}{" "}
                 <button
                   className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
                   onClick={fetchShipments}
@@ -207,7 +176,7 @@ export default function ShipmentsUserPage() {
                 </button>
               </div>
             ) : filteredShipments.length > 0 ? (
-              <div className="row row-cols-1 row-cols-xxl-2 g-3">
+              <div className="row row-cols-1 row-cols-md-2 g-3">
                 {filteredShipments.map((shipment) => (
                   <div key={shipment.id} className="col">
                     <ShipmentCard shipment={shipment} />
@@ -238,8 +207,7 @@ export default function ShipmentsUserPage() {
             )}
           </div>
 
-          {/* KOLOM KANAN (Desktop Filter & Summary) */}
-          <div className="col-12 col-xxl-4 d-none d-xxl-flex flex-column gap-3">
+          <div className="col-12 col-xl-4 d-none d-xl-flex flex-column gap-3">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
               <div className="d-grid gap-2">
@@ -248,9 +216,7 @@ export default function ShipmentsUserPage() {
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`btn text-start rounded-3 ${
-                      activeFilter === filter ? "btn-primary" : "btn-light border"
-                    }`}
+                    className={`btn text-start rounded-3 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
                   >
                     {filter}
                   </button>

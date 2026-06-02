@@ -5,15 +5,11 @@ import IncomingShipmentCard from "@/components/features/user/IncomingShipmentCar
 import SearchBar from "@/components/shared/search/SearchBar";
 import { getIncomingShipmentsApi } from "@/api/shipmentService";
 
-// Mapper: Mengubah data Backend menjadi format yang dimengerti oleh IncomingShipmentCard
 function mapIncomingData(apiData) {
   return apiData.map((item) => {
-    // Ambil rute yang ditujukan untuk user ini (karena di backend di-filter via recipient_user_id)
     const myRoute = item.routes?.[0] || {};
-
-    // Tentukan status penerimaan
     let statusLabel = "Menunggu";
-    let variant = "purple"; // Sesuai desain default IncomingShipmentCard kamu
+    let variant = "purple";
 
     if (myRoute.status === "RECEIVED") {
       statusLabel = "Diterima";
@@ -24,14 +20,14 @@ function mapIncomingData(apiData) {
     }
 
     return {
-      dbId: item.id, // ID Asli database
-      id: item.shipment_code, // SPID-xxxx
+      dbId: item.id,
+      id: item.shipment_code,
       title: item.title,
       status: statusLabel,
       rawStatus: item.status,
       statusVariant: variant,
       sender: item.creator?.fullname || "Admin",
-      itemCount: item.items?.length || "-", // Backend getIncoming mungkin tidak bawa items count, jadi kita amankan dengan fallback
+      itemCount: item.items?.length || "-",
       currentPosition: `Rute Ke-${myRoute.route_order} (${myRoute.location?.name || "Tujuan"})`,
       eta:
         statusLabel === "Diterima"
@@ -48,20 +44,15 @@ export default function IncomingUserPage() {
   const [incoming, setIncoming] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch Data API
   const fetchIncoming = async () => {
     setIsLoading(true);
     setError(null);
     try {
       const res = await getIncomingShipmentsApi();
-      if (res.success) {
-        const mappedData = mapIncomingData(res.data);
-        setIncoming(mappedData);
-      }
+      if (res.success) setIncoming(mapIncomingData(res.data));
     // eslint-disable-next-line no-unused-vars
     } catch (err) {
       setError("Gagal mengambil data penerimaan. Silakan muat ulang.");
@@ -75,31 +66,21 @@ export default function IncomingUserPage() {
     fetchIncoming();
   }, []);
 
-  // Filter & Search Otomatis
   const filteredIncoming = useMemo(() => {
     return incoming.filter((item) => {
-      // 1. Text Search (Berdasarkan Judul, SPID, atau Nama Pengirim)
       const query = searchQuery.toLowerCase();
       const matchesSearch =
         item.title.toLowerCase().includes(query) ||
         item.id.toLowerCase().includes(query) ||
         item.sender.toLowerCase().includes(query);
-
-      // 2. Tab Kategori
       let matchesFilter = true;
-      if (activeFilter === "Menunggu") {
-        matchesFilter = item.status === "Menunggu";
-      } else if (activeFilter === "Diterima") {
-        matchesFilter = item.status === "Diterima";
-      } else if (activeFilter === "Bermasalah") {
-        matchesFilter = item.status === "Bermasalah";
-      }
-
+      if (activeFilter === "Menunggu") matchesFilter = item.status === "Menunggu";
+      else if (activeFilter === "Diterima") matchesFilter = item.status === "Diterima";
+      else if (activeFilter === "Bermasalah") matchesFilter = item.status === "Bermasalah";
       return matchesSearch && matchesFilter;
     });
   }, [incoming, searchQuery, activeFilter]);
 
-  // Kalkulasi Ringkasan Status
   const summary = useMemo(() => {
     return {
       menunggu: incoming.filter((i) => i.status === "Menunggu").length,
@@ -111,19 +92,13 @@ export default function IncomingUserPage() {
   return (
     <UserLayout>
       <div className="px-3 px-lg-4 py-3 py-lg-4">
-        {/* HEADER */}
         <header className="d-flex justify-content-between align-items-start mb-4">
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Penerimaan</p>
             <h1 className="display-6 fw-bold mb-1">Penerimaan Saya</h1>
             <p className="text-secondary mb-0">Lihat pengiriman yang ditujukan untuk kamu.</p>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-            style={{ width: 48, height: 48 }}
-          >
+          <button className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex">
             <Bell size={24} />
             <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
               3
@@ -132,8 +107,7 @@ export default function IncomingUserPage() {
         </header>
 
         <div className="row g-4">
-          {/* KOLOM KIRI (Daftar Penerimaan) */}
-          <div className="col-12 col-xxl-8 d-flex flex-column gap-3">
+          <div className="col-12 col-xl-8 d-flex flex-column gap-3">
             <SearchBar
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -141,7 +115,7 @@ export default function IncomingUserPage() {
             />
 
             <div
-              className="d-flex gap-2 overflow-auto pb-2 d-xxl-none"
+              className="d-flex gap-2 overflow-auto pb-2 d-xl-none"
               style={{ scrollbarWidth: "none" }}
             >
               {FILTERS.map((filter) => (
@@ -149,9 +123,7 @@ export default function IncomingUserPage() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`btn rounded-pill px-4 flex-shrink-0 ${
-                    activeFilter === filter ? "btn-primary" : "btn-light border"
-                  }`}
+                  className={`btn rounded-pill px-4 flex-shrink-0 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
                 >
                   {filter}
                 </button>
@@ -167,14 +139,13 @@ export default function IncomingUserPage() {
               </div>
             </div>
 
-            {/* AREA RENDER */}
             {isLoading ? (
               <div className="d-flex justify-content-center align-items-center py-5">
                 <Loader2 size={32} className="text-primary animate-spin" />
               </div>
             ) : error ? (
               <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4">
-                {error}
+                {error}{" "}
                 <button
                   className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
                   onClick={fetchIncoming}
@@ -183,7 +154,7 @@ export default function IncomingUserPage() {
                 </button>
               </div>
             ) : filteredIncoming.length > 0 ? (
-              <div className="row row-cols-1 row-cols-xxl-2 g-3">
+              <div className="row row-cols-1 row-cols-md-2 g-3">
                 {filteredIncoming.map((item) => (
                   <div key={item.id} className="col">
                     <IncomingShipmentCard item={item} />
@@ -214,8 +185,7 @@ export default function IncomingUserPage() {
             )}
           </div>
 
-          {/* KOLOM KANAN (Filter & Summary Desktop) */}
-          <div className="col-12 col-xxl-4 d-none d-xxl-flex flex-column gap-3">
+          <div className="col-12 col-xl-4 d-none d-xl-flex flex-column gap-3">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
               <div className="d-grid gap-2">
@@ -224,9 +194,7 @@ export default function IncomingUserPage() {
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`btn text-start rounded-3 ${
-                      activeFilter === filter ? "btn-primary" : "btn-light border"
-                    }`}
+                    className={`btn text-start rounded-3 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
                   >
                     {filter}
                   </button>

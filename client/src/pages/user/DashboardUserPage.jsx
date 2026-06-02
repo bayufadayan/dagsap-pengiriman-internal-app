@@ -8,11 +8,9 @@ import CallToAction from "@/components/features/user/CallToAction";
 import SearchBar from "@/components/shared/search/SearchBar";
 import Summary from "@/components/features/user/Summary";
 
-// API & Store
 import { getUserDashboardApi } from "@/api/shipmentService";
 import useAuthStore from "@/stores/authStore";
 
-// Helper Mappers (Hanya untuk merapikan teks/warna UI)
 function getStatusLabel(status) {
   const map = {
     PENDING: "Menunggu",
@@ -43,9 +41,7 @@ export default function DashboardUserPage() {
     const fetchDashboard = async () => {
       try {
         const res = await getUserDashboardApi();
-        if (res.success) {
-          setDashboardData(res.data);
-        }
+        if (res.success) setDashboardData(res.data);
       } catch (error) {
         console.error("Gagal memuat dashboard", error);
       } finally {
@@ -65,13 +61,12 @@ export default function DashboardUserPage() {
     return (
       <UserLayout>
         <div className="min-vh-100 d-flex justify-content-center align-items-center">
-          <Loader2 size={40} className="text-primary animate-spin" />
+          <Loader2 size={36} className="text-primary animate-spin" />
         </div>
       </UserLayout>
     );
   }
 
-  // 1. Format Summary
   const summaryArray = [
     {
       label: "Sedang Diproses",
@@ -93,7 +88,6 @@ export default function DashboardUserPage() {
     },
   ];
 
-  // 2. Format 3 Pengiriman Terbaru
   const recentShipments = dashboardData.recentShipments.map((item) => {
     const activeAssignment = item.assignments?.find((a) => a.status !== "CANCELLED");
     return {
@@ -111,7 +105,6 @@ export default function DashboardUserPage() {
     };
   });
 
-  // 3. Format 3 Penerimaan Terbaru
   const recentIncoming = dashboardData.recentIncoming.map((item) => ({
     dbId: item.id,
     id: item.shipment_code,
@@ -122,29 +115,26 @@ export default function DashboardUserPage() {
 
   return (
     <UserLayout>
-      <div className="px-3 px-lg-4 pt-4 pb-3 pb-lg-4">
+      <div className="px-3 px-lg-4 pt-4 pb-3 pb-lg-5">
         <Hero name={user?.fullname || "Pengguna"} />
 
         <div className="row g-4">
           <div className="col-12 col-xl-8 gap-3 d-flex flex-column">
             <CallToAction />
-
             <SearchBar
               placeholder="Cari SPID pengiriman (Tekan Enter)..."
               onKeyDown={handleSearch}
             />
-
             <Summary data={summaryArray} />
 
             <section>
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h2 className="h5 fw-bold mb-0">Pengiriman Terbaru</h2>
+                <h2 className="fs-5 fw-bold mb-0">Pengiriman Terbaru</h2>
                 <Link to="/user/shipments" className="small fw-semibold text-decoration-none">
                   Lihat semua
                 </Link>
               </div>
-
-              <div className="row row-cols-1 row-cols-xxl-2 g-3">
+              <div className="row row-cols-1 row-cols-md-2 g-3">
                 {recentShipments.length > 0 ? (
                   recentShipments.map((shipment) => (
                     <div key={shipment.id} className="col">
@@ -163,12 +153,11 @@ export default function DashboardUserPage() {
           <div className="col-12 col-xl-4">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm mb-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h2 className="h5 fw-bold mb-0">Penerimaan Untuk Saya</h2>
+                <h2 className="fs-5 fw-bold mb-0">Penerimaan</h2>
                 <Link to="/user/incoming" className="small fw-semibold text-decoration-none">
                   Lihat semua
                 </Link>
               </div>
-
               <div className="d-flex flex-column gap-3">
                 {recentIncoming.length > 0 ? (
                   recentIncoming.map((item) => (
@@ -182,31 +171,29 @@ export default function DashboardUserPage() {
                           <div
                             className="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
                             style={{
-                              width: 52,
-                              height: 52,
+                              width: 44,
+                              height: 44,
                               backgroundColor: "#F3E8FF",
                               color: "#7C3AED",
                             }}
                           >
-                            <Box size={24} />
+                            <Box size={20} />
                           </div>
-
                           <div className="flex-grow-1">
-                            <div className="fw-bold">{item.id}</div>
-                            <div className="small fw-semibold">{item.title}</div>
-                            <div className="small text-secondary">
+                            <div className="fw-bold small">{item.id}</div>
+                            <div className="small fw-semibold text-truncate">{item.title}</div>
+                            <div className="small text-secondary" style={{ fontSize: "0.8rem" }}>
                               {item.itemCount} barang • Dari: {item.sender}
                             </div>
                           </div>
-
-                          <ChevronRight className="text-secondary flex-shrink-0" />
+                          <ChevronRight size={18} className="text-secondary flex-shrink-0" />
                         </div>
                       </article>
                     </Link>
                   ))
                 ) : (
                   <div className="text-center p-4 border border-dashed rounded-4 text-secondary small">
-                    Tidak ada barang yang sedang menuju ke kamu.
+                    Tidak ada barang menuju ke kamu.
                   </div>
                 )}
               </div>
