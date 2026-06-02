@@ -1,46 +1,39 @@
+import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  MoreVertical,
   Package,
   UserRound,
   Box,
-  Clock,
   Info,
-  Car,
   FileText,
   History,
-  ChevronRight,
   CheckCircle2,
+  Loader2,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import UserLayout from "@/layouts/UserLayout";
-import { incomingDetail } from "@/data/userDummyData";
 import { MyButton } from "@/components/ui/MyButton";
+import { getShipmentByCodeApi, receiveShipmentApi } from "@/api/shipmentService";
+import useAuthStore from "@/stores/authStore"; // Butuh buat ngecek ID user saat ini
 
 function PurpleBadge({ children }) {
   return (
     <span
-      className="badge rounded-pill"
-      style={{
-        backgroundColor: "#F3E8FF",
-        color: "#7C3AED",
-      }}
+      className="badge rounded-pill px-3 py-2"
+      style={{ backgroundColor: "#F3E8FF", color: "#7C3AED" }}
     >
       {children}
     </span>
   );
 }
 
-function SectionCard({ title, icon, children }) {
-  const Icon = icon;
-
+function SectionCard({ title, icon: Icon, children }) {
   return (
-    <section className="bg-white border rounded-4 p-3 shadow-sm">
-      <h2 className="h5 fw-bold text-primary mb-3 d-flex align-items-center gap-2">
-        <Icon size={22} />
+    <section className="bg-white border rounded-4 p-4 shadow-sm">
+      <h2 className="h6 fw-bold text-primary mb-4 d-flex align-items-center gap-2">
+        <Icon size={20} />
         {title}
       </h2>
-
       {children}
     </section>
   );
@@ -48,179 +41,241 @@ function SectionCard({ title, icon, children }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="row py-2">
-      <div className="col-6 text-secondary">{label}</div>
-      <div className="col-6 fw-medium">{value}</div>
+    <div className="row py-2 border-bottom mb-2">
+      <div className="col-5 text-secondary small">{label}</div>
+      <div className="col-7 fw-semibold small text-end">{value}</div>
     </div>
   );
 }
 
+function formatDateTime(isoString) {
+  if (!isoString) return "-";
+  return new Date(isoString).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function IncomingDetailUserPage() {
+  const { id } = useParams(); // id ini bentuknya SPID-xxxx
   const navigate = useNavigate();
+  const { user } = useAuthStore(); // Ambil data user yg lagi login
+
+  const [shipment, setShipment] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isReceiving, setIsReceiving] = useState(false);
+  const [error, setError] = useState(null);
+
+  const fetchDetail = async () => {
+    setIsLoading(true);
+    try {
+      const res = await getShipmentByCodeApi(id);
+      if (res.success) setShipment(res.data);
+    // eslint-disable-next-line no-unused-vars
+    } catch (err) {
+      setError("Gagal memuat detail penerimaan.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (id) fetchDetail();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  const handleReceive = async () => {
+    if (!confirm("Apakah kamu yakin sudah menerima barang ini?")) return;
+
+    setIsReceiving(true);
+    try {
+      // Ingat: Backend butuh ID database (angka), bukan SPID-xxx
+      await receiveShipmentApi(shipment.id, { notes: "Diterima dengan baik oleh sistem" });
+      alert("Barang berhasil dikonfirmasi!");
+      fetchDetail(); // Refresh data biar tombol hilang dan status berubah
+    } catch (err) {
+      alert(err?.response?.data?.message || "Gagal mengkonfirmasi barang.");
+    } finally {
+      setIsReceiving(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <UserLayout hideBottomNav>
+        <div className="min-vh-100 d-flex justify-content-center align-items-center bg-light">
+          <Loader2 size={40} className="text-primary animate-spin" />
+        </div>
+      </UserLayout>
+    );
+  }
+
+  if (error || !shipment) {
+    return (
+      <UserLayout hideBottomNav>
+        <div className="p-4 text-center mt-5">
+          <h2 className="h5 fw-bold text-danger">Oops!</h2>
+          <p className="text-secondary">{error}</p>
+          <button className="btn btn-outline-primary mt-3" onClick={() => navigate(-1)}>
+            Kembali
+          </button>
+        </div>
+      </UserLayout>
+    );
+  }
+
+  // Cari rute mana yang ditujukan untuk user ini
+  const myRoute = shipment.routes?.find((r) => r.recipient_user_id === user.id) || {};
+  const isMyTurn = shipment.status !== "PENDING" && shipment.status !== "CANCELLED";
+  const isReceived = myRoute.status === "RECEIVED";
 
   return (
     <UserLayout hideBottomNav>
-      <div className="min-vh-100 bg-white d-flex flex-column">
-        <header className="d-flex align-items-center justify-content-between px-3 pt-3 pb-2">
-          <button className="btn btn-link text-primary p-0" onClick={() => navigate(-1)}>
-            <ArrowLeft size={28} />
+      <div className="min-vh-100 bg-light d-flex flex-column">
+        <header className="d-flex align-items-center justify-content-between px-4 pt-4 pb-3 bg-white border-bottom sticky-top">
+          <button
+            className="btn btn-light rounded-circle p-2 border shadow-sm"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft size={20} />
           </button>
-
-          <h1 className="h4 fw-bold mb-0">Detail Penerimaan</h1>
-
-          <button className="btn btn-link text-primary p-0">
-            <MoreVertical size={26} />
-          </button>
+          <h1 className="h5 fw-bold mb-0">Detail Penerimaan</h1>
+          <div style={{ width: 36 }}></div>
         </header>
 
-        <main className="flex-grow-1 overflow-auto px-3 pb-3">
-          <div className="d-flex flex-column gap-3">
-            <section className="bg-white border rounded-4 p-3 shadow-sm">
-              <div className="d-flex gap-3 align-items-start">
+        <main
+          className="flex-grow-1 px-3 py-4 px-lg-4 d-flex flex-column gap-3 mx-auto w-100"
+          style={{ maxWidth: 800 }}
+        >
+          {/* KARTU HEADER */}
+          <section className="bg-white border rounded-4 p-4 shadow-sm position-relative overflow-hidden">
+            <div className="position-absolute top-0 end-0 p-4 opacity-10">
+              <Package size={100} />
+            </div>
+            <div className="d-flex flex-column position-relative z-1">
+              <div className="mb-2">
+                <PurpleBadge>{shipment.shipment_code}</PurpleBadge>
+              </div>
+              <h2 className="h4 fw-bold mb-2">{shipment.title}</h2>
+              <p className="text-secondary mb-3">
+                {shipment.description || "Tidak ada deskripsi tambahan"}
+              </p>
+
+              <div className="d-flex align-items-center gap-3 mt-2 bg-light p-3 rounded-3 border">
+                <div className="d-flex align-items-center gap-2">
+                  <Box size={18} className="text-primary" />
+                  <span className="fw-semibold small">{shipment.items?.length || 0} Barang</span>
+                </div>
+                <div className="d-flex align-items-center gap-2">
+                  <UserRound size={18} className="text-primary" />
+                  <span className="small">
+                    Dari: <b>{shipment.creator?.fullname || "Admin"}</b>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* KARTU INFO PENERIMAAN */}
+          <SectionCard title="Informasi Penerimaan" icon={Info}>
+            <InfoRow label="Ruangan Tujuan" value={myRoute.location?.name || "-"} />
+            <InfoRow
+              label="Urutan Rute"
+              value={`Ke-${myRoute.route_order} dari ${shipment.routes?.length}`}
+            />
+            <InfoRow
+              label="Status Barang"
+              value={
+                isReceived ? (
+                  <span className="text-success fw-bold">✓ Sudah Diterima</span>
+                ) : (
+                  <span className="text-warning fw-bold">⌛ Menunggu Diterima</span>
+                )
+              }
+            />
+            {isReceived && (
+              <InfoRow label="Waktu Terima" value={formatDateTime(myRoute.receive_at)} />
+            )}
+          </SectionCard>
+
+          {/* KARTU DAFTAR BARANG */}
+          <SectionCard title="Daftar Barang Bawaan" icon={Box}>
+            {shipment.items?.map((item) => (
+              <div key={item.id} className="d-flex align-items-center gap-3 py-3 border-bottom">
                 <div
-                  className="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{
-                    width: 76,
-                    height: 76,
-                    backgroundColor: "#F3E8FF",
-                    color: "#7C3AED",
-                  }}
+                  className="rounded-4 bg-light border d-flex align-items-center justify-content-center"
+                  style={{ width: 48, height: 48 }}
                 >
-                  <Package size={36} />
+                  <Box size={24} className="text-primary" />
                 </div>
-
                 <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between gap-2">
-                    <div>
-                      <div className="fw-bold fs-3 lh-sm">{incomingDetail.id}</div>
-                      <div className="fw-bold fs-4">{incomingDetail.title}</div>
-                    </div>
-
-                    <PurpleBadge>{incomingDetail.status}</PurpleBadge>
-                  </div>
-
-                  <p className="text-secondary mb-2 mt-1">{incomingDetail.description}</p>
-
-                  <div className="small text-secondary mb-2">
-                    <UserRound size={16} className="me-2" />
-                    Dari: <span className="text-primary fw-semibold">{incomingDetail.sender}</span>
-                  </div>
-
-                  <div className="small text-secondary mb-2">
-                    <Box size={16} className="me-2" />
-                    {incomingDetail.itemCount} barang • {incomingDetail.currentPosition}
-                  </div>
-
-                  <div className="small text-secondary">
-                    <Clock size={16} className="me-2" />
-                    Estimasi tiba:{" "}
-                    <span className="text-primary fw-semibold">{incomingDetail.eta}</span>
+                  <div className="fw-bold small mb-1">{item.item_name}</div>
+                  <div className="small text-secondary text-capitalize">
+                    {item.item_type} - {item.item_code}
                   </div>
                 </div>
               </div>
-            </section>
+            ))}
+          </SectionCard>
 
-            <SectionCard title="Informasi Penerimaan" icon={Info}>
-              <InfoRow label="Penerima" value={incomingDetail.receiver} />
-              <InfoRow label="Urutan Tujuan" value={incomingDetail.currentPosition} />
-              <InfoRow label="Status" value={<PurpleBadge>Menunggu diterima</PurpleBadge>} />
-              <InfoRow label="Estimasi Tiba" value={incomingDetail.eta} />
-            </SectionCard>
-
-            <SectionCard title="Barang / Dokumen" icon={Box}>
-              <div className="d-flex align-items-center gap-3">
-                <div
-                  className="rounded-4 d-flex align-items-center justify-content-center"
-                  style={{
-                    width: 56,
-                    height: 56,
-                    backgroundColor: "#8B5CF6",
-                    color: "#ffffff",
-                  }}
-                >
-                  <Box size={28} />
-                </div>
-
-                <div className="flex-grow-1">
-                  <div className="fw-bold">{incomingDetail.item.name}</div>
-                  <div className="text-secondary">{incomingDetail.item.type}</div>
-                </div>
-
-                <span className="badge bg-light text-primary border px-3 py-2">
-                  {incomingDetail.item.code}
-                </span>
-
-                <span className="badge bg-success-subtle text-success px-3 py-2">
-                  {incomingDetail.item.status}
-                </span>
+          {/* KARTU CATATAN */}
+          {myRoute.notes && (
+            <SectionCard title="Catatan Khusus Buat Kamu" icon={FileText}>
+              <div className="alert alert-warning mb-0 small rounded-3 border-0">
+                "{myRoute.notes}"
               </div>
             </SectionCard>
+          )}
 
-            <SectionCard title="Pengirim" icon={UserRound}>
-              <div className="d-flex align-items-center">
-                <div className="flex-grow-1">
-                  <div className="fw-bold">{incomingDetail.sender}</div>
-                  <div className="text-secondary">{incomingDetail.senderDepartment}</div>
-                  <div className="text-secondary">{incomingDetail.senderEmail}</div>
-                </div>
-
-                <ChevronRight className="text-secondary" />
-              </div>
-            </SectionCard>
-
-            <SectionCard title="Driver" icon={Car}>
-              <div className="d-flex align-items-center gap-3">
-                <div
-                  className="rounded-circle bg-secondary-subtle"
-                  style={{ width: 56, height: 56 }}
-                />
-
-                <div className="flex-grow-1">
-                  <div className="fw-bold">{incomingDetail.driver.name}</div>
-                  <div className="text-secondary">{incomingDetail.driver.phone}</div>
-                </div>
-
-                <span className="badge bg-success-subtle text-success px-3 py-2">
-                  {incomingDetail.driver.status}
-                </span>
-
-                <ChevronRight className="text-secondary" />
-              </div>
-            </SectionCard>
-
-            <SectionCard title="Catatan Tujuan" icon={FileText}>
-              <p className="text-secondary mb-0">{incomingDetail.note}</p>
-            </SectionCard>
-
-            <SectionCard title="Riwayat Aktivitas" icon={History}>
-              {incomingDetail.activities.map((activity, index) => (
-                <div key={activity.text} className="d-flex gap-3">
-                  <div className="d-flex flex-column align-items-center">
-                    <span
-                      className="rounded-circle bg-primary d-inline-block"
-                      style={{ width: 12, height: 12 }}
+          {/* KARTU LOG */}
+          <SectionCard title="Riwayat Tracking" icon={History}>
+            {shipment.logs?.map((log, index) => (
+              <div key={log.id} className="d-flex gap-3">
+                <div className="d-flex flex-column align-items-center">
+                  <span
+                    className="rounded-circle bg-primary d-inline-block z-2"
+                    style={{ width: 12, height: 12, margin: "4px" }}
+                  />
+                  {index < shipment.logs.length - 1 && (
+                    <div
+                      className="bg-primary-subtle"
+                      style={{ width: 2, minHeight: 30, marginTop: "-4px", marginBottom: "-4px" }}
                     />
-                    {index < incomingDetail.activities.length - 1 && (
-                      <div className="bg-primary" style={{ width: 2, minHeight: 34 }} />
-                    )}
-                  </div>
-
-                  <div className="row flex-grow-1 pb-3">
-                    <div className="col-5 text-secondary small">{activity.time}</div>
-                    <div className="col-7 small">{activity.text}</div>
-                  </div>
+                  )}
                 </div>
-              ))}
-            </SectionCard>
-          </div>
+                <div className="pb-3 pt-1">
+                  <div className="small text-secondary mb-1">
+                    {formatDateTime(log.createdAt)} - <b>{log.actor?.fullname}</b>
+                  </div>
+                  <div className="small fw-semibold">{log.description}</div>
+                </div>
+              </div>
+            ))}
+          </SectionCard>
         </main>
 
-        <footer className="p-3 bg-white border-top">
-          <MyButton>
-            <CheckCircle2 size={20} className="me-2" />
-            Konfirmasi Terima
-          </MyButton>
-        </footer>
+        {/* TOMBOL KONFIRMASI MUNCUL KALAU BELUM DITERIMA DAN SUDAH JALAN */}
+        {isMyTurn && !isReceived && (
+          <footer className="p-4 bg-white border-top shadow-lg sticky-bottom">
+            <div className="mx-auto" style={{ maxWidth: 800 }}>
+              <MyButton onClick={handleReceive} disabled={isReceiving} className="py-3 shadow-sm">
+                {isReceiving ? (
+                  <>
+                    <Loader2 size={20} className="me-2 animate-spin d-inline" /> Memproses...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={20} className="me-2 d-inline" /> Konfirmasi Terima Barang
+                  </>
+                )}
+              </MyButton>
+            </div>
+          </footer>
+        )}
       </div>
     </UserLayout>
   );

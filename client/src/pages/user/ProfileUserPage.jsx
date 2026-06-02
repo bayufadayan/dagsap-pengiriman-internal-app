@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   Bell,
   ChevronRight,
@@ -10,15 +11,23 @@ import {
   Info,
   LogOut,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import UserLayout from "@/layouts/UserLayout";
-import { userProfile } from "@/data/userDummyData";
+import useAuthStore from "@/stores/authStore";
+import { getMyProfileApi } from "@/api/userService";
 
-function ProfileMenuItem({ icon, title, description, danger = false, withBorder = true }) {
-  const Icon = icon;
-
+function ProfileMenuItem({
+  icon: Icon,
+  title,
+  description,
+  danger = false,
+  withBorder = true,
+  onClick,
+}) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className={`btn w-100 text-start bg-white d-flex align-items-center gap-3 px-3 py-3 ${
         withBorder ? "border-bottom" : ""
       }`}
@@ -37,14 +46,12 @@ function ProfileMenuItem({ icon, title, description, danger = false, withBorder 
         <div className="text-secondary small">{description}</div>
       </div>
 
-      <ChevronRight className="text-secondary" />
+      <ChevronRight className={danger ? "text-danger" : "text-secondary"} />
     </button>
   );
 }
 
-function AccountInfoRow({ icon, label, value, withBorder = true }) {
-  const Icon = icon;
-
+function AccountInfoRow({ icon: Icon, label, value, withBorder = true }) {
   return (
     <div
       className={`d-flex align-items-center gap-3 px-3 py-3 ${withBorder ? "border-bottom" : ""}`}
@@ -64,7 +71,48 @@ function AccountInfoRow({ icon, label, value, withBorder = true }) {
   );
 }
 
+// Helper buat bikin inisial nama (Misal: Bayu Fadayan -> BF)
+function getInitials(name) {
+  if (!name) return "U";
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
 export default function ProfileUserPage() {
+  const navigate = useNavigate();
+  // Ambil data user dari lokal (Zustand) buat render awal, dan fungsi logout
+  const { user: localUser, logout } = useAuthStore();
+
+  // State profil (Awalnya diset dari lokal, nanti di-update kalau API sukses)
+  const [profile, setProfile] = useState(localUser || {});
+
+  // Fetch profil fresh dari backend di background
+  useEffect(() => {
+    const fetchFreshProfile = async () => {
+      try {
+        const res = await getMyProfileApi();
+        if (res.success) {
+          setProfile(res.data);
+          // Opsional: Kamu bisa update state Zustand di sini kalau mau datanya sinkron
+        }
+      } catch (error) {
+        console.error("Gagal menarik data profil terbaru", error);
+      }
+    };
+    fetchFreshProfile();
+  }, []);
+
+  const handleLogout = () => {
+    if (confirm("Apakah kamu yakin ingin keluar?")) {
+      logout(); // Hapus token & user data di Zustand + LocalStorage
+      navigate("/login", { replace: true });
+    }
+  };
+
   return (
     <UserLayout>
       <div className="px-3 px-lg-4 py-3 py-lg-4">
@@ -92,17 +140,17 @@ export default function ProfileUserPage() {
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm h-100">
               <div className="d-flex align-items-center gap-3">
                 <div
-                  className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+                  className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-sm"
                   style={{ width: 104, height: 104, fontSize: 38 }}
                 >
-                  BF
+                  {getInitials(profile?.fullname)}
                 </div>
 
                 <div className="flex-grow-1">
-                  <div className="fw-bold fs-3">{userProfile.name}</div>
-                  <div className="text-secondary">{userProfile.email}</div>
+                  <div className="fw-bold fs-3">{profile?.fullname || "-"}</div>
+                  <div className="text-secondary">{profile?.email || "-"}</div>
                   <span className="badge bg-primary-subtle text-primary rounded-pill mt-2 px-3 py-2">
-                    {userProfile.role}
+                    {profile?.role || "USER"}
                   </span>
                 </div>
 
@@ -113,19 +161,19 @@ export default function ProfileUserPage() {
                 <div className="col-12 col-md-4 col-xxl-12">
                   <div className="bg-body-tertiary rounded-4 p-3 h-100">
                     <div className="text-secondary small">Nama</div>
-                    <div className="fw-bold">{userProfile.name}</div>
+                    <div className="fw-bold">{profile?.fullname || "-"}</div>
                   </div>
                 </div>
                 <div className="col-12 col-md-4 col-xxl-12">
                   <div className="bg-body-tertiary rounded-4 p-3 h-100">
                     <div className="text-secondary small">Email</div>
-                    <div className="fw-bold text-break">{userProfile.email}</div>
+                    <div className="fw-bold text-break">{profile?.email || "-"}</div>
                   </div>
                 </div>
                 <div className="col-12 col-md-4 col-xxl-12">
                   <div className="bg-body-tertiary rounded-4 p-3 h-100">
                     <div className="text-secondary small">Telepon</div>
-                    <div className="fw-bold">{userProfile.phone}</div>
+                    <div className="fw-bold">{profile?.phone || "-"}</div>
                   </div>
                 </div>
               </div>
@@ -137,13 +185,17 @@ export default function ProfileUserPage() {
               <h2 className="h4 fw-bold mb-3">Informasi Akun</h2>
 
               <div className="bg-white border rounded-4 overflow-hidden shadow-sm">
-                <AccountInfoRow icon={UserRound} label="Nama Lengkap" value={userProfile.name} />
-                <AccountInfoRow icon={Mail} label="Email" value={userProfile.email} />
-                <AccountInfoRow icon={Phone} label="Nomor Telepon" value={userProfile.phone} />
+                <AccountInfoRow
+                  icon={UserRound}
+                  label="Nama Lengkap"
+                  value={profile?.fullname || "-"}
+                />
+                <AccountInfoRow icon={Mail} label="Email" value={profile?.email || "-"} />
+                <AccountInfoRow icon={Phone} label="Nomor Telepon" value={profile?.phone || "-"} />
                 <AccountInfoRow
                   icon={ShieldCheck}
-                  label="Role"
-                  value={userProfile.role}
+                  label="Role Akses"
+                  value={profile?.role || "USER"}
                   withBorder={false}
                 />
               </div>
@@ -159,6 +211,7 @@ export default function ProfileUserPage() {
                     title="Ubah Kata Sandi"
                     description="Perbarui kata sandi akun kamu"
                     withBorder={false}
+                    onClick={() => alert("Fitur ubah kata sandi segera hadir!")}
                   />
                 </div>
               </div>
@@ -171,12 +224,13 @@ export default function ProfileUserPage() {
                     icon={Headphones}
                     title="Hubungi Admin"
                     description="Butuh bantuan? Hubungi admin"
+                    onClick={() => alert("Hubungi admin di ext. 123")}
                   />
 
                   <ProfileMenuItem
                     icon={Info}
                     title="Tentang SPID"
-                    description="Informasi tentang aplikasi SPID"
+                    description="Versi 1.0.0"
                     withBorder={false}
                   />
                 </div>
@@ -184,7 +238,7 @@ export default function ProfileUserPage() {
             </div>
 
             <section
-              className="bg-white border border-danger-subtle rounded-4 overflow-hidden shadow-sm"
+              className="bg-white border border-danger-subtle rounded-4 overflow-hidden shadow-sm mt-2"
               style={{ backgroundColor: "#FFF7F7" }}
             >
               <ProfileMenuItem
@@ -193,6 +247,7 @@ export default function ProfileUserPage() {
                 description="Keluar dari akun dan kembali ke halaman login"
                 danger
                 withBorder={false}
+                onClick={handleLogout}
               />
             </section>
           </div>
