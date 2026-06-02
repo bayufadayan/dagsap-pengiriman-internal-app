@@ -12,6 +12,7 @@ import authRoutes from '#routes/auth.routes';
 import userRoutes from '#routes/user.routes';
 import shipmentRoutes from '#routes/shipment.routes';
 import locationRoutes from '#routes/location.routes';
+import dashboardRoutes from '#routes/dashboard.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -72,6 +73,7 @@ app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/shipments', shipmentRoutes);
 app.use('/api/locations', locationRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
