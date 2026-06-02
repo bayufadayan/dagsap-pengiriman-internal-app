@@ -18,6 +18,25 @@ const itemTypeSchema = z.preprocess(
   })
 );
 
+const shipmentStatusSchema = z.preprocess(
+  (value) => {
+    if (typeof value === 'string') return value.toUpperCase();
+    return value;
+  },
+  z
+    .enum([
+      'PENDING',
+      'DRIVER_ASSIGNED',
+      'IN_TRANSIT',
+      'PARTIAL_DELIVERED',
+      'COMPLETED',
+      'CANCELLED',
+      'DELAYED',
+      'FAILED',
+    ])
+    .optional()
+);
+
 export const createShipmentSchema = z.object({
   title: z.string().trim().min(3, 'Judul wajib diisi (min 3 karakter)'),
 
@@ -46,17 +65,25 @@ export const createShipmentSchema = z.object({
     .min(1, 'Minimal harus ada 1 barang dikirim'),
 });
 
+export const getShipmentsQuerySchema = z.object({
+  status: shipmentStatusSchema,
+
+  q: z.string().trim().optional().default(''),
+
+  page: z.coerce.number().int().min(1).optional().default(1),
+
+  limit: z.coerce.number().int().min(1).max(100).optional().default(10),
+});
+
 export const assignDriverSchema = z.object({
   driver_user_id: z.string().uuid('ID Driver tidak valid'),
 });
 
-// Validasi untuk Update Status (oleh Driver)
 export const updateStatusSchema = z.object({
   status: z.string().min(1, 'Status wajib diisi'),
   notes: optionalText,
 });
 
-// Validasi untuk Terima Barang (Receive)
 export const receiveShipmentSchema = z.object({
   notes: optionalText,
 });

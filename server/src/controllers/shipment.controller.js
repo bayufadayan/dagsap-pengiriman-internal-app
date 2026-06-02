@@ -1,6 +1,12 @@
 /* eslint-disable no-unused-vars */
 import { asyncHandler } from '#utils/asyncHandler';
-import { createShipmentSchema, assignDriverSchema, updateStatusSchema, receiveShipmentSchema } from '#validations/shipment.validation';
+import {
+  createShipmentSchema,
+  getShipmentsQuerySchema,
+  assignDriverSchema,
+  updateStatusSchema,
+  receiveShipmentSchema,
+} from '#validations/shipment.validation';
 import {
   createShipmentService,
   getAllShipmentsService,
@@ -38,12 +44,14 @@ export const createShipment = asyncHandler(async (req, res) => {
 });
 
 export const getAllShipments = asyncHandler(async (req, res) => {
-  const shipments = await getAllShipmentsService();
+  const validatedQuery = getShipmentsQuerySchema.parse(req.query);
+
+  const result = await getAllShipmentsService(validatedQuery);
 
   return res.status(200).json({
     success: true,
     message: 'Daftar resi berhasil diambil',
-    data: shipments,
+    data: result,
   });
 });
 

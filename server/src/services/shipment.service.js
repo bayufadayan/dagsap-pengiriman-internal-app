@@ -3,8 +3,8 @@ import { AppError } from '#errors/app.error';
 import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
 import { saveUploadedImage } from '#utils/uploadImage';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { Sequelize } from 'sequelize';
-import { Op } from 'sequelize';
+import { Sequelize, Op } from 'sequelize';
+
 const {
   Shipment,
   ShipmentItem,
@@ -41,10 +41,8 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
       throw new AppError('Salah satu lokasi tujuan tidak ditemukan atau tidak aktif', 404);
     }
 
-    // 1. Generate Shipment Code
     const shipmentCode = await generateShipmentCode(Shipment);
 
-    // 2. Insert Shipment
     const newShipment = await Shipment.create(
       {
         shipment_code: shipmentCode,
@@ -58,18 +56,16 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
       { transaction: t }
     );
 
-    // 3. Olah Items: Generate Code, Save File Image, Save QR Code
     const itemsData = [];
-    for (let i = 0; i < payload.items.length; i++) {
+    for (let i = 0; i < payload.items.length; i += 1) {
       const item = payload.items[i];
 
       const itemCode = generateItemCode({
-        shipmentCode: shipmentCode,
+        shipmentCode,
         itemType: item.item_type,
         itemIndex: i,
       });
 
-      // Sinkronisasi index file dengan index item
       const file = files && files[i] ? files[i] : null;
       let imgItemUrl = null;
 
@@ -77,7 +73,6 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
         imgItemUrl = await saveUploadedImage(file, itemCode);
       }
 
-      // Generate QR Code
       const qrCodeUrl = await generateAndSaveQRCode(itemCode);
 
       itemsData.push({
@@ -124,19 +119,97 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
   }
 };
 
-export const getAllShipmentsService = async () => {
-  const shipments = await Shipment.findAll({
+export const getAllShipmentsService = async ({ status, q, page, limit }) => {
+  const offset = (page - 1) * limit;
+
+  const whereCondition = {};
+
+  if (status) {
+    whereCondition.status = status;
+  }
+
+  if (q) {
+    whereCondition[Op.or] = [
+      { shipment_code: { [Op.like]: `%${q}%` } },
+      { title: { [Op.like]: `%${q}%` } },
+      { '$creator.fullname$': { [Op.like]: `%${q}%` } },
+    ];
+  }
+
+  const { rows: shipments, count: totalItems } = await Shipment.findAndCountAll({
+    where: whereCondition,
+    limit,
+    offset,
+    distinct: true,
+    subQuery: false,
     order: [['createdAt', 'DESC']],
+    attributes: [
+      'id',
+      'shipment_code',
+      'creator_user_id',
+      'title',
+      'description',
+      'is_round_trip',
+      'current_route_order',
+      'status',
+      'createdAt',
+      [
+        Sequelize.literal(`(
+          SELECT COUNT(*)
+          FROM shipment_items
+          WHERE shipment_items.shipment_id = Shipment.id
+        )`),
+        'itemCount',
+      ],
+      [
+        Sequelize.literal(`(
+          SELECT COUNT(*)
+          FROM shipment_routes
+          WHERE shipment_routes.shipment_id = Shipment.id
+        )`),
+        'routeCount',
+      ],
+    ],
     include: [
       {
         model: User,
         as: 'creator',
-        attributes: ['id', 'fullname', 'role'],
+        attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+        required: false,
+      },
+      {
+        model: ShipmentAssignment,
+        as: 'assignments',
+        required: false,
+        where: {
+          status: {
+            [Op.notIn]: ['CANCELLED', 'COMPLETED'],
+          },
+        },
+        include: [
+          {
+            model: User,
+            as: 'driver',
+            attributes: ['id', 'fullname', 'phone', 'role'],
+          },
+        ],
       },
     ],
   });
 
-  return shipments;
+  return {
+    shipments,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+    },
+    filters: {
+      status: status || null,
+      q: q || '',
+    },
+  };
 };
 
 export const getShipmentByCodeService = async (shipmentCode) => {
@@ -211,7 +284,6 @@ export const getMyShipmentsService = async (userId) => {
       'is_round_trip',
       'status',
       'createdAt',
-      // Hitung total item
       [
         Sequelize.literal(`(
           SELECT COUNT(*)
@@ -220,7 +292,6 @@ export const getMyShipmentsService = async (userId) => {
         )`),
         'itemCount',
       ],
-      // Hitung total tujuan rute
       [
         Sequelize.literal(`(
           SELECT COUNT(*)
@@ -234,9 +305,8 @@ export const getMyShipmentsService = async (userId) => {
       {
         model: ShipmentAssignment,
         as: 'assignments',
-        required: false, // Boleh kosong (belum ada driver)
+        required: false,
         where: {
-          // Kalau ada history ganti driver, ambil yang aktif aja
           status: {
             [Op.notIn]: ['CANCELLED', 'COMPLETED'],
           },
@@ -267,7 +337,6 @@ export const getIncomingShipmentsService = async (userId) => {
       {
         model: ShipmentRoute,
         as: 'routes',
-        // Filter: Hanya ambil shipment yang salah satu rutenya ditujukan ke user ini
         where: { recipient_user_id: userId },
         include: [
           { model: OfficeLocation, as: 'location', attributes: ['name', 'building', 'room'] },
@@ -276,6 +345,7 @@ export const getIncomingShipmentsService = async (userId) => {
     ],
     order: [['createdAt', 'DESC']],
   });
+
   return shipments;
 };
 
@@ -286,7 +356,7 @@ export const getDriverTasksService = async (driverId) => {
         model: ShipmentAssignment,
         as: 'assignments',
         where: { driver_user_id: driverId },
-        required: true, // INNER JOIN: Wajib ada assignment untuk driver ini
+        required: true,
       },
       {
         model: User,
@@ -301,6 +371,7 @@ export const getDriverTasksService = async (driverId) => {
     ],
     order: [['createdAt', 'DESC']],
   });
+
   return tasks;
 };
 
@@ -328,11 +399,9 @@ export const assignDriverService = async (shipmentId, assignerId, payload) => {
       { transaction: t }
     );
 
-    // Update Status Shipment
     shipment.status = 'DRIVER_ASSIGNED';
     await shipment.save({ transaction: t });
 
-    // Catat Log
     await ShipmentLog.create(
       {
         shipment_id: shipmentId,
@@ -344,6 +413,7 @@ export const assignDriverService = async (shipmentId, assignerId, payload) => {
     );
 
     await t.commit();
+
     return shipment;
   } catch (error) {
     await t.rollback();
@@ -372,6 +442,7 @@ export const updateShipmentStatusService = async (shipmentId, actorId, payload) 
     );
 
     await t.commit();
+
     return shipment;
   } catch (error) {
     await t.rollback();
@@ -390,9 +461,8 @@ export const receiveShipmentService = async (shipmentId, receiverId, payload) =>
 
     if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
 
-    // Cari rute spesifik untuk penerima ini yang statusnya belum selesai
     const currentRoute = shipment.routes.find(
-      (r) => r.recipient_user_id === receiverId && r.status !== 'RECEIVED'
+      (route) => route.recipient_user_id === receiverId && route.status !== 'RECEIVED'
     );
 
     if (!currentRoute) {
@@ -402,22 +472,18 @@ export const receiveShipmentService = async (shipmentId, receiverId, payload) =>
       );
     }
 
-    // Update rute jadi RECEIVED
     currentRoute.status = 'RECEIVED';
     currentRoute.receive_at = new Date();
     await currentRoute.save({ transaction: t });
 
-    // Cek apakah semua rute sudah komplit
     const allReceived = shipment.routes.every(
-      (r) => r.status === 'RECEIVED' || r.id === currentRoute.id
+      (route) => route.status === 'RECEIVED' || route.id === currentRoute.id
     );
 
-    // Update status Shipment utama
     shipment.status = allReceived ? 'COMPLETED' : 'PARTIAL_DELIVERED';
     shipment.current_route_order = currentRoute.route_order;
     await shipment.save({ transaction: t });
 
-    // Catat ke Log
     await ShipmentLog.create(
       {
         shipment_id: shipmentId,
@@ -430,6 +496,7 @@ export const receiveShipmentService = async (shipmentId, receiverId, payload) =>
     );
 
     await t.commit();
+
     return shipment;
   } catch (error) {
     await t.rollback();
