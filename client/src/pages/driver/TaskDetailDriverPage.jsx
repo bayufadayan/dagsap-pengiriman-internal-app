@@ -13,10 +13,20 @@ import {
   Circle,
   Loader2,
   AlertTriangle,
+  ScanLine,
+  Truck,
+  RefreshCcw,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Alert, Form, Modal, Spinner } from "react-bootstrap";
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
-import { getDriverTaskDetailApi } from "@/api/driverService";
+import {
+  confirmDriverDeliveryApi,
+  confirmDriverPickupApi,
+  getDriverTaskDetailApi,
+  reportDriverIssueApi,
+  validateDriverScanApi,
+} from "@/api/driverService";
 
 function SectionCard({ title, children }) {
   return (
@@ -55,6 +65,203 @@ function getRouteIcon(route, currentRouteId) {
   return <Circle size={20} className="text-secondary" />;
 }
 
+function getStatusBadgeClass(status) {
+  const map = {
+    PENDING: "bg-warning-subtle text-warning-emphasis",
+    PICKED_UP: "bg-primary-subtle text-primary",
+    IN_TRANSIT: "bg-primary-subtle text-primary",
+    DELIVERED: "bg-success-subtle text-success",
+    RECEIVED: "bg-success-subtle text-success",
+    COMPLETED: "bg-success-subtle text-success",
+    CANCELLED: "bg-danger-subtle text-danger",
+    FAILED: "bg-danger-subtle text-danger",
+    DELAYED: "bg-danger-subtle text-danger",
+  };
+
+  return map[status] || "bg-secondary-subtle text-secondary";
+}
+
+function ScanManualModal({
+  show,
+  onClose,
+  // eslint-disable-next-line no-unused-vars
+  assignmentId,
+  itemCode,
+  setItemCode,
+  isSubmitting,
+  onSubmit,
+}) {
+  return (
+    <Modal show={show} onHide={onClose} centered>
+      <Modal.Header closeButton>
+        <Modal.Title className="h5 mb-0">Scan Barang Manual</Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body>
+        <div className="alert alert-info rounded-4 small mb-3">
+          Untuk sementara scan dilakukan dengan input kode barang. Kamera bisa ditambahkan nanti
+          kalau kamu mau pakai library scanner.
+        </div>
+
+        <Form.Group>
+          <Form.Label className="small fw-semibold text-secondary">Kode Barang</Form.Label>
+          <Form.Control
+            value={itemCode}
+            onChange={(e) => setItemCode(e.target.value)}
+            placeholder="Contoh: PACK-20260603-0001-01"
+            className="rounded-3"
+            autoFocus
+          />
+        </Form.Group>
+      </Modal.Body>
+
+      <Modal.Footer>
+        <button type="button" className="btn btn-light rounded-3" onClick={onClose}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary rounded-3 fw-semibold"
+          onClick={onSubmit}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Memvalidasi..." : "Validasi Scan"}
+        </button>
+      </Modal.Footer>
+    </Modal>
+  );
+}
+
+function IssueModal({
+  show,
+  onClose,
+  issueForm,
+  setIssueForm,
+  items,
+  routes,
+  isSubmitting,
+  onSubmit,
+}) {
+  return (
+    <Modal show={show} onHide={onClose} centered size="lg">
+      <Modal.Header closeButton>
+        <Modal.Title className="h5 mb-0">Laporkan Masalah</Modal.Title>
+      </Modal.Header>
+
+      <Modal.Body>
+        <div className="row g-3">
+          <div className="col-12 col-md-6">
+            <Form.Label className="small fw-semibold text-secondary">Jenis Masalah</Form.Label>
+            <Form.Select
+              value={issueForm.issue_type}
+              onChange={(e) =>
+                setIssueForm((current) => ({
+                  ...current,
+                  issue_type: e.target.value,
+                }))
+              }
+              className="rounded-3"
+            >
+              <option value="DAMAGED">Barang Rusak</option>
+              <option value="MISSING">Barang Hilang</option>
+              <option value="DELAYED">Terlambat</option>
+              <option value="OTHER">Lainnya</option>
+            </Form.Select>
+          </div>
+
+          <div className="col-12 col-md-6">
+            <Form.Label className="small fw-semibold text-secondary">Barang Terkait</Form.Label>
+            <Form.Select
+              value={issueForm.item_code}
+              onChange={(e) =>
+                setIssueForm((current) => ({
+                  ...current,
+                  item_code: e.target.value,
+                }))
+              }
+              className="rounded-3"
+            >
+              <option value="">Tidak spesifik</option>
+              {items.map((item) => (
+                <option key={item.id} value={item.item_code}>
+                  {item.item_code} - {item.item_name}
+                </option>
+              ))}
+            </Form.Select>
+          </div>
+
+          <div className="col-12 col-md-6">
+            <Form.Label className="small fw-semibold text-secondary">Rute Terkait</Form.Label>
+            <Form.Select
+              value={issueForm.route_id}
+              onChange={(e) =>
+                setIssueForm((current) => ({
+                  ...current,
+                  route_id: e.target.value,
+                }))
+              }
+              className="rounded-3"
+            >
+              <option value="">Tidak spesifik</option>
+              {routes.map((route) => (
+                <option key={route.id} value={route.id}>
+                  Rute {route.route_order} - {route.location?.name || "-"}
+                </option>
+              ))}
+            </Form.Select>
+          </div>
+
+          <div className="col-12 col-md-6">
+            <Form.Label className="small fw-semibold text-secondary">URL Foto</Form.Label>
+            <Form.Control
+              value={issueForm.photo_url}
+              onChange={(e) =>
+                setIssueForm((current) => ({
+                  ...current,
+                  photo_url: e.target.value,
+                }))
+              }
+              placeholder="/uploads/foto-masalah.jpg"
+              className="rounded-3"
+            />
+          </div>
+
+          <div className="col-12">
+            <Form.Label className="small fw-semibold text-secondary">Catatan Masalah</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={4}
+              value={issueForm.notes}
+              onChange={(e) =>
+                setIssueForm((current) => ({
+                  ...current,
+                  notes: e.target.value,
+                }))
+              }
+              placeholder="Jelaskan masalah yang terjadi..."
+              className="rounded-3"
+            />
+          </div>
+        </div>
+      </Modal.Body>
+
+      <Modal.Footer>
+        <button type="button" className="btn btn-light rounded-3" onClick={onClose}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger rounded-3 fw-semibold"
+          onClick={onSubmit}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Mengirim..." : "Laporkan"}
+        </button>
+      </Modal.Footer>
+    </Modal>
+  );
+}
+
 export default function TaskDetailDriverPage() {
   const navigate = useNavigate();
   const params = useParams();
@@ -62,8 +269,27 @@ export default function TaskDetailDriverPage() {
   const assignmentId = params.assignmentId || params.id;
 
   const [taskDetail, setTaskDetail] = useState(null);
+  const [selectedItemCodes, setSelectedItemCodes] = useState([]);
+  const [selectedRouteId, setSelectedRouteId] = useState("");
+  const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [conditionStatus, setConditionStatus] = useState("GOOD");
+
+  const [showScanModal, setShowScanModal] = useState(false);
+  const [showIssueModal, setShowIssueModal] = useState(false);
+  const [manualItemCode, setManualItemCode] = useState("");
+
+  const [issueForm, setIssueForm] = useState({
+    issue_type: "DAMAGED",
+    item_code: "",
+    route_id: "",
+    photo_url: "",
+    notes: "",
+  });
+
   const [isLoading, setIsLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState("");
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const fetchTaskDetail = async () => {
     if (!assignmentId) {
@@ -80,9 +306,18 @@ export default function TaskDetailDriverPage() {
 
       if (res.success) {
         setTaskDetail(res.data);
+
+        const itemCodes = (res.data.items || []).map((item) => item.item_code).filter(Boolean);
+
+        const nextRoute = (res.data.routes || []).find((route) => route.status !== "RECEIVED");
+
+        setSelectedItemCodes(itemCodes);
+        setSelectedRouteId(nextRoute?.id || "");
       }
     } catch (err) {
-      setError(err.message || "Gagal mengambil detail tugas driver.");
+      setError(
+        err.response?.data?.message || err.message || "Gagal mengambil detail tugas driver.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -91,7 +326,7 @@ export default function TaskDetailDriverPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTaskDetail();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentId]);
 
   const shipment = taskDetail?.shipment;
@@ -100,16 +335,169 @@ export default function TaskDetailDriverPage() {
   const routes = taskDetail?.routes || [];
   const logs = taskDetail?.logs || [];
 
+  const isCompleted =
+    taskDetail?.assignment_status === "COMPLETED" || shipment?.status === "COMPLETED";
+
+  const canPickup =
+    taskDetail &&
+    !taskDetail.pickup_at &&
+    ["ASSIGNED", "PICKUP"].includes(taskDetail.assignment_status);
+
+  const canDelivery =
+    taskDetail &&
+    taskDetail.pickup_at &&
+    !["COMPLETED", "CANCELLED", "FAILED"].includes(taskDetail.assignment_status) &&
+    ["IN_TRANSIT", "PARTIAL_DELIVERED"].includes(shipment?.status);
+
   const actionText = useMemo(() => {
     if (!taskDetail) return "Mulai Pickup";
+    if (isCompleted) return "Tugas Selesai";
+    if (canDelivery) return "Konfirmasi Delivery";
+    if (canPickup) return "Konfirmasi Pickup";
+    return "Scan Barang";
+  }, [taskDetail, isCompleted, canDelivery, canPickup]);
 
-    if (taskDetail.task_status === "Diantar") return "Scan Barang";
-    if (taskDetail.task_status === "Selesai") return "Tugas Selesai";
+  const actionButtonClass = canDelivery ? "btn-success" : canPickup ? "btn-warning" : "btn-primary";
 
-    return "Mulai Pickup";
-  }, [taskDetail]);
+  const handleToggleItem = (itemCode) => {
+    setSelectedItemCodes((current) => {
+      if (current.includes(itemCode)) {
+        return current.filter((code) => code !== itemCode);
+      }
 
-  const actionButtonClass = taskDetail?.task_status === "Diantar" ? "btn-primary" : "btn-warning";
+      return [...current, itemCode];
+    });
+  };
+
+  const handleValidateScan = async () => {
+    if (!manualItemCode.trim()) {
+      setError("Kode barang wajib diisi.");
+      return;
+    }
+
+    try {
+      setActionLoading("scan");
+      setError("");
+      setSuccess("");
+
+      await validateDriverScanApi({
+        assignment_id: assignmentId,
+        item_code: manualItemCode.trim(),
+        scan_type: "VALIDATE",
+        notes: "Validasi scan dari halaman detail tugas driver",
+      });
+
+      setSuccess("Barang berhasil divalidasi.");
+      setManualItemCode("");
+      setShowScanModal(false);
+      await fetchTaskDetail();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Gagal validasi scan barang.");
+    } finally {
+      setActionLoading("");
+    }
+  };
+
+  const handleConfirmPickup = async () => {
+    try {
+      setActionLoading("pickup");
+      setError("");
+      setSuccess("");
+
+      await confirmDriverPickupApi(assignmentId, {
+        item_codes: selectedItemCodes,
+        notes: "Barang sudah dipickup oleh driver.",
+      });
+
+      setSuccess("Pickup berhasil dikonfirmasi.");
+      await fetchTaskDetail();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Gagal konfirmasi pickup.");
+    } finally {
+      setActionLoading("");
+    }
+  };
+
+  const handleConfirmDelivery = async () => {
+    if (!selectedRouteId) {
+      setError("Pilih rute delivery terlebih dahulu.");
+      return;
+    }
+
+    try {
+      setActionLoading("delivery");
+      setError("");
+      setSuccess("");
+
+      await confirmDriverDeliveryApi(assignmentId, {
+        route_id: selectedRouteId,
+        item_codes: selectedItemCodes,
+        condition_status: conditionStatus,
+        notes: deliveryNotes || "Barang berhasil dikirim ke tujuan.",
+      });
+
+      setSuccess("Delivery berhasil dikonfirmasi.");
+      setDeliveryNotes("");
+      await fetchTaskDetail();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Gagal konfirmasi delivery.");
+    } finally {
+      setActionLoading("");
+    }
+  };
+
+  const handleReportIssue = async () => {
+    if (!issueForm.notes.trim()) {
+      setError("Catatan masalah wajib diisi.");
+      return;
+    }
+
+    try {
+      setActionLoading("issue");
+      setError("");
+      setSuccess("");
+
+      const payload = {
+        issue_type: issueForm.issue_type,
+        notes: issueForm.notes,
+      };
+
+      if (issueForm.item_code) payload.item_code = issueForm.item_code;
+      if (issueForm.route_id) payload.route_id = issueForm.route_id;
+      if (issueForm.photo_url) payload.photo_url = issueForm.photo_url;
+
+      await reportDriverIssueApi(assignmentId, payload);
+
+      setSuccess("Masalah berhasil dilaporkan.");
+      setShowIssueModal(false);
+      setIssueForm({
+        issue_type: "DAMAGED",
+        item_code: "",
+        route_id: "",
+        photo_url: "",
+        notes: "",
+      });
+      await fetchTaskDetail();
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Gagal melaporkan masalah.");
+    } finally {
+      setActionLoading("");
+    }
+  };
+
+  const handleMainAction = () => {
+    if (canPickup) {
+      handleConfirmPickup();
+      return;
+    }
+
+    if (canDelivery) {
+      handleConfirmDelivery();
+      return;
+    }
+
+    setShowScanModal(true);
+  };
 
   return (
     <DriverMobileLayout>
@@ -135,6 +523,7 @@ export default function TaskDetailDriverPage() {
             type="button"
             className="btn btn-light border rounded-4 d-flex align-items-center justify-content-center"
             style={{ width: 44, height: 44 }}
+            onClick={fetchTaskDetail}
           >
             <MoreHorizontal size={24} />
           </button>
@@ -144,7 +533,7 @@ export default function TaskDetailDriverPage() {
           <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center align-items-center">
             <Loader2 size={32} className="text-primary animate-spin" />
           </div>
-        ) : error ? (
+        ) : error && !taskDetail ? (
           <div className="alert alert-danger rounded-4 d-flex align-items-start gap-3">
             <AlertTriangle size={22} className="flex-shrink-0 mt-1" />
             <div>
@@ -161,6 +550,18 @@ export default function TaskDetailDriverPage() {
           </div>
         ) : (
           <>
+            {error && (
+              <Alert variant="danger" className="rounded-4 small">
+                {error}
+              </Alert>
+            )}
+
+            {success && (
+              <Alert variant="success" className="rounded-4 small">
+                {success}
+              </Alert>
+            )}
+
             <div className="row g-3 g-xl-4">
               <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column gap-3">
                 <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
@@ -170,6 +571,11 @@ export default function TaskDetailDriverPage() {
                         <span className="fw-bold text-primary">{shipment?.shipment_code}</span>
                         <span className="badge bg-warning-subtle text-warning-emphasis rounded-pill">
                           {taskDetail?.task_status}
+                        </span>
+                        <span
+                          className={`badge rounded-pill ${getStatusBadgeClass(shipment?.status)}`}
+                        >
+                          {shipment?.status}
                         </span>
                       </div>
 
@@ -222,18 +628,33 @@ export default function TaskDetailDriverPage() {
                     <div className="flex-grow-1">
                       <h2 className="h6 fw-bold text-warning-emphasis mb-1">Aksi Berikutnya</h2>
                       <p className="small text-secondary mb-0">
-                        {taskDetail?.task_status === "Diantar"
-                          ? "Scan barang saat sampai di tujuan aktif."
-                          : "Ambil barang dari pengirim untuk memulai pengiriman."}
+                        {canPickup
+                          ? "Ambil barang dari pengirim untuk memulai pengiriman."
+                          : canDelivery
+                            ? "Konfirmasi delivery ke rute tujuan aktif."
+                            : isCompleted
+                              ? "Tugas ini sudah selesai."
+                              : "Scan barang untuk validasi tugas."}
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      className={`btn ${actionButtonClass} text-white rounded-3 fw-semibold px-4 py-2`}
-                    >
-                      {actionText}
-                    </button>
+                    {!isCompleted && (
+                      <button
+                        type="button"
+                        className={`btn ${actionButtonClass} text-white rounded-3 fw-semibold px-4 py-2 d-flex align-items-center justify-content-center gap-2`}
+                        onClick={handleMainAction}
+                        disabled={Boolean(actionLoading)}
+                      >
+                        {actionLoading ? (
+                          <>
+                            <Spinner animation="border" size="sm" />
+                            Memproses...
+                          </>
+                        ) : (
+                          actionText
+                        )}
+                      </button>
+                    )}
                   </div>
                 </section>
 
@@ -299,7 +720,14 @@ export default function TaskDetailDriverPage() {
                     <div className="row row-cols-1 row-cols-lg-2 g-3">
                       {items.map((item) => (
                         <div key={item.id} className="col">
-                          <div className="border rounded-4 p-3 h-100 d-flex align-items-center gap-3">
+                          <div className="border rounded-4 p-3 h-100 d-flex align-items-start gap-3">
+                            <Form.Check
+                              checked={selectedItemCodes.includes(item.item_code)}
+                              onChange={() => handleToggleItem(item.item_code)}
+                              disabled={isCompleted}
+                              className="mt-1"
+                            />
+
                             <div
                               className="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
                               style={{ width: 42, height: 42 }}
@@ -312,7 +740,9 @@ export default function TaskDetailDriverPage() {
                               <div className="small text-secondary">
                                 {item.item_type} • {item.item_code}
                               </div>
-                              <span className="badge bg-warning-subtle text-warning-emphasis">
+                              <span
+                                className={`badge rounded-pill ${getStatusBadgeClass(item.status)}`}
+                              >
                                 {item.status || "Belum discan"}
                               </span>
                             </div>
@@ -320,6 +750,11 @@ export default function TaskDetailDriverPage() {
                             <button
                               type="button"
                               className="btn btn-outline-primary btn-sm rounded-3"
+                              onClick={() => {
+                                setManualItemCode(item.item_code || "");
+                                setShowScanModal(true);
+                              }}
+                              disabled={isCompleted}
                             >
                               Scan
                             </button>
@@ -331,6 +766,61 @@ export default function TaskDetailDriverPage() {
                     <div className="small text-secondary">Belum ada barang pada tugas ini.</div>
                   )}
                 </SectionCard>
+
+                {canDelivery && (
+                  <SectionCard title="Konfirmasi Delivery">
+                    <div className="row g-3">
+                      <div className="col-12 col-md-6">
+                        <Form.Label className="small fw-semibold text-secondary">
+                          Rute Tujuan
+                        </Form.Label>
+                        <Form.Select
+                          value={selectedRouteId}
+                          onChange={(e) => setSelectedRouteId(e.target.value)}
+                          className="rounded-3"
+                        >
+                          <option value="">Pilih rute</option>
+                          {routes
+                            .filter((route) => route.status !== "RECEIVED")
+                            .map((route) => (
+                              <option key={route.id} value={route.id}>
+                                Rute {route.route_order} - {route.location?.name || "-"}
+                              </option>
+                            ))}
+                        </Form.Select>
+                      </div>
+
+                      <div className="col-12 col-md-6">
+                        <Form.Label className="small fw-semibold text-secondary">
+                          Kondisi Barang
+                        </Form.Label>
+                        <Form.Select
+                          value={conditionStatus}
+                          onChange={(e) => setConditionStatus(e.target.value)}
+                          className="rounded-3"
+                        >
+                          <option value="GOOD">Baik</option>
+                          <option value="DAMAGED">Rusak</option>
+                          <option value="MISSING">Hilang</option>
+                        </Form.Select>
+                      </div>
+
+                      <div className="col-12">
+                        <Form.Label className="small fw-semibold text-secondary">
+                          Catatan Delivery
+                        </Form.Label>
+                        <Form.Control
+                          as="textarea"
+                          rows={3}
+                          value={deliveryNotes}
+                          onChange={(e) => setDeliveryNotes(e.target.value)}
+                          placeholder="Contoh: Barang diterima dengan kondisi baik"
+                          className="rounded-3"
+                        />
+                      </div>
+                    </div>
+                  </SectionCard>
+                )}
 
                 <SectionCard title="Riwayat Aktivitas">
                   {logs.length > 0 ? (
@@ -388,30 +878,108 @@ export default function TaskDetailDriverPage() {
                   <h2 className="h6 fw-bold mb-3">Aksi Tugas</h2>
 
                   <div className="d-grid gap-2">
+                    {canPickup && (
+                      <button
+                        type="button"
+                        className="btn btn-warning text-white rounded-3 fw-semibold"
+                        onClick={handleConfirmPickup}
+                        disabled={Boolean(actionLoading)}
+                      >
+                        <Truck size={18} className="me-2" />
+                        Mulai Pickup
+                      </button>
+                    )}
+
+                    {canDelivery && (
+                      <button
+                        type="button"
+                        className="btn btn-success rounded-3 fw-semibold"
+                        onClick={handleConfirmDelivery}
+                        disabled={Boolean(actionLoading)}
+                      >
+                        <CheckCircle2 size={18} className="me-2" />
+                        Konfirmasi Delivery
+                      </button>
+                    )}
+
+                    {!isCompleted && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-outline-primary rounded-3"
+                          onClick={() => setShowScanModal(true)}
+                        >
+                          <ScanLine size={18} className="me-2" />
+                          Scan Barang
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger rounded-3"
+                          onClick={() => setShowIssueModal(true)}
+                        >
+                          <AlertTriangle size={18} className="me-2" />
+                          Laporkan Masalah
+                        </button>
+                      </>
+                    )}
+
                     <button
                       type="button"
-                      className="btn btn-warning text-white rounded-3 fw-semibold"
+                      className="btn btn-outline-secondary rounded-3"
+                      onClick={fetchTaskDetail}
                     >
-                      Mulai Pickup
-                    </button>
-                    <button type="button" className="btn btn-outline-primary rounded-3">
-                      Scan Barang
-                    </button>
-                    <button type="button" className="btn btn-outline-danger rounded-3">
-                      Laporkan Masalah
+                      <RefreshCcw size={18} className="me-2" />
+                      Refresh
                     </button>
                   </div>
                 </section>
               </aside>
             </div>
 
-            <div className="mt-3 d-grid d-xl-none">
-              <button className={`btn ${actionButtonClass} text-white rounded-3 fw-semibold py-3`}>
-                {actionText}
-              </button>
+            <div className="mt-3 d-grid d-xl-none gap-2">
+              {!isCompleted && (
+                <>
+                  <button
+                    className={`btn ${actionButtonClass} text-white rounded-3 fw-semibold py-3`}
+                    onClick={handleMainAction}
+                    disabled={Boolean(actionLoading)}
+                  >
+                    {actionLoading ? "Memproses..." : actionText}
+                  </button>
+
+                  <button
+                    className="btn btn-outline-danger rounded-3 fw-semibold py-3"
+                    onClick={() => setShowIssueModal(true)}
+                  >
+                    Laporkan Masalah
+                  </button>
+                </>
+              )}
             </div>
           </>
         )}
+
+        <ScanManualModal
+          show={showScanModal}
+          onClose={() => setShowScanModal(false)}
+          assignmentId={assignmentId}
+          itemCode={manualItemCode}
+          setItemCode={setManualItemCode}
+          isSubmitting={actionLoading === "scan"}
+          onSubmit={handleValidateScan}
+        />
+
+        <IssueModal
+          show={showIssueModal}
+          onClose={() => setShowIssueModal(false)}
+          issueForm={issueForm}
+          setIssueForm={setIssueForm}
+          items={items}
+          routes={routes}
+          isSubmitting={actionLoading === "issue"}
+          onSubmit={handleReportIssue}
+        />
       </div>
     </DriverMobileLayout>
   );

@@ -1,42 +1,50 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+import axiosInstance from "@/api/axiosInstance";
 
-function getAccessToken() {
-  return localStorage.getItem("spid_access_token");
+export async function getDriverTasksApi() {
+  const response = await axiosInstance.get("/drivers/tasks");
+  return response.data;
 }
 
-async function requestDriverApi(endpoint, options = {}) {
-  const token = getAccessToken();
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...(options.headers || {}),
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.message || "Terjadi kesalahan pada server");
-  }
-
-  return result;
+export async function getDriverTaskDetailApi(assignmentId) {
+  const response = await axiosInstance.get(`/drivers/tasks/${assignmentId}`);
+  return response.data;
 }
 
-export function getDriverTasksApi() {
-  return requestDriverApi("/drivers/tasks");
+export async function getDriverHistoryApi() {
+  const response = await axiosInstance.get("/drivers/history");
+  return response.data;
 }
 
-export function getDriverTaskDetailApi(assignmentId) {
-  return requestDriverApi(`/drivers/tasks/${assignmentId}`);
+export async function getDriverProfileApi() {
+  const response = await axiosInstance.get("/drivers/profile");
+  return response.data;
 }
 
-export function getDriverHistoryApi() {
-  return requestDriverApi("/drivers/history");
+export async function validateDriverScanApi(payload) {
+  const response = await axiosInstance.post("/drivers/scans/validate", payload);
+  return response.data;
 }
 
-export function getDriverProfileApi() {
-  return requestDriverApi("/drivers/profile");
+export async function confirmDriverPickupApi(assignmentId, payload) {
+  const response = await axiosInstance.post(
+    `/drivers/tasks/${assignmentId}/confirm-pickup`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function confirmDriverDeliveryApi(assignmentId, payload) {
+  const response = await axiosInstance.post(
+    `/drivers/tasks/${assignmentId}/confirm-delivery`,
+    payload,
+  );
+  return response.data;
+}
+
+export async function reportDriverIssueApi(assignmentId, payload) {
+  const response = await axiosInstance.post(
+    `/drivers/tasks/${assignmentId}/report-issue`,
+    payload,
+  );
+  return response.data;
 }

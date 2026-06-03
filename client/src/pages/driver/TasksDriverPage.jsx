@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Bell, Loader2, SearchX, Search, SlidersHorizontal } from "lucide-react";
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
 import DriverStatCard from "@/components/features/driver/DriverStatCard";
@@ -34,9 +35,11 @@ function mapDriverTasksData(apiData = []) {
   }));
 }
 
-const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai"];
+const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai", "Bermasalah"];
 
 export default function TasksDriverPage() {
+  const navigate = useNavigate();
+
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,7 +58,7 @@ export default function TasksDriverPage() {
         setTasks(mapDriverTasksData(res.data));
       }
     } catch (err) {
-      setError(err.message || "Gagal mengambil data tugas. Silakan muat ulang halaman.");
+      setError(err.response?.data?.message || err.message || "Gagal mengambil data tugas.");
     } finally {
       setIsLoading(false);
     }
@@ -293,10 +296,18 @@ export default function TasksDriverPage() {
                 >
                   Lihat tugas pickup
                 </button>
-                <button type="button" className="btn btn-outline-primary rounded-3">
+                <button
+                  type="button"
+                  className="btn btn-outline-primary rounded-3"
+                  onClick={() => navigate("/driver/scan")}
+                >
                   Buka scan barang
                 </button>
-                <button type="button" className="btn btn-outline-secondary rounded-3">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary rounded-3"
+                  onClick={() => navigate("/driver/history")}
+                >
                   Cek riwayat tugas
                 </button>
               </div>

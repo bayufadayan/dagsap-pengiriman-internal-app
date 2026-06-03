@@ -1,9 +1,48 @@
-import { ArrowLeft, Zap, Keyboard, Box } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, Keyboard, Box, CheckCircle2, ScanLine } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Alert, Form, Spinner } from "react-bootstrap";
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
+import FeatureInDevelopment from "@/components/FeatureInDevelopment";
+import { validateDriverScanApi } from "@/api/driverService";
 
 export default function ScanDriverPage() {
   const navigate = useNavigate();
+
+  const [itemCode, setItemCode] = useState("");
+  const [scanResult, setScanResult] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleValidateScan = async (e) => {
+    e.preventDefault();
+
+    if (!itemCode.trim()) {
+      setError("Kode barang wajib diisi.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setError("");
+      setScanResult(null);
+
+      const res = await validateDriverScanApi({
+        item_code: itemCode.trim(),
+        scan_type: "VALIDATE",
+        notes: "Validasi scan dari halaman scan driver",
+      });
+
+      if (res.success) {
+        setScanResult(res.data);
+        setItemCode("");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Gagal validasi scan barang.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <DriverMobileLayout hideBottomNav>
@@ -25,49 +64,24 @@ export default function ScanDriverPage() {
             <div className="text-center flex-grow-1">
               <h1 className="h4 fw-bold mb-1">Scan Barang</h1>
               <p className="text-secondary mb-0 d-none d-sm-block">
-                Arahkan kamera ke barcode barang.
+                Validasi barang berdasarkan kode QR atau kode item.
               </p>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-light border rounded-4 text-primary flex-shrink-0"
-              style={{ minWidth: 64 }}
-            >
-              <Zap size={22} />
-              <div style={{ fontSize: 11 }}>Flash</div>
-            </button>
+            <div style={{ width: 64 }} />
           </header>
 
           <main className="flex-grow-1 d-flex flex-column">
             <div className="row g-3 g-xl-4 flex-grow-1">
               <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column">
                 <section
-                  className="position-relative rounded-4 overflow-hidden flex-grow-1 shadow-sm"
-                  style={{
-                    minHeight: 420,
-                    background: "radial-gradient(circle at center, #3b3b3b, #111111)",
-                  }}
+                  className="position-relative rounded-4 overflow-hidden flex-grow-1 shadow-sm bg-light border d-flex align-items-center justify-content-center p-3"
+                  style={{ minHeight: 420 }}
                 >
-                  <div
-                    className="position-absolute top-50 start-50 translate-middle border border-primary rounded-4"
-                    style={{
-                      width: "min(70%, 360px)",
-                      height: "min(48%, 260px)",
-                      boxShadow: "0 0 24px rgba(13,110,253,.7)",
-                    }}
+                  <FeatureInDevelopment
+                    title="Fitur dalam pengembangan"
+                    description="Scan kamera real-time belum diaktifkan. Untuk sementara gunakan input kode manual di panel kanan."
                   />
-
-                  <div
-                    className="position-absolute start-50 translate-middle-x text-white rounded-pill px-4 py-2 text-center"
-                    style={{
-                      bottom: 32,
-                      backgroundColor: "rgba(0,0,0,.7)",
-                      maxWidth: "90%",
-                    }}
-                  >
-                    Posisikan barcode di dalam frame
-                  </div>
                 </section>
               </div>
 
@@ -82,29 +96,71 @@ export default function ScanDriverPage() {
                     </div>
 
                     <div className="flex-grow-1 overflow-hidden">
-                      <div className="small text-secondary">Kode Pengiriman</div>
-                      <div className="fs-4 fw-bold text-primary text-truncate">SPID-00024</div>
-                      <div className="small text-secondary">1 dari 2 barang sudah discan</div>
+                      <div className="small text-secondary">Mode Scan</div>
+                      <div className="fs-5 fw-bold text-primary text-truncate">Manual Input</div>
+                      <div className="small text-secondary">Masukkan kode barang dari QR.</div>
+                    </div>
+                  </div>
 
-                      <div className="progress mt-2" style={{ height: 6 }}>
-                        <div className="progress-bar" style={{ width: "50%" }} />
+                  {error && (
+                    <Alert variant="danger" className="rounded-4 small mb-0">
+                      {error}
+                    </Alert>
+                  )}
+
+                  {scanResult && (
+                    <Alert variant="success" className="rounded-4 small mb-0">
+                      <div className="fw-bold mb-1">
+                        <CheckCircle2 size={16} className="me-1" />
+                        Barang valid
                       </div>
+                      <div>Kode: {scanResult.item?.item_code || "-"}</div>
+                      <div>Nama: {scanResult.item?.item_name || "-"}</div>
+                    </Alert>
+                  )}
+
+                  <Form onSubmit={handleValidateScan} className="d-flex flex-column gap-3">
+                    <Form.Group>
+                      <Form.Label className="small fw-semibold text-secondary">
+                        Kode Barang
+                      </Form.Label>
+                      <Form.Control
+                        value={itemCode}
+                        onChange={(e) => setItemCode(e.target.value)}
+                        placeholder="Contoh: PACK-20260603-0001-01"
+                        className="rounded-3"
+                      />
+                    </Form.Group>
+
+                    <button
+                      type="submit"
+                      className="btn btn-primary w-100 rounded-3 py-3 fw-semibold"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Spinner animation="border" size="sm" className="me-2" />
+                          Memvalidasi...
+                        </>
+                      ) : (
+                        <>
+                          <ScanLine size={20} className="me-2" />
+                          Validasi Scan
+                        </>
+                      )}
+                    </button>
+                  </Form>
+
+                  <div className="bg-primary-subtle rounded-4 p-3 mt-auto">
+                    <div className="fw-bold mb-1">
+                      <Keyboard size={18} className="me-1" />
+                      Instruksi
                     </div>
-
-                    <div className="fw-semibold text-secondary flex-shrink-0">50%</div>
-                  </div>
-
-                  <div className="bg-primary-subtle rounded-4 p-3">
-                    <div className="fw-bold mb-1">Instruksi Scan</div>
                     <div className="small text-secondary">
-                      Pastikan barcode terlihat jelas dan berada di tengah frame.
+                      Masukkan kode item yang terbaca dari QR Code. Sistem akan mengecek apakah
+                      barang tersebut termasuk tugas aktif driver.
                     </div>
                   </div>
-
-                  <button className="btn btn-outline-primary w-100 rounded-3 py-3 fw-semibold mt-auto">
-                    <Keyboard size={20} className="me-2" />
-                    Masukkan kode manual
-                  </button>
                 </section>
               </aside>
             </div>

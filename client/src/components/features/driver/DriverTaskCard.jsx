@@ -1,13 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  ChevronRight,
-  Package,
-  ScanLine,
-  MapPin,
-  UserRound,
-  Box,
-  Clock3,
-} from "lucide-react";
+import { ChevronRight, Package, ScanLine, MapPin, UserRound, Box, Clock3 } from "lucide-react";
 
 function getVariantStyle(variant) {
   const map = {
@@ -30,6 +22,18 @@ function getVariantStyle(variant) {
       text: "#1D72B8",
       button: "btn-primary",
     },
+    success: {
+      border: "#16A34A",
+      bg: "#DCFCE7",
+      text: "#16A34A",
+      button: "btn-success",
+    },
+    danger: {
+      border: "#DC2626",
+      bg: "#FEE2E2",
+      text: "#DC2626",
+      button: "btn-danger",
+    },
   };
 
   return map[variant] || map.primary;
@@ -46,9 +50,9 @@ export default function DriverTaskCard({ task }) {
   const style = getVariantStyle(task.variant);
 
   return (
-    <Link to={`/driver/tasks/${task.id}`} className="text-decoration-none text-dark">
+    <Link to={`/driver/tasks/${task.assignmentId}`} className="text-decoration-none text-dark">
       <article
-        className="bg-white rounded-4 p-3 shadow-sm border"
+        className="bg-white rounded-4 p-3 shadow-sm border h-100"
         style={{
           borderLeft: `4px solid ${style.border}`,
         }}
