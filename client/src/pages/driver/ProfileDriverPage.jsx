@@ -20,18 +20,18 @@ function InfoRow({ icon, label, value }) {
   return (
     <div className="d-flex align-items-center gap-3 py-3 border-bottom">
       <div
-        className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
-        style={{ width: 44, height: 44 }}
+        className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+        style={{ width: 42, height: 42 }}
       >
         {icon}
       </div>
 
-      <div className="flex-grow-1">
+      <div className="flex-grow-1 overflow-hidden">
         <div className="small text-secondary">{label}</div>
-        <div className="fw-semibold">{value}</div>
+        <div className="fw-semibold text-truncate">{value}</div>
       </div>
 
-      <ChevronRight size={20} className="text-secondary" />
+      <ChevronRight size={20} className="text-secondary flex-shrink-0" />
     </div>
   );
 }
@@ -40,17 +40,17 @@ function MenuRow({ icon, title, description, danger = false }) {
   return (
     <button className="btn w-100 text-start bg-white d-flex align-items-center gap-3 py-3 border-bottom">
       <div
-        className={`rounded-circle d-flex align-items-center justify-content-center ${
+        className={`rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 ${
           danger ? "bg-danger-subtle text-danger" : "bg-primary-subtle text-primary"
         }`}
-        style={{ width: 44, height: 44 }}
+        style={{ width: 42, height: 42 }}
       >
         {icon}
       </div>
 
-      <div className="flex-grow-1">
+      <div className="flex-grow-1 overflow-hidden">
         <div className={`fw-bold ${danger ? "text-danger" : "text-dark"}`}>{title}</div>
-        <div className="small text-secondary">{description}</div>
+        {description && <div className="small text-secondary text-truncate">{description}</div>}
       </div>
 
       <ChevronRight className={danger ? "text-danger" : "text-secondary"} />
@@ -61,16 +61,17 @@ function MenuRow({ icon, title, description, danger = false }) {
 export default function ProfileDriverPage() {
   return (
     <DriverMobileLayout>
-      <div className="px-3 px-lg-4 py-3 py-lg-4">
-        <header className="d-flex justify-content-between align-items-start mb-4">
+      <div className="px-3 px-lg-4 py-3 py-lg-4 mx-auto" style={{ maxWidth: 1440 }}>
+        <header className="d-flex justify-content-between align-items-start gap-3 mb-4">
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Akun Driver</p>
-            <h1 className="display-6 fw-bold mb-1">Profil Driver</h1>
+            <h1 className="h2 fw-bold mb-1">Profil Driver</h1>
             <p className="text-secondary mb-0">Kelola akun dan akses tugas driver.</p>
           </div>
 
           <button
-            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center"
+            type="button"
+            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center flex-shrink-0"
             style={{ width: 48, height: 48 }}
           >
             <Bell size={22} />
@@ -80,8 +81,8 @@ export default function ProfileDriverPage() {
           </button>
         </header>
 
-        <div className="row g-4">
-          <div className="col-12 col-xxl-4">
+        <div className="row g-3 g-xl-4">
+          <div className="col-12 col-xl-4">
             <section className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
               <div
                 className="p-4 text-white"
@@ -89,23 +90,21 @@ export default function ProfileDriverPage() {
                   background: "linear-gradient(135deg, #1D72B8, #075BD8)",
                 }}
               >
-                <div className="d-flex align-items-center gap-3">
+                <div className="d-flex flex-column flex-sm-row flex-xl-column flex-xxl-row align-items-center align-items-sm-start align-items-xl-center align-items-xxl-start gap-3 text-center text-sm-start text-xl-center text-xxl-start">
                   <div
                     className="rounded-circle bg-white d-flex align-items-center justify-content-center text-primary fw-bold flex-shrink-0"
-                    style={{ width: 92, height: 92, fontSize: 28 }}
+                    style={{ width: 88, height: 88, fontSize: 28 }}
                   >
                     DB
                   </div>
 
-                  <div className="flex-grow-1">
-                    <div className="fs-4 fw-bold">{driverProfile.name}</div>
-                    <div>{driverProfile.email}</div>
+                  <div className="flex-grow-1 overflow-hidden">
+                    <div className="fs-4 fw-bold text-truncate">{driverProfile.name}</div>
+                    <div className="text-white-50 text-truncate">{driverProfile.email}</div>
                     <span className="badge bg-success rounded-pill mt-2">
                       {driverProfile.status}
                     </span>
                   </div>
-
-                  <ChevronRight className="d-none d-lg-block" />
                 </div>
               </div>
 
@@ -129,9 +128,9 @@ export default function ProfileDriverPage() {
             </section>
           </div>
 
-          <div className="col-12 col-xxl-8 d-flex flex-column gap-4">
+          <div className="col-12 col-xl-8 d-flex flex-column gap-3">
             <section>
-              <h2 className="h4 fw-bold mb-3">Informasi Akun</h2>
+              <h2 className="h5 fw-bold mb-3">Informasi Akun</h2>
 
               <div className="bg-white border rounded-4 px-3 shadow-sm">
                 <InfoRow
@@ -149,9 +148,9 @@ export default function ProfileDriverPage() {
               </div>
             </section>
 
-            <div className="row g-4">
-              <div className="col-12 col-xl-6">
-                <h2 className="h4 fw-bold mb-3">Keamanan</h2>
+            <div className="row g-3">
+              <div className="col-12 col-lg-6">
+                <h2 className="h5 fw-bold mb-3">Keamanan</h2>
 
                 <div className="bg-white border rounded-4 px-3 shadow-sm h-100">
                   <MenuRow
@@ -162,8 +161,8 @@ export default function ProfileDriverPage() {
                 </div>
               </div>
 
-              <div className="col-12 col-xl-6">
-                <h2 className="h4 fw-bold mb-3">Bantuan & Lainnya</h2>
+              <div className="col-12 col-lg-6">
+                <h2 className="h5 fw-bold mb-3">Bantuan & Lainnya</h2>
 
                 <div className="bg-white border rounded-4 px-3 shadow-sm h-100">
                   <MenuRow
@@ -181,7 +180,12 @@ export default function ProfileDriverPage() {
             </div>
 
             <section className="bg-white border border-danger rounded-4 px-3 shadow-sm">
-              <MenuRow icon={<LogOut size={22} />} title="Keluar dari Akun" description="" danger />
+              <MenuRow
+                icon={<LogOut size={22} />}
+                title="Keluar dari Akun"
+                description="Keluar dari sesi driver saat ini"
+                danger
+              />
             </section>
           </div>
         </div>

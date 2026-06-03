@@ -15,18 +15,19 @@ const filters = ["Semua", "Hari Ini", "Minggu Ini", "Bulan Ini"];
 export default function HistoryDriverPage() {
   return (
     <DriverMobileLayout>
-      <div className="px-3 px-lg-4 py-3 py-lg-4">
-        <header className="d-flex justify-content-between align-items-start mb-4">
+      <div className="px-3 px-lg-4 py-3 py-lg-4 mx-auto" style={{ maxWidth: 1440 }}>
+        <header className="d-flex justify-content-between align-items-start gap-3 mb-4">
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Driver</p>
-            <h1 className="display-6 fw-bold mb-1">Riwayat</h1>
+            <h1 className="h2 fw-bold mb-1">Riwayat</h1>
             <p className="text-secondary mb-0">
               Lihat tugas pengiriman yang sudah kamu selesaikan.
             </p>
           </div>
 
           <button
-            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center"
+            type="button"
+            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center flex-shrink-0"
             style={{ width: 48, height: 48 }}
           >
             <Bell size={22} />
@@ -36,58 +37,65 @@ export default function HistoryDriverPage() {
           </button>
         </header>
 
-        <div className="row g-4">
-          <div className="col-12 col-xxl-8 d-flex flex-column gap-3">
-            <div className="d-flex gap-2 mb-1">
-              <div className="input-group bg-white border rounded-4 shadow-sm overflow-hidden">
-                <span className="input-group-text bg-white border-0">
-                  <Search size={20} className="text-secondary" />
-                </span>
-                <input
-                  className="form-control border-0"
-                  placeholder="Cari kode, judul, atau tujuan"
-                  style={{ minHeight: 48 }}
-                />
+        <div className="row g-3 g-xl-4">
+          <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column gap-3">
+            <section className="bg-white border rounded-4 p-3 shadow-sm">
+              <div className="d-flex flex-column flex-lg-row gap-2">
+                <div className="input-group border rounded-4 overflow-hidden flex-grow-1">
+                  <span className="input-group-text bg-white border-0">
+                    <Search size={20} className="text-secondary" />
+                  </span>
+                  <input
+                    className="form-control border-0"
+                    placeholder="Cari kode, judul, atau tujuan"
+                    style={{ minHeight: 46 }}
+                  />
+                </div>
+
+                <button className="btn btn-light border rounded-4 px-3 flex-shrink-0">
+                  <SlidersHorizontal size={20} className="me-lg-2" />
+                  <span className="d-none d-lg-inline">Filter</span>
+                </button>
               </div>
 
-              <button className="btn btn-light border rounded-4 shadow-sm px-3">
-                <SlidersHorizontal size={20} />
-              </button>
-            </div>
+              <div
+                className="d-flex gap-2 overflow-auto pt-3 d-xl-none"
+                style={{ scrollbarWidth: "none" }}
+              >
+                {filters.map((filter, index) => (
+                  <button
+                    key={filter}
+                    type="button"
+                    className={`btn rounded-pill px-4 flex-shrink-0 ${
+                      index === 0 ? "btn-primary" : "btn-light border"
+                    }`}
+                  >
+                    {filter}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-            <div className="d-flex gap-2 overflow-auto pb-2 d-xxl-none">
-              {filters.map((filter, index) => (
-                <button
-                  key={filter}
-                  className={`btn rounded-pill px-4 ${
-                    index === 0 ? "btn-primary" : "btn-light border"
-                  }`}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-
-            <div className="d-flex justify-content-between mb-1">
+            <div className="d-flex justify-content-between align-items-center">
               <div className="fw-bold">12 Riwayat</div>
               <div className="small text-secondary">
                 Urutkan: <span className="fw-bold text-dark">Terbaru</span>
               </div>
             </div>
 
-            <div className="row row-cols-1 row-cols-xxl-2 g-3">
+            <div className="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-3">
               {driverHistories.map((item) => (
                 <div key={item.id} className="col">
                   <article className="bg-white border rounded-4 p-3 shadow-sm h-100">
-                    <div className="d-flex justify-content-between">
-                      <div>
-                        <div className="fw-bold">{item.id}</div>
+                    <div className="d-flex justify-content-between align-items-start gap-3">
+                      <div className="flex-grow-1">
+                        <div className="fw-bold small text-primary">{item.id}</div>
                         <div className="fw-bold fs-5">{item.title}</div>
                       </div>
 
-                      <div className="d-flex gap-2">
+                      <div className="d-flex align-items-start gap-2 flex-shrink-0">
                         <span
-                          className={`badge rounded-pill align-self-start ${
+                          className={`badge rounded-pill ${
                             item.variant === "danger"
                               ? "bg-danger-subtle text-danger"
                               : "bg-success-subtle text-success"
@@ -109,12 +117,14 @@ export default function HistoryDriverPage() {
                       {item.itemCount} barang • {item.routeCount} tujuan
                     </div>
 
-                    <div className="d-flex justify-content-between small text-secondary mt-3">
-                      <span>
+                    <div className="border-top mt-3 pt-3">
+                      <div className="small text-secondary mb-1">
                         <Clock3 size={16} className="me-1" />
                         Selesai: {item.finishedAt}
-                      </span>
-                      <span>Durasi: {item.duration}</span>
+                      </div>
+                      <div className="small text-secondary">
+                        Durasi: <span className="fw-semibold text-dark">{item.duration}</span>
+                      </div>
                     </div>
 
                     {item.note && (
@@ -126,9 +136,10 @@ export default function HistoryDriverPage() {
             </div>
           </div>
 
-          <div className="col-12 col-xxl-4 d-none d-xxl-flex flex-column gap-3">
+          <aside className="col-12 col-xl-4 col-xxl-3 d-none d-xl-flex flex-column gap-3">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
+
               <div className="d-grid gap-2">
                 {filters.map((filter, index) => (
                   <button
@@ -162,7 +173,7 @@ export default function HistoryDriverPage() {
                 </div>
               </div>
             </section>
-          </div>
+          </aside>
         </div>
       </div>
     </DriverMobileLayout>
