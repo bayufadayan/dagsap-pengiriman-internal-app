@@ -1,80 +1,93 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+const initialState = {
+  title: "",
+  description: "",
+  is_round_trip: false,
+  routes: [],
+  items: [],
+};
+
+const emptyRoute = {
+  recipient_user_id: "",
+  recipient_name: "",
+  office_location_id: "",
+  location_name: "",
+  notes: "",
+};
+
+const emptyItem = {
+  item_name: "",
+  item_type: "document",
+  description: "",
+  image_file: null,
+};
+
 const useCreateShipmentStore = create(
   persist(
     (set) => ({
-      // State Form
-      title: "",
-      description: "",
-      is_round_trip: false,
-      routes: [],
-      items: [],
+      ...initialState,
 
-      // Actions Update Info
-      updateInfo: (field, value) => set({ [field]: value }),
+      updateInfo: (field, value) => {
+        set({ [field]: value });
+      },
 
-      // Actions Routes
-      addRoute: () =>
+      addRoute: () => {
         set((state) => ({
-          routes: [
-            ...state.routes,
-            {
-              recipient_user_id: "",
-              recipient_name: "",
-              office_location_id: "",
-              location_name: "",
-              notes: "",
-            },
-          ],
-        })),
-      removeRoute: (index) =>
-        set((state) => ({
-          routes: state.routes.filter((_, i) => i !== index),
-        })),
-      updateRoute: (index, field, value) =>
-        set((state) => {
-          const newRoutes = [...state.routes];
-          newRoutes[index][field] = value;
-          return { routes: newRoutes };
-        }),
+          routes: [...state.routes, { ...emptyRoute }],
+        }));
+      },
 
-      // Actions Items
-      addItem: () =>
+      removeRoute: (index) => {
         set((state) => ({
-          items: [
-            ...state.items,
-            { item_name: "", item_type: "document", description: "", image_file: null },
-          ],
-        })),
-      removeItem: (index) =>
-        set((state) => ({
-          items: state.items.filter((_, i) => i !== index),
-        })),
-      updateItem: (index, field, value) =>
-        set((state) => {
-          const newItems = [...state.items];
-          newItems[index][field] = value;
-          return { items: newItems };
-        }),
+          routes: state.routes.filter((_, routeIndex) => routeIndex !== index),
+        }));
+      },
 
-      // Reset Form setelah berhasil submit
-      resetForm: () =>
-        set({
-          title: "",
-          description: "",
-          is_round_trip: false,
-          routes: [],
-          items: [],
-        }),
+      updateRoute: (index, field, value) => {
+        set((state) => ({
+          routes: state.routes.map((route, routeIndex) =>
+            routeIndex === index ? { ...route, [field]: value } : route,
+          ),
+        }));
+      },
+
+      addItem: () => {
+        set((state) => ({
+          items: [...state.items, { ...emptyItem }],
+        }));
+      },
+
+      removeItem: (index) => {
+        set((state) => ({
+          items: state.items.filter((_, itemIndex) => itemIndex !== index),
+        }));
+      },
+
+      updateItem: (index, field, value) => {
+        set((state) => ({
+          items: state.items.map((item, itemIndex) =>
+            itemIndex === index ? { ...item, [field]: value } : item,
+          ),
+        }));
+      },
+
+      resetForm: () => {
+        set(initialState);
+      },
     }),
     {
-      name: "spid-create-shipment-draft", // Nama key di LocalStorage
-      // Partialize: File API (image_file) nggak bisa di-JSON-stringify ke LocalStorage,
-      // jadi kita skip image_file supaya aplikasinya nggak crash saat refresh.
+      name: "spid-create-shipment-draft",
       partialize: (state) => ({
-        ...state,
-        items: state.items.map((item) => ({ ...item, image_file: null })),
+        title: state.title,
+        description: state.description,
+        is_round_trip: state.is_round_trip,
+        routes: state.routes,
+        items: state.items.map((item) => ({
+          ...item,
+          image_file: null,
+        })),
       }),
     },
   ),

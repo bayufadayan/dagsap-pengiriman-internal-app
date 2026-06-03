@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import PublicRoute from "./PublicRoute";
 import ProtectedRoute from "./ProtectedRoute";
 
+import useAuthBootstrap from "@/hooks/useAuthBootstrap";
+
 import LoginPage from "@/pages/auth/LoginPage";
 import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
@@ -31,7 +33,21 @@ import ProfileAdminPage from "@/pages/admin/ProfileAdminPage";
 
 import NotFoundPage from "@/pages/error/NotFoundPage";
 
+function AuthBootstrapFallback() {
+  return (
+    <div className="min-vh-100 d-flex align-items-center justify-content-center bg-white">
+      <p className="small text-muted mb-0">Memuat sesi...</p>
+    </div>
+  );
+}
+
 export default function AppRoutes() {
+  const { isBootstrapping } = useAuthBootstrap();
+
+  if (isBootstrapping) {
+    return <AuthBootstrapFallback />;
+  }
+
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
@@ -45,7 +61,8 @@ export default function AppRoutes() {
 
       {/* User Routes */}
       <Route element={<ProtectedRoute allowedRoles={["USER"]} />}>
-        <Route path="/user" element={<DashboardUserPage />} />
+        <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
+        <Route path="/user/dashboard" element={<DashboardUserPage />} />
         <Route path="/user/shipments" element={<ShipmentsUserPage />} />
         <Route path="/user/shipments/:id" element={<ShipmentDetailUserPage />} />
         <Route path="/user/create-shipment" element={<CreateShipmentPage />} />
@@ -56,7 +73,8 @@ export default function AppRoutes() {
 
       {/* Driver Routes */}
       <Route element={<ProtectedRoute allowedRoles={["DRIVER"]} />}>
-        <Route path="/driver" element={<TasksDriverPage />} />
+        <Route path="/driver" element={<Navigate to="/driver/tasks" replace />} />
+        <Route path="/driver/tasks" element={<TasksDriverPage />} />
         <Route path="/driver/tasks/:id" element={<TaskDetailDriverPage />} />
         <Route path="/driver/scan" element={<ScanDriverPage />} />
         <Route path="/driver/history" element={<HistoryDriverPage />} />
@@ -65,7 +83,8 @@ export default function AppRoutes() {
 
       {/* Admin Routes */}
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
-        <Route path="/admin" element={<DashboardAdminPage />} />
+        <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/admin/dashboard" element={<DashboardAdminPage />} />
         <Route path="/admin/shipments" element={<ShipmentsAdminPage />} />
         <Route path="/admin/monitoring" element={<MonitoringAdminPage />} />
         <Route path="/admin/assignments" element={<AssignmentsAdminPage />} />

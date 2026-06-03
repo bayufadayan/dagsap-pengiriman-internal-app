@@ -8,12 +8,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-
       ShipmentItem.hasMany(models.ScanLog, {
         foreignKey: 'shipment_item_id',
         as: 'scans',
       });
-
       ShipmentItem.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_item_id',
         as: 'conditionLogs',
@@ -36,13 +34,14 @@ export default (sequelize, DataTypes) => {
       item_code: {
         type: DataTypes.STRING(100),
         allowNull: true,
+        unique: true,
       },
       item_name: {
         type: DataTypes.STRING(255),
-        allowNull: true,
+        allowNull: false,
       },
       item_type: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM('DOCUMENT', 'PACKAGE'),
         allowNull: false,
         defaultValue: 'PACKAGE',
       },
@@ -55,12 +54,13 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       img_qrcode_url: {
-        type: DataTypes.STRING(100),
+        type: DataTypes.STRING(255),
         allowNull: true,
       },
       status: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
+        type: DataTypes.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+        allowNull: false,
+        defaultValue: 'PENDING',
       },
     },
     {

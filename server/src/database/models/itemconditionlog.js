@@ -40,8 +40,9 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       condition_status: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
+        type: DataTypes.ENUM('GOOD', 'DAMAGED', 'MISSING', 'SUSPECTED_DAMAGED'),
+        allowNull: false,
+        defaultValue: 'GOOD',
       },
       photo_url: {
         type: DataTypes.STRING(255),
@@ -60,5 +61,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ItemConditionLog;
 };

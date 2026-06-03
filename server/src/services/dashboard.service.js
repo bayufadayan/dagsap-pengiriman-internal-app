@@ -18,6 +18,8 @@ const getEndOfDay = (date) => {
   return result;
 };
 
+// ================================================
+
 export const getUserDashboardService = async (userId) => {
   const [aktif, menunggu, selesai, dibatalkan] = await Promise.all([
     Shipment.count({
@@ -263,5 +265,78 @@ export const getAdminDashboardService = async () => {
     weeklyShipments,
     recentShipments,
     recentActivities,
+  };
+};
+
+export const getDriverDashboardService = async (driverId) => {
+  const [totalTasks, pickupTasks, inTransitTasks, completedTasks, issueTasks] = await Promise.all([
+    ShipmentAssignment.count({
+      where: {
+        driver_user_id: driverId,
+      },
+    }),
+
+    ShipmentAssignment.count({
+      where: {
+        driver_user_id: driverId,
+        status: 'ASSIGNED',
+      },
+    }),
+
+    ShipmentAssignment.count({
+      where: {
+        driver_user_id: driverId,
+        status: {
+          [Op.in]: ['IN_PROGRESS', 'IN_TRANSIT'],
+        },
+      },
+    }),
+
+    ShipmentAssignment.count({
+      where: {
+        driver_user_id: driverId,
+        status: 'COMPLETED',
+      },
+    }),
+
+    ShipmentAssignment.count({
+      where: {
+        driver_user_id: driverId,
+        status: {
+          [Op.in]: ['ISSUE_REPORTED', 'FAILED', 'CANCELLED'],
+        },
+      },
+    }),
+  ]);
+
+  return {
+    summary: {
+      totalTasks,
+      pickupTasks,
+      inTransitTasks,
+      completedTasks,
+      issueTasks,
+    },
+
+    stats: [
+      {
+        label: 'Selesai',
+        value: completedTasks,
+        description: 'Total pengiriman',
+        variant: 'success',
+      },
+      {
+        label: 'Di Jalan',
+        value: inTransitTasks,
+        description: 'Sedang diantar',
+        variant: 'primary',
+      },
+      {
+        label: 'Pickup',
+        value: pickupTasks,
+        description: 'Menunggu diambil',
+        variant: 'warning',
+      },
+    ],
   };
 };

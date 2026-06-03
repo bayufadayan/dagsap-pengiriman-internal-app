@@ -1,15 +1,89 @@
 import { asyncHandler } from '#utils/asyncHandler';
-import { searchLocationsService } from '#services/location.service';
+import {
+  locationIdParamSchema,
+  locationQuerySchema,
+  searchLocationQuerySchema,
+  createLocationSchema,
+  updateLocationSchema,
+} from '#validations/location.validation';
+import {
+  searchLocationsService,
+  getAllLocationsService,
+  getLocationByIdService,
+  createLocationService,
+  updateLocationService,
+  deleteLocationService,
+} from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
-  const { q } = req.query;
-  const searchQuery = q || '';
+  const { q } = searchLocationQuerySchema.parse(req.query);
 
-  const locations = await searchLocationsService(searchQuery);
+  const locations = await searchLocationsService(q);
 
   return res.status(200).json({
     success: true,
     message: 'Hasil pencarian lokasi berhasil diambil',
     data: locations,
+  });
+});
+
+export const getAllLocations = asyncHandler(async (req, res) => {
+  const validatedQuery = locationQuerySchema.parse(req.query);
+
+  const result = await getAllLocationsService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar lokasi berhasil diambil',
+    data: result,
+  });
+});
+
+export const getLocationById = asyncHandler(async (req, res) => {
+  const { id } = locationIdParamSchema.parse(req.params);
+
+  const location = await getLocationByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail lokasi berhasil diambil',
+    data: location,
+  });
+});
+
+export const createLocation = asyncHandler(async (req, res) => {
+  const validatedData = createLocationSchema.parse(req.body);
+
+  const location = await createLocationService(validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Lokasi berhasil dibuat',
+    data: location,
+  });
+});
+
+export const updateLocation = asyncHandler(async (req, res) => {
+  const { id } = locationIdParamSchema.parse(req.params);
+  const validatedData = updateLocationSchema.parse(req.body);
+
+  const location = await updateLocationService(id, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Lokasi berhasil diperbarui',
+    data: location,
+  });
+});
+
+export const deleteLocation = asyncHandler(async (req, res) => {
+  const { id } = locationIdParamSchema.parse(req.params);
+
+  await deleteLocationService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Lokasi berhasil dinonaktifkan',
+    data: null,
   });
 });

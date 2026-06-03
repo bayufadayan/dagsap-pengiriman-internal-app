@@ -1,20 +1,32 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Alert, Form } from "react-bootstrap";
 import {
   Bell,
   ChevronRight,
-  UserRound,
-  Mail,
-  Phone,
-  ShieldCheck,
-  LockKeyhole,
   Headphones,
   Info,
+  Loader2,
+  LockKeyhole,
   LogOut,
+  Mail,
+  Pencil,
+  Phone,
+  Save,
+  ShieldCheck,
+  UserRound,
+  X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+
 import UserLayout from "@/layouts/UserLayout";
 import useAuthStore from "@/stores/authStore";
-import { getMyProfileApi } from "@/api/userService";
+
+import { useMyProfileQuery } from "@/hooks/queries/useUserQueries";
+import { useUpdateMyProfileMutation } from "@/hooks/mutations/useUserMutations";
+
+import { updateProfileSchema } from "@/lib/validations/profileSchema";
+import { getApiErrorMessage, getApiSuccessMessage } from "@/lib/utils/apiError";
 
 function ProfileMenuItem({
   icon: Icon,
@@ -75,12 +87,13 @@ function AccountInfoRow({ icon: Icon, label, value, withBorder = true }) {
   );
 }
 
-// Helper buat bikin inisial nama (Misal: Bayu Fadayan -> BF)
 function getInitials(name) {
   if (!name) return "U";
+
   return name
     .split(" ")
-    .map((n) => n[0])
+    .filter(Boolean)
+    .map((word) => word[0])
     .slice(0, 2)
     .join("")
     .toUpperCase();
@@ -88,33 +101,100 @@ function getInitials(name) {
 
 export default function ProfileUserPage() {
   const navigate = useNavigate();
-  // Ambil data user dari lokal (Zustand) buat render awal, dan fungsi logout
-  const { user: localUser, logout } = useAuthStore();
+  const queryClient = useQueryClient();
 
-  // State profil (Awalnya diset dari lokal, nanti di-update kalau API sukses)
-  const [profile, setProfile] = useState(localUser || {});
+  const localUser = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
 
-  // Fetch profil fresh dari backend di background
+  const profileQuery = useMyProfileQuery();
+
+  const profile = profileQuery.data?.data || localUser || {};
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [form, setForm] = useState({
+    fullname: "",
+    phone: "",
+  });
+  const [formError, setFormError] = useState(null);
+
+  const updateProfileMutation = useUpdateMyProfileMutation({
+    onSuccess: () => {
+      setIsEditing(false);
+      setFormError(null);
+    },
+  });
+
   useEffect(() => {
-    const fetchFreshProfile = async () => {
-      try {
-        const res = await getMyProfileApi();
-        if (res.success) {
-          setProfile(res.data);
-        }
-      } catch (error) {
-        console.error("Gagal menarik data profil terbaru", error);
-      }
-    };
-    fetchFreshProfile();
-  }, []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setForm({
+      fullname: profile?.fullname || "",
+      phone: profile?.phone || "",
+    });
+  }, [profile?.fullname, profile?.phone]);
 
-  const handleLogout = () => {
-    if (confirm("Apakah kamu yakin ingin keluar?")) {
-      logout(); // Hapus token & user data di Zustand + LocalStorage
-      navigate("/login", { replace: true });
+  function handleChange(event) {
+    const { name, value } = event.target;
+
+    setForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
+
+    setFormError(null);
+    updateProfileMutation.reset();
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    const validation = updateProfileSchema.safeParse(form);
+
+    if (!validation.success) {
+      setFormError(validation.error.issues?.[0]?.message || "Data profil belum valid.");
+      return;
     }
-  };
+
+    const payload = {};
+
+    if (validation.data.fullname !== profile.fullname) {
+      payload.fullname = validation.data.fullname;
+    }
+
+    if (validation.data.phone !== profile.phone) {
+      payload.phone = validation.data.phone;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      setIsEditing(false);
+      return;
+    }
+
+    try {
+      await updateProfileMutation.mutateAsync(payload);
+    } catch (error) {
+      setFormError(getApiErrorMessage(error, "Gagal memperbarui profil."));
+    }
+  }
+
+  function handleCancelEdit() {
+    setForm({
+      fullname: profile?.fullname || "",
+      phone: profile?.phone || "",
+    });
+    setFormError(null);
+    updateProfileMutation.reset();
+    setIsEditing(false);
+  }
+
+  function handleLogout() {
+    const isConfirmed = window.confirm("Apakah kamu yakin ingin keluar?");
+
+    if (!isConfirmed) return;
+
+    logout();
+    queryClient.clear();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <UserLayout>
@@ -127,6 +207,7 @@ export default function ProfileUserPage() {
             >
               Akun
             </p>
+
             <h1 className="fs-5 fw-bold mb-1">Profil Saya</h1>
             <p className="text-secondary small mb-0">Kelola informasi akun kamu.</p>
           </div>
@@ -146,121 +227,236 @@ export default function ProfileUserPage() {
           </button>
         </header>
 
-        <div className="row g-4">
-          {/* Kolom Kiri: Info Singkat (Lebar 4 kolom di laptop) */}
-          <div className="col-12 col-lg-4">
-            <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm h-100">
-              <div className="d-flex align-items-center gap-3">
-                <div
-                  className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-sm"
-                  style={{ width: 80, height: 80, fontSize: "1.8rem" }}
-                >
-                  {getInitials(profile?.fullname)}
-                </div>
-
-                <div className="flex-grow-1">
-                  <div className="fw-bold fs-5 mb-1">{profile?.fullname || "-"}</div>
-                  <div className="text-secondary small">{profile?.email || "-"}</div>
-                  <span className="badge bg-primary-subtle text-primary rounded-pill mt-2 px-3 py-1">
-                    {profile?.role || "USER"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-4 row g-3">
-                <div className="col-12 col-sm-6 col-lg-12">
-                  <div className="bg-light border rounded-4 p-3 h-100">
-                    <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
-                      Nama Lengkap
-                    </div>
-                    <div className="fw-bold small mt-1">{profile?.fullname || "-"}</div>
-                  </div>
-                </div>
-                <div className="col-12 col-sm-6 col-lg-12">
-                  <div className="bg-light border rounded-4 p-3 h-100">
-                    <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
-                      Telepon
-                    </div>
-                    <div className="fw-bold small mt-1">{profile?.phone || "-"}</div>
-                  </div>
-                </div>
-              </div>
-            </section>
+        {profileQuery.isLoading ? (
+          <div className="d-flex justify-content-center align-items-center py-5">
+            <Loader2 size={32} className="text-primary animate-spin" />
           </div>
+        ) : (
+          <div className="row g-4">
+            <div className="col-12 col-lg-4">
+              <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm h-100">
+                <div className="d-flex align-items-center gap-3">
+                  <div
+                    className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0 shadow-sm"
+                    style={{ width: 80, height: 80, fontSize: "1.8rem" }}
+                  >
+                    {getInitials(profile?.fullname)}
+                  </div>
 
-          {/* Kolom Kanan: Detail & Menu (Lebar 8 kolom di laptop) */}
-          <div className="col-12 col-lg-8 d-flex flex-column gap-4">
-            <section>
-              <h2 className="fs-6 fw-bold mb-3">Informasi Akun</h2>
+                  <div className="flex-grow-1">
+                    <div className="fw-bold fs-5 mb-1">{profile?.fullname || "-"}</div>
+                    <div className="text-secondary small">{profile?.email || "-"}</div>
 
-              <div className="bg-white border rounded-4 overflow-hidden shadow-sm">
-                <AccountInfoRow
-                  icon={UserRound}
-                  label="Nama Lengkap"
-                  value={profile?.fullname || "-"}
-                />
-                <AccountInfoRow icon={Mail} label="Email" value={profile?.email || "-"} />
-                <AccountInfoRow icon={Phone} label="Nomor Telepon" value={profile?.phone || "-"} />
-                <AccountInfoRow
-                  icon={ShieldCheck}
-                  label="Role Akses"
-                  value={profile?.role || "USER"}
-                  withBorder={false}
-                />
-              </div>
-            </section>
-
-            <div className="row g-4">
-              <div className="col-12 col-md-6">
-                <h2 className="fs-6 fw-bold mb-3">Keamanan</h2>
-
-                <div className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
-                  <ProfileMenuItem
-                    icon={LockKeyhole}
-                    title="Ubah Kata Sandi"
-                    description="Perbarui kata sandi akun kamu"
-                    withBorder={false}
-                    onClick={() => alert("Fitur ubah kata sandi segera hadir!")}
-                  />
+                    <span className="badge bg-primary-subtle text-primary rounded-pill mt-2 px-3 py-1">
+                      {profile?.role || "USER"}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
-              <div className="col-12 col-md-6">
-                <h2 className="fs-6 fw-bold mb-3">Bantuan</h2>
+                <div className="mt-4 row g-3">
+                  <div className="col-12 col-sm-6 col-lg-12">
+                    <div className="bg-light border rounded-4 p-3 h-100">
+                      <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
+                        Nama Lengkap
+                      </div>
+                      <div className="fw-bold small mt-1">{profile?.fullname || "-"}</div>
+                    </div>
+                  </div>
 
-                <div className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
-                  <ProfileMenuItem
-                    icon={Headphones}
-                    title="Hubungi Admin"
-                    description="Butuh bantuan? Hubungi admin"
-                    onClick={() => alert("Hubungi admin di ext. 123")}
-                  />
+                  <div className="col-12 col-sm-6 col-lg-12">
+                    <div className="bg-light border rounded-4 p-3 h-100">
+                      <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
+                        Telepon
+                      </div>
+                      <div className="fw-bold small mt-1">{profile?.phone || "-"}</div>
+                    </div>
+                  </div>
 
-                  <ProfileMenuItem
-                    icon={Info}
-                    title="Tentang SPID"
-                    description="Versi 1.0.0"
-                    withBorder={false}
-                  />
+                  <div className="col-12">
+                    <div className="bg-light border rounded-4 p-3 h-100">
+                      <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
+                        Lokasi Default
+                      </div>
+                      <div className="fw-bold small mt-1">
+                        {profile?.defaultLocation?.name || "-"}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </section>
             </div>
 
-            <section
-              className="bg-white border border-danger-subtle rounded-4 overflow-hidden shadow-sm mt-2"
-              style={{ backgroundColor: "#FFF7F7" }}
-            >
-              <ProfileMenuItem
-                icon={LogOut}
-                title="Keluar dari Akun"
-                description="Keluar dari akun dan kembali ke halaman login"
-                danger
-                withBorder={false}
-                onClick={handleLogout}
-              />
-            </section>
+            <div className="col-12 col-lg-8 d-flex flex-column gap-4">
+              <section>
+                <div className="d-flex align-items-center justify-content-between mb-3">
+                  <h2 className="fs-6 fw-bold mb-0">Informasi Akun</h2>
+
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      className="btn btn-outline-primary btn-sm rounded-3 d-inline-flex align-items-center gap-1"
+                      onClick={() => setIsEditing(true)}
+                    >
+                      <Pencil size={14} />
+                      Edit
+                    </button>
+                  )}
+                </div>
+
+                <div className="bg-white border rounded-4 overflow-hidden shadow-sm">
+                  {!isEditing ? (
+                    <>
+                      <AccountInfoRow
+                        icon={UserRound}
+                        label="Nama Lengkap"
+                        value={profile?.fullname || "-"}
+                      />
+                      <AccountInfoRow icon={Mail} label="Email" value={profile?.email || "-"} />
+                      <AccountInfoRow
+                        icon={Phone}
+                        label="Nomor Telepon"
+                        value={profile?.phone || "-"}
+                      />
+                      <AccountInfoRow
+                        icon={ShieldCheck}
+                        label="Role Akses"
+                        value={profile?.role || "USER"}
+                        withBorder={false}
+                      />
+                    </>
+                  ) : (
+                    <Form className="p-3 p-lg-4" onSubmit={handleSubmit}>
+                      {formError && (
+                        <Alert variant="danger" className="small rounded-3 mb-3">
+                          {formError}
+                        </Alert>
+                      )}
+
+                      {updateProfileMutation.isSuccess && (
+                        <Alert variant="success" className="small rounded-3 mb-3">
+                          {getApiSuccessMessage(
+                            updateProfileMutation.data,
+                            "Profil berhasil diperbarui.",
+                          )}
+                        </Alert>
+                      )}
+
+                      <div className="row g-3">
+                        <div className="col-12">
+                          <Form.Label className="small fw-semibold text-secondary">
+                            Nama Lengkap
+                          </Form.Label>
+                          <Form.Control
+                            name="fullname"
+                            value={form.fullname}
+                            onChange={handleChange}
+                            disabled={updateProfileMutation.isPending}
+                          />
+                        </div>
+
+                        <div className="col-12">
+                          <Form.Label className="small fw-semibold text-secondary">
+                            Nomor Telepon
+                          </Form.Label>
+                          <Form.Control
+                            name="phone"
+                            value={form.phone}
+                            onChange={handleChange}
+                            disabled={updateProfileMutation.isPending}
+                          />
+                        </div>
+
+                        <div className="col-12 d-flex justify-content-end gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-light border rounded-3"
+                            onClick={handleCancelEdit}
+                            disabled={updateProfileMutation.isPending}
+                          >
+                            <X size={15} className="me-1" />
+                            Batal
+                          </button>
+
+                          <button
+                            type="submit"
+                            className="btn btn-primary rounded-3"
+                            disabled={updateProfileMutation.isPending}
+                          >
+                            {updateProfileMutation.isPending ? (
+                              <>
+                                <Loader2 size={15} className="me-1 animate-spin" />
+                                Menyimpan...
+                              </>
+                            ) : (
+                              <>
+                                <Save size={15} className="me-1" />
+                                Simpan
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </Form>
+                  )}
+                </div>
+              </section>
+
+              <div className="row g-4">
+                <div className="col-12 col-md-6">
+                  <h2 className="fs-6 fw-bold mb-3">Keamanan</h2>
+
+                  <div className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
+                    <ProfileMenuItem
+                      icon={LockKeyhole}
+                      title="Ubah Kata Sandi"
+                      description="Perbarui kata sandi akun kamu"
+                      withBorder={false}
+                      onClick={() =>
+                        alert(
+                          "Fitur ubah kata sandi akan diterapkan setelah endpoint change password dipakai.",
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="col-12 col-md-6">
+                  <h2 className="fs-6 fw-bold mb-3">Bantuan</h2>
+
+                  <div className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
+                    <ProfileMenuItem
+                      icon={Headphones}
+                      title="Hubungi Admin"
+                      description="Butuh bantuan? Hubungi admin"
+                      onClick={() => alert("Silakan hubungi admin aplikasi.")}
+                    />
+
+                    <ProfileMenuItem
+                      icon={Info}
+                      title="Tentang SPID"
+                      description="Versi 1.0.0"
+                      withBorder={false}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <section
+                className="bg-white border border-danger-subtle rounded-4 overflow-hidden shadow-sm mt-2"
+                style={{ backgroundColor: "#FFF7F7" }}
+              >
+                <ProfileMenuItem
+                  icon={LogOut}
+                  title="Keluar dari Akun"
+                  description="Keluar dari akun dan kembali ke halaman login"
+                  danger
+                  withBorder={false}
+                  onClick={handleLogout}
+                />
+              </section>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </UserLayout>
   );

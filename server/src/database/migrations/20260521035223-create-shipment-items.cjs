@@ -1,6 +1,4 @@
-/* eslint-disable no-unused-vars */
 'use strict';
-
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -24,13 +22,14 @@ module.exports = {
       item_code: {
         type: Sequelize.STRING(100),
         allowNull: true,
+        unique: true,
       },
       item_name: {
         type: Sequelize.STRING(255),
-        allowNull: true,
+        allowNull: false,
       },
       item_type: {
-        type: Sequelize.STRING(50),
+        type: Sequelize.ENUM('DOCUMENT', 'PACKAGE'),
         allowNull: false,
         defaultValue: 'PACKAGE',
       },
@@ -43,27 +42,32 @@ module.exports = {
         allowNull: true,
       },
       img_qrcode_url: {
-        type: Sequelize.STRING(100),
+        type: Sequelize.STRING(255),
         allowNull: true,
       },
       status: {
-        type: Sequelize.STRING(50),
-        allowNull: true,
+        type: Sequelize.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+        allowNull: false,
+        defaultValue: 'PENDING',
       },
       created_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
     });
+
+    await queryInterface.addIndex('shipment_items', ['shipment_id'], { name: 'idx_items_shipment' });
+    await queryInterface.addIndex('shipment_items', ['item_code'], { name: 'idx_items_code' });
+    await queryInterface.addIndex('shipment_items', ['status'], { name: 'idx_items_status' });
   },
 
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
     await queryInterface.dropTable('shipment_items');
   },
 };

@@ -8,17 +8,14 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-
       ShipmentRoute.belongsTo(models.User, {
         foreignKey: 'recipient_user_id',
         as: 'recipient',
       });
-
       ShipmentRoute.belongsTo(models.OfficeLocation, {
         foreignKey: 'office_location_id',
         as: 'location',
       });
-
       ShipmentRoute.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_route_id',
         as: 'conditionLogs',
@@ -40,20 +37,21 @@ export default (sequelize, DataTypes) => {
       },
       recipient_user_id: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
       },
       office_location_id: {
         type: DataTypes.UUID,
-        allowNull: true,
+        allowNull: false,
       },
       route_order: {
         type: DataTypes.INTEGER,
         allowNull: false,
-        defaultValue: 0,
+        defaultValue: 1,
       },
       status: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
+        type: DataTypes.ENUM('PENDING', 'RECEIVED'),
+        allowNull: false,
+        defaultValue: 'PENDING',
       },
       receive_at: {
         type: DataTypes.DATE,

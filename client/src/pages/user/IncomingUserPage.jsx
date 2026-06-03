@@ -1,93 +1,50 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Bell, Loader2, SearchX } from "lucide-react";
+
 import UserLayout from "@/layouts/UserLayout";
 import IncomingShipmentCard from "@/components/features/user/IncomingShipmentCard";
 import SearchBar from "@/components/shared/search/SearchBar";
-import { getIncomingShipmentsApi } from "@/api/shipmentService";
 
-function mapIncomingData(apiData) {
-  return apiData.map((item) => {
-    const myRoute = item.routes?.[0] || {};
-    let statusLabel = "Menunggu";
-    let variant = "purple";
-
-    if (myRoute.status === "RECEIVED") {
-      statusLabel = "Diterima";
-      variant = "success";
-    } else if (item.status === "CANCELLED" || item.status === "DELAYED") {
-      statusLabel = "Bermasalah";
-      variant = "danger";
-    }
-
-    return {
-      dbId: item.id,
-      id: item.shipment_code,
-      title: item.title,
-      status: statusLabel,
-      rawStatus: item.status,
-      statusVariant: variant,
-      sender: item.creator?.fullname || "Admin",
-      itemCount: item.items?.length || "-",
-      currentPosition: `Rute Ke-${myRoute.route_order} (${myRoute.location?.name || "Tujuan"})`,
-      eta:
-        statusLabel === "Diterima"
-          ? new Date(myRoute.receive_at).toLocaleDateString("id-ID")
-          : "Menunggu update",
-      type: "package",
-    };
-  });
-}
+import { useIncomingShipmentsQuery } from "@/hooks/queries/useShipmentQueries";
+import { buildIncomingSummary, mapIncomingCard } from "@/lib/utils/shipmentMapper";
 
 const FILTERS = ["Semua", "Menunggu", "Diterima", "Bermasalah"];
 
 export default function IncomingUserPage() {
-  const [incoming, setIncoming] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchIncoming = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await getIncomingShipmentsApi();
-      if (res.success) setIncoming(mapIncomingData(res.data));
-    // eslint-disable-next-line no-unused-vars
-    } catch (err) {
-      setError("Gagal mengambil data penerimaan. Silakan muat ulang.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const incomingShipmentsQuery = useIncomingShipmentsQuery();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchIncoming();
-  }, []);
+  const incoming = useMemo(() => {
+    const rawIncoming = incomingShipmentsQuery.data?.data || [];
+    return rawIncoming.map(mapIncomingCard);
+  }, [incomingShipmentsQuery.data]);
 
   const filteredIncoming = useMemo(() => {
     return incoming.filter((item) => {
       const query = searchQuery.toLowerCase();
+
       const matchesSearch =
         item.title.toLowerCase().includes(query) ||
         item.id.toLowerCase().includes(query) ||
         item.sender.toLowerCase().includes(query);
+
       let matchesFilter = true;
-      if (activeFilter === "Menunggu") matchesFilter = item.status === "Menunggu";
-      else if (activeFilter === "Diterima") matchesFilter = item.status === "Diterima";
-      else if (activeFilter === "Bermasalah") matchesFilter = item.status === "Bermasalah";
+
+      if (activeFilter === "Menunggu") {
+        matchesFilter = item.status === "Menunggu";
+      } else if (activeFilter === "Diterima") {
+        matchesFilter = item.status === "Diterima";
+      } else if (activeFilter === "Bermasalah") {
+        matchesFilter = item.status === "Bermasalah";
+      }
+
       return matchesSearch && matchesFilter;
     });
   }, [incoming, searchQuery, activeFilter]);
 
-  const summary = useMemo(() => {
-    return {
-      menunggu: incoming.filter((i) => i.status === "Menunggu").length,
-      diterima: incoming.filter((i) => i.status === "Diterima").length,
-      bermasalah: incoming.filter((i) => i.status === "Bermasalah").length,
-    };
-  }, [incoming]);
+  const summary = useMemo(() => buildIncomingSummary(incoming), [incoming]);
 
   return (
     <UserLayout>
@@ -98,7 +55,11 @@ export default function IncomingUserPage() {
             <h1 className="display-6 fw-bold mb-1">Penerimaan Saya</h1>
             <p className="text-secondary mb-0">Lihat pengiriman yang ditujukan untuk kamu.</p>
           </div>
-          <button className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex">
+
+          <button
+            type="button"
+            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex"
+          >
             <Bell size={24} />
             <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
               3
@@ -110,7 +71,7 @@ export default function IncomingUserPage() {
           <div className="col-12 col-xl-8 d-flex flex-column gap-3">
             <SearchBar
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari SPID, judul, atau pengirim..."
             />
 
@@ -123,7 +84,9 @@ export default function IncomingUserPage() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`btn rounded-pill px-4 flex-shrink-0 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
+                  className={`btn rounded-pill px-4 flex-shrink-0 ${
+                    activeFilter === filter ? "btn-primary" : "btn-light border"
+                  }`}
                 >
                   {filter}
                 </button>
@@ -134,21 +97,23 @@ export default function IncomingUserPage() {
               <div className="fw-bold">
                 <span className="text-primary">{filteredIncoming.length}</span> Penerimaan
               </div>
+
               <div className="text-secondary small">
                 Urutkan: <span className="text-dark fw-bold">Terbaru</span>
               </div>
             </div>
 
-            {isLoading ? (
+            {incomingShipmentsQuery.isLoading ? (
               <div className="d-flex justify-content-center align-items-center py-5">
                 <Loader2 size={32} className="text-primary animate-spin" />
               </div>
-            ) : error ? (
+            ) : incomingShipmentsQuery.isError ? (
               <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4">
-                {error}{" "}
+                Gagal mengambil data penerimaan. Silakan muat ulang.
                 <button
+                  type="button"
                   className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
-                  onClick={fetchIncoming}
+                  onClick={() => incomingShipmentsQuery.refetch()}
                 >
                   Coba Lagi
                 </button>
@@ -166,12 +131,16 @@ export default function IncomingUserPage() {
                 <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm">
                   <SearchX size={32} />
                 </div>
+
                 <div className="fw-bold mb-1">Tidak ada penerimaan ditemukan</div>
+
                 <div className="small text-secondary mb-3">
                   Coba gunakan kata kunci lain atau reset filter pencarian.
                 </div>
+
                 {(searchQuery || activeFilter !== "Semua") && (
                   <button
+                    type="button"
                     className="btn btn-outline-primary btn-sm rounded-3 px-4"
                     onClick={() => {
                       setSearchQuery("");
@@ -188,13 +157,16 @@ export default function IncomingUserPage() {
           <div className="col-12 col-xl-4 d-none d-xl-flex flex-column gap-3">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
+
               <div className="d-grid gap-2">
                 {FILTERS.map((filter) => (
                   <button
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`btn text-start rounded-3 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
+                    className={`btn text-start rounded-3 ${
+                      activeFilter === filter ? "btn-primary" : "btn-light border"
+                    }`}
                   >
                     {filter}
                   </button>
@@ -204,15 +176,18 @@ export default function IncomingUserPage() {
 
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Status Hari Ini</h2>
+
               <div className="d-grid gap-3">
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Menunggu</span>
                   <span className="fw-bold text-primary">{summary.menunggu}</span>
                 </div>
+
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Diterima</span>
                   <span className="fw-bold text-success">{summary.diterima}</span>
                 </div>
+
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Bermasalah</span>
                   <span className="fw-bold text-danger">{summary.bermasalah}</span>

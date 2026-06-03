@@ -1,4 +1,4 @@
-import axiosInstance from "./axiosInstance";
+import axiosInstance from "@/api/axiosInstance";
 
 export async function createShipmentRequest(formData) {
   const response = await axiosInstance.post("/shipments", formData, {
@@ -6,11 +6,7 @@ export async function createShipmentRequest(formData) {
       "Content-Type": "multipart/form-data",
     },
   });
-  return response.data;
-}
 
-export async function getUserDashboardApi() {
-  const response = await axiosInstance.get("/dashboard/user");
   return response.data;
 }
 
@@ -24,13 +20,28 @@ export async function getIncomingShipmentsApi() {
   return response.data;
 }
 
-export async function getDriverTasksApi() {
-  const response = await axiosInstance.get("/shipments/driver/tasks");
+export async function getShipmentByCodeApi(code) {
+  const response = await axiosInstance.get(`/shipments/track/${encodeURIComponent(code)}`);
   return response.data;
 }
 
-export async function getShipmentByCodeApi(code) {
-  const response = await axiosInstance.get(`/shipments/${code}`);
+export async function cancelShipmentApi(id, payload) {
+  const response = await axiosInstance.patch(`/shipments/${id}/cancel`, payload);
+  return response.data;
+}
+
+export async function confirmReceiveShipmentApi(routeId, payload) {
+  const response = await axiosInstance.patch(
+    `/shipments/incoming/${routeId}/confirm-receive`,
+    payload,
+  );
+
+  return response.data;
+}
+
+// LEGACY CODE
+export async function assignDriverApi(shipmentId, payload) {
+  const response = await axiosInstance.patch(`/shipments/${shipmentId}/assign-driver`, payload);
   return response.data;
 }
 
@@ -39,20 +50,7 @@ export async function getAllShipmentsApi() {
   return response.data;
 }
 
-// ==========================================
-// PATCH (UPDATE)
-// ==========================================
-export async function assignDriverApi(shipmentId, payload) {
-  const response = await axiosInstance.patch(`/shipments/${shipmentId}/assign-driver`, payload);
-  return response.data;
-}
-
 export async function updateShipmentStatusApi(shipmentId, payload) {
   const response = await axiosInstance.patch(`/shipments/${shipmentId}/status`, payload);
-  return response.data;
-}
-
-export async function receiveShipmentApi(shipmentId, payload) {
-  const response = await axiosInstance.patch(`/shipments/${shipmentId}/receive`, payload);
   return response.data;
 }

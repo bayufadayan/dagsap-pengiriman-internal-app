@@ -1,17 +1,48 @@
 import axios from "axios";
 import useAuthStore from "@/stores/authStore";
 
-const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+const axiosConfig = {
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
-});
+};
+
+export const axiosPublic = axios.create(axiosConfig);
+
+const axiosInstance = axios.create(axiosConfig);
+
+let isRefreshing = false;
+let failedQueue = [];
+
+function processQueue(error, accessToken = null) {
+  failedQueue.forEach((request) => {
+    if (error) {
+      request.reject(error);
+    } else {
+      request.resolve(accessToken);
+    }
+  });
+
+  failedQueue = [];
+}
+
+function redirectToLogin() {
+  const isAlreadyOnAuthPage = ["/login", "/forgot-password", "/reset-password"].includes(
+    window.location.pathname,
+  );
+
+  if (!isAlreadyOnAuthPage) {
+    window.location.href = "/login";
+  }
+}
 
 axiosInstance.interceptors.request.use(
   (config) => {
-    const accessToken = localStorage.getItem("spid_access_token");
+    const accessToken = useAuthStore.getState().accessToken;
 
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
@@ -27,32 +58,56 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    const isUnauthorized = error.response?.status === 401;
-    const isLoginRequest = originalRequest?.url?.includes("/auth/login");
-    const isRefreshRequest = originalRequest?.url?.includes("/auth/refresh");
-
-    if (isUnauthorized && !originalRequest._retry && !isLoginRequest && !isRefreshRequest) {
-      originalRequest._retry = true;
-
-      try {
-        const response = await axiosInstance.post("/auth/refresh");
-        const newAccessToken = response.data.data.accessToken;
-
-        useAuthStore.getState().setAccessToken(newAccessToken);
-
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        return axiosInstance(originalRequest);
-      } catch (refreshError) {
-        useAuthStore.getState().logout();
-
-        window.location.href = "/login";
-
-        return Promise.reject(refreshError);
-      }
+    if (!originalRequest) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    const isUnauthorized = error.response?.status === 401;
+    const isRefreshRequest = originalRequest.url?.includes("/auth/refresh");
+
+    if (!isUnauthorized || originalRequest._retry || isRefreshRequest) {
+      return Promise.reject(error);
+    }
+
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        failedQueue.push({ resolve, reject });
+      })
+        .then((newAccessToken) => {
+          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+          return axiosInstance(originalRequest);
+        })
+        .catch((queueError) => Promise.reject(queueError));
+    }
+
+    originalRequest._retry = true;
+    isRefreshing = true;
+
+    try {
+      const response = await axiosPublic.post("/auth/refresh");
+      const newAccessToken = response.data?.data?.accessToken;
+
+      if (!newAccessToken) {
+        throw new Error("Access token tidak ditemukan dari refresh token.");
+      }
+
+      useAuthStore.getState().setAccessToken(newAccessToken);
+
+      processQueue(null, newAccessToken);
+
+      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+      return axiosInstance(originalRequest);
+    } catch (refreshError) {
+      processQueue(refreshError, null);
+
+      useAuthStore.getState().logout();
+      redirectToLogin();
+
+      return Promise.reject(refreshError);
+    } finally {
+      isRefreshing = false;
+    }
   },
 );
 

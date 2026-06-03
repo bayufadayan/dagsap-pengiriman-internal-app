@@ -63,7 +63,7 @@ export const refreshSessionService = async (token) => {
   }
 };
 
-export const registerService = async ({ fullname, email, password, phone, role }) => {
+export const registerService = async ({ employee_id, fullname, email, password, role, phone, position_id, default_location_id }) => {
   const isEmailExist = await User.findOne({ where: { email } });
   if (isEmailExist) {
     throw new AppError('Email sudah terdaftar', 409);
@@ -72,19 +72,25 @@ export const registerService = async ({ fullname, email, password, phone, role }
   const hashedPassword = await bcrypt.hash(password, 10);
 
   const newUser = await User.create({
+    employee_id,
     fullname,
     email,
     password: hashedPassword,
     phone,
     role: role || 'USER',
+    position_id,
+    default_location_id,
   });
 
   return {
     id: newUser.id,
+    employee_id: newUser.employee_id,
     fullname: newUser.fullname,
     email: newUser.email,
     role: newUser.role,
     phone: newUser.phone,
+    position_id: newUser.position_id,
+    default_location_id: newUser.default_location_id,
   };
 };
 

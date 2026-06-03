@@ -67,7 +67,16 @@ export default (sequelize, DataTypes) => {
         defaultValue: 0,
       },
       status: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM(
+          'PENDING',
+          'DRIVER_ASSIGNED',
+          'IN_TRANSIT',
+          'PARTIAL_DELIVERED',
+          'COMPLETED',
+          'CANCELLED',
+          'DELAYED',
+          'FAILED'
+        ),
         allowNull: false,
         defaultValue: 'PENDING',
       },

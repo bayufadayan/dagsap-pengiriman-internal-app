@@ -1,10 +1,8 @@
-/* eslint-disable no-unused-vars */
 'use strict';
-
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('shipment_routes', {
+    await queryInterface.createTable('shipment_logs', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -21,7 +19,7 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      recipient_user_id: {
+      actor_user_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
@@ -31,47 +29,31 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      office_location_id: {
-        type: Sequelize.UUID,
-        allowNull: true,
-        references: {
-          model: 'office_locations',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL',
-      },
-      route_order: {
-        type: Sequelize.INTEGER,
+      action: {
+        type: Sequelize.STRING(100),
         allowNull: false,
-        defaultValue: 0,
       },
-      status: {
-        type: Sequelize.STRING(50),
-        allowNull: true,
-      },
-      receive_at: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
-      notes: {
+      description: {
         type: Sequelize.TEXT,
         allowNull: true,
       },
       created_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
     });
+
+    await queryInterface.addIndex('shipment_logs', ['shipment_id'], { name: 'idx_logs_shipment' });
+    await queryInterface.addIndex('shipment_logs', ['actor_user_id'], { name: 'idx_logs_actor' });
   },
 
-  async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('shipment_routes');
+  async down(queryInterface) {
+    await queryInterface.dropTable('shipment_logs');
   },
 };

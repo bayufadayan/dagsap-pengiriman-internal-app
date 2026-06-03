@@ -2,10 +2,31 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { User } = db;
+const { User, Position, Division, OfficeLocation } = db;
 export const getProfileService = async (userId) => {
   const user = await User.findByPk(userId, {
-    attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
+    attributes: {
+      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+    },
+    include: [
+      {
+        model: Position,
+        as: 'position',
+        attributes: ['id', 'name'],
+        include: [
+          {
+            model: Division,
+            as: 'division',
+            attributes: ['id', 'name'],
+          },
+        ],
+      },
+      {
+        model: OfficeLocation,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code', 'address', 'building', 'floor', 'room', 'department'],
+      },
+    ],
   });
 
   if (!user) {
@@ -51,6 +72,25 @@ export const getAllUsersService = async (queryRole) => {
 export const getUserByIdService = async (userId) => {
   const user = await User.findByPk(userId, {
     attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
+    include: [
+      {
+        model: Position,
+        as: 'position',
+        attributes: ['id', 'name'],
+        include: [
+          {
+            model: Division,
+            as: 'division',
+            attributes: ['id', 'name'],
+          },
+        ],
+      },
+      {
+        model: OfficeLocation,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code', 'address', 'building', 'floor', 'room', 'department'],
+      },
+    ],
   });
 
   if (!user) {

@@ -1,36 +1,35 @@
-/* eslint-disable no-unused-vars */
 'use strict';
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('item_condition_logs', {
+    await queryInterface.createTable('scan_logs', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
         allowNull: false,
         primaryKey: true,
       },
+      shipment_id: {
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        references: {
+          model: 'shipments',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
+      },
       shipment_item_id: {
         type: Sequelize.UUID,
-        allowNull: false,
+        allowNull: true,
         references: {
           model: 'shipment_items',
           key: 'id',
         },
         onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+        onDelete: 'SET NULL',
       },
-      shipment_route_id: {
-        type: Sequelize.UUID,
-        allowNull: false,
-        references: {
-          model: 'shipment_routes',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
-      },
-      checked_by_user_id: {
+      scanned_by_user_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
@@ -40,31 +39,37 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      condition_status: {
-        type: Sequelize.STRING(50),
-        allowNull: true,
+      scan_type: {
+        type: Sequelize.ENUM('VALIDATE', 'PICKUP', 'DELIVERY', 'ISSUE', 'RETURN'),
+        allowNull: false,
       },
-      photo_url: {
-        type: Sequelize.STRING(255),
-        allowNull: true,
+      scanned_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
       },
       notes: {
         type: Sequelize.TEXT,
         allowNull: true,
       },
       created_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
     });
+
+    await queryInterface.addIndex('scan_logs', ['shipment_id'], { name: 'idx_scanlogs_shipment' });
+    await queryInterface.addIndex('scan_logs', ['shipment_item_id'], { name: 'idx_scanlogs_item' });
+    await queryInterface.addIndex('scan_logs', ['scanned_by_user_id'], { name: 'idx_scanlogs_scanner' });
   },
-  async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('item_condition_logs');
+
+  async down(queryInterface) {
+    await queryInterface.dropTable('scan_logs');
   },
 };

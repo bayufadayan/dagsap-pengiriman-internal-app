@@ -1,115 +1,54 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Bell, Loader2, SearchX } from "lucide-react";
+
 import UserLayout from "@/layouts/UserLayout";
 import ShipmentCard from "@/components/features/user/ShipmentCard";
 import SearchBar from "@/components/shared/search/SearchBar";
-import { getMyShipmentsApi } from "@/api/shipmentService";
 
-function formatDateTime(isoString) {
-  const date = new Date(isoString);
-  return date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function mapShipmentData(apiData) {
-  return apiData.map((item) => {
-    const getStatusVariant = (status) => {
-      if (status === "PENDING") return "warning";
-      if (status === "COMPLETED") return "success";
-      if (status === "CANCELLED") return "danger";
-      return "primary";
-    };
-
-    const getStatusLabel = (status) => {
-      const map = {
-        PENDING: "Menunggu",
-        DRIVER_ASSIGNED: "Driver Ditugaskan",
-        IN_TRANSIT: "Dalam Perjalanan",
-        PARTIAL_DELIVERED: "Sebagian Selesai",
-        COMPLETED: "Selesai",
-        CANCELLED: "Dibatalkan",
-      };
-      return map[status] || status;
-    };
-
-    const activeAssignment = item.assignments?.find((a) => a.status !== "CANCELLED");
-    return {
-      dbId: item.id,
-      id: item.shipment_code,
-      title: item.title,
-      status: getStatusLabel(item.status),
-      rawStatus: item.status,
-      statusVariant: getStatusVariant(item.status),
-      itemCount: item.itemCount || 0,
-      routeCount: item.routeCount || 0,
-      currentRoute: item.status === "PENDING" ? "Menunggu admin" : "Sedang diproses",
-      driver: activeAssignment?.driver?.fullname || null,
-      time: formatDateTime(item.createdAt),
-      type: "package",
-    };
-  });
-}
+import { useMyShipmentsQuery } from "@/hooks/queries/useShipmentQueries";
+import { buildShipmentSummary, mapShipmentCard } from "@/lib/utils/shipmentMapper";
 
 const FILTERS = ["Semua", "Aktif", "Menunggu", "Selesai", "Dibatalkan"];
 
 export default function ShipmentsUserPage() {
-  const [shipments, setShipments] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchShipments = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await getMyShipmentsApi();
-      if (res.success) setShipments(mapShipmentData(res.data));
-    // eslint-disable-next-line no-unused-vars
-    } catch (err) {
-      setError("Gagal mengambil data pengiriman. Silakan muat ulang.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const myShipmentsQuery = useMyShipmentsQuery();
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchShipments();
-  }, []);
+  const shipments = useMemo(() => {
+    const rawShipments = myShipmentsQuery.data?.data || [];
+    return rawShipments.map(mapShipmentCard);
+  }, [myShipmentsQuery.data]);
 
   const filteredShipments = useMemo(() => {
     return shipments.filter((item) => {
+      const query = searchQuery.toLowerCase();
+
       const matchesSearch =
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.id.toLowerCase().includes(searchQuery.toLowerCase());
+        item.title.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
+
       let matchesFilter = true;
-      if (activeFilter === "Aktif")
+
+      if (activeFilter === "Aktif") {
         matchesFilter = ["DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(
           item.rawStatus,
         );
-      else if (activeFilter === "Menunggu") matchesFilter = item.rawStatus === "PENDING";
-      else if (activeFilter === "Selesai") matchesFilter = item.rawStatus === "COMPLETED";
-      else if (activeFilter === "Dibatalkan") matchesFilter = item.rawStatus === "CANCELLED";
+      } else if (activeFilter === "Menunggu") {
+        matchesFilter = item.rawStatus === "PENDING";
+      } else if (activeFilter === "Selesai") {
+        matchesFilter = item.rawStatus === "COMPLETED";
+      } else if (activeFilter === "Dibatalkan") {
+        matchesFilter = item.rawStatus === "CANCELLED";
+      }
+
       return matchesSearch && matchesFilter;
     });
   }, [shipments, searchQuery, activeFilter]);
 
   const summary = useMemo(() => {
-    return {
-      aktif: shipments.filter((i) =>
-        ["DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(i.rawStatus),
-      ).length,
-      menunggu: shipments.filter((i) => i.rawStatus === "PENDING").length,
-      selesai: shipments.filter((i) => i.rawStatus === "COMPLETED").length,
-      dibatalkan: shipments.filter((i) => i.rawStatus === "CANCELLED").length,
-    };
-  }, [shipments]);
+    return buildShipmentSummary(myShipmentsQuery.data?.data || []);
+  }, [myShipmentsQuery.data]);
 
   return (
     <UserLayout>
@@ -120,7 +59,11 @@ export default function ShipmentsUserPage() {
             <h1 className="display-6 fw-bold mb-1">Pengiriman Saya</h1>
             <p className="text-secondary mb-0">Pantau semua pengiriman yang kamu buat.</p>
           </div>
-          <button className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex">
+
+          <button
+            type="button"
+            className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex"
+          >
             <Bell size={20} />
             <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
               3
@@ -132,7 +75,7 @@ export default function ShipmentsUserPage() {
           <div className="col-12 col-xl-8 d-flex flex-column gap-3">
             <SearchBar
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari SPID atau judul pengiriman..."
             />
 
@@ -145,7 +88,9 @@ export default function ShipmentsUserPage() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`btn btn-sm rounded-pill px-3 flex-shrink-0 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
+                  className={`btn btn-sm rounded-pill px-3 flex-shrink-0 ${
+                    activeFilter === filter ? "btn-primary" : "btn-light border"
+                  }`}
                 >
                   {filter}
                 </button>
@@ -161,16 +106,17 @@ export default function ShipmentsUserPage() {
               </div>
             </div>
 
-            {isLoading ? (
+            {myShipmentsQuery.isLoading ? (
               <div className="d-flex justify-content-center align-items-center py-5">
                 <Loader2 size={32} className="text-primary animate-spin" />
               </div>
-            ) : error ? (
+            ) : myShipmentsQuery.isError ? (
               <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4">
-                {error}{" "}
+                Gagal mengambil data pengiriman. Silakan muat ulang.
                 <button
+                  type="button"
                   className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
-                  onClick={fetchShipments}
+                  onClick={() => myShipmentsQuery.refetch()}
                 >
                   Coba Lagi
                 </button>
@@ -188,12 +134,16 @@ export default function ShipmentsUserPage() {
                 <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm">
                   <SearchX size={32} />
                 </div>
+
                 <div className="fw-bold mb-1">Tidak menemukan pengiriman</div>
+
                 <div className="small text-secondary mb-3">
                   Coba gunakan kata kunci lain atau reset filter pencarian.
                 </div>
+
                 {(searchQuery || activeFilter !== "Semua") && (
                   <button
+                    type="button"
                     className="btn btn-outline-primary btn-sm rounded-3 px-4"
                     onClick={() => {
                       setSearchQuery("");
@@ -210,13 +160,16 @@ export default function ShipmentsUserPage() {
           <div className="col-12 col-xl-4 d-none d-xl-flex flex-column gap-3">
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
+
               <div className="d-grid gap-2">
                 {FILTERS.map((filter) => (
                   <button
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`btn text-start rounded-3 ${activeFilter === filter ? "btn-primary" : "btn-light border"}`}
+                    className={`btn text-start rounded-3 ${
+                      activeFilter === filter ? "btn-primary" : "btn-light border"
+                    }`}
                   >
                     {filter}
                   </button>
@@ -226,19 +179,23 @@ export default function ShipmentsUserPage() {
 
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
               <h2 className="h5 fw-bold mb-3">Ringkasan Status</h2>
+
               <div className="d-grid gap-3">
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Aktif / Perjalanan</span>
                   <span className="fw-bold text-primary">{summary.aktif}</span>
                 </div>
+
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Menunggu Driver</span>
                   <span className="fw-bold text-warning">{summary.menunggu}</span>
                 </div>
+
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Selesai</span>
                   <span className="fw-bold text-success">{summary.selesai}</span>
                 </div>
+
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Dibatalkan</span>
                   <span className="fw-bold text-danger">{summary.dibatalkan}</span>

@@ -1,9 +1,10 @@
+import { Op, Sequelize } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
 import { saveUploadedImage } from '#utils/uploadImage';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { Sequelize, Op } from 'sequelize';
+import { SHIPMENT_STATUS } from '#constants/enums.constants';
 
 const {
   Shipment,
@@ -16,28 +17,124 @@ const {
   sequelize,
 } = db;
 
+// ─── Shared include helpers ────────────────────────────────────────────────
+
+const creatorInclude = {
+  model: User,
+  as: 'creator',
+  attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+};
+
+const activeAssignmentInclude = {
+  model: ShipmentAssignment,
+  as: 'assignments',
+  required: false,
+  where: { status: { [Op.notIn]: ['CANCELLED', 'COMPLETED'] } },
+  include: [
+    {
+      model: User,
+      as: 'driver',
+      attributes: ['id', 'fullname', 'phone'],
+    },
+  ],
+};
+
+const routesInclude = {
+  model: ShipmentRoute,
+  as: 'routes',
+  separate: true,
+  order: [['route_order', 'ASC']],
+  include: [
+    {
+      model: User,
+      as: 'recipient',
+      attributes: ['id', 'fullname', 'email', 'phone'],
+    },
+    {
+      model: OfficeLocation,
+      as: 'location',
+      attributes: ['id', 'name', 'code', 'address', 'building', 'floor', 'room', 'department'],
+    },
+  ],
+};
+
+const itemsInclude = {
+  model: ShipmentItem,
+  as: 'items',
+  separate: true,
+  order: [['createdAt', 'ASC']],
+};
+
+const logsInclude = {
+  model: ShipmentLog,
+  as: 'logs',
+  separate: true,
+  order: [['createdAt', 'DESC']],
+  include: [{ model: User, as: 'actor', attributes: ['id', 'fullname', 'role'] }],
+};
+
+// ─── Shared subquery literals ──────────────────────────────────────────────
+
+const itemCountLiteral = [
+  Sequelize.literal(
+    '(SELECT COUNT(*) FROM shipment_items WHERE shipment_items.shipment_id = Shipment.id)'
+  ),
+  'itemCount',
+];
+
+const routeCountLiteral = [
+  Sequelize.literal(
+    '(SELECT COUNT(*) FROM shipment_routes WHERE shipment_routes.shipment_id = Shipment.id)'
+  ),
+  'routeCount',
+];
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+/**
+ * Cari shipment beserta routes-nya untuk keperluan operasi write.
+ * Melempar AppError 404 jika tidak ditemukan.
+ */
+// async function findShipmentWithRoutes(shipmentId, transaction) {
+//   const shipment = await Shipment.findByPk(shipmentId, {
+//     include: [{ model: ShipmentRoute, as: 'routes' }],
+//     transaction,
+//   });
+
+//   if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+
+//   return shipment;
+// }
+
+/**
+ * Tulis ShipmentLog dalam satu panggilan.
+ */
+async function writeLog(shipmentId, actorId, action, description, transaction) {
+  await ShipmentLog.create(
+    { shipment_id: shipmentId, actor_user_id: actorId, action, description },
+    { transaction }
+  );
+}
+
+// ─── Services ──────────────────────────────────────────────────────────────
+
+// POST /api/shipments
 export const createShipmentService = async (creatorUserId, payload, files) => {
   const t = await sequelize.transaction();
 
   try {
-    const recipientIds = payload.routes.map((route) => route.recipient_user_id);
-    const officeLocationIds = payload.routes.map((route) => route.office_location_id);
+    const recipientIds = payload.routes.map((r) => r.recipient_user_id);
+    const locationIds = payload.routes.map((r) => r.office_location_id);
 
-    const existingRecipientsCount = await User.count({
-      where: { id: recipientIds },
-      transaction: t,
-    });
+    const [recipientCount, locationCount] = await Promise.all([
+      User.count({ where: { id: recipientIds }, transaction: t }),
+      OfficeLocation.count({ where: { id: locationIds, is_active: true }, transaction: t }),
+    ]);
 
-    if (existingRecipientsCount !== new Set(recipientIds).size) {
+    if (recipientCount !== new Set(recipientIds).size) {
       throw new AppError('Salah satu penerima tidak ditemukan', 404);
     }
-
-    const existingLocationsCount = await OfficeLocation.count({
-      where: { id: officeLocationIds, is_active: true },
-      transaction: t,
-    });
-
-    if (existingLocationsCount !== new Set(officeLocationIds).size) {
+    if (locationCount !== new Set(locationIds).size) {
       throw new AppError('Salah satu lokasi tujuan tidak ditemukan atau tidak aktif', 404);
     }
 
@@ -50,30 +147,23 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
         title: payload.title,
         description: payload.description || null,
         is_round_trip: payload.is_round_trip,
-        status: 'PENDING',
+        status: SHIPMENT_STATUS.PENDING,
         current_route_order: 0,
       },
       { transaction: t }
     );
 
+    // Items — proses serial agar urutan file match dengan urutan item
     const itemsData = [];
-    for (let i = 0; i < payload.items.length; i += 1) {
+    for (let i = 0; i < payload.items.length; i++) {
       const item = payload.items[i];
+      const itemCode = generateItemCode({ shipmentCode, itemType: item.item_type, itemIndex: i });
 
-      const itemCode = generateItemCode({
-        shipmentCode,
-        itemType: item.item_type,
-        itemIndex: i,
-      });
-
-      const file = files && files[i] ? files[i] : null;
-      let imgItemUrl = null;
-
-      if (file) {
-        imgItemUrl = await saveUploadedImage(file, itemCode);
-      }
-
-      const qrCodeUrl = await generateAndSaveQRCode(itemCode);
+      const file = files?.[i] ?? null;
+      const [imgItemUrl, qrCodeUrl] = await Promise.all([
+        file ? saveUploadedImage(file, itemCode) : null,
+        generateAndSaveQRCode(itemCode),
+      ]);
 
       itemsData.push({
         shipment_id: newShipment.id,
@@ -89,25 +179,24 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
 
     await ShipmentItem.bulkCreate(itemsData, { transaction: t });
 
-    const routesData = payload.routes.map((route, index) => ({
-      shipment_id: newShipment.id,
-      recipient_user_id: route.recipient_user_id,
-      office_location_id: route.office_location_id,
-      route_order: index + 1,
-      notes: route.notes || null,
-      status: 'PENDING',
-    }));
-
-    await ShipmentRoute.bulkCreate(routesData, { transaction: t });
-
-    await ShipmentLog.create(
-      {
+    await ShipmentRoute.bulkCreate(
+      payload.routes.map((route, index) => ({
         shipment_id: newShipment.id,
-        actor_user_id: creatorUserId,
-        action: 'CREATED',
-        description: 'Resi pengiriman baru berhasil diinisialisasi.',
-      },
+        recipient_user_id: route.recipient_user_id,
+        office_location_id: route.office_location_id,
+        route_order: index + 1,
+        notes: route.notes || null,
+        status: 'PENDING',
+      })),
       { transaction: t }
+    );
+
+    await writeLog(
+      newShipment.id,
+      creatorUserId,
+      'CREATED',
+      'Resi pengiriman baru berhasil diinisialisasi.',
+      t
     );
 
     await t.commit();
@@ -119,17 +208,14 @@ export const createShipmentService = async (creatorUserId, payload, files) => {
   }
 };
 
+// GET /api/shipments (admin, with pagination & filters)
 export const getAllShipmentsService = async ({ status, q, page, limit }) => {
   const offset = (page - 1) * limit;
 
-  const whereCondition = {};
-
-  if (status) {
-    whereCondition.status = status;
-  }
-
+  const where = {};
+  if (status) where.status = status;
   if (q) {
-    whereCondition[Op.or] = [
+    where[Op.or] = [
       { shipment_code: { [Op.like]: `%${q}%` } },
       { title: { [Op.like]: `%${q}%` } },
       { '$creator.fullname$': { [Op.like]: `%${q}%` } },
@@ -137,7 +223,7 @@ export const getAllShipmentsService = async ({ status, q, page, limit }) => {
   }
 
   const { rows: shipments, count: totalItems } = await Shipment.findAndCountAll({
-    where: whereCondition,
+    where,
     limit,
     offset,
     distinct: true,
@@ -153,48 +239,10 @@ export const getAllShipmentsService = async ({ status, q, page, limit }) => {
       'current_route_order',
       'status',
       'createdAt',
-      [
-        Sequelize.literal(`(
-          SELECT COUNT(*)
-          FROM shipment_items
-          WHERE shipment_items.shipment_id = Shipment.id
-        )`),
-        'itemCount',
-      ],
-      [
-        Sequelize.literal(`(
-          SELECT COUNT(*)
-          FROM shipment_routes
-          WHERE shipment_routes.shipment_id = Shipment.id
-        )`),
-        'routeCount',
-      ],
+      itemCountLiteral,
+      routeCountLiteral,
     ],
-    include: [
-      {
-        model: User,
-        as: 'creator',
-        attributes: ['id', 'fullname', 'email', 'phone', 'role'],
-        required: false,
-      },
-      {
-        model: ShipmentAssignment,
-        as: 'assignments',
-        required: false,
-        where: {
-          status: {
-            [Op.notIn]: ['CANCELLED', 'COMPLETED'],
-          },
-        },
-        include: [
-          {
-            model: User,
-            as: 'driver',
-            attributes: ['id', 'fullname', 'phone', 'role'],
-          },
-        ],
-      },
-    ],
+    include: [{ ...creatorInclude, required: false }, activeAssignmentInclude],
   });
 
   return {
@@ -205,77 +253,14 @@ export const getAllShipmentsService = async ({ status, q, page, limit }) => {
       totalItems,
       totalPages: Math.ceil(totalItems / limit),
     },
-    filters: {
-      status: status || null,
-      q: q || '',
-    },
+    filters: { status: status || null, q: q || '' },
   };
 };
 
-export const getShipmentByCodeService = async (shipmentCode) => {
-  const shipment = await Shipment.findOne({
-    where: { shipment_code: shipmentCode },
-    include: [
-      {
-        model: User,
-        as: 'creator',
-        attributes: ['id', 'fullname', 'role'],
-      },
-      {
-        model: ShipmentItem,
-        as: 'items',
-      },
-      {
-        model: ShipmentRoute,
-        as: 'routes',
-        include: [
-          {
-            model: User,
-            as: 'recipient',
-            attributes: ['id', 'fullname', 'email', 'phone'],
-          },
-          {
-            model: OfficeLocation,
-            as: 'location',
-            attributes: [
-              'id',
-              'name',
-              'code',
-              'address',
-              'building',
-              'floor',
-              'room',
-              'department',
-            ],
-          },
-        ],
-      },
-      {
-        model: ShipmentLog,
-        as: 'logs',
-        include: [
-          {
-            model: User,
-            as: 'actor',
-            attributes: ['id', 'fullname'],
-          },
-        ],
-      },
-    ],
-    order: [
-      [[{ model: ShipmentRoute, as: 'routes' }, 'route_order', 'ASC']],
-      [[{ model: ShipmentLog, as: 'logs' }, 'createdAt', 'DESC']],
-    ],
-  });
-
-  return shipment;
-};
-
+// GET /api/shipments/my
 export const getMyShipmentsService = async (userId) => {
-  const shipments = await Shipment.findAll({
-    where: {
-      creator_user_id: userId,
-    },
+  return Shipment.findAll({
+    where: { creator_user_id: userId },
     attributes: [
       'id',
       'shipment_code',
@@ -284,114 +269,123 @@ export const getMyShipmentsService = async (userId) => {
       'is_round_trip',
       'status',
       'createdAt',
-      [
-        Sequelize.literal(`(
-          SELECT COUNT(*)
-          FROM shipment_items
-          WHERE shipment_items.shipment_id = Shipment.id
-        )`),
-        'itemCount',
-      ],
-      [
-        Sequelize.literal(`(
-          SELECT COUNT(*)
-          FROM shipment_routes
-          WHERE shipment_routes.shipment_id = Shipment.id
-        )`),
-        'routeCount',
-      ],
+      itemCountLiteral,
+      routeCountLiteral,
     ],
-    include: [
-      {
-        model: ShipmentAssignment,
-        as: 'assignments',
-        required: false,
-        where: {
-          status: {
-            [Op.notIn]: ['CANCELLED', 'COMPLETED'],
-          },
-        },
-        include: [
-          {
-            model: User,
-            as: 'driver',
-            attributes: ['id', 'fullname', 'phone'],
-          },
-        ],
-      },
-    ],
+    include: [activeAssignmentInclude],
     order: [['createdAt', 'DESC']],
   });
-
-  return shipments;
 };
 
+// GET /api/shipments/incoming
 export const getIncomingShipmentsService = async (userId) => {
-  const shipments = await Shipment.findAll({
+  return Shipment.findAll({
+    attributes: ['id', 'shipment_code', 'title', 'status', 'createdAt', itemCountLiteral],
     include: [
-      {
-        model: User,
-        as: 'creator',
-        attributes: ['id', 'fullname', 'phone'],
-      },
+      { ...creatorInclude, attributes: ['id', 'fullname', 'phone'] },
       {
         model: ShipmentRoute,
         as: 'routes',
         where: { recipient_user_id: userId },
+        order: [['route_order', 'ASC']],
         include: [
-          { model: OfficeLocation, as: 'location', attributes: ['name', 'building', 'room'] },
+          {
+            model: OfficeLocation,
+            as: 'location',
+            attributes: ['id', 'name', 'building', 'room'],
+          },
         ],
       },
     ],
     order: [['createdAt', 'DESC']],
   });
-
-  return shipments;
 };
 
-export const getDriverTasksService = async (driverId) => {
-  const tasks = await Shipment.findAll({
+// GET /api/shipments/track/:code (semua login user)
+export const getShipmentByCodeService = async (shipmentCode) => {
+  return Shipment.findOne({
+    where: { shipment_code: shipmentCode },
     include: [
+      { ...creatorInclude, attributes: ['id', 'fullname', 'role'] },
+      itemsInclude,
+      routesInclude,
+      logsInclude,
+    ],
+  });
+};
+
+// GET /api/shipments/:id (admin)
+export const getShipmentByIdService = async (shipmentId) => {
+  const shipment = await Shipment.findByPk(shipmentId, {
+    include: [
+      creatorInclude,
+      itemsInclude,
+      routesInclude,
+      logsInclude,
       {
         model: ShipmentAssignment,
         as: 'assignments',
-        where: { driver_user_id: driverId },
-        required: true,
-      },
-      {
-        model: User,
-        as: 'creator',
-        attributes: ['fullname', 'phone'],
-      },
-      {
-        model: ShipmentRoute,
-        as: 'routes',
-        include: [{ model: OfficeLocation, as: 'location', attributes: ['name'] }],
+        separate: true,
+        order: [['assigned_at', 'DESC']],
+        include: [
+          { model: User, as: 'driver', attributes: ['id', 'fullname', 'phone', 'role'] },
+          { model: User, as: 'assignedBy', attributes: ['id', 'fullname', 'role'] },
+        ],
       },
     ],
-    order: [['createdAt', 'DESC']],
   });
 
-  return tasks;
+  if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+
+  return shipment;
 };
 
-export const assignDriverService = async (shipmentId, assignerId, payload) => {
+// PATCH /api/shipments/:id/assign-driver (admin)
+export const assignDriverService = async (shipmentId, assignerId, { driver_user_id }) => {
   const t = await sequelize.transaction();
 
   try {
-    const shipment = await Shipment.findByPk(shipmentId, { transaction: t });
-    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+    const [shipment, driver] = await Promise.all([
+      Shipment.findByPk(shipmentId, { transaction: t }),
+      User.findOne({ where: { id: driver_user_id, role: 'DRIVER' }, transaction: t }),
+    ]);
 
-    const driver = await User.findOne({
-      where: { id: payload.driver_user_id, role: 'DRIVER' },
+    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+    if (!driver) throw new AppError('Driver tidak ditemukan atau role tidak valid', 404);
+
+    // Hanya PENDING yang bisa di-assign
+    if (shipment.status !== SHIPMENT_STATUS.PENDING) {
+      throw new AppError(
+        `Pengiriman berstatus "${shipment.status}" tidak dapat di-assign driver`,
+        400
+      );
+    }
+
+    // Cek driver tidak sedang aktif di pengiriman lain
+    const activeAssignment = await ShipmentAssignment.findOne({
+      where: {
+        driver_user_id,
+        status: { [Op.notIn]: ['COMPLETED', 'CANCELLED', 'FAILED'] },
+      },
+      include: [
+        {
+          model: Shipment,
+          as: 'shipment',
+          required: true,
+          where: { status: { [Op.in]: ['DRIVER_ASSIGNED', 'IN_TRANSIT', 'PARTIAL_DELIVERED'] } },
+        },
+      ],
       transaction: t,
     });
-    if (!driver) throw new AppError('Driver tidak ditemukan atau role tidak valid', 404);
+
+    if (activeAssignment) {
+      throw new AppError('Driver sedang dalam pengiriman aktif lainnya', 409);
+    }
 
     await ShipmentAssignment.create(
       {
         shipment_id: shipmentId,
-        driver_user_id: driver.id,
+        driver_user_id,
         assigned_by: assignerId,
         assigned_at: new Date(),
         status: 'ASSIGNED',
@@ -399,17 +393,15 @@ export const assignDriverService = async (shipmentId, assignerId, payload) => {
       { transaction: t }
     );
 
-    shipment.status = 'DRIVER_ASSIGNED';
+    shipment.status = SHIPMENT_STATUS.DRIVER_ASSIGNED;
     await shipment.save({ transaction: t });
 
-    await ShipmentLog.create(
-      {
-        shipment_id: shipmentId,
-        actor_user_id: assignerId,
-        action: 'DRIVER_ASSIGNED',
-        description: `Driver ${driver.fullname} ditugaskan untuk pengiriman ini.`,
-      },
-      { transaction: t }
+    await writeLog(
+      shipmentId,
+      assignerId,
+      'DRIVER_ASSIGNED',
+      `Driver ${driver.fullname} ditugaskan untuk pengiriman ini.`,
+      t
     );
 
     await t.commit();
@@ -421,25 +413,48 @@ export const assignDriverService = async (shipmentId, assignerId, payload) => {
   }
 };
 
-export const updateShipmentStatusService = async (shipmentId, actorId, payload) => {
+// PATCH /api/shipments/:id/cancel — User, Admin
+export const cancelShipmentService = async (shipmentId, actor, { reason }) => {
   const t = await sequelize.transaction();
 
   try {
     const shipment = await Shipment.findByPk(shipmentId, { transaction: t });
     if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
 
-    shipment.status = payload.status;
+    // User biasa hanya bisa cancel miliknya sendiri
+    if (actor.role === 'USER' && shipment.creator_user_id !== actor.id) {
+      throw new AppError('Anda tidak memiliki akses untuk membatalkan pengiriman ini', 403);
+    }
+
+    // Status yang tidak bisa dibatalkan
+    const uncancellableStatuses = [
+      SHIPMENT_STATUS.COMPLETED,
+      SHIPMENT_STATUS.CANCELLED,
+      SHIPMENT_STATUS.FAILED,
+    ];
+    if (uncancellableStatuses.includes(shipment.status)) {
+      throw new AppError(`Pengiriman berstatus "${shipment.status}" tidak dapat dibatalkan`, 400);
+    }
+
+    // Jika sudah ada driver, cancel juga assignment-nya
+    await ShipmentAssignment.update(
+      {
+        status: 'CANCELLED',
+        cancellation_reason: reason || 'Dibatalkan oleh pengguna',
+      },
+      {
+        where: {
+          shipment_id: shipmentId,
+          status: { [Op.notIn]: ['COMPLETED', 'CANCELLED', 'FAILED'] },
+        },
+        transaction: t,
+      }
+    );
+
+    shipment.status = SHIPMENT_STATUS.CANCELLED;
     await shipment.save({ transaction: t });
 
-    await ShipmentLog.create(
-      {
-        shipment_id: shipmentId,
-        actor_user_id: actorId,
-        action: `STATUS_UPDATED: ${payload.status}`,
-        description: payload.notes || `Status diubah menjadi ${payload.status}`,
-      },
-      { transaction: t }
-    );
+    await writeLog(shipmentId, actor.id, 'CANCELLED', reason || 'Pengiriman dibatalkan.', t);
 
     await t.commit();
 
@@ -450,54 +465,109 @@ export const updateShipmentStatusService = async (shipmentId, actorId, payload) 
   }
 };
 
-export const receiveShipmentService = async (shipmentId, receiverId, payload) => {
+// PATCH /api/shipments/incoming/:routeId/confirm-receive — User, Admin
+export const confirmReceiveService = async (routeId, receiverId, { notes }) => {
   const t = await sequelize.transaction();
 
   try {
-    const shipment = await Shipment.findByPk(shipmentId, {
-      include: [{ model: ShipmentRoute, as: 'routes' }],
+    // Cari route beserta shipment-nya
+    const route = await ShipmentRoute.findByPk(routeId, {
+      include: [
+        {
+          model: Shipment,
+          as: 'shipment',
+          include: [{ model: ShipmentRoute, as: 'routes' }],
+        },
+      ],
       transaction: t,
     });
 
-    if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+    if (!route) throw new AppError('Data rute pengiriman tidak ditemukan', 404);
 
-    const currentRoute = shipment.routes.find(
-      (route) => route.recipient_user_id === receiverId && route.status !== 'RECEIVED'
-    );
+    // Pastikan user adalah penerima yang sah
+    if (route.recipient_user_id !== receiverId) {
+      throw new AppError('Anda bukan penerima yang ditunjuk untuk rute ini', 403);
+    }
 
-    if (!currentRoute) {
+    if (route.status === 'RECEIVED') {
+      throw new AppError('Barang pada rute ini sudah pernah dikonfirmasi diterima', 400);
+    }
+
+    const shipment = route.shipment;
+
+    // Shipment harus dalam status yang sesuai untuk bisa diterima
+    const receivableStatuses = [
+      SHIPMENT_STATUS.IN_TRANSIT,
+      SHIPMENT_STATUS.PARTIAL_DELIVERED,
+      SHIPMENT_STATUS.DRIVER_ASSIGNED,
+    ];
+    if (!receivableStatuses.includes(shipment.status)) {
       throw new AppError(
-        'Anda bukan penerima yang sah untuk tahap ini, atau barang sudah Anda terima.',
-        403
+        `Pengiriman berstatus "${shipment.status}" belum bisa dikonfirmasi penerimaan`,
+        400
       );
     }
 
-    currentRoute.status = 'RECEIVED';
-    currentRoute.receive_at = new Date();
-    await currentRoute.save({ transaction: t });
+    // Pastikan rute ini memang giliran berikutnya (tidak boleh skip)
+    const expectedOrder = shipment.current_route_order + 1;
+    if (route.route_order !== expectedOrder) {
+      throw new AppError(
+        `Belum bisa menerima — rute aktif saat ini adalah rute ke-${expectedOrder}`,
+        400
+      );
+    }
 
-    const allReceived = shipment.routes.every(
-      (route) => route.status === 'RECEIVED' || route.id === currentRoute.id
-    );
+    route.status = 'RECEIVED';
+    route.receive_at = new Date();
+    if (notes) route.notes = notes;
+    await route.save({ transaction: t });
 
-    shipment.status = allReceived ? 'COMPLETED' : 'PARTIAL_DELIVERED';
-    shipment.current_route_order = currentRoute.route_order;
+    // Cek apakah semua rute sudah diterima
+    const allReceived = shipment.routes.every((r) => r.id === route.id || r.status === 'RECEIVED');
+
+    shipment.current_route_order = route.route_order;
+    shipment.status = allReceived ? SHIPMENT_STATUS.COMPLETED : SHIPMENT_STATUS.PARTIAL_DELIVERED;
     await shipment.save({ transaction: t });
 
-    await ShipmentLog.create(
-      {
-        shipment_id: shipmentId,
-        actor_user_id: receiverId,
-        action: 'RECEIVED',
-        description:
-          payload.notes || `Barang diterima oleh pengguna pada rute ke-${currentRoute.route_order}`,
-      },
-      { transaction: t }
+    // Jika selesai semua, tandai assignment sebagai COMPLETED
+    if (allReceived) {
+      await ShipmentAssignment.update(
+        { status: 'COMPLETED', completed_at: new Date() },
+        {
+          where: {
+            shipment_id: shipment.id,
+            status: { [Op.notIn]: ['COMPLETED', 'CANCELLED', 'FAILED'] },
+          },
+          transaction: t,
+        }
+      );
+
+      // Update semua item jadi DELIVERED
+      await ShipmentItem.update(
+        { status: 'DELIVERED' },
+        { where: { shipment_id: shipment.id }, transaction: t }
+      );
+    }
+
+    await writeLog(
+      shipment.id,
+      receiverId,
+      allReceived ? 'COMPLETED' : 'PARTIAL_RECEIVED',
+      notes || `Barang diterima pada rute ke-${route.route_order}.`,
+      t
     );
 
     await t.commit();
 
-    return shipment;
+    return {
+      shipment_id: shipment.id,
+      shipment_code: shipment.shipment_code,
+      shipment_status: shipment.status,
+      route_id: route.id,
+      route_order: route.route_order,
+      receive_at: route.receive_at,
+      is_completed: allReceived,
+    };
   } catch (error) {
     await t.rollback();
     throw error;

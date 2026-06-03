@@ -1,31 +1,30 @@
-import axiosInstance from "@/api/axiosInstance";
+import { axiosPublic } from "@/api/axiosInstance";
 
 export async function loginRequest(payload) {
-  const response = await axiosInstance.post("/auth/login", payload);
+  const response = await axiosPublic.post("/auth/login", payload);
   return response.data;
 }
 
 export async function refreshTokenRequest() {
-  const response = await axiosInstance.post("/auth/refresh");
-  return response.data;
-}
-
-export async function registerRequest(payload) {
-  const response = await axiosInstance.post("/auth/register", payload);
-  return response.data;
-}
-
-export async function changePasswordRequest(payload) {
-  const response = await axiosInstance.post("/auth/change-password", payload);
+  const response = await axiosPublic.post("/auth/refresh");
   return response.data;
 }
 
 export async function forgotPasswordRequest(payload) {
-  const response = await axiosInstance.post("/auth/forgot-password", payload);
+  const response = await axiosPublic.post("/auth/forgot-password", payload);
   return response.data;
 }
 
 export async function resetPasswordRequest(payload) {
-  const response = await axiosInstance.post("/auth/reset-password", payload);
+  const { token, newPassword } = payload;
+
+  const response = await axiosPublic.post(
+    `/auth/reset-password?token=${encodeURIComponent(token)}`,
+    {
+      token,
+      newPassword,
+    },
+  );
+
   return response.data;
 }
