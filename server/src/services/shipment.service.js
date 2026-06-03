@@ -349,32 +349,6 @@ export const getIncomingShipmentsService = async (userId) => {
   return shipments;
 };
 
-export const getDriverTasksService = async (driverId) => {
-  const tasks = await Shipment.findAll({
-    include: [
-      {
-        model: ShipmentAssignment,
-        as: 'assignments',
-        where: { driver_user_id: driverId },
-        required: true,
-      },
-      {
-        model: User,
-        as: 'creator',
-        attributes: ['fullname', 'phone'],
-      },
-      {
-        model: ShipmentRoute,
-        as: 'routes',
-        include: [{ model: OfficeLocation, as: 'location', attributes: ['name'] }],
-      },
-    ],
-    order: [['createdAt', 'DESC']],
-  });
-
-  return tasks;
-};
-
 export const assignDriverService = async (shipmentId, assignerId, payload) => {
   const t = await sequelize.transaction();
 

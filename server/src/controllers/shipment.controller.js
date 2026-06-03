@@ -13,7 +13,6 @@ import {
   getShipmentByCodeService,
   getMyShipmentsService,
   getIncomingShipmentsService,
-  getDriverTasksService,
   assignDriverService,
   updateShipmentStatusService,
   receiveShipmentService,
@@ -92,17 +91,6 @@ export const getIncomingShipments = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar penerimaan saya berhasil diambil',
     data: shipments,
-  });
-});
-
-export const getDriverTasks = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const tasks = await getDriverTasksService(driverId);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Daftar tugas driver berhasil diambil',
-    data: tasks,
   });
 });
 
