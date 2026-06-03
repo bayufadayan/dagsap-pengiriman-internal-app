@@ -1,173 +1,89 @@
-import { Op } from 'sequelize';
-import db from '#database/models/index';
-import { AppError } from '#errors/app.error';
+import { asyncHandler } from '#utils/asyncHandler';
+import {
+  positionIdParamSchema,
+  positionQuerySchema,
+  searchPositionQuerySchema,
+  createPositionSchema,
+  updatePositionSchema,
+} from '#validations/position.validation';
+import {
+  searchPositionsService,
+  getAllPositionsService,
+  getPositionByIdService,
+  createPositionService,
+  updatePositionService,
+  deletePositionService,
+} from '#services/position.service';
 
-const { Position, Division } = db;
+export const searchPositions = asyncHandler(async (req, res) => {
+  const validatedQuery = searchPositionQuerySchema.parse(req.query);
 
-const positionAttributes = [
-  'id',
-  'name',
-  'code',
-  'level',
-  'division_id',
-  'is_active',
-  'createdAt',
-  'updatedAt',
-];
+  const positions = await searchPositionsService(validatedQuery);
 
-const divisionInclude = {
-  model: Division,
-  as: 'division',
-  attributes: ['id', 'name', 'code', 'is_active'],
-};
-
-const buildPositionSearchWhere = (q = '') => {
-  const keyword = q.trim();
-
-  if (!keyword) return {};
-
-  return {
-    [Op.or]: [{ name: { [Op.like]: `%${keyword}%` } }, { code: { [Op.like]: `%${keyword}%` } }],
-  };
-};
-
-const ensureDivisionExists = async (divisionId) => {
-  const division = await Division.findByPk(divisionId);
-
-  if (!division) {
-    throw new AppError('Divisi tidak ditemukan', 404);
-  }
-
-  if (!division.is_active) {
-    throw new AppError('Divisi sudah tidak aktif', 400);
-  }
-
-  return division;
-};
-
-export const searchPositionsService = async ({ q, division_id }) => {
-  const where = {
-    is_active: true,
-    ...buildPositionSearchWhere(q),
-  };
-
-  if (division_id) {
-    where.division_id = division_id;
-  }
-
-  const positions = await Position.findAll({
-    where,
-    attributes: ['id', 'name', 'code', 'level', 'division_id'],
-    include: [divisionInclude],
-    order: [['name', 'ASC']],
-    limit: 10,
+  return res.status(200).json({
+    success: true,
+    message: 'Hasil pencarian posisi berhasil diambil',
+    data: positions,
   });
+});
 
-  return positions;
-};
+export const getAllPositions = asyncHandler(async (req, res) => {
+  const validatedQuery = positionQuerySchema.parse(req.query);
 
-export const getAllPositionsService = async ({ q, division_id, is_active, page, limit }) => {
-  const offset = (page - 1) * limit;
+  const result = await getAllPositionsService(validatedQuery);
 
-  const where = {
-    ...buildPositionSearchWhere(q),
-  };
-
-  if (division_id) {
-    where.division_id = division_id;
-  }
-
-  if (typeof is_active === 'boolean') {
-    where.is_active = is_active;
-  }
-
-  const { rows, count } = await Position.findAndCountAll({
-    where,
-    attributes: positionAttributes,
-    include: [divisionInclude],
-    distinct: true,
-    order: [['createdAt', 'DESC']],
-    limit,
-    offset,
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar posisi berhasil diambil',
+    data: result,
   });
+});
 
-  return {
-    rows,
-    pagination: {
-      page,
-      limit,
-      totalData: count,
-      totalPage: Math.ceil(count / limit),
-    },
-  };
-};
+export const getPositionById = asyncHandler(async (req, res) => {
+  const { id } = positionIdParamSchema.parse(req.params);
 
-export const getPositionByIdService = async (id) => {
-  const position = await Position.findByPk(id, {
-    attributes: positionAttributes,
-    include: [divisionInclude],
+  const position = await getPositionByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail posisi berhasil diambil',
+    data: position,
   });
+});
 
-  if (!position) {
-    throw new AppError('Posisi tidak ditemukan', 404);
-  }
+export const createPosition = asyncHandler(async (req, res) => {
+  const validatedData = createPositionSchema.parse(req.body);
 
-  return position;
-};
+  const position = await createPositionService(validatedData);
 
-export const createPositionService = async (payload) => {
-  await ensureDivisionExists(payload.division_id);
-
-  const existingPosition = await Position.findOne({
-    where: { code: payload.code },
+  return res.status(201).json({
+    success: true,
+    message: 'Posisi berhasil dibuat',
+    data: position,
   });
+});
 
-  if (existingPosition) {
-    throw new AppError('Kode posisi sudah digunakan', 409);
-  }
+export const updatePosition = asyncHandler(async (req, res) => {
+  const { id } = positionIdParamSchema.parse(req.params);
+  const validatedData = updatePositionSchema.parse(req.body);
 
-  const position = await Position.create(payload);
+  const position = await updatePositionService(id, validatedData);
 
-  return getPositionByIdService(position.id);
-};
+  return res.status(200).json({
+    success: true,
+    message: 'Posisi berhasil diperbarui',
+    data: position,
+  });
+});
 
-export const updatePositionService = async (id, payload) => {
-  const position = await Position.findByPk(id);
+export const deletePosition = asyncHandler(async (req, res) => {
+  const { id } = positionIdParamSchema.parse(req.params);
 
-  if (!position) {
-    throw new AppError('Posisi tidak ditemukan', 404);
-  }
+  await deletePositionService(id);
 
-  if (payload.division_id) {
-    await ensureDivisionExists(payload.division_id);
-  }
-
-  if (payload.code && payload.code !== position.code) {
-    const existingPosition = await Position.findOne({
-      where: {
-        code: payload.code,
-        id: { [Op.ne]: id },
-      },
-    });
-
-    if (existingPosition) {
-      throw new AppError('Kode posisi sudah digunakan', 409);
-    }
-  }
-
-  await position.update(payload);
-
-  return getPositionByIdService(id);
-};
-
-export const deletePositionService = async (id) => {
-  const position = await Position.findByPk(id);
-
-  if (!position) {
-    throw new AppError('Posisi tidak ditemukan', 404);
-  }
-
-  await position.update({ is_active: false });
-
-  return null;
-};
+  return res.status(200).json({
+    success: true,
+    message: 'Posisi berhasil dinonaktifkan',
+    data: null,
+  });
+});
