@@ -57,6 +57,7 @@
   },
   "imports": {
     "#config/*": "./src/config/*.js",
+    "#constants/*": "./src/constants/*.js",
     "#controllers/*": "./src/controllers/*.js",
     "#database/*": "./src/database/*.js",
     "#errors/*": "./src/errors/*.js",
