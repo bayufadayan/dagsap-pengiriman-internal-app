@@ -287,7 +287,6 @@ export const getIncomingShipmentsService = async (userId) => {
         model: ShipmentRoute,
         as: 'routes',
         where: { recipient_user_id: userId },
-        separate: true,
         order: [['route_order', 'ASC']],
         include: [
           {
