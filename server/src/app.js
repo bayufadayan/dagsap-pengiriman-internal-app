@@ -13,6 +13,8 @@ import authRoutes from '#routes/auth.routes';
 import userRoutes from '#routes/user.routes';
 import shipmentRoutes from '#routes/shipment.routes';
 import locationRoutes from '#routes/location.routes';
+import divisionRoutes from '#routes/division.routes';
+import positionRoutes from '#routes/position.routes';
 import dashboardRoutes from '#routes/dashboard.routes';
 import driverRoutes from '#routes/driver.routes';
 
@@ -46,6 +48,8 @@ app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/shipments', shipmentRoutes);
 app.use('/api/locations', locationRoutes);
+app.use('/api/divisions', divisionRoutes);
+app.use('/api/positions', positionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/drivers', driverRoutes);
 
