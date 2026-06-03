@@ -3,49 +3,35 @@ import { Bell, Loader2, SearchX, Search, SlidersHorizontal } from "lucide-react"
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
 import DriverStatCard from "@/components/features/driver/DriverStatCard";
 import DriverTaskCard from "@/components/features/driver/DriverTaskCard";
-import { getDriverTasksApi } from "@/api/shipmentService";
+import { getDriverTasksApi } from "@/api/driverService";
 
-function mapDriverTasksData(apiData) {
-  return apiData.map((item) => {
-    const pendingRoutes = item.routes?.filter((r) => r.status !== "RECEIVED") || [];
-    const currentRoute =
-      pendingRoutes.length > 0 ? pendingRoutes[0] : item.routes?.[item.routes?.length - 1];
-
-    let taskStatus = "Pickup";
-    let variant = "warning";
-    let actionLabel = "Mulai Pickup";
-
-    if (["IN_TRANSIT", "PARTIAL_DELIVERED"].includes(item.status)) {
-      taskStatus = "Diantar";
-      variant = "primary";
-      actionLabel = "Lihat Detail Tujuan";
-    } else if (item.status === "COMPLETED") {
-      taskStatus = "Selesai";
-      variant = "success";
-      actionLabel = "Lihat Riwayat";
-    } else if (item.status === "CANCELLED") {
-      taskStatus = "Dibatalkan";
-      variant = "danger";
-      actionLabel = "Tugas Dibatalkan";
-    }
-
-    return {
-      dbId: item.id,
-      id: item.shipment_code,
-      title: item.title,
-      status: taskStatus,
-      rawStatus: item.status,
-      variant,
-      sender: item.creator?.fullname || "Admin",
-      itemCount: item.items?.length || "-",
-      routeCount: item.routes?.length || 0,
-      currentDestination: currentRoute?.location?.name || "Lokasi Akhir",
-      pickupLocation: "Lokasi Pengirim",
-      address: currentRoute?.location?.building || "Kantor Pusat Dagsap",
-      eta: "Segera",
-      action: actionLabel,
-    };
-  });
+function mapDriverTasksData(apiData = []) {
+  return apiData.map((item) => ({
+    dbId: item.assignment_id,
+    assignmentId: item.assignment_id,
+    shipmentId: item.shipment_id,
+    id: item.shipment_code,
+    title: item.title || "Tanpa Judul",
+    description: item.description,
+    status: item.status || "Pickup",
+    rawStatus: item.raw_shipment_status,
+    rawAssignmentStatus: item.raw_assignment_status,
+    variant: item.variant || "warning",
+    sender: item.sender || "Admin",
+    senderPhone: item.sender_phone || "-",
+    itemCount: item.item_count || 0,
+    routeCount: item.route_count || 0,
+    currentDestination: item.current_destination || "Belum ada tujuan",
+    pickupLocation: "Lokasi Pengirim",
+    address:
+      item.current_route?.location?.building ||
+      item.current_route?.location?.address ||
+      "Kantor Pusat Dagsap",
+    eta: "Segera",
+    action: item.action || "Lihat Detail",
+    assignedAt: item.assigned_at,
+    currentRoute: item.current_route,
+  }));
 }
 
 const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai"];
@@ -53,13 +39,14 @@ const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai"];
 export default function TasksDriverPage() {
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
+
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
   const fetchTasks = async () => {
     setIsLoading(true);
-    setError(null);
+    setError("");
 
     try {
       const res = await getDriverTasksApi();
@@ -67,9 +54,8 @@ export default function TasksDriverPage() {
       if (res.success) {
         setTasks(mapDriverTasksData(res.data));
       }
-    // eslint-disable-next-line no-unused-vars
     } catch (err) {
-      setError("Gagal mengambil data tugas. Silakan muat ulang halaman.");
+      setError(err.message || "Gagal mengambil data tugas. Silakan muat ulang halaman.");
     } finally {
       setIsLoading(false);
     }
@@ -96,9 +82,9 @@ export default function TasksDriverPage() {
   }, [tasks, searchQuery, activeFilter]);
 
   const driverStats = useMemo(() => {
-    const pickupCount = tasks.filter((i) => i.status === "Pickup").length;
-    const diantarCount = tasks.filter((i) => i.status === "Diantar").length;
-    const selesaiCount = tasks.filter((i) => i.status === "Selesai").length;
+    const pickupCount = tasks.filter((item) => item.status === "Pickup").length;
+    const diantarCount = tasks.filter((item) => item.status === "Diantar").length;
+    const selesaiCount = tasks.filter((item) => item.status === "Selesai").length;
 
     return [
       {
@@ -225,7 +211,7 @@ export default function TasksDriverPage() {
             ) : filteredTasks.length > 0 ? (
               <div className="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-3">
                 {filteredTasks.map((task) => (
-                  <div key={task.id} className="col">
+                  <div key={task.assignmentId} className="col">
                     <DriverTaskCard task={task} />
                   </div>
                 ))}

@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
   Search,
@@ -6,13 +7,110 @@ import {
   UserRound,
   Box,
   Clock3,
+  Loader2,
+  SearchX,
 } from "lucide-react";
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
-import { driverHistories } from "@/data/driverDummyData";
+import { getDriverHistoryApi } from "@/api/driverService";
 
 const filters = ["Semua", "Hari Ini", "Minggu Ini", "Bulan Ini"];
 
+function formatDateTime(value) {
+  if (!value) return "-";
+
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function isToday(dateValue) {
+  if (!dateValue) return false;
+
+  const date = new Date(dateValue);
+  const today = new Date();
+
+  return date.toDateString() === today.toDateString();
+}
+
+function isThisWeek(dateValue) {
+  if (!dateValue) return false;
+
+  const date = new Date(dateValue);
+  const today = new Date();
+  const sevenDaysAgo = new Date();
+
+  sevenDaysAgo.setDate(today.getDate() - 7);
+
+  return date >= sevenDaysAgo && date <= today;
+}
+
+function isThisMonth(dateValue) {
+  if (!dateValue) return false;
+
+  const date = new Date(dateValue);
+  const today = new Date();
+
+  return date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear();
+}
+
 export default function HistoryDriverPage() {
+  const [histories, setHistories] = useState([]);
+  const [activeFilter, setActiveFilter] = useState("Semua");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchHistories = async () => {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const res = await getDriverHistoryApi();
+
+      if (res.success) {
+        setHistories(res.data || []);
+      }
+    } catch (err) {
+      setError(err.message || "Gagal mengambil riwayat driver.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchHistories();
+  }, []);
+
+  const filteredHistories = useMemo(() => {
+    return histories.filter((item) => {
+      const query = searchQuery.toLowerCase();
+
+      const matchesSearch =
+        item.shipment_code?.toLowerCase().includes(query) ||
+        item.title?.toLowerCase().includes(query) ||
+        item.sender?.toLowerCase().includes(query);
+
+      let matchesFilter = true;
+
+      if (activeFilter === "Hari Ini") {
+        matchesFilter = isToday(item.finished_at);
+      } else if (activeFilter === "Minggu Ini") {
+        matchesFilter = isThisWeek(item.finished_at);
+      } else if (activeFilter === "Bulan Ini") {
+        matchesFilter = isThisMonth(item.finished_at);
+      }
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [histories, activeFilter, searchQuery]);
+
+  const successCount = histories.filter((item) => item.status === "Selesai").length;
+  const issueCount = histories.filter((item) =>
+    ["Dibatalkan", "Gagal"].includes(item.status),
+  ).length;
+
   return (
     <DriverMobileLayout>
       <div className="px-3 px-lg-4 py-3 py-lg-4 mx-auto" style={{ maxWidth: 1440 }}>
@@ -46,8 +144,11 @@ export default function HistoryDriverPage() {
                     <Search size={20} className="text-secondary" />
                   </span>
                   <input
+                    type="search"
                     className="form-control border-0"
                     placeholder="Cari kode, judul, atau tujuan"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                     style={{ minHeight: 46 }}
                   />
                 </div>
@@ -62,12 +163,13 @@ export default function HistoryDriverPage() {
                 className="d-flex gap-2 overflow-auto pt-3 d-xl-none"
                 style={{ scrollbarWidth: "none" }}
               >
-                {filters.map((filter, index) => (
+                {filters.map((filter) => (
                   <button
                     key={filter}
                     type="button"
+                    onClick={() => setActiveFilter(filter)}
                     className={`btn rounded-pill px-4 flex-shrink-0 ${
-                      index === 0 ? "btn-primary" : "btn-light border"
+                      activeFilter === filter ? "btn-primary" : "btn-light border"
                     }`}
                   >
                     {filter}
@@ -77,63 +179,92 @@ export default function HistoryDriverPage() {
             </section>
 
             <div className="d-flex justify-content-between align-items-center">
-              <div className="fw-bold">12 Riwayat</div>
+              <div className="fw-bold">{filteredHistories.length} Riwayat</div>
               <div className="small text-secondary">
                 Urutkan: <span className="fw-bold text-dark">Terbaru</span>
               </div>
             </div>
 
-            <div className="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-3">
-              {driverHistories.map((item) => (
-                <div key={item.id} className="col">
-                  <article className="bg-white border rounded-4 p-3 shadow-sm h-100">
-                    <div className="d-flex justify-content-between align-items-start gap-3">
-                      <div className="flex-grow-1">
-                        <div className="fw-bold small text-primary">{item.id}</div>
-                        <div className="fw-bold fs-5">{item.title}</div>
+            {isLoading ? (
+              <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center align-items-center">
+                <Loader2 size={32} className="text-primary animate-spin" />
+              </div>
+            ) : error ? (
+              <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4 mb-0">
+                {error}
+                <button
+                  type="button"
+                  className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
+                  onClick={fetchHistories}
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            ) : filteredHistories.length > 0 ? (
+              <div className="row row-cols-1 row-cols-lg-2 row-cols-xxl-3 g-3">
+                {filteredHistories.map((item) => (
+                  <div key={item.assignment_id} className="col">
+                    <article className="bg-white border rounded-4 p-3 shadow-sm h-100">
+                      <div className="d-flex justify-content-between align-items-start gap-3">
+                        <div className="flex-grow-1">
+                          <div className="fw-bold small text-primary">{item.shipment_code}</div>
+                          <div className="fw-bold fs-5">{item.title}</div>
+                        </div>
+
+                        <div className="d-flex align-items-start gap-2 flex-shrink-0">
+                          <span
+                            className={`badge rounded-pill ${
+                              item.variant === "danger"
+                                ? "bg-danger-subtle text-danger"
+                                : "bg-success-subtle text-success"
+                            }`}
+                          >
+                            {item.status}
+                          </span>
+                          <ChevronRight className="text-secondary" />
+                        </div>
                       </div>
 
-                      <div className="d-flex align-items-start gap-2 flex-shrink-0">
-                        <span
-                          className={`badge rounded-pill ${
-                            item.variant === "danger"
-                              ? "bg-danger-subtle text-danger"
-                              : "bg-success-subtle text-success"
-                          }`}
-                        >
-                          {item.status}
-                        </span>
-                        <ChevronRight className="text-secondary" />
+                      <div className="small text-secondary mt-3">
+                        <UserRound size={16} className="me-1" />
+                        Dari: <span className="fw-semibold text-dark">{item.sender}</span>
                       </div>
-                    </div>
 
-                    <div className="small text-secondary mt-3">
-                      <UserRound size={16} className="me-1" />
-                      Dari: <span className="fw-semibold text-dark">{item.sender}</span>
-                    </div>
-
-                    <div className="small text-secondary mt-2">
-                      <Box size={16} className="me-1" />
-                      {item.itemCount} barang • {item.routeCount} tujuan
-                    </div>
-
-                    <div className="border-top mt-3 pt-3">
-                      <div className="small text-secondary mb-1">
-                        <Clock3 size={16} className="me-1" />
-                        Selesai: {item.finishedAt}
+                      <div className="small text-secondary mt-2">
+                        <Box size={16} className="me-1" />
+                        {item.item_count} barang • {item.route_count} tujuan
                       </div>
-                      <div className="small text-secondary">
-                        Durasi: <span className="fw-semibold text-dark">{item.duration}</span>
-                      </div>
-                    </div>
 
-                    {item.note && (
-                      <div className="small text-danger mt-3 fw-semibold">Catatan: {item.note}</div>
-                    )}
-                  </article>
+                      <div className="border-top mt-3 pt-3">
+                        <div className="small text-secondary mb-1">
+                          <Clock3 size={16} className="me-1" />
+                          Selesai: {formatDateTime(item.finished_at)}
+                        </div>
+                        <div className="small text-secondary">
+                          Durasi: <span className="fw-semibold text-dark">{item.duration}</span>
+                        </div>
+                      </div>
+
+                      {item.note && (
+                        <div className="small text-danger mt-3 fw-semibold">
+                          Catatan: {item.note}
+                        </div>
+                      )}
+                    </article>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-primary-subtle border border-primary-subtle rounded-4 p-4 mt-1 d-flex flex-column align-items-center text-center">
+                <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm">
+                  <SearchX size={32} />
                 </div>
-              ))}
-            </div>
+                <div className="fw-bold mb-1">Belum ada riwayat</div>
+                <div className="small text-secondary">
+                  Riwayat tugas yang selesai akan muncul di sini.
+                </div>
+              </div>
+            )}
           </div>
 
           <aside className="col-12 col-xl-4 col-xxl-3 d-none d-xl-flex flex-column gap-3">
@@ -141,12 +272,13 @@ export default function HistoryDriverPage() {
               <h2 className="h5 fw-bold mb-3">Filter Cepat</h2>
 
               <div className="d-grid gap-2">
-                {filters.map((filter, index) => (
+                {filters.map((filter) => (
                   <button
                     key={filter}
                     type="button"
+                    onClick={() => setActiveFilter(filter)}
                     className={`btn text-start rounded-3 ${
-                      index === 0 ? "btn-primary" : "btn-light border"
+                      activeFilter === filter ? "btn-primary" : "btn-light border"
                     }`}
                   >
                     {filter}
@@ -161,15 +293,15 @@ export default function HistoryDriverPage() {
               <div className="d-grid gap-3">
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Berhasil</span>
-                  <span className="fw-bold text-success">10</span>
+                  <span className="fw-bold text-success">{successCount}</span>
                 </div>
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Bermasalah</span>
-                  <span className="fw-bold text-danger">2</span>
+                  <span className="fw-bold text-danger">{issueCount}</span>
                 </div>
                 <div className="d-flex justify-content-between align-items-center">
                   <span className="text-secondary">Total selesai</span>
-                  <span className="fw-bold text-dark">12</span>
+                  <span className="fw-bold text-dark">{histories.length}</span>
                 </div>
               </div>
             </section>
