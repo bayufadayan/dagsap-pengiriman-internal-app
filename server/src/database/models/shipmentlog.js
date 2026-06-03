@@ -33,7 +33,7 @@ export default (sequelize, DataTypes) => {
       },
       action: {
         type: DataTypes.STRING(100),
-        allowNull: true,
+        allowNull: false,
       },
       description: {
         type: DataTypes.TEXT,
@@ -48,5 +48,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ShipmentLog;
 };

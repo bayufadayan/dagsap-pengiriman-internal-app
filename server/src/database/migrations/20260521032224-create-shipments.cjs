@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 'use strict';
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -23,7 +22,7 @@ module.exports = {
           key: 'id',
         },
         onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
+        onDelete: 'RESTRICT',
       },
       title: {
         type: Sequelize.STRING(255),
@@ -44,23 +43,36 @@ module.exports = {
         defaultValue: 0,
       },
       status: {
-        type: Sequelize.STRING(50),
+        type: Sequelize.ENUM(
+          'PENDING',
+          'DRIVER_ASSIGNED',
+          'IN_TRANSIT',
+          'PARTIAL_DELIVERED',
+          'COMPLETED',
+          'CANCELLED',
+          'DELAYED',
+          'FAILED'
+        ),
         allowNull: false,
         defaultValue: 'PENDING',
       },
       created_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
     });
+
+    await queryInterface.addIndex('shipments', ['status'], { name: 'idx_shipments_status' });
+    await queryInterface.addIndex('shipments', ['creator_user_id'], { name: 'idx_shipments_creator' });
   },
-  async down(queryInterface, Sequelize) {
+
+  async down(queryInterface) {
     await queryInterface.dropTable('shipments');
   },
 };

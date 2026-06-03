@@ -1,36 +1,27 @@
-/* eslint-disable no-unused-vars */
 'use strict';
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('users', {
+    await queryInterface.createTable('divisions', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
         allowNull: false,
         primaryKey: true,
       },
-      fullname: {
-        type: Sequelize.STRING(150),
+      name: {
+        type: Sequelize.STRING(100),
         allowNull: false,
       },
-      email: {
-        type: Sequelize.STRING(150),
+      code: {
+        type: Sequelize.STRING(20),
         allowNull: false,
         unique: true,
       },
-      password: {
-        type: Sequelize.STRING(255),
+      is_active: {
+        type: Sequelize.BOOLEAN,
         allowNull: false,
-      },
-      role: {
-        type: Sequelize.ENUM('USER', 'DRIVER', 'ADMIN'),
-        allowNull: false,
-        defaultValue: 'USER',
-      },
-      phone: {
-        type: Sequelize.STRING(20),
-        allowNull: false,
+        defaultValue: true,
       },
       created_at: {
         type: Sequelize.DATE,
@@ -38,13 +29,14 @@ module.exports = {
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        allowNull: false,
         type: Sequelize.DATE,
+        allowNull: false,
         defaultValue: Sequelize.NOW,
       },
     });
   },
-  async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('users');
+
+  async down(queryInterface) {
+    await queryInterface.dropTable('divisions');
   },
 };

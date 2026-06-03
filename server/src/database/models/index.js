@@ -1,6 +1,8 @@
 import sequelize from '#config/db.config';
 import { DataTypes } from 'sequelize';
 
+import DivisionModel from './division.js';
+import PositionModel from './position.js';
 import UserModel from './user.js';
 import ShipmentModel from './shipment.js';
 import ShipmentRouteModel from './shipmentroute.js';
@@ -13,6 +15,8 @@ import OfficeLocationModel from './officelocation.js';
 
 const db = {};
 
+db.Division = DivisionModel(sequelize, DataTypes);
+db.Position = PositionModel(sequelize, DataTypes);
 db.User = UserModel(sequelize, DataTypes);
 db.Shipment = ShipmentModel(sequelize, DataTypes);
 db.ShipmentRoute = ShipmentRouteModel(sequelize, DataTypes);

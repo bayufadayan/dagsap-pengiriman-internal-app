@@ -40,12 +40,13 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       scan_type: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
+        type: DataTypes.ENUM('VALIDATE', 'PICKUP', 'DELIVERY', 'ISSUE', 'RETURN'),
+        allowNull: false,
       },
       scanned_at: {
         type: DataTypes.DATE,
-        allowNull: true,
+        allowNull: false,
+        defaultValue: DataTypes.NOW,
       },
       notes: {
         type: DataTypes.TEXT,
@@ -60,5 +61,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ScanLog;
 };

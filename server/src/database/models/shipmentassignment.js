@@ -52,7 +52,20 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.STRING(50),
+        type: DataTypes.ENUM(
+          'ASSIGNED',
+          'IN_PROGRESS',
+          'IN_TRANSIT',
+          'ISSUE_REPORTED',
+          'COMPLETED',
+          'CANCELLED',
+          'FAILED'
+        ),
+        allowNull: false,
+        defaultValue: 'ASSIGNED',
+      },
+      cancellation_reason: {
+        type: DataTypes.TEXT,
         allowNull: true,
       },
     },
@@ -64,5 +77,6 @@ export default (sequelize, DataTypes) => {
       underscored: true,
     }
   );
+
   return ShipmentAssignment;
 };

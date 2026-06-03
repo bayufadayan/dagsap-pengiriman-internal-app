@@ -1,11 +1,10 @@
-/* eslint-disable no-unused-vars */
 'use strict';
 
 const { v4: uuidv4 } = require('uuid');
 
-/** @type {import('sequelize-cli').Seeder} */
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
-  async up(queryInterface, Sequelize) {
+  async up(queryInterface) {
     const now = new Date();
 
     await queryInterface.bulkInsert('office_locations', [
@@ -65,10 +64,24 @@ module.exports = {
         created_at: now,
         updated_at: now,
       },
+      {
+        id: uuidv4(),
+        name: 'Kantor Pusat - IT',
+        code: 'KP-IT',
+        address: 'Jl. Raya Dagsap No. 1',
+        building: 'Gedung Utama',
+        floor: '3',
+        room: 'IT Room',
+        department: 'Information Technology',
+        notes: 'Area IT dan server room',
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      },
     ]);
   },
 
-  async down(queryInterface, Sequelize) {
+  async down(queryInterface) {
     await queryInterface.bulkDelete('office_locations', null, {});
   },
 };

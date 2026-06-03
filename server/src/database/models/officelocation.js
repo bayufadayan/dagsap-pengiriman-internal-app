@@ -8,6 +8,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'office_location_id',
         as: 'routes',
       });
+      OfficeLocation.hasMany(models.User, {
+        foreignKey: 'default_location_id',
+        as: 'defaultUsers',
+      });
     }
   }
 
