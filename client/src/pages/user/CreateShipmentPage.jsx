@@ -10,7 +10,7 @@ import StepItems from "@/components/features/user/create-shipment/StepItems";
 import StepReview from "@/components/features/user/create-shipment/StepReview";
 
 import useCreateShipmentStore from "@/stores/createShipmentStore";
-import { shipmentFormSchema } from "@/validations/shipmentFormSchema";
+import { shipmentFormSchema } from "@/lib/validations/shipmentFormSchema";
 import { createShipmentRequest } from "@/api/shipmentService";
 
 const STEPS = [

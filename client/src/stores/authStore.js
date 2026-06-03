@@ -1,111 +1,69 @@
 import { create } from "zustand";
-import { loginRequest } from "@/api/authService";
+import { createJSONStorage, persist } from "zustand/middleware";
 
-const ACCESS_TOKEN_KEY = "spid_access_token";
-const USER_KEY = "spid_user";
+const AUTH_STORAGE_KEY = "spid_auth";
 
-function getInitialUser() {
-  const storedUser = localStorage.getItem(USER_KEY);
+const initialState = {
+  user: null,
+  accessToken: null,
+  isAuthenticated: false,
+  hasHydrated: false,
+};
 
-  if (!storedUser) return null;
+const useAuthStore = create(
+  persist(
+    (set, get) => ({
+      ...initialState,
 
-  try {
-    return JSON.parse(storedUser);
-  } catch {
-    localStorage.removeItem(USER_KEY);
-    return null;
-  }
-}
+      setHasHydrated: (hasHydrated) => {
+        set({ hasHydrated });
+      },
 
-const initialAccessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
-const initialUser = getInitialUser();
+      setAuth: ({ user, accessToken }) => {
+        set({
+          user,
+          accessToken,
+          isAuthenticated: Boolean(user && accessToken),
+        });
+      },
 
-const useAuthStore = create((set) => ({
-  user: initialUser,
-  accessToken: initialAccessToken,
-  isAuthenticated: Boolean(initialAccessToken && initialUser),
-  isLoading: false,
-  error: null,
+      setAccessToken: (accessToken) => {
+        const user = get().user;
 
-  login: async ({ email, password }) => {
-    try {
-      set({
-        isLoading: true,
-        error: null,
-      });
+        set({
+          accessToken,
+          isAuthenticated: Boolean(user && accessToken),
+        });
+      },
 
-      const result = await loginRequest({ email, password });
+      updateUser: (user) => {
+        const accessToken = get().accessToken;
 
-      const accessToken = result.data.accessToken;
-      const user = result.data.user;
+        set({
+          user,
+          isAuthenticated: Boolean(user && accessToken),
+        });
+      },
 
-      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-      localStorage.setItem(USER_KEY, JSON.stringify(user));
-
-      set({
-        user,
-        accessToken,
-        isAuthenticated: true,
-        isLoading: false,
-        error: null,
-      });
-
-      return user;
-    } catch (error) {
-      const message =
-        error.response?.data?.message || "Login gagal. Silakan cek email dan kata sandi.";
-
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(USER_KEY);
-
-      set({
-        user: null,
-        accessToken: null,
-        isAuthenticated: false,
-        isLoading: false,
-        error: message,
-      });
-
-      throw new Error(message, { cause: error });
-    }
-  },
-
-  setAuth: ({ user, accessToken }) => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-
-    set({
-      user,
-      accessToken,
-      isAuthenticated: Boolean(accessToken && user),
-      error: null,
-    });
-  },
-
-  clearError: () => {
-    set({ error: null });
-  },
-
-  logout: () => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-
-    set({
-      user: null,
-      accessToken: null,
-      isAuthenticated: false,
-      isLoading: false,
-      error: null,
-    });
-  },
-  setAccessToken: (accessToken) => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-
-    set({
-      accessToken,
-      isAuthenticated: true,
-    });
-  },
-}));
+      logout: () => {
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+        });
+      },
+    }),
+    {
+      name: AUTH_STORAGE_KEY,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        user: state.user,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
+    },
+  ),
+);
 
 export default useAuthStore;

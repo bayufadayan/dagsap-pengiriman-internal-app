@@ -1,85 +1,122 @@
-import { useState } from "react";
 import { Alert, Form } from "react-bootstrap";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
 import { MyInputField } from "@/components/ui/MyInputField";
 import MyTextLink from "@/components/ui/MyTextLink";
 import { MyButton } from "@/components/ui/MyButton";
 
-import useAuthStore from "@/stores/authStore";
 import { getRedirectPathByRole } from "@/lib/constants/auth";
+import { getApiErrorMessage } from "@/lib/utils/apiError";
+import { applyZodErrors, loginSchema } from "@/lib/validations/authValidation";
+import { useLoginMutation } from "@/hooks/mutations/useAuthMutations";
 
 export default function LoginForm() {
   const navigate = useNavigate();
 
-  const { login, isLoading, error, clearError } = useAuthStore();
-
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
+  const {
+    control,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors },
+  } = useForm({
+    defaultValues: {
+      email: "",
+      password: "",
+    },
   });
 
-  function handleChange(e) {
-    const { name, value } = e.target;
+  const loginMutation = useLoginMutation();
 
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
+  async function onSubmit(values) {
+    loginMutation.reset();
+    clearErrors();
 
-    if (error) {
-      clearError();
+    const validation = loginSchema.safeParse(values);
+
+    if (!validation.success) {
+      applyZodErrors(validation.error, setError);
+      return;
     }
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
 
     try {
-      const user = await login({
-        email: form.email,
-        password: form.password,
-      });
+      const response = await loginMutation.mutateAsync(validation.data);
+      const user = response?.data?.user;
 
-      const redirectPath = getRedirectPathByRole(user.role);
+      const redirectPath = getRedirectPathByRole(user?.role);
 
       navigate(redirectPath, { replace: true });
     } catch {
-      // Error
+      // Error sudah ditampilkan lewat loginMutation.error
     }
   }
 
+  const apiErrorMessage = loginMutation.error
+    ? getApiErrorMessage(loginMutation.error, "Login gagal. Silakan cek email dan kata sandi.")
+    : null;
+
   return (
-    <Form className="d-flex flex-column gap-3" onSubmit={handleSubmit}>
-      {error && (
+    <Form className="d-flex flex-column gap-3" onSubmit={handleSubmit(onSubmit)}>
+      {apiErrorMessage && (
         <Alert variant="danger" className="small rounded-3 mb-0">
-          {error}
+          {apiErrorMessage}
         </Alert>
       )}
 
-      <MyInputField
-        id="email"
-        name="email"
-        label="Email"
-        placeholder="Email"
-        type="email"
-        value={form.email}
-        onChange={handleChange}
-        disabled={isLoading}
-        autoComplete="email"
-      />
+      <div>
+        <Controller
+          name="email"
+          control={control}
+          render={({ field }) => (
+            <MyInputField
+              id="email"
+              name={field.name}
+              label="Email"
+              placeholder="Email"
+              type="email"
+              value={field.value}
+              onChange={(event) => {
+                field.onChange(event);
+                loginMutation.reset();
+              }}
+              disabled={loginMutation.isPending}
+              autoComplete="email"
+            />
+          )}
+        />
 
-      <MyInputField
-        id="password"
-        name="password"
-        label="Kata sandi"
-        placeholder="Kata sandi"
-        type="password"
-        value={form.password}
-        onChange={handleChange}
-        disabled={isLoading}
-        autoComplete="current-password"
-      />
+        {errors.email?.message && (
+          <div className="small text-danger mt-1">{errors.email.message}</div>
+        )}
+      </div>
+
+      <div>
+        <Controller
+          name="password"
+          control={control}
+          render={({ field }) => (
+            <MyInputField
+              id="password"
+              name={field.name}
+              label="Kata sandi"
+              placeholder="Kata sandi"
+              type="password"
+              value={field.value}
+              onChange={(event) => {
+                field.onChange(event);
+                loginMutation.reset();
+              }}
+              disabled={loginMutation.isPending}
+              autoComplete="current-password"
+            />
+          )}
+        />
+
+        {errors.password?.message && (
+          <div className="small text-danger mt-1">{errors.password.message}</div>
+        )}
+      </div>
 
       <MyTextLink
         to="/forgot-password"
@@ -89,8 +126,8 @@ export default function LoginForm() {
         Lupa kata sandi
       </MyTextLink>
 
-      <MyButton type="submit" disabled={isLoading}>
-        {isLoading ? "Memproses..." : "Masuk"}
+      <MyButton type="submit" disabled={loginMutation.isPending}>
+        {loginMutation.isPending ? "Memproses..." : "Masuk"}
       </MyButton>
     </Form>
   );

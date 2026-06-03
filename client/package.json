@@ -12,6 +12,7 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.101.0",
     "ag-grid-community": "^35.3.0",
     "ag-grid-react": "^35.3.0",
     "axios": "^1.16.1",

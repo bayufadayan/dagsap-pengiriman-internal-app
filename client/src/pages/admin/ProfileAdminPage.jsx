@@ -1,5 +1,4 @@
 import AdminLayout from "@/layouts/AdminLayout";
-import { changePasswordRequest } from "@/api/authService";
 import { getMyProfileApi, updateMyProfileApi } from "@/api/userService";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Breadcrumb, Form, Spinner } from "react-bootstrap";
@@ -19,7 +18,6 @@ export default function ProfileAdminPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
 
@@ -41,6 +39,7 @@ export default function ProfileAdminPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProfile();
   }, [fetchProfile]);
 
@@ -71,26 +70,7 @@ export default function ProfileAdminPage() {
   const handleChangePassword = async (e) => {
     e.preventDefault();
 
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setError("Konfirmasi password baru tidak cocok.");
-      return;
-    }
-
-    try {
-      setIsSavingPassword(true);
-      setError(null);
-      setSuccess(null);
-      await changePasswordRequest({
-        oldPassword: passwordForm.oldPassword,
-        newPassword: passwordForm.newPassword,
-      });
-      setPasswordForm({ oldPassword: "", newPassword: "", confirmPassword: "" });
-      setSuccess("Password berhasil diubah.");
-    } catch (err) {
-      setError(err.response?.data?.message || "Gagal mengubah password.");
-    } finally {
-      setIsSavingPassword(false);
-    }
+    alert("Fitur belum tersedia. Mohon tunggu pembaruan selanjutnya.");
   };
 
   return (
@@ -267,9 +247,9 @@ export default function ProfileAdminPage() {
                       <button
                         type="submit"
                         className="btn btn-outline-primary rounded-pill px-4 fw-bold"
-                        disabled={isSavingPassword}
+                        disabled={false}
                       >
-                        {isSavingPassword ? "Menyimpan..." : "Ubah Password"}
+                        Ubah Password
                       </button>
                     </div>
                   </div>
