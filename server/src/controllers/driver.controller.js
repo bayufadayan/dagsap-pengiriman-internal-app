@@ -1,6 +1,6 @@
 import { asyncHandler } from '#utils/asyncHandler';
 import {
-  validateScanSchema,
+  scanItemSchema,
   confirmPickupSchema,
   confirmDeliverySchema,
   reportIssueSchema,
@@ -9,16 +9,14 @@ import {
   getAvailableDriversService,
   getDriverTasksService,
   getDriverTaskDetailService,
+  scanItemService,
+  confirmPickupService,
+  confirmDeliveryService,
+  reportIssueService,
   getDriverHistoryService,
-  getDriverProfileService,
-  validateDriverScanService,
-  confirmDriverPickupService,
-  confirmDriverDeliveryService,
-  reportDriverIssueService,
 } from '#services/driver.service';
 
-// Kode sebelumnya
-
+// GET /api/drivers/available — Admin
 export const getAvailableDrivers = asyncHandler(async (req, res) => {
   const drivers = await getAvailableDriversService();
 
@@ -29,76 +27,45 @@ export const getAvailableDrivers = asyncHandler(async (req, res) => {
   });
 });
 
+// GET /api/drivers/tasks — Driver, Admin
+// Admin bisa lihat semua task; Driver hanya miliknya
 export const getDriverTasks = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-
-  const tasks = await getDriverTasksService(driverId);
+  const tasks = await getDriverTasksService(req.user);
 
   return res.status(200).json({
     success: true,
-    message: 'Daftar tugas driver berhasil diambil',
+    message: 'Daftar tugas berhasil diambil',
     data: tasks,
   });
 });
 
+// GET /api/drivers/tasks/:assignmentId — Driver, Admin
 export const getDriverTaskDetail = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const { assignmentId } = req.params;
-
-  const task = await getDriverTaskDetailService(driverId, assignmentId);
+  const task = await getDriverTaskDetailService(req.params.assignmentId, req.user);
 
   return res.status(200).json({
     success: true,
-    message: 'Detail tugas driver berhasil diambil',
+    message: 'Detail tugas berhasil diambil',
     data: task,
   });
 });
 
-export const getDriverHistory = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-
-  const histories = await getDriverHistoryService(driverId);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Riwayat tugas driver berhasil diambil',
-    data: histories,
-  });
-});
-
-export const getDriverProfile = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-
-  const profile = await getDriverProfileService(driverId);
+// POST /api/drivers/tasks/:assignmentId/scan — Driver
+export const scanItem = asyncHandler(async (req, res) => {
+  const validatedData = scanItemSchema.parse(req.body);
+  const result = await scanItemService(req.params.assignmentId, req.user.id, validatedData);
 
   return res.status(200).json({
     success: true,
-    message: 'Profil driver berhasil diambil',
-    data: profile,
-  });
-});
-
-// Kode sebelumnya
-
-export const validateDriverScan = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const validatedData = validateScanSchema.parse(req.body);
-
-  const result = await validateDriverScanService(driverId, validatedData);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Scan barang berhasil divalidasi',
+    message: 'Scan barang berhasil',
     data: result,
   });
 });
 
-export const confirmDriverPickup = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const { assignmentId } = req.params;
+// POST /api/drivers/tasks/:assignmentId/confirm-pickup — Driver
+export const confirmPickup = asyncHandler(async (req, res) => {
   const validatedData = confirmPickupSchema.parse(req.body);
-
-  const result = await confirmDriverPickupService(driverId, assignmentId, validatedData);
+  const result = await confirmPickupService(req.params.assignmentId, req.user.id, validatedData);
 
   return res.status(200).json({
     success: true,
@@ -107,12 +74,10 @@ export const confirmDriverPickup = asyncHandler(async (req, res) => {
   });
 });
 
-export const confirmDriverDelivery = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const { assignmentId } = req.params;
+// POST /api/drivers/tasks/:assignmentId/confirm-delivery — Driver
+export const confirmDelivery = asyncHandler(async (req, res) => {
   const validatedData = confirmDeliverySchema.parse(req.body);
-
-  const result = await confirmDriverDeliveryService(driverId, assignmentId, validatedData);
+  const result = await confirmDeliveryService(req.params.assignmentId, req.user.id, validatedData);
 
   return res.status(200).json({
     success: true,
@@ -121,16 +86,25 @@ export const confirmDriverDelivery = asyncHandler(async (req, res) => {
   });
 });
 
-export const reportDriverIssue = asyncHandler(async (req, res) => {
-  const driverId = req.user.id;
-  const { assignmentId } = req.params;
+// POST /api/drivers/tasks/:assignmentId/report-issue — Driver
+export const reportIssue = asyncHandler(async (req, res) => {
   const validatedData = reportIssueSchema.parse(req.body);
-
-  const result = await reportDriverIssueService(driverId, assignmentId, validatedData);
+  const result = await reportIssueService(req.params.assignmentId, req.user.id, validatedData);
 
   return res.status(200).json({
     success: true,
     message: 'Masalah berhasil dilaporkan',
     data: result,
+  });
+});
+
+// GET /api/drivers/history — Driver, Admin
+export const getDriverHistory = asyncHandler(async (req, res) => {
+  const history = await getDriverHistoryService(req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Riwayat tugas berhasil diambil',
+    data: history,
   });
 });
