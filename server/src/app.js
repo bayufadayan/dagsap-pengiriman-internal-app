@@ -15,7 +15,6 @@ import shipmentRoutes from '#routes/shipment.routes';
 import locationRoutes from '#routes/location.routes';
 import dashboardRoutes from '#routes/dashboard.routes';
 import driverRoutes from '#routes/driver.routes';
-import monitoringRoutes from '#routes/monitoring.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -49,7 +48,6 @@ app.use('/api/shipments', shipmentRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/drivers', driverRoutes);
-app.use('/api/monitoring', monitoringRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
