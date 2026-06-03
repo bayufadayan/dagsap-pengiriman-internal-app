@@ -1,4 +1,4 @@
-import axiosInstance from "./axiosInstance";
+import axiosInstance from "@/api/axiosInstance";
 
 export async function getMyProfileApi() {
   const response = await axiosInstance.get("/users/me");
@@ -14,6 +14,7 @@ export async function getAllUsersApi(role) {
   const response = await axiosInstance.get("/users", {
     params: role ? { role } : undefined,
   });
+
   return response.data;
 }
 
@@ -34,12 +35,5 @@ export async function updateUserByIdApi(id, payload) {
 
 export async function deleteUserByIdApi(id) {
   const response = await axiosInstance.delete(`/users/${id}`);
-  return response.data;
-}
-
-export async function searchUsersApi(query) {
-  const response = await axiosInstance.get("/users/search", {
-    params: { q: query },
-  });
   return response.data;
 }
