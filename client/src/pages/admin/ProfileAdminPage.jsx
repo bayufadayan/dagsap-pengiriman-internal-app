@@ -1,276 +1,156 @@
-import AdminLayout from "@/layouts/AdminLayout";
-import { getMyProfileApi, updateMyProfileApi } from "@/api/userService";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Breadcrumb, Form, Spinner } from "react-bootstrap";
-import { LogOut, UserCircle, Save, LockKeyhole } from "lucide-react";
-import useAuthStore from "@/stores/authStore";
+import { useEffect, useState } from "react";
+import { Alert, Form, Spinner } from "react-bootstrap";
+import { LogOut, Save, ShieldCheck, UserCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+
+import AdminLayout from "@/layouts/AdminLayout";
+import { useMyProfileQuery } from "@/hooks/queries/useUserQueries";
+import { useUpdateAdminProfileMutation } from "@/hooks/mutations/useAdminMutations";
+import { PageHeader } from "@/components/features/admin/AdminSharedComponents";
+import { formatDefaultLocation, formatUserPosition } from "@/lib/utils/adminUtils";
+import { getApiErrorMessage } from "@/lib/utils/apiError";
+import useAuthStore from "@/stores/authStore";
 
 export default function ProfileAdminPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
-  const [profile, setProfile] = useState(user || {});
-  const [profileForm, setProfileForm] = useState({ fullname: "", phone: "" });
-  const [passwordForm, setPasswordForm] = useState({
-    oldPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
+  const logout = useAuthStore((state) => state.logout);
 
-  const fetchProfile = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const result = await getMyProfileApi();
-      setProfile(result.data);
-      setProfileForm({
-        fullname: result.data?.fullname || "",
-        phone: result.data?.phone || "",
-      });
-    } catch (err) {
-      setError(err.response?.data?.message || "Gagal mengambil profil admin.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const profileQuery = useMyProfileQuery();
+  const profile = profileQuery.data?.data;
+
+  const [form, setForm] = useState({ fullname: "", phone: "" });
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProfile();
-  }, [fetchProfile]);
+    if (!profile) return;
 
-  const handleLogout = () => {
-    if (window.confirm("Yakin ingin keluar?")) {
-      logout();
-      navigate("/login", { replace: true });
-    }
-  };
+    setForm({
+      fullname: profile.fullname || "",
+      phone: profile.phone || "",
+    });
+  }, [profile]);
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault();
+  const updateMutation = useUpdateAdminProfileMutation({
+    onSuccess: () => setSuccessMessage("Profil berhasil diperbarui."),
+  });
 
-    try {
-      setIsSavingProfile(true);
-      setError(null);
-      setSuccess(null);
-      const result = await updateMyProfileApi(profileForm);
-      setProfile(result.data);
-      setSuccess("Profil berhasil diperbarui.");
-    } catch (err) {
-      setError(err.response?.data?.message || "Gagal menyimpan profil.");
-    } finally {
-      setIsSavingProfile(false);
-    }
-  };
+  function handleSubmit(event) {
+    event.preventDefault();
+    setSuccessMessage("");
+    updateMutation.mutate(form);
+  }
 
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
+  function handleLogout() {
+    const confirmed = window.confirm("Yakin ingin keluar dari akun admin?");
+    if (!confirmed) return;
 
-    alert("Fitur belum tersedia. Mohon tunggu pembaruan selanjutnya.");
-  };
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <AdminLayout title="Profil Admin">
-      <div className="d-flex flex-column gap-4 h-100" style={{ minHeight: 0 }}>
-        <div>
-          <Breadcrumb className="mb-3">
-            <Breadcrumb.Item href="/admin">Admin</Breadcrumb.Item>
-            <Breadcrumb.Item active>Profil</Breadcrumb.Item>
-          </Breadcrumb>
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="d-flex align-items-center justify-content-center rounded-4 bg-primary-subtle text-primary"
-              style={{ width: 48, height: 48 }}
-            >
-              <UserCircle size={24} />
-            </div>
-            <div>
-              <h1 className="fs-5 fw-bold mb-0 text-dark">Profil Akun</h1>
-              <div className="text-secondary small">
-                Kelola profil dan keamanan akun administrator.
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="d-flex flex-column gap-4">
+        <PageHeader
+          title="Profil Admin"
+          description="Kelola informasi profil akun administrator."
+          icon={UserCircle}
+          breadcrumb={[{ label: "Profil", active: true }]}
+        />
 
-        {error && (
-          <Alert variant="danger" className="mb-0 rounded-3">
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert variant="success" className="mb-0 rounded-3">
-            {success}
-          </Alert>
-        )}
-
-        {isLoading ? (
-          <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
-            <Spinner animation="border" role="status" className="mx-auto mb-3" />
-            <div className="fw-semibold text-secondary">Memuat profil admin...</div>
+        {profileQuery.isLoading ? (
+          <div className="bg-white border rounded-4 shadow-sm p-5 text-center">
+            <Spinner animation="border" className="mb-3" />
+            <div className="small text-secondary">Memuat profil admin...</div>
           </div>
+        ) : profileQuery.error ? (
+          <Alert variant="danger" className="rounded-4">
+            {getApiErrorMessage(profileQuery.error)}
+          </Alert>
         ) : (
           <div className="row g-4">
-            <div className="col-12 col-md-6 col-xl-4">
-              <div className="card border-0 shadow-sm rounded-4 p-4 text-center h-100">
+            <div className="col-12 col-xl-4">
+              <div className="bg-white border rounded-4 shadow-sm p-4 h-100">
                 <div
-                  className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold fs-3"
-                  style={{ width: 80, height: 80 }}
+                  className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mb-3"
+                  style={{ width: 72, height: 72 }}
                 >
-                  {(profile?.fullname || "A").charAt(0)}
+                  <ShieldCheck size={34} />
                 </div>
-                <h2 className="fs-5 fw-bold mb-1">{profile?.fullname || "Admin"}</h2>
-                <p className="text-secondary small mb-3">{profile?.email || "-"}</p>
-                <span className="badge bg-danger-subtle text-danger rounded-pill px-4 py-2">
-                  {profile?.role || "ADMIN"}
-                </span>
+
+                <h2 className="h5 fw-bold mb-1">{profile?.fullname || "-"}</h2>
+                <div className="text-secondary small mb-3">{profile?.email || "-"}</div>
+
+                <div className="d-flex flex-column gap-3 small">
+                  <div>
+                    <div className="text-secondary">Role</div>
+                    <div className="fw-semibold">{profile?.role || "-"}</div>
+                  </div>
+                  <div>
+                    <div className="text-secondary">Posisi</div>
+                    <div className="fw-semibold">{formatUserPosition(profile)}</div>
+                  </div>
+                  <div>
+                    <div className="text-secondary">Lokasi Default</div>
+                    <div className="fw-semibold">{formatDefaultLocation(profile)}</div>
+                  </div>
+                </div>
+
+                <button type="button" className="btn btn-outline-danger w-100 rounded-3 mt-4" onClick={handleLogout}>
+                  <LogOut size={16} className="me-2" />
+                  Keluar
+                </button>
               </div>
             </div>
 
-            <div className="col-12 col-xl-8 d-flex flex-column gap-4">
-              <div className="card border-0 shadow-sm rounded-4 p-4">
-                <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
-                  <div>
-                    <h3 className="fs-6 fw-bold mb-1">Edit Profil</h3>
-                    <div className="text-secondary small">Perbarui nama dan nomor telepon.</div>
-                  </div>
-                  <span className="badge bg-light text-secondary border">Aktif</span>
-                </div>
-                <Form onSubmit={handleSaveProfile}>
+            <div className="col-12 col-xl-8">
+              <div className="bg-white border rounded-4 shadow-sm p-4">
+                <h2 className="h6 fw-bold mb-3">Informasi Profil</h2>
+
+                {successMessage && (
+                  <Alert variant="success" className="rounded-3 small">
+                    {successMessage}
+                  </Alert>
+                )}
+
+                {updateMutation.error && (
+                  <Alert variant="danger" className="rounded-3 small">
+                    {getApiErrorMessage(updateMutation.error)}
+                  </Alert>
+                )}
+
+                <Form onSubmit={handleSubmit}>
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
-                      <Form.Label className="small fw-semibold text-secondary">
-                        Nama Lengkap
-                      </Form.Label>
+                      <Form.Label className="small fw-semibold text-secondary">Nama Lengkap</Form.Label>
                       <Form.Control
-                        value={profileForm.fullname}
-                        onChange={(e) =>
-                          setProfileForm((current) => ({ ...current, fullname: e.target.value }))
-                        }
+                        value={form.fullname}
+                        onChange={(event) => setForm((current) => ({ ...current, fullname: event.target.value }))}
                         required
                       />
                     </div>
+
                     <div className="col-12 col-md-6">
-                      <Form.Label className="small fw-semibold text-secondary">Telepon</Form.Label>
+                      <Form.Label className="small fw-semibold text-secondary">Nomor Telepon</Form.Label>
                       <Form.Control
-                        value={profileForm.phone}
-                        onChange={(e) =>
-                          setProfileForm((current) => ({ ...current, phone: e.target.value }))
-                        }
-                        placeholder="Nomor telepon"
+                        value={form.phone}
+                        onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+                        required
                       />
                     </div>
-                    <div className="col-12 d-flex justify-content-end">
-                      <button
-                        type="submit"
-                        className="btn btn-primary rounded-pill px-4 fw-bold"
-                        disabled={isSavingProfile}
-                      >
-                        {isSavingProfile ? (
-                          "Menyimpan..."
-                        ) : (
-                          <>
-                            <Save size={16} className="me-2" /> Simpan Profil
-                          </>
-                        )}
+
+                    <div className="col-12">
+                      <button type="submit" className="btn btn-primary rounded-3 fw-semibold" disabled={updateMutation.isPending}>
+                        <Save size={16} className="me-2" />
+                        {updateMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}
                       </button>
                     </div>
                   </div>
                 </Form>
               </div>
 
-              <div className="card border-0 shadow-sm rounded-4 p-4">
-                <div className="d-flex align-items-center justify-content-between gap-3 mb-3">
-                  <div>
-                    <h3 className="fs-6 fw-bold mb-1">Ganti Password</h3>
-                    <div className="text-secondary small">
-                      Gunakan password lama untuk mengamankan akun.
-                    </div>
-                  </div>
-                  <LockKeyhole size={22} className="text-secondary" />
-                </div>
-                <Form onSubmit={handleChangePassword}>
-                  <div className="row g-3">
-                    <div className="col-12 col-md-4">
-                      <Form.Label className="small fw-semibold text-secondary">
-                        Password Lama
-                      </Form.Label>
-                      <Form.Control
-                        type="password"
-                        value={passwordForm.oldPassword}
-                        onChange={(e) =>
-                          setPasswordForm((current) => ({
-                            ...current,
-                            oldPassword: e.target.value,
-                          }))
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="col-12 col-md-4">
-                      <Form.Label className="small fw-semibold text-secondary">
-                        Password Baru
-                      </Form.Label>
-                      <Form.Control
-                        type="password"
-                        value={passwordForm.newPassword}
-                        onChange={(e) =>
-                          setPasswordForm((current) => ({
-                            ...current,
-                            newPassword: e.target.value,
-                          }))
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="col-12 col-md-4">
-                      <Form.Label className="small fw-semibold text-secondary">
-                        Konfirmasi Password
-                      </Form.Label>
-                      <Form.Control
-                        type="password"
-                        value={passwordForm.confirmPassword}
-                        onChange={(e) =>
-                          setPasswordForm((current) => ({
-                            ...current,
-                            confirmPassword: e.target.value,
-                          }))
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="col-12 d-flex justify-content-end">
-                      <button
-                        type="submit"
-                        className="btn btn-outline-primary rounded-pill px-4 fw-bold"
-                        disabled={false}
-                      >
-                        Ubah Password
-                      </button>
-                    </div>
-                  </div>
-                </Form>
-              </div>
-
-              <div className="card border-0 shadow-sm rounded-4 p-4 border border-danger-subtle bg-danger-subtle">
-                <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-                  <div>
-                    <h3 className="fs-6 fw-bold text-danger mb-1">Keluar Aplikasi</h3>
-                    <div className="small text-danger opacity-75">
-                      Akhiri sesi Anda di perangkat ini.
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="btn btn-danger rounded-pill px-4 fw-bold"
-                  >
-                    <LogOut size={16} className="me-2" /> Logout
-                  </button>
-                </div>
+              <div className="alert alert-info rounded-4 mt-4 mb-0 small">
+                Fitur ubah password sudah ada di backend <code>/auth/change-password</code>, tapi service frontend-nya belum ada. Bisa dibuat setelah halaman admin utama aman.
               </div>
             </div>
           </div>

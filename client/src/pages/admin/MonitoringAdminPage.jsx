@@ -1,156 +1,114 @@
+import { useMemo } from "react";
+import { Form } from "react-bootstrap";
+import { Activity } from "lucide-react";
+
 import AdminLayout from "@/layouts/AdminLayout";
 import AdminGridPanel from "@/components/shared/data-grid/AdminGridPanel";
-import { getMonitoringShipmentsApi } from "@/api/searchService";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Breadcrumb, Spinner } from "react-bootstrap";
-import { Activity, RefreshCcw } from "lucide-react";
+import { DataState, FilterCard, PageHeader, SearchInput, StatusBadge } from "@/components/features/admin/AdminSharedComponents";
 
-const STATUS_STYLE_MAP = {
-  PENDING: "bg-warning-subtle text-warning-emphasis",
-  DRIVER_ASSIGNED: "bg-primary-subtle text-primary",
-  IN_TRANSIT: "bg-info-subtle text-info-emphasis",
-  PARTIAL_DELIVERED: "bg-primary-subtle text-primary",
-  COMPLETED: "bg-success-subtle text-success",
-  CANCELLED: "bg-danger-subtle text-danger",
-  DELAYED: "bg-danger-subtle text-danger",
-  FAILED: "bg-danger-subtle text-danger",
-};
+import { useAdminShipmentsQuery } from "@/hooks/queries/useAdminQueries";
+import useAdminTableStore from "@/stores/adminTableStore";
 
-function formatDateTime(value) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function StatusBadge({ status }) {
-  const className = STATUS_STYLE_MAP[status] || "bg-secondary-subtle text-secondary";
-  return <span className={`badge rounded-pill px-3 py-2 ${className}`}>{status || "-"}</span>;
-}
+import {
+  ACTIVE_SHIPMENT_STATUSES,
+  SHIPMENT_STATUS_OPTIONS,
+  filterRowsByKeyword,
+  formatDateTime,
+  getDriverNameFromShipment,
+  getDriverPhoneFromShipment,
+  getListRows,
+  getShipmentCounts,
+} from "@/lib/utils/adminUtils";
+import { getApiErrorMessage } from "@/lib/utils/apiError";
 
 export default function MonitoringAdminPage() {
-  const [shipments, setShipments] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const filters = useAdminTableStore((state) => state.filters.monitoring);
+  const setFilter = useAdminTableStore((state) => state.setFilter);
 
-  const fetchMonitoring = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const result = await getMonitoringShipmentsApi();
-      setShipments(Array.isArray(result.data) ? result.data : []);
-    } catch (err) {
-      setError(err.response?.data?.message || "Gagal mengambil data monitoring.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const shipmentsQuery = useAdminShipmentsQuery({ page: 1, limit: 100 });
 
-  useEffect(() => {
-    fetchMonitoring();
-  }, [fetchMonitoring]);
+  const activeRows = useMemo(() => {
+    const rows = getListRows(shipmentsQuery.data, "shipments").filter((shipment) =>
+      ACTIVE_SHIPMENT_STATUSES.includes(shipment.status),
+    );
+
+    const byStatus = filters.status ? rows.filter((shipment) => shipment.status === filters.status) : rows;
+
+    return filterRowsByKeyword(byStatus, filters.q, [
+      (row) => row.shipment_code,
+      (row) => row.title,
+      (row) => row.creator?.fullname,
+      (row) => getDriverNameFromShipment(row),
+    ]);
+  }, [shipmentsQuery.data, filters.q, filters.status]);
 
   const columnDefs = useMemo(
     () => [
-      { field: "shipmentId", headerName: "No. Resi", minWidth: 170 },
-      { field: "title", headerName: "Judul", minWidth: 220 },
+      { field: "shipment_code", headerName: "No. Resi", minWidth: 170 },
+      { field: "title", headerName: "Judul", minWidth: 240 },
       {
         headerName: "Driver",
-        minWidth: 200,
-        valueGetter: (params) => params.data?.driver?.fullname || "-",
+        minWidth: 220,
+        valueGetter: (params) => {
+          const name = getDriverNameFromShipment(params.data);
+          const phone = getDriverPhoneFromShipment(params.data);
+          return phone !== "-" ? `${name} • ${phone}` : name;
+        },
       },
+      { field: "status", headerName: "Status", minWidth: 180, cellRenderer: (params) => <StatusBadge status={params.value} /> },
       {
-        field: "status",
-        headerName: "Status",
-        minWidth: 160,
-        cellRenderer: (params) => <StatusBadge status={params.value} />,
-      },
-      { field: "currentPos", headerName: "Lokasi Saat Ini", minWidth: 280 },
-      {
-        field: "progressText",
         headerName: "Progress",
-        minWidth: 160,
-        cellRenderer: (params) => (
-          <div className="d-flex align-items-center gap-2 h-100">
-            <div className="progress w-100" style={{ height: 8 }}>
-              <div
-                className="progress-bar bg-primary"
-                style={{ width: params.data?.progress || 0 }}
-              />
-            </div>
-            <span className="small fw-bold">{params.data?.progressText || "0%"}</span>
-          </div>
-        ),
-      },
-      {
-        field: "lastUpdate",
-        headerName: "Update Terakhir",
         minWidth: 170,
-        valueFormatter: (params) => formatDateTime(params.value),
+        valueGetter: (params) => {
+          const counts = getShipmentCounts(params.data);
+          const current = Number(params.data?.current_route_order ?? 0);
+          return `${current}/${counts.routeCount || 0} rute`;
+        },
       },
+      { headerName: "Pengirim", minWidth: 180, valueGetter: (params) => params.data?.creator?.fullname || "-" },
+      { field: "createdAt", headerName: "Dibuat", minWidth: 170, valueFormatter: (params) => formatDateTime(params.value) },
     ],
-    [],
-  );
-
-  const defaultColDef = useMemo(
-    () => ({ flex: 1, sortable: true, filter: true, resizable: true }),
     [],
   );
 
   return (
     <AdminLayout title="Monitoring">
       <div className="d-flex flex-column gap-4 h-100" style={{ minHeight: 0 }}>
-        <div>
-          <Breadcrumb className="mb-3">
-            <Breadcrumb.Item href="/admin">Admin</Breadcrumb.Item>
-            <Breadcrumb.Item active>Monitoring</Breadcrumb.Item>
-          </Breadcrumb>
-          <div className="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-            <div className="d-flex align-items-center gap-3">
-              <div
-                className="d-flex align-items-center justify-content-center rounded-4 bg-primary-subtle text-primary"
-                style={{ width: 48, height: 48 }}
-              >
-                <Activity size={24} />
-              </div>
-              <div>
-                <h1 className="fs-5 fw-bold mb-0 text-dark">Live Monitoring</h1>
-                <div className="text-secondary small">
-                  Pantau shipment aktif dan posisi terakhirnya.
-                </div>
-              </div>
+        <PageHeader
+          title="Monitoring Pengiriman"
+          description="Pantau pengiriman aktif berdasarkan data shipment yang sudah tersedia di backend."
+          icon={Activity}
+          breadcrumb={[{ label: "Monitoring", active: true }]}
+        />
+
+        <FilterCard>
+          <div className="row g-3">
+            <div className="col-12 col-lg-8">
+              <SearchInput
+                value={filters.q}
+                placeholder="Cari no resi, judul, driver, atau pengirim..."
+                onChange={(value) => setFilter("monitoring", { q: value })}
+              />
             </div>
-            <button
-              className="btn btn-outline-secondary rounded-pill px-4"
-              onClick={fetchMonitoring}
-            >
-              <RefreshCcw size={16} className="me-2" /> Refresh
-            </button>
+            <div className="col-12 col-lg-4">
+              <Form.Select value={filters.status} onChange={(event) => setFilter("monitoring", { status: event.target.value })}>
+                {SHIPMENT_STATUS_OPTIONS.filter((option) => option.value === "" || ACTIVE_SHIPMENT_STATUSES.includes(option.value)).map((option) => (
+                  <option key={option.label} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Form.Select>
+            </div>
           </div>
-        </div>
+        </FilterCard>
 
-        {error && (
-          <Alert variant="danger" className="mb-0 rounded-3">
-            {error}
-          </Alert>
-        )}
-
-        {isLoading ? (
-          <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
-            <Spinner animation="border" role="status" className="mx-auto mb-3" />
-            <div className="fw-semibold text-secondary">Memuat data monitoring...</div>
-          </div>
-        ) : (
-          <AdminGridPanel
-            rowData={shipments}
-            columnDefs={columnDefs}
-            defaultColDef={defaultColDef}
-          />
-        )}
+        <DataState
+          isLoading={shipmentsQuery.isLoading}
+          error={shipmentsQuery.error ? getApiErrorMessage(shipmentsQuery.error) : null}
+          loadingText="Memuat monitoring pengiriman..."
+        >
+          <AdminGridPanel title="Pengiriman Aktif" description={`${activeRows.length} pengiriman sedang berjalan`} rowData={activeRows} columnDefs={columnDefs} />
+        </DataState>
       </div>
     </AdminLayout>
   );

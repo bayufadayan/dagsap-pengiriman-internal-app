@@ -29,6 +29,9 @@ import MonitoringAdminPage from "@/pages/admin/MonitoringAdminPage";
 import AssignmentsAdminPage from "@/pages/admin/AssignmentsAdminPage";
 import DriversAdminPage from "@/pages/admin/DriversAdminPage";
 import UsersAdminPage from "@/pages/admin/UsersAdminPage";
+import LocationsAdminPage from "@/pages/admin/LocationsAdminPage";
+import DivisionsAdminPage from "@/pages/admin/DivisionsAdminPage";
+import PositionsAdminPage from "@/pages/admin/PositionsAdminPage";
 import ProfileAdminPage from "@/pages/admin/ProfileAdminPage";
 
 import NotFoundPage from "@/pages/error/NotFoundPage";
@@ -52,14 +55,12 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
 
-      {/* Public Routes */}
       <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
-      {/* User Routes */}
       <Route element={<ProtectedRoute allowedRoles={["USER"]} />}>
         <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
         <Route path="/user/dashboard" element={<DashboardUserPage />} />
@@ -71,7 +72,6 @@ export default function AppRoutes() {
         <Route path="/user/profile" element={<ProfileUserPage />} />
       </Route>
 
-      {/* Driver Routes */}
       <Route element={<ProtectedRoute allowedRoles={["DRIVER"]} />}>
         <Route path="/driver" element={<Navigate to="/driver/tasks" replace />} />
         <Route path="/driver/tasks" element={<TasksDriverPage />} />
@@ -81,7 +81,6 @@ export default function AppRoutes() {
         <Route path="/driver/profile" element={<ProfileDriverPage />} />
       </Route>
 
-      {/* Admin Routes */}
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/admin/dashboard" element={<DashboardAdminPage />} />
@@ -90,6 +89,9 @@ export default function AppRoutes() {
         <Route path="/admin/assignments" element={<AssignmentsAdminPage />} />
         <Route path="/admin/drivers" element={<DriversAdminPage />} />
         <Route path="/admin/users" element={<UsersAdminPage />} />
+        <Route path="/admin/locations" element={<LocationsAdminPage />} />
+        <Route path="/admin/divisions" element={<DivisionsAdminPage />} />
+        <Route path="/admin/positions" element={<PositionsAdminPage />} />
         <Route path="/admin/profile" element={<ProfileAdminPage />} />
       </Route>
 
