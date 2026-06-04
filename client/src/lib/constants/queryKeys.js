@@ -16,4 +16,12 @@ export const queryKeys = {
     incoming: ["shipments", "incoming"],
     track: (code) => ["shipments", "track", code],
   },
+
+  driver: {
+    dashboard: ["driver", "dashboard"],
+    tasks: ["driver", "tasks"],
+    taskDetail: (assignmentId) => ["driver", "tasks", assignmentId],
+    history: ["driver", "history"],
+    profile: ["driver", "profile"],
+  },
 };

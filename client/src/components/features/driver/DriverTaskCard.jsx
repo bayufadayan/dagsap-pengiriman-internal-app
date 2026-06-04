@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Package, ScanLine, MapPin, UserRound, Box, Clock3 } from "lucide-react";
+import { Box, ChevronRight, Clock3, MapPin, Package, ScanLine, UserRound } from "lucide-react";
+
+import { formatAddress, formatLocation } from "@/lib/utils/driverMapper";
 
 function getVariantStyle(variant) {
   const map = {
@@ -8,13 +10,6 @@ function getVariantStyle(variant) {
       bg: "#FFF7ED",
       text: "#F97316",
       button: "btn-warning text-white",
-    },
-    purple: {
-      border: "#8B5CF6",
-      bg: "#F3E8FF",
-      text: "#7C3AED",
-      button: "text-white",
-      buttonStyle: { backgroundColor: "#7C3AED", borderColor: "#7C3AED" },
     },
     primary: {
       border: "#1D72B8",
@@ -34,36 +29,42 @@ function getVariantStyle(variant) {
       text: "#DC2626",
       button: "btn-danger",
     },
+    secondary: {
+      border: "#6C757D",
+      bg: "#F8F9FA",
+      text: "#6C757D",
+      button: "btn-secondary",
+    },
   };
 
-  return map[variant] || map.primary;
+  return map[variant] || map.warning;
 }
 
 function TaskVisual({ variant }) {
-  if (variant === "purple") return <ScanLine size={42} />;
   if (variant === "primary") return <MapPin size={42} />;
+  if (variant === "success") return <Package size={42} />;
 
-  return <Package size={42} />;
+  return <ScanLine size={42} />;
 }
 
 export default function DriverTaskCard({ task }) {
   const style = getVariantStyle(task.variant);
+  const locationText = formatLocation(task.currentLocation);
+  const addressText = formatAddress(task.currentLocation);
 
   return (
     <Link to={`/driver/tasks/${task.assignmentId}`} className="text-decoration-none text-dark">
       <article
         className="bg-white rounded-4 p-3 shadow-sm border h-100"
-        style={{
-          borderLeft: `4px solid ${style.border}`,
-        }}
+        style={{ borderLeft: `4px solid ${style.border}` }}
       >
         <div className="d-flex justify-content-between gap-2 mb-2">
-          <div>
-            <div className="fw-bold">{task.id}</div>
-            <div className="fw-bold fs-5">{task.title}</div>
+          <div className="overflow-hidden">
+            <div className="fw-bold text-truncate">{task.shipmentCode}</div>
+            <div className="fw-bold fs-5 line-clamp-2">{task.title}</div>
           </div>
 
-          <div className="d-flex align-items-start gap-2">
+          <div className="d-flex align-items-start gap-2 flex-shrink-0">
             <span
               className="badge rounded-pill"
               style={{ backgroundColor: style.bg, color: style.text }}
@@ -75,8 +76,8 @@ export default function DriverTaskCard({ task }) {
         </div>
 
         <div className="d-flex">
-          <div className="flex-grow-1">
-            <div className="small text-secondary mb-1">
+          <div className="flex-grow-1" style={{ minWidth: 0 }}>
+            <div className="small text-secondary mb-1 text-truncate">
               <UserRound size={16} className="me-1" />
               Dari: <span className="fw-semibold text-dark">{task.sender}</span>
             </div>
@@ -86,43 +87,31 @@ export default function DriverTaskCard({ task }) {
               {task.itemCount} barang • {task.routeCount} tujuan
             </div>
 
-            {task.variant === "primary" ? (
-              <>
-                <div className="small text-secondary">Tujuan saat ini</div>
-                <div className="fw-bold">{task.currentDestination}</div>
-                <div className="small text-secondary">{task.address}</div>
-                <div className="small text-secondary mt-2">
-                  <Clock3 size={16} className="me-1" />
-                  Estimasi tiba: {task.eta}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="small text-secondary">
-                  <MapPin size={16} className="me-1" />
-                  Pickup di
-                </div>
-                <div className="fw-bold">{task.pickupLocation}</div>
-                <div className="small text-secondary">{task.address}</div>
-              </>
-            )}
+            <div className="small text-secondary">
+              <MapPin size={16} className="me-1" />
+              Tujuan berikutnya
+            </div>
+
+            <div className="fw-bold text-truncate">{task.currentDestination || locationText}</div>
+            <div className="small text-secondary line-clamp-2">{addressText}</div>
+
+            <div className="small text-secondary mt-2">
+              <Clock3 size={16} className="me-1" />
+              Status: {task.status}
+            </div>
           </div>
 
           <div
-            className="d-flex align-items-center justify-content-center"
-            style={{ width: 80, color: style.text }}
+            className="d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{ width: 72, color: style.text }}
           >
             <TaskVisual variant={task.variant} />
           </div>
         </div>
 
-        <button
-          type="button"
-          className={`btn w-100 rounded-3 mt-3 fw-semibold ${style.button}`}
-          style={style.buttonStyle}
-        >
+        <span className={`btn w-100 rounded-3 mt-3 fw-semibold ${style.button}`}>
           {task.action}
-        </button>
+        </span>
       </article>
     </Link>
   );

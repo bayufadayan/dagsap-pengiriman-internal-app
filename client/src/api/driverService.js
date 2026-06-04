@@ -16,12 +16,12 @@ export async function getDriverHistoryApi() {
 }
 
 export async function getDriverProfileApi() {
-  const response = await axiosInstance.get("/drivers/profile");
+  const response = await axiosInstance.get("/users/me");
   return response.data;
 }
 
-export async function validateDriverScanApi(payload) {
-  const response = await axiosInstance.post("/drivers/scans/validate", payload);
+export async function scanDriverItemApi(assignmentId, payload) {
+  const response = await axiosInstance.post(`/drivers/tasks/${assignmentId}/scan`, payload);
   return response.data;
 }
 
@@ -30,6 +30,7 @@ export async function confirmDriverPickupApi(assignmentId, payload) {
     `/drivers/tasks/${assignmentId}/confirm-pickup`,
     payload,
   );
+
   return response.data;
 }
 
@@ -38,13 +39,12 @@ export async function confirmDriverDeliveryApi(assignmentId, payload) {
     `/drivers/tasks/${assignmentId}/confirm-delivery`,
     payload,
   );
+
   return response.data;
 }
 
 export async function reportDriverIssueApi(assignmentId, payload) {
-  const response = await axiosInstance.post(
-    `/drivers/tasks/${assignmentId}/report-issue`,
-    payload,
-  );
+  const response = await axiosInstance.post(`/drivers/tasks/${assignmentId}/report-issue`, payload);
+
   return response.data;
 }

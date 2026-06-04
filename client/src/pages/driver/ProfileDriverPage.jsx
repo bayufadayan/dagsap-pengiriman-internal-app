@@ -1,22 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Bell,
+  CalendarDays,
   ChevronRight,
-  UserRound,
+  ClipboardCheck,
+  Headphones,
+  Info,
+  Loader2,
+  LogOut,
   Mail,
   Phone,
   ShieldCheck,
-  LockKeyhole,
-  Headphones,
-  Info,
-  LogOut,
-  ClipboardCheck,
   Truck,
-  CalendarDays,
-  Loader2,
+  UserRound,
 } from "lucide-react";
+
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
-import { getDriverProfileApi } from "@/api/driverService";
+import { useDriverHistoryQuery, useDriverProfileQuery } from "@/hooks/queries/useDriverQueries";
+import useAuthStore from "@/stores/authStore";
+import {
+  formatDate,
+  formatLocation,
+  getApiErrorMessage,
+  getInitials,
+} from "@/lib/utils/driverMapper";
 
 function InfoRow({ icon, label, value }) {
   return (
@@ -38,9 +46,13 @@ function InfoRow({ icon, label, value }) {
   );
 }
 
-function MenuRow({ icon, title, description, danger = false }) {
+function MenuRow({ icon, title, description, danger = false, onClick }) {
   return (
-    <button className="btn w-100 text-start bg-white d-flex align-items-center gap-3 py-3 border-bottom">
+    <button
+      type="button"
+      onClick={onClick}
+      className="btn w-100 text-start bg-white d-flex align-items-center gap-3 py-3 border-bottom"
+    >
       <div
         className={`rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 ${
           danger ? "bg-danger-subtle text-danger" : "bg-primary-subtle text-primary"
@@ -60,44 +72,49 @@ function MenuRow({ icon, title, description, danger = false }) {
   );
 }
 
-function getInitials(name = "") {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
-}
-
 export default function ProfileDriverPage() {
-  const [profile, setProfile] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
 
-  const fetchProfile = async () => {
-    setIsLoading(true);
-    setError("");
+  const { data: profile, isLoading, isError, error, refetch } = useDriverProfileQuery();
 
-    try {
-      const res = await getDriverProfileApi();
+  const { data: histories = [] } = useDriverHistoryQuery();
 
-      if (res.success) {
-        setProfile(res.data);
-      }
-    } catch (err) {
-      setError(err.message || "Gagal mengambil profil driver.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const initials = useMemo(() => getInitials(profile?.fullname), [profile?.fullname]);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchProfile();
-  }, []);
+  const profileStats = useMemo(() => {
+    const completedCount = histories.filter((item) => item.status === "Selesai").length;
 
-  const initials = useMemo(() => getInitials(profile?.name || profile?.fullname), [profile]);
+    const issueCount = histories.filter((item) =>
+      ["Gagal", "Dibatalkan"].includes(item.status),
+    ).length;
+
+    return [
+      {
+        label: "Selesai",
+        value: completedCount,
+        icon: <ClipboardCheck size={22} />,
+        className: "bg-success-subtle text-success",
+      },
+      {
+        label: "Riwayat",
+        value: histories.length,
+        icon: <Truck size={22} />,
+        className: "bg-primary-subtle text-primary",
+      },
+      {
+        label: "Masalah",
+        value: issueCount,
+        icon: <ShieldCheck size={22} />,
+        className: "bg-warning-subtle text-warning-emphasis",
+      },
+    ];
+  }, [histories]);
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
+  }
 
   return (
     <DriverMobileLayout>
@@ -106,7 +123,7 @@ export default function ProfileDriverPage() {
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Akun Driver</p>
             <h1 className="h2 fw-bold mb-1">Profil Driver</h1>
-            <p className="text-secondary mb-0">Kelola akun dan akses tugas driver.</p>
+            <p className="text-secondary mb-0">Informasi akun dan riwayat driver.</p>
           </div>
 
           <button
@@ -115,123 +132,102 @@ export default function ProfileDriverPage() {
             style={{ width: 48, height: 48 }}
           >
             <Bell size={22} />
-            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-              3
-            </span>
           </button>
         </header>
 
         {isLoading ? (
-          <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center align-items-center">
+          <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center">
             <Loader2 size={32} className="text-primary animate-spin" />
           </div>
-        ) : error ? (
-          <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4 mb-0">
-            {error}
+        ) : isError ? (
+          <div className="alert alert-danger rounded-4 text-center">
+            {getApiErrorMessage(error, "Gagal mengambil profil driver.")}
+
             <button
               type="button"
               className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
-              onClick={fetchProfile}
+              onClick={() => refetch()}
             >
               Coba Lagi
             </button>
           </div>
         ) : (
           <div className="row g-3 g-xl-4">
-            <div className="col-12 col-xl-4">
-              <section className="bg-white border rounded-4 overflow-hidden shadow-sm h-100">
+            <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column gap-3">
+              <section className="bg-white border rounded-4 p-4 shadow-sm text-center">
                 <div
-                  className="p-4 text-white"
-                  style={{
-                    background: "linear-gradient(135deg, #1D72B8, #075BD8)",
-                  }}
+                  className="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold mb-3"
+                  style={{ width: 92, height: 92, fontSize: 30 }}
                 >
-                  <div className="d-flex flex-column flex-sm-row flex-xl-column flex-xxl-row align-items-center align-items-sm-start align-items-xl-center align-items-xxl-start gap-3 text-center text-sm-start text-xl-center text-xxl-start">
-                    <div
-                      className="rounded-circle bg-white d-flex align-items-center justify-content-center text-primary fw-bold flex-shrink-0"
-                      style={{ width: 88, height: 88, fontSize: 28 }}
-                    >
-                      {initials || "DR"}
-                    </div>
-
-                    <div className="flex-grow-1 overflow-hidden">
-                      <div className="fs-4 fw-bold text-truncate">{profile?.name}</div>
-                      <div className="text-white-50 text-truncate">{profile?.email}</div>
-                      <span className="badge bg-success rounded-pill mt-2">{profile?.status}</span>
-                    </div>
-                  </div>
+                  {initials || <UserRound size={42} />}
                 </div>
 
-                <div className="row text-center py-3 g-0">
-                  <div className="col border-end">
-                    <ClipboardCheck className="text-primary mb-2" />
-                    <div className="fs-3 fw-bold">{profile?.completed || 0}</div>
-                    <div className="small text-secondary">Total</div>
+                <h2 className="h4 fw-bold mb-1">{profile.fullname}</h2>
+                <div className="text-secondary mb-3">{profile.email}</div>
+
+                <span className="badge rounded-pill bg-primary-subtle text-primary px-3 py-2">
+                  {profile.role}
+                </span>
+              </section>
+
+              <div className="row row-cols-3 g-2 g-md-3">
+                {profileStats.map((item) => (
+                  <div key={item.label} className="col">
+                    <div className="bg-white border rounded-4 p-3 shadow-sm text-center h-100">
+                      <div
+                        className={`rounded-4 d-inline-flex align-items-center justify-content-center mb-2 ${item.className}`}
+                        style={{ width: 42, height: 42 }}
+                      >
+                        {item.icon}
+                      </div>
+
+                      <div className="fs-3 fw-bold lh-sm">{item.value}</div>
+                      <div className="small text-secondary">{item.label}</div>
+                    </div>
                   </div>
-                  <div className="col border-end">
-                    <Truck className="text-warning mb-2" />
-                    <div className="fs-3 fw-bold">{profile?.in_progress || 0}</div>
-                    <div className="small text-secondary">Tugas</div>
-                  </div>
-                  <div className="col">
-                    <CalendarDays className="text-success mb-2" />
-                    <div className="fs-3 fw-bold">{profile?.monthly_done || 0}</div>
-                    <div className="small text-secondary">Selesai</div>
-                  </div>
-                </div>
+                ))}
+              </div>
+
+              <section className="bg-white border rounded-4 px-3 shadow-sm">
+                <InfoRow icon={<Mail size={20} />} label="Email" value={profile.email} />
+                <InfoRow icon={<Phone size={20} />} label="Telepon" value={profile.phone} />
+
+                <InfoRow
+                  icon={<ShieldCheck size={20} />}
+                  label="Posisi"
+                  value={profile.position?.name || "Driver"}
+                />
+
+                <InfoRow
+                  icon={<Truck size={20} />}
+                  label="Divisi"
+                  value={profile.position?.division?.name || "-"}
+                />
+
+                <InfoRow
+                  icon={<CalendarDays size={20} />}
+                  label="Bergabung"
+                  value={formatDate(profile.createdAt)}
+                />
+
+                <InfoRow
+                  icon={<UserRound size={20} />}
+                  label="Lokasi Default"
+                  value={formatLocation(profile.defaultLocation)}
+                />
               </section>
             </div>
 
-            <div className="col-12 col-xl-8 d-flex flex-column gap-3">
-              <section>
-                <h2 className="h5 fw-bold mb-3">Informasi Akun</h2>
+            <aside className="col-12 col-xl-4 col-xxl-3 d-flex flex-column gap-3">
+              <section className="bg-white border rounded-4 px-3 shadow-sm">
+                <MenuRow
+                  icon={<Headphones size={22} />}
+                  title="Hubungi Admin"
+                  description="Jika ada kendala tugas atau scan"
+                />
 
-                <div className="bg-white border rounded-4 px-3 shadow-sm">
-                  <InfoRow
-                    icon={<UserRound size={22} />}
-                    label="Nama Lengkap"
-                    value={profile?.fullname || profile?.name}
-                  />
-                  <InfoRow icon={<Mail size={22} />} label="Email" value={profile?.email} />
-                  <InfoRow
-                    icon={<Phone size={22} />}
-                    label="Nomor Telepon"
-                    value={profile?.phone}
-                  />
-                  <InfoRow icon={<ShieldCheck size={22} />} label="Role" value={profile?.role} />
-                </div>
+                <MenuRow icon={<Info size={22} />} title="Tentang SPID" description="Versi 1.0.0" />
               </section>
-
-              <div className="row g-3">
-                <div className="col-12 col-lg-6">
-                  <h2 className="h5 fw-bold mb-3">Keamanan</h2>
-
-                  <div className="bg-white border rounded-4 px-3 shadow-sm h-100">
-                    <MenuRow
-                      icon={<LockKeyhole size={22} />}
-                      title="Ubah Kata Sandi"
-                      description="Perbarui kata sandi akun kamu"
-                    />
-                  </div>
-                </div>
-
-                <div className="col-12 col-lg-6">
-                  <h2 className="h5 fw-bold mb-3">Bantuan & Lainnya</h2>
-
-                  <div className="bg-white border rounded-4 px-3 shadow-sm h-100">
-                    <MenuRow
-                      icon={<Headphones size={22} />}
-                      title="Hubungi Admin"
-                      description="Ada masalah? Hubungi admin"
-                    />
-                    <MenuRow
-                      icon={<Info size={22} />}
-                      title="Tentang SPID"
-                      description="Versi 1.0.0"
-                    />
-                  </div>
-                </div>
-              </div>
 
               <section className="bg-white border border-danger rounded-4 px-3 shadow-sm">
                 <MenuRow
@@ -239,9 +235,10 @@ export default function ProfileDriverPage() {
                   title="Keluar dari Akun"
                   description="Keluar dari sesi driver saat ini"
                   danger
+                  onClick={handleLogout}
                 />
               </section>
-            </div>
+            </aside>
           </div>
         )}
       </div>

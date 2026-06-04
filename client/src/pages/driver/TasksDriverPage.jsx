@@ -1,81 +1,28 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { Bell, Loader2, SearchX, Search, SlidersHorizontal } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Bell, Loader2, Search, SearchX, SlidersHorizontal } from "lucide-react";
+
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
 import DriverStatCard from "@/components/features/driver/DriverStatCard";
 import DriverTaskCard from "@/components/features/driver/DriverTaskCard";
-import { getDriverTasksApi } from "@/api/driverService";
-
-function mapDriverTasksData(apiData = []) {
-  return apiData.map((item) => ({
-    dbId: item.assignment_id,
-    assignmentId: item.assignment_id,
-    shipmentId: item.shipment_id,
-    id: item.shipment_code,
-    title: item.title || "Tanpa Judul",
-    description: item.description,
-    status: item.status || "Pickup",
-    rawStatus: item.raw_shipment_status,
-    rawAssignmentStatus: item.raw_assignment_status,
-    variant: item.variant || "warning",
-    sender: item.sender || "Admin",
-    senderPhone: item.sender_phone || "-",
-    itemCount: item.item_count || 0,
-    routeCount: item.route_count || 0,
-    currentDestination: item.current_destination || "Belum ada tujuan",
-    pickupLocation: "Lokasi Pengirim",
-    address:
-      item.current_route?.location?.building ||
-      item.current_route?.location?.address ||
-      "Kantor Pusat Dagsap",
-    eta: "Segera",
-    action: item.action || "Lihat Detail",
-    assignedAt: item.assigned_at,
-    currentRoute: item.current_route,
-  }));
-}
+import { useDriverTasksQuery } from "@/hooks/queries/useDriverQueries";
+import { getApiErrorMessage } from "@/lib/utils/driverMapper";
 
 const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai", "Bermasalah"];
 
 export default function TasksDriverPage() {
-  const navigate = useNavigate();
-
-  const [tasks, setTasks] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchTasks = async () => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      const res = await getDriverTasksApi();
-
-      if (res.success) {
-        setTasks(mapDriverTasksData(res.data));
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || "Gagal mengambil data tugas.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchTasks();
-  }, []);
+  const { data: tasks = [], isLoading, isError, error, refetch } = useDriverTasksQuery();
 
   const filteredTasks = useMemo(() => {
-    return tasks.filter((item) => {
-      const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
+    return tasks.filter((item) => {
       const matchesSearch =
+        !query ||
         item.title.toLowerCase().includes(query) ||
-        item.id.toLowerCase().includes(query) ||
+        item.shipmentCode.toLowerCase().includes(query) ||
         item.sender.toLowerCase().includes(query);
 
       const matchesFilter = activeFilter === "Semua" || item.status === activeFilter;
@@ -86,35 +33,35 @@ export default function TasksDriverPage() {
 
   const driverStats = useMemo(() => {
     const pickupCount = tasks.filter((item) => item.status === "Pickup").length;
-    const diantarCount = tasks.filter((item) => item.status === "Diantar").length;
-    const selesaiCount = tasks.filter((item) => item.status === "Selesai").length;
+    const deliveryCount = tasks.filter((item) => item.status === "Diantar").length;
+    const issueCount = tasks.filter((item) => item.status === "Bermasalah").length;
 
     return [
-      {
-        label: "Selesai",
-        value: selesaiCount,
-        description: "Total pengiriman",
-        variant: "success",
-      },
-      {
-        label: "Di Jalan",
-        value: diantarCount,
-        description: "Sedang diantar",
-        variant: "primary",
-      },
       {
         label: "Pickup",
         value: pickupCount,
         description: "Menunggu diambil",
         variant: "warning",
       },
+      {
+        label: "Di Jalan",
+        value: deliveryCount,
+        description: "Sedang diantar",
+        variant: "primary",
+      },
+      {
+        label: "Masalah",
+        value: issueCount,
+        description: "Perlu dicek",
+        variant: "danger",
+      },
     ];
   }, [tasks]);
 
-  const resetFilter = () => {
+  function resetFilter() {
     setSearchQuery("");
     setActiveFilter("Semua");
-  };
+  }
 
   return (
     <DriverMobileLayout>
@@ -132,15 +79,12 @@ export default function TasksDriverPage() {
             style={{ width: 48, height: 48 }}
           >
             <Bell size={22} />
-            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-              3
-            </span>
           </button>
         </header>
 
         <div className="row g-3 g-xl-4">
           <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column gap-3">
-            <div className="row row-cols-1 row-cols-md-3 g-3">
+            <div className="row row-cols-3 g-2 g-md-3">
               {driverStats.map((item) => (
                 <div key={item.label} className="col">
                   <DriverStatCard item={item} />
@@ -154,26 +98,24 @@ export default function TasksDriverPage() {
                   <span className="input-group-text bg-white border-0">
                     <Search size={20} className="text-secondary" />
                   </span>
+
                   <input
                     type="search"
                     className="form-control border-0"
                     placeholder="Cari kode SPID, judul, atau pengirim..."
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                     style={{ minHeight: 46 }}
                   />
                 </div>
 
-                <button className="btn btn-light border rounded-4 px-3 flex-shrink-0">
+                <button type="button" className="btn btn-light border rounded-4 px-3">
                   <SlidersHorizontal size={20} className="me-lg-2" />
                   <span className="d-none d-lg-inline">Filter</span>
                 </button>
               </div>
 
-              <div
-                className="d-flex gap-2 overflow-auto pt-3 d-xl-none"
-                style={{ scrollbarWidth: "none" }}
-              >
+              <div className="d-flex gap-2 overflow-auto pt-3 scrollbar-thin-x">
                 {FILTERS.map((filter) => (
                   <button
                     key={filter}
@@ -197,16 +139,17 @@ export default function TasksDriverPage() {
             </div>
 
             {isLoading ? (
-              <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center align-items-center">
+              <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center">
                 <Loader2 size={32} className="text-primary animate-spin" />
               </div>
-            ) : error ? (
+            ) : isError ? (
               <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4 mb-0">
-                {error}
+                {getApiErrorMessage(error, "Gagal mengambil data tugas.")}
+
                 <button
                   type="button"
                   className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
-                  onClick={fetchTasks}
+                  onClick={() => refetch()}
                 >
                   Coba Lagi
                 </button>
@@ -220,13 +163,15 @@ export default function TasksDriverPage() {
                 ))}
               </div>
             ) : (
-              <div className="bg-primary-subtle border border-primary-subtle rounded-4 p-4 mt-1 d-flex flex-column align-items-center text-center">
-                <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm">
+              <div className="bg-primary-subtle border border-primary-subtle rounded-4 p-4 text-center">
+                <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm d-inline-flex">
                   <SearchX size={32} />
                 </div>
+
                 <div className="fw-bold mb-1">Tidak ada tugas ditemukan</div>
+
                 <div className="small text-secondary mb-3">
-                  Kamu tidak memiliki tugas di kategori ini, atau coba ubah kata kunci pencarian.
+                  Kamu tidak memiliki tugas di kategori ini.
                 </div>
 
                 {(searchQuery || activeFilter !== "Semua") && (
@@ -263,53 +208,28 @@ export default function TasksDriverPage() {
             </section>
 
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
-              <h2 className="h5 fw-bold mb-3">Ringkasan Tugas</h2>
+              <h2 className="h5 fw-bold mb-3">Ringkasan</h2>
 
               <div className="d-grid gap-3">
                 <div className="d-flex justify-content-between">
-                  <span className="text-secondary">Total tugas</span>
+                  <span className="text-secondary">Total aktif</span>
                   <span className="fw-bold">{tasks.length}</span>
                 </div>
+
                 <div className="d-flex justify-content-between">
                   <span className="text-secondary">Pickup</span>
-                  <span className="fw-bold text-warning">{driverStats[2]?.value || 0}</span>
+                  <span className="fw-bold text-warning">{driverStats[0].value}</span>
                 </div>
+
                 <div className="d-flex justify-content-between">
                   <span className="text-secondary">Di jalan</span>
-                  <span className="fw-bold text-primary">{driverStats[1]?.value || 0}</span>
+                  <span className="fw-bold text-primary">{driverStats[1].value}</span>
                 </div>
+
                 <div className="d-flex justify-content-between">
-                  <span className="text-secondary">Selesai</span>
-                  <span className="fw-bold text-success">{driverStats[0]?.value || 0}</span>
+                  <span className="text-secondary">Masalah</span>
+                  <span className="fw-bold text-danger">{driverStats[2].value}</span>
                 </div>
-              </div>
-            </section>
-
-            <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
-              <h2 className="h5 fw-bold mb-3">Aksi Cepat</h2>
-
-              <div className="d-grid gap-2">
-                <button
-                  type="button"
-                  className="btn btn-outline-primary rounded-3"
-                  onClick={() => setActiveFilter("Pickup")}
-                >
-                  Lihat tugas pickup
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline-primary rounded-3"
-                  onClick={() => navigate("/driver/scan")}
-                >
-                  Buka scan barang
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary rounded-3"
-                  onClick={() => navigate("/driver/history")}
-                >
-                  Cek riwayat tugas
-                </button>
               </div>
             </section>
           </aside>
