@@ -1,13 +1,3 @@
-@import "./styles/utility.css";
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Figtree:ital,wght@0,300..900;1,300..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
-
-html,
-body,
-#root {
-    min-height: 100%;
-    font-family: 'DM Sans', 'Segoe UI', sans-serif;
-}
-
 .my-input-group {
     position: relative;
 }
@@ -265,4 +255,14 @@ body,
     text-align: center;
     color: var(--dark-color);
     font-size: 12px;
+}
+
+.layout-main {
+    width: 100%;
+}
+
+@media (min-width: 992px) {
+    .layout-main {
+        padding-left: 262px;
+    }
 }
