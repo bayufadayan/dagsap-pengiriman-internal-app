@@ -658,6 +658,7 @@ export const confirmPickupService = async (assignmentId, driverId, payload) => {
 };
 
 // POST /api/drivers/tasks/:assignmentId/confirm-delivery — Driver
+// POST /api/drivers/tasks/:assignmentId/confirm-delivery — Driver
 export const confirmDeliveryService = async (assignmentId, driverId, payload) => {
   const t = await sequelize.transaction();
 
@@ -675,6 +676,10 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
 
     const shipment = assignment.shipment;
 
+    if (!assignment.pickup_at) {
+      throw new AppError('Pickup harus dikonfirmasi terlebih dahulu sebelum delivery', 400);
+    }
+
     const allowedShipmentStatuses = [SHIPMENT_STATUS.IN_TRANSIT, SHIPMENT_STATUS.PARTIAL_DELIVERED];
 
     if (!allowedShipmentStatuses.includes(shipment.status)) {
@@ -690,7 +695,18 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
     }
 
     if (targetRoute.status === ROUTE_STATUS.RECEIVED) {
-      throw new AppError('Rute ini sudah pernah dikonfirmasi delivery', 400);
+      throw new AppError('Rute ini sudah dikonfirmasi diterima oleh penerima', 400);
+    }
+
+    if (targetRoute.status === ROUTE_STATUS.DELIVERED) {
+      throw new AppError('Rute ini sudah diantar dan sedang menunggu konfirmasi penerima', 400);
+    }
+
+    if (targetRoute.status !== ROUTE_STATUS.PENDING) {
+      throw new AppError(
+        `Rute berstatus "${targetRoute.status}" tidak bisa dikonfirmasi delivery`,
+        400
+      );
     }
 
     const expectedOrder = shipment.current_route_order + 1;
@@ -703,36 +719,36 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
     }
 
     const targetItems = resolveItems(shipment.items, payload.item_codes);
+    const conditionStatus = normalizeUpper(payload.condition_status || CONDITION_STATUS.GOOD);
     const now = new Date();
 
-    await ShipmentRoute.update(
+    const [updatedRouteCount] = await ShipmentRoute.update(
       {
-        status: ROUTE_STATUS.RECEIVED,
-        receive_at: now,
+        status: ROUTE_STATUS.DELIVERED,
         notes: payload.notes || targetRoute.notes,
       },
       {
-        where: { id: targetRoute.id },
+        where: {
+          id: targetRoute.id,
+          status: ROUTE_STATUS.PENDING,
+        },
         transaction: t,
       }
     );
 
-    const allReceived = shipment.routes.every(
-      (route) => route.id === targetRoute.id || route.status === ROUTE_STATUS.RECEIVED
-    );
+    if (updatedRouteCount === 0) {
+      throw new AppError('Rute gagal dikonfirmasi karena status sudah berubah', 409);
+    }
 
-    const newShipmentStatus = allReceived
-      ? SHIPMENT_STATUS.COMPLETED
-      : SHIPMENT_STATUS.PARTIAL_DELIVERED;
+    const allRoutesDeliveredOrReceived = shipment.routes.every((route) => {
+      if (route.id === targetRoute.id) return true;
 
-    const newAssignmentStatus = allReceived
-      ? ASSIGNMENT_STATUS.COMPLETED
-      : ASSIGNMENT_STATUS.IN_TRANSIT;
+      return [ROUTE_STATUS.DELIVERED, ROUTE_STATUS.RECEIVED].includes(route.status);
+    });
 
     await Shipment.update(
       {
-        status: newShipmentStatus,
-        current_route_order: targetRoute.route_order,
+        status: SHIPMENT_STATUS.PARTIAL_DELIVERED,
       },
       {
         where: { id: shipment.id },
@@ -742,8 +758,7 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
 
     await ShipmentAssignment.update(
       {
-        status: newAssignmentStatus,
-        ...(allReceived ? { completed_at: now } : {}),
+        status: ASSIGNMENT_STATUS.IN_TRANSIT,
       },
       {
         where: { id: assignment.id },
@@ -751,27 +766,15 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
       }
     );
 
-    if (allReceived) {
-      await ShipmentItem.update(
-        {
-          status: ITEM_STATUS.DELIVERED,
-        },
-        {
-          where: { shipment_id: shipment.id },
-          transaction: t,
-        }
-      );
-    } else {
-      await ShipmentItem.update(
-        {
-          status: ITEM_STATUS.IN_TRANSIT,
-        },
-        {
-          where: { shipment_id: shipment.id },
-          transaction: t,
-        }
-      );
-    }
+    await ShipmentItem.update(
+      {
+        status: ITEM_STATUS.IN_TRANSIT,
+      },
+      {
+        where: { shipment_id: shipment.id },
+        transaction: t,
+      }
+    );
 
     if (targetItems.length > 0) {
       await ScanLog.bulkCreate(
@@ -791,7 +794,7 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
           shipment_item_id: item.id,
           shipment_route_id: targetRoute.id,
           checked_by_user_id: driverId,
-          condition_status: normalizeUpper(payload.condition_status || CONDITION_STATUS.GOOD),
+          condition_status: conditionStatus,
           photo_url: payload.photo_url || null,
           notes: payload.notes || null,
         })),
@@ -802,8 +805,8 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
     await writeLog(
       shipment.id,
       driverId,
-      allReceived ? 'DELIVERY_COMPLETED' : 'DELIVERY_CONFIRMED',
-      payload.notes || `Delivery dikonfirmasi untuk rute ke-${targetRoute.route_order}.`,
+      allRoutesDeliveredOrReceived ? 'ALL_ROUTES_DELIVERED' : 'DELIVERY_CONFIRMED',
+      payload.notes || `Driver mengonfirmasi delivery untuk rute ke-${targetRoute.route_order}.`,
       t
     );
 
@@ -813,16 +816,20 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
       assignment_id: assignment.id,
       shipment_id: shipment.id,
       shipment_code: shipment.shipment_code,
-      assignment_status: newAssignmentStatus,
-      shipment_status: newShipmentStatus,
+      assignment_status: ASSIGNMENT_STATUS.IN_TRANSIT,
+      shipment_status: SHIPMENT_STATUS.PARTIAL_DELIVERED,
 
       delivered_route: {
         id: targetRoute.id,
         route_order: targetRoute.route_order,
-        receive_at: now,
+        status: ROUTE_STATUS.DELIVERED,
+        delivery_confirmed_at: now,
+        receive_at: null,
       },
 
-      is_completed: allReceived,
+      is_completed: false,
+      is_waiting_receiver_confirmation: true,
+      is_all_routes_delivered: allRoutesDeliveredOrReceived,
       scanned_item_count: targetItems.length,
     };
   } catch (err) {

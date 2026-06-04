@@ -4,7 +4,7 @@ import { AppError } from '#errors/app.error';
 import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
 import { saveUploadedImage } from '#utils/uploadImage';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { SHIPMENT_STATUS } from '#constants/enums.constants';
+import { SHIPMENT_STATUS, ROUTE_STATUS } from '#constants/enums.constants';
 
 const {
   Shipment,
@@ -491,6 +491,10 @@ export const confirmReceiveService = async (routeId, receiverId, { notes }) => {
 
     if (route.status === 'RECEIVED') {
       throw new AppError('Barang pada rute ini sudah pernah dikonfirmasi diterima', 400);
+    }
+
+    if (route.status !== ROUTE_STATUS.DELIVERED) {
+      throw new AppError('Barang belum dikonfirmasi sampai oleh driver', 400);
     }
 
     const shipment = route.shipment;

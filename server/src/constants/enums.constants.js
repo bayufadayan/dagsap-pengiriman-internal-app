@@ -21,6 +21,7 @@ export const ASSIGNMENT_STATUS = Object.freeze({
 
 export const ROUTE_STATUS = Object.freeze({
   PENDING: 'PENDING',
+  DELIVERED: 'DELIVERED',
   RECEIVED: 'RECEIVED',
 });
 

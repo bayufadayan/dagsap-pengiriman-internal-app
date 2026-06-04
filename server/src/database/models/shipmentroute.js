@@ -49,7 +49,7 @@ export default (sequelize, DataTypes) => {
         defaultValue: 1,
       },
       status: {
-        type: DataTypes.ENUM('PENDING', 'RECEIVED'),
+        type: DataTypes.ENUM('PENDING', 'DELIVERED', 'RECEIVED'),
         allowNull: false,
         defaultValue: 'PENDING',
       },

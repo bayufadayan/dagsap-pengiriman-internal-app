@@ -45,7 +45,7 @@ module.exports = {
         defaultValue: 1,
       },
       status: {
-        type: Sequelize.ENUM('PENDING', 'RECEIVED'),
+        type: Sequelize.ENUM('PENDING', 'DELIVERED', 'RECEIVED'),
         allowNull: false,
         defaultValue: 'PENDING',
       },
