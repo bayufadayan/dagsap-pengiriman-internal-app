@@ -6,7 +6,7 @@ export default function UserLayout({ children, hideBottomNav = false, maxWidth =
     <div className="min-vh-100 d-lg-flex bg-light">
       <UserDesktopSidebar />
 
-      <main className="flex-grow-1 ms-lg-auto layout-main">
+      <main className="flex-grow-1">
         <div style={{ "--user-mobile-max-width": `${maxWidth}px` }}>
           <div
             className="min-vh-100 position-relative"

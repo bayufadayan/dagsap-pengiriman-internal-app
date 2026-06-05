@@ -6,7 +6,7 @@ export default function DriverMobileLayout({ children, hideBottomNav = false, ma
     <div className="min-vh-100 d-flex bg-light">
       <DriverDesktopSidebar />
 
-      <main className="flex-grow-1 ms-lg-auto layout-main">
+      <main className="flex-grow-1 ms-lg-auto">
         <div style={{ "--driver-mobile-max-width": `${maxWidth}px` }}>
           <div
             className="min-vh-100 position-relative"

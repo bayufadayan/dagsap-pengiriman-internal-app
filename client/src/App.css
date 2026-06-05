@@ -256,13 +256,3 @@
     color: var(--dark-color);
     font-size: 12px;
 }
-
-.layout-main {
-    width: 100%;
-}
-
-@media (min-width: 992px) {
-    .layout-main {
-        padding-left: 262px;
-    }
-}

@@ -46,7 +46,7 @@ export default function AppSidebar({ navigation = [], grouped = false }) {
 
   return (
     <aside
-      className="d-none d-lg-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 position-fixed top-0 align-self-start scrollbar-thin-y z-2"
+      className="d-none d-lg-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 position-sticky top-0 align-self-start"
       style={{ width: 262 }}
     >
       <div className="d-flex flex-column gap-4">
