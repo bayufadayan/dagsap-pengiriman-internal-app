@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Form, Modal, Spinner } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -50,6 +50,19 @@ const ISSUE_OPTIONS = [
   { label: "Barang Hilang", value: "MISSING" },
   { label: "Lainnya", value: "OTHER" },
 ];
+const SCAN_MODAL_STATUS = {
+  IDLE: "IDLE",
+  PROCESSING: "PROCESSING",
+  SUCCESS: "SUCCESS",
+  ERROR: "ERROR",
+};
+const INITIAL_SCAN_RESULT = {
+  status: SCAN_MODAL_STATUS.IDLE,
+  title: "",
+  message: "",
+  itemCode: "",
+  itemName: "",
+};
 function getBadgeVariant(status) {
   const normalizedStatus = String(status || "").toUpperCase();
   if (["COMPLETED", "SELESAI", "RECEIVED", "DELIVERED"].includes(normalizedStatus)) {
@@ -96,6 +109,58 @@ function InfoItem({ icon, label, value }) {
     </div>
   );
 }
+function ScanResultContent({ scanResult, onRetry, onHide }) {
+  const isSuccess = scanResult.status === SCAN_MODAL_STATUS.SUCCESS;
+  const Icon = isSuccess ? CheckCircle2 : AlertTriangle;
+  const iconClassName = isSuccess
+    ? "bg-success-subtle text-success"
+    : "bg-danger-subtle text-danger";
+  const buttonClassName = isSuccess ? "btn-success" : "btn-danger";
+
+  return (
+    <div className="py-4 py-lg-5 text-center">
+      <div
+        className={`rounded-circle d-inline-flex align-items-center justify-content-center mb-3 ${iconClassName}`}
+        style={{ width: 72, height: 72 }}
+      >
+        <Icon size={36} />
+      </div>
+
+      <h3 className="h5 fw-bold mb-2">{scanResult.title}</h3>
+      <p className="text-secondary mb-4 mx-auto" style={{ maxWidth: 460 }}>
+        {scanResult.message}
+      </p>
+
+      {(scanResult.itemCode || scanResult.itemName) && (
+        <div
+          className="border rounded-4 bg-light p-3 mb-4 mx-auto text-start"
+          style={{ maxWidth: 420 }}
+        >
+          <div className="small text-secondary">Barang</div>
+          <div className="fw-bold">{scanResult.itemCode || "-"}</div>
+          {scanResult.itemName && <div className="small text-secondary">{scanResult.itemName}</div>}
+        </div>
+      )}
+
+      <div className="d-flex justify-content-center flex-wrap gap-2">
+        <button
+          type="button"
+          className={`btn ${buttonClassName} rounded-3 fw-semibold`}
+          onClick={onRetry}
+        >
+          Scan Lagi
+        </button>
+        <button
+          type="button"
+          className="btn btn-light border rounded-3 fw-semibold"
+          onClick={onHide}
+        >
+          Tutup
+        </button>
+      </div>
+    </div>
+  );
+}
 function ScanModal({
   show,
   onHide,
@@ -104,81 +169,94 @@ function ScanModal({
   manualCode,
   setManualCode,
   isSubmitting,
+  scanResult,
+  onRetry,
   onScanDetected,
   onManualSubmit,
 }) {
+  const isIdle = scanResult.status === SCAN_MODAL_STATUS.IDLE;
+  const isProcessing = scanResult.status === SCAN_MODAL_STATUS.PROCESSING || isSubmitting;
+  const canScan = isIdle && !isProcessing;
+  const isScannerActive = show && canScan;
+
   return (
     <Modal show={show} onHide={onHide} centered size="lg">
-      {" "}
       <Modal.Header closeButton>
-        {" "}
-        <Modal.Title className="h5 mb-0">Scan QR Barang</Modal.Title>{" "}
-      </Modal.Header>{" "}
+        <Modal.Title className="h5 mb-0">Scan QR Barang</Modal.Title>
+      </Modal.Header>
+
       <Modal.Body>
-        {" "}
-        <div className="row g-3">
-          {" "}
-          <div className="col-12 col-lg-8">
-            {" "}
-            <QrScannerPanel isActive={show} onDetected={onScanDetected} height={360} />{" "}
-          </div>{" "}
-          <div className="col-12 col-lg-4">
-            {" "}
-            <Form.Group className="mb-3">
-              {" "}
-              <Form.Label className="small fw-semibold text-secondary">Mode Scan</Form.Label>{" "}
-              <Form.Select
-                className="rounded-3"
-                value={scanMode}
-                onChange={(event) => setScanMode(event.target.value)}
-              >
-                {" "}
-                {SCAN_MODES.map((mode) => (
-                  <option key={mode.value} value={mode.value}>
-                    {" "}
-                    {mode.label}{" "}
-                  </option>
-                ))}{" "}
-              </Form.Select>{" "}
-            </Form.Group>{" "}
-            <Form onSubmit={onManualSubmit}>
-              {" "}
+        {canScan && (
+          <div className="row g-3">
+            <div className="col-12 col-lg-8">
+              <QrScannerPanel isActive={isScannerActive} onDetected={onScanDetected} height={360} />
+            </div>
+
+            <div className="col-12 col-lg-4">
               <Form.Group className="mb-3">
-                {" "}
-                <Form.Label className="small fw-semibold text-secondary">
-                  {" "}
-                  Input Manual{" "}
-                </Form.Label>{" "}
-                <Form.Control
+                <Form.Label className="small fw-semibold text-secondary">Mode Scan</Form.Label>
+                <Form.Select
                   className="rounded-3"
-                  value={manualCode}
-                  onChange={(event) => setManualCode(event.target.value)}
-                  placeholder="Masukkan kode barang"
-                />{" "}
-              </Form.Group>{" "}
-              <button
-                type="submit"
-                className="btn btn-primary rounded-3 w-100 fw-semibold"
-                disabled={isSubmitting}
-              >
-                {" "}
-                {isSubmitting ? (
-                  <>
-                    {" "}
-                    <Spinner size="sm" className="me-2" /> Memproses...{" "}
-                  </>
-                ) : (
-                  "Validasi Kode"
-                )}{" "}
-              </button>{" "}
-            </Form>{" "}
-            <div className="small text-secondary mt-3">
-              {" "}
-              Barang yang berhasil discan akan otomatis masuk ke daftar item terpilih.{" "}
-            </div>{" "}
-          </div>{" "}
-        </div>{" "}
-      </Modal.Body>{" "}
+                  value={scanMode}
+                  disabled={isSubmitting}
+                  onChange={(event) => setScanMode(event.target.value)}
+                >
+                  {SCAN_MODES.map((mode) => (
+                    <option key={mode.value} value={mode.value}>
+                      {mode.label}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+
+              <Form onSubmit={onManualSubmit}>
+                <Form.Group className="mb-3">
+                  <Form.Label className="small fw-semibold text-secondary">Input Manual</Form.Label>
+                  <Form.Control
+                    className="rounded-3"
+                    value={manualCode}
+                    disabled={isSubmitting}
+                    onChange={(event) => setManualCode(event.target.value)}
+                    placeholder="Masukkan kode barang"
+                  />
+                </Form.Group>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary rounded-3 w-100 fw-semibold"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Spinner size="sm" className="me-2" /> Memproses...
+                    </>
+                  ) : (
+                    "Validasi Kode"
+                  )}
+                </button>
+              </Form>
+
+              <div className="small text-secondary mt-3">
+                Setelah QR terbaca, kamera otomatis berhenti agar request tidak terkirim berulang.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isProcessing && (
+          <div className="py-5 text-center">
+            <Loader2 size={38} className="text-primary animate-spin mb-3" />
+            <h3 className="h5 fw-bold mb-2">{scanResult.title || "Memvalidasi scan..."}</h3>
+            <p className="text-secondary mb-0">
+              {scanResult.message || "Mohon tunggu, kode barang sedang diproses."}
+            </p>
+          </div>
+        )}
+
+        {!isIdle && !isProcessing && (
+          <ScanResultContent scanResult={scanResult} onRetry={onRetry} onHide={onHide} />
+        )}
+      </Modal.Body>
     </Modal>
   );
 }
@@ -330,10 +408,12 @@ export default function TaskDetailDriverPage() {
   const navigate = useNavigate();
   const params = useParams();
   const assignmentId = params.assignmentId || params.id;
+  const scanRequestLockRef = useRef(false);
   const [showScanModal, setShowScanModal] = useState(false);
   const [showIssueModal, setShowIssueModal] = useState(false);
   const [scanMode, setScanMode] = useState("VALIDATE");
   const [manualCode, setManualCode] = useState("");
+  const [scanResult, setScanResult] = useState(INITIAL_SCAN_RESULT);
   const [selectedRouteId, setSelectedRouteId] = useState("");
   const [conditionStatus, setConditionStatus] = useState("GOOD");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -389,14 +469,51 @@ export default function TaskDetailDriverPage() {
   const showFeedback = useCallback((type, message) => {
     setFeedback({ type, message });
   }, []);
+  const resetScanModalState = useCallback(() => {
+    scanRequestLockRef.current = false;
+    setManualCode("");
+    setScanResult(INITIAL_SCAN_RESULT);
+  }, []);
+  function handleCloseScanModal() {
+    setShowScanModal(false);
+    resetScanModalState();
+  }
+  function handleRetryScan() {
+    resetScanModalState();
+  }
+  function handleOpenScanModal(nextScanMode = "VALIDATE") {
+    resetScanModalState();
+    setScanMode(nextScanMode);
+    setShowScanModal(true);
+  }
   const handleScanSuccess = useCallback(
     (rawValue) => {
-      if (scanMutation.isPending) return;
+      if (scanRequestLockRef.current || scanMutation.isPending) return;
+
       const itemCode = extractItemCodeFromQr(rawValue);
+
       if (!itemCode) {
+        scanRequestLockRef.current = true;
+        setScanResult({
+          status: SCAN_MODAL_STATUS.ERROR,
+          title: "Scan gagal",
+          message: "Kode QR tidak valid. Pastikan QR berasal dari barang pengiriman yang benar.",
+          itemCode: "",
+          itemName: "",
+        });
         showFeedback("danger", "Kode QR tidak valid.");
         return;
       }
+
+      scanRequestLockRef.current = true;
+      setScanResult({
+        status: SCAN_MODAL_STATUS.PROCESSING,
+        title: "Memvalidasi scan...",
+        message: `Kode ${itemCode} sedang dikirim ke server.`,
+        itemCode,
+        itemName: "",
+      });
+
       scanMutation.mutate(
         {
           assignmentId,
@@ -408,15 +525,34 @@ export default function TaskDetailDriverPage() {
         },
         {
           onSuccess: (response) => {
-            const scannedCode = response.data?.item?.item_code || itemCode;
+            const scannedItem = response.data?.item;
+            const scannedCode = scannedItem?.item_code || itemCode;
+            const scannedItemName = scannedItem?.item_name || "";
+
             addItemCode(scannedCode);
             setLastScanResult(response.data);
             setManualCode("");
+            setScanResult({
+              status: SCAN_MODAL_STATUS.SUCCESS,
+              title: "Scan berhasil",
+              message: `Barang ${scannedCode} berhasil divalidasi dan masuk ke ringkasan scan.`,
+              itemCode: scannedCode,
+              itemName: scannedItemName,
+            });
             showFeedback("success", `Barang ${scannedCode} berhasil discan.`);
             refetch();
           },
           onError: (mutationError) => {
-            showFeedback("danger", getApiErrorMessage(mutationError, "Gagal scan barang."));
+            const message = getApiErrorMessage(mutationError, "Gagal scan barang.");
+
+            setScanResult({
+              status: SCAN_MODAL_STATUS.ERROR,
+              title: "Scan gagal",
+              message,
+              itemCode,
+              itemName: "",
+            });
+            showFeedback("danger", message);
           },
         },
       );
@@ -425,19 +561,19 @@ export default function TaskDetailDriverPage() {
   );
   function handleManualScanSubmit(event) {
     event.preventDefault();
+
     if (!manualCode.trim()) {
       showFeedback("danger", "Kode barang wajib diisi.");
       return;
     }
+
     handleScanSuccess(manualCode);
   }
   function handleOpenPickupScan() {
-    setScanMode("PICKUP");
-    setShowScanModal(true);
+    handleOpenScanModal("PICKUP");
   }
   function handleOpenDeliveryScan() {
-    setScanMode("DELIVERY");
-    setShowScanModal(true);
+    handleOpenScanModal("DELIVERY");
   }
   function handleConfirmPickup() {
     if (!capabilities.canPickup) {
@@ -820,7 +956,7 @@ export default function TaskDetailDriverPage() {
                     <button
                       type="button"
                       className="btn btn-primary rounded-3 py-2 fw-semibold"
-                      onClick={() => setShowScanModal(true)}
+                      onClick={() => handleOpenScanModal("VALIDATE")}
                       disabled={isActionLoading}
                     >
                       {" "}
@@ -1003,12 +1139,14 @@ export default function TaskDetailDriverPage() {
             </div>{" "}
             <ScanModal
               show={showScanModal}
-              onHide={() => setShowScanModal(false)}
+              onHide={handleCloseScanModal}
               scanMode={scanMode}
               setScanMode={setScanMode}
               manualCode={manualCode}
               setManualCode={setManualCode}
               isSubmitting={scanMutation.isPending}
+              scanResult={scanResult}
+              onRetry={handleRetryScan}
               onScanDetected={handleScanSuccess}
               onManualSubmit={handleManualScanSubmit}
             />{" "}

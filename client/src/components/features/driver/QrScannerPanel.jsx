@@ -1,6 +1,24 @@
 import { Html5Qrcode } from "html5-qrcode";
 import { Camera, CameraOff, Loader2 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+
+async function safelyStopScanner(scanner) {
+  if (!scanner) return;
+
+  try {
+    if (scanner.isScanning) {
+      await scanner.stop();
+    }
+  } catch {
+    // Abaikan error stop, karena cleanup tidak boleh bikin React crash.
+  }
+
+  try {
+    await scanner.clear();
+  } catch {
+    // Abaikan error clear saat scanner belum benar-benar sempat start.
+  }
+}
 
 export default function QrScannerPanel({
   isActive = true,
@@ -13,25 +31,66 @@ export default function QrScannerPanel({
   const elementId = useMemo(() => `qr-reader-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`, [reactId]);
 
   const scannerRef = useRef(null);
-  const lastDecodedTextRef = useRef("");
-  const lastDecodedAtRef = useRef(0);
+  const onDetectedRef = useRef(onDetected);
+  const scanLockedRef = useRef(false);
+  const startRunIdRef = useRef(0);
 
   const [isStarting, setIsStarting] = useState(false);
   const [scannerError, setScannerError] = useState("");
 
   useEffect(() => {
-    if (!isActive) return undefined;
+    onDetectedRef.current = onDetected;
+  }, [onDetected]);
 
-    let isMounted = true;
-    const html5QrCode = new Html5Qrcode(elementId);
-    scannerRef.current = html5QrCode;
+  const resetReaderElement = useCallback(() => {
+    const readerElement = document.getElementById(elementId);
+
+    if (readerElement) {
+      readerElement.replaceChildren();
+    }
+  }, [elementId]);
+
+  useEffect(() => {
+    if (!isActive) {
+      startRunIdRef.current += 1;
+      scanLockedRef.current = false;
+
+      const scanner = scannerRef.current;
+      scannerRef.current = null;
+
+      safelyStopScanner(scanner).finally(resetReaderElement);
+
+      return undefined;
+    }
+
+    let isCancelled = false;
+    const currentRunId = startRunIdRef.current + 1;
+    startRunIdRef.current = currentRunId;
+    scanLockedRef.current = false;
 
     async function startScanner() {
+      let scanner = null;
+
       try {
         setIsStarting(true);
         setScannerError("");
 
+        await safelyStopScanner(scannerRef.current);
+        scannerRef.current = null;
+        resetReaderElement();
+
+        if (isCancelled || currentRunId !== startRunIdRef.current) return;
+
+        scanner = new Html5Qrcode(elementId);
+        scannerRef.current = scanner;
+
         const cameras = await Html5Qrcode.getCameras();
+
+        if (isCancelled || currentRunId !== startRunIdRef.current) {
+          await safelyStopScanner(scanner);
+          return;
+        }
+
         const backCamera = cameras.find((camera) =>
           /back|rear|environment/i.test(camera.label || ""),
         );
@@ -40,36 +99,39 @@ export default function QrScannerPanel({
           ? { deviceId: { exact: backCamera.id } }
           : { facingMode: "environment" };
 
-        await html5QrCode.start(
+        await scanner.start(
           cameraConfig,
           {
             fps: 10,
             qrbox: { width: 250, height: 250 },
           },
-          (decodedText) => {
+          async (decodedText) => {
+            if (scanLockedRef.current) return;
+
             const cleanText = decodedText.trim();
-            const now = Date.now();
+            if (!cleanText) return;
 
-            if (cleanText === lastDecodedTextRef.current && now - lastDecodedAtRef.current < 1500) {
-              return;
-            }
-
-            lastDecodedTextRef.current = cleanText;
-            lastDecodedAtRef.current = now;
-            onDetected?.(cleanText);
+            scanLockedRef.current = true;
+            onDetectedRef.current?.(cleanText);
           },
           () => {
             // Scan failure per frame tidak perlu ditampilkan.
           },
         );
+
+        if (isCancelled || currentRunId !== startRunIdRef.current) {
+          await safelyStopScanner(scanner);
+        }
       } catch {
-        if (isMounted) {
+        if (!isCancelled && currentRunId === startRunIdRef.current) {
           setScannerError(
             "Kamera tidak bisa dibuka. Pastikan izin kamera aktif dan aplikasi berjalan di localhost atau HTTPS.",
           );
         }
+
+        await safelyStopScanner(scanner);
       } finally {
-        if (isMounted) {
+        if (!isCancelled && currentRunId === startRunIdRef.current) {
           setIsStarting(false);
         }
       }
@@ -78,27 +140,15 @@ export default function QrScannerPanel({
     startScanner();
 
     return () => {
-      isMounted = false;
+      isCancelled = true;
+      startRunIdRef.current += 1;
 
       const scanner = scannerRef.current;
+      scannerRef.current = null;
 
-      if (!scanner) return;
-
-      const stopScanner = async () => {
-        try {
-          if (scanner.isScanning) {
-            await scanner.stop();
-          }
-
-          await scanner.clear();
-        } catch {
-          // Abaikan error cleanup scanner supaya tidak ganggu unmount React.
-        }
-      };
-
-      stopScanner();
+      safelyStopScanner(scanner).finally(resetReaderElement);
     };
-  }, [elementId, isActive, onDetected]);
+  }, [elementId, isActive, resetReaderElement]);
 
   return (
     <div
