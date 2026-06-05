@@ -1,13 +1,14 @@
-import { Menu, Bell } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
 
-export default function AdminTopbar({ title = "Dashboard" }) {
+export default function AdminTopbar({ title = "Dashboard", onOpenSidebar }) {
   return (
     <div className="d-flex align-items-center justify-content-between bg-white border-bottom shadow-sm px-4 py-3 text-capitalize">
       <div className="d-flex align-items-center gap-3">
         <button
           type="button"
-          className="btn btn-link p-0 text-dark text-decoration-none d-inline-flex align-items-center justify-content-center"
+          className="btn btn-link p-0 text-dark text-decoration-none d-inline-flex d-lg-none align-items-center justify-content-center"
           aria-label="Buka menu"
+          onClick={onOpenSidebar}
         >
           <Menu size={24} strokeWidth={2.25} />
         </button>

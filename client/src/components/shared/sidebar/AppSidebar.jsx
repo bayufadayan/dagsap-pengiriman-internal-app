@@ -1,9 +1,10 @@
 import AppIcon from "@/assets/app-icon.svg";
 import { CircleUserRound, LogOut } from "lucide-react";
-import SidebarItem from "./SidebarItem";
-import SidebarGroup from "./SidebarGroup";
-
 import { useNavigate } from "react-router-dom";
+
+import SidebarGroup from "./SidebarGroup";
+import SidebarItem from "./SidebarItem";
+
 import useAuthStore from "@/stores/authStore";
 
 function formatRole(role) {
@@ -26,7 +27,23 @@ function getInitialName(name = "") {
     .toUpperCase();
 }
 
-export default function AppSidebar({ navigation = [], grouped = false }) {
+function getSidebarClassName(variant) {
+  const baseClass =
+    "flex-column justify-content-between background-light bg-light border-end shadow-sm p-3 flex-shrink-0 overflow-y-auto overflow-x-hidden scrollbar-thin-y";
+
+  if (variant === "mobile") {
+    return `d-flex ${baseClass} h-100`;
+  }
+
+  return `d-none d-lg-flex ${baseClass} vh-100 position-sticky top-0 align-self-start`;
+}
+
+export default function AppSidebar({
+  navigation = [],
+  grouped = false,
+  variant = "desktop",
+  onNavigate,
+}) {
   const navigate = useNavigate();
 
   const user = useAuthStore((state) => state.user);
@@ -41,13 +58,17 @@ export default function AppSidebar({ navigation = [], grouped = false }) {
 
   function handleLogout() {
     logout();
+    onNavigate?.();
     navigate("/login", { replace: true });
   }
 
   return (
     <aside
-      className="d-none d-lg-flex flex-column justify-content-between background-light border-end shadow-sm vh-100 p-3 flex-shrink-0 position-sticky top-0 align-self-start scrollbar-thin-y"
-      style={{ width: 262 }}
+      className={getSidebarClassName(variant)}
+      style={{
+        width: variant === "mobile" ? "100%" : 262,
+        scrollbarGutter: "stable",
+      }}
     >
       <div className="d-flex flex-column gap-4">
         <div
@@ -72,14 +93,16 @@ export default function AppSidebar({ navigation = [], grouped = false }) {
 
         <nav className="d-flex flex-column gap-3">
           {grouped ? (
-            navigation.map((group) => <SidebarGroup key={group.title} group={group} />)
+            navigation.map((group) => (
+              <SidebarGroup key={group.title} group={group} onNavigate={onNavigate} />
+            ))
           ) : (
             <>
-              {mainMenu && <SidebarItem item={mainMenu} />}
+              {mainMenu && <SidebarItem item={mainMenu} onNavigate={onNavigate} />}
 
               <div className="d-flex flex-column gap-1">
                 {regularMenus.map((item) => (
-                  <SidebarItem key={item.path} item={item} />
+                  <SidebarItem key={item.path} item={item} onNavigate={onNavigate} />
                 ))}
               </div>
             </>
@@ -87,7 +110,7 @@ export default function AppSidebar({ navigation = [], grouped = false }) {
         </nav>
       </div>
 
-      <div className="rounded-4 border bg-white p-3 shadow-sm">
+      <div className="rounded-4 border bg-white p-3 shadow-sm mt-3">
         <div className="d-flex align-items-center gap-3">
           <div
             className="d-flex align-items-center justify-content-center rounded-circle border bg-primary-subtle text-primary fw-bold flex-shrink-0"
