@@ -1,16 +1,29 @@
 import { asyncHandler } from '#utils/asyncHandler';
 import {
+  createShipmentSchema,
   getShipmentsQuerySchema,
   updateShipmentByIdSchema,
 } from '#validations/shipment.validation';
 import {
+  createShipmentService,
   getAllShipmentsService,
   getShipmentByIdService,
   updateShipmentService,
   deleteShipmentService,
 } from '#services/shipment.service';
 
-// GET ALL /api/shipments — Admin only
+export const createShipment = asyncHandler(async (req, res) => {
+  const creatorUserId = req.user.id;
+  const validatedPayload = createShipmentSchema.parse(req.body);
+  const shipment = await createShipmentService(creatorUserId, validatedPayload);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Pengiriman berhasil dibuat',
+    data: shipment,
+  });
+});
+
 export const getAllShipments = asyncHandler(async (req, res) => {
   const validatedQuery = getShipmentsQuerySchema.parse(req.query);
   const result = await getAllShipmentsService(validatedQuery);
@@ -24,7 +37,6 @@ export const getAllShipments = asyncHandler(async (req, res) => {
 
 export const getShipmentById = asyncHandler(async (req, res) => {
   const shipmentId = req.params.id;
-
   const shipment = await getShipmentByIdService(shipmentId);
 
   return res.status(200).json({
@@ -37,7 +49,6 @@ export const getShipmentById = asyncHandler(async (req, res) => {
 export const updateShipment = asyncHandler(async (req, res) => {
   const shipmentId = req.params.id;
   const actorId = req.user.id;
-
   const validatedPayload = updateShipmentByIdSchema.parse(req.body);
 
   const updatedShipment = await updateShipmentService(
@@ -56,11 +67,11 @@ export const updateShipment = asyncHandler(async (req, res) => {
 export const deleteShipment = asyncHandler(async (req, res) => {
   const shipmentId = req.params.id;
   const actorId = req.user.id;
-
   await deleteShipmentService(shipmentId, actorId);
 
   return res.status(200).json({
     success: true,
     message: 'Pengiriman berhasil dihapus',
+    data: null,
   });
 });

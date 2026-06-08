@@ -1,13 +1,23 @@
 import { Op, Sequelize } from 'sequelize';
+
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-// import { generateShipmentCode, generateItemCode } from '#utils/shipmentCodeGenerator';
-// import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { SHIPMENT_STATUS } from '#constants/enums.constants';
+import {
+  ASSIGNMENT_STATUS,
+  ITEM_ROUTE_STATUS,
+  ITEM_STATUS,
+  RECIPIENT_STATUS,
+  ROUTE_STATUS,
+  SHIPMENT_STATUS,
+} from '#constants/enums.constants';
+import {
+  generateShipmentCode,
+  generateItemCode,
+} from '#utils/shipmentCodeGenerator';
+import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
-const { Shipment, Item, Route, ShipmentLog, Assignment, User } = db;
+const { Shipment, Route, Recipient, Item, ItemRoute, ShipmentLog, Assignment, User, OfficeLocation, sequelize } = db;
 
-// ─── Shared include helpers ────────────────────────────────────────────────
 const creatorInclude = {
   model: User,
   as: 'creator',
@@ -18,7 +28,14 @@ const activeAssignmentInclude = {
   model: Assignment,
   as: 'assignments',
   required: false,
-  where: { status: { [Op.notIn]: ['CANCELLED', 'COMPLETED'] } },
+  where: {
+    status: {
+      [Op.notIn]: [
+        ASSIGNMENT_STATUS.CANCELLED,
+        ASSIGNMENT_STATUS.COMPLETED,
+      ],
+    },
+  },
   include: [
     {
       model: User,
@@ -27,8 +44,6 @@ const activeAssignmentInclude = {
     },
   ],
 };
-
-// ─── Shared subquery literals ──────────────────────────────────────────────
 
 const itemCountLiteral = [
   Sequelize.literal(
@@ -44,31 +59,240 @@ const routeCountLiteral = [
   'routeCount',
 ];
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
+const normalizeText = (value) => {
+  return String(value || '')
+    .trim()
+    .toLowerCase();
+};
 
-async function writeLog(shipmentId, actorId, action, description, transaction) {
+async function writeLog(
+  shipmentId,
+  actorId,
+  action,
+  description,
+  transaction = null
+) {
   await ShipmentLog.create(
-    { shipment_id: shipmentId, actor_user_id: actorId, action, description },
+    {
+      shipment_id: shipmentId,
+      actor_user_id: actorId,
+      action,
+      description,
+    },
     { transaction }
   );
 }
 
-// ─── Services ──────────────────────────────────────────────────────────────
+async function assertActiveOfficeLocation(officeLocationId, transaction) {
+  const location = await OfficeLocation.findOne({
+    where: {
+      id: officeLocationId,
+      is_active: true,
+    },
+    transaction,
+  });
 
-// POST /api/shipments
-// export const createShipmentService
+  if (!location) {
+    throw new AppError(
+      'Salah satu lokasi tujuan tidak ditemukan atau tidak aktif',
+      404
+    );
+  }
 
-// GET /api/shipments (admin, with pagination & filters)
+  return location;
+}
+
+async function resolveRecipientUser(recipientPayload, officeLocationId, transaction) {
+  if (recipientPayload.recipient_user_id) {
+    const user = await User.findOne({
+      where: {
+        id: recipientPayload.recipient_user_id,
+        default_location_id: officeLocationId,
+        is_active: true,
+      },
+      attributes: ['id', 'fullname'],
+      transaction,
+    });
+
+    if (!user) {
+      throw new AppError(
+        'Salah satu penerima tidak ditemukan di lokasi tujuan tersebut',
+        404
+      );
+    }
+
+    return user;
+  }
+
+  const users = await User.findAll({
+    where: {
+      default_location_id: officeLocationId,
+      is_active: true,
+    },
+    attributes: ['id', 'fullname'],
+    transaction,
+  });
+
+  const matchedUser = users.find((user) => {
+    return normalizeText(user.fullname) === normalizeText(recipientPayload.name);
+  });
+
+  if (!matchedUser) {
+    throw new AppError(
+      `Penerima "${recipientPayload.name}" tidak terdaftar di lokasi tujuan tersebut`,
+      400
+    );
+  }
+
+  return matchedUser;
+}
+
+export const createShipmentService = async (creatorUserId, payload) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const shipmentCode = await generateShipmentCode(Shipment);
+
+    const shipment = await Shipment.create(
+      {
+        shipment_code: shipmentCode,
+        creator_user_id: creatorUserId,
+        title: payload.title,
+        description: payload.description,
+        status: SHIPMENT_STATUS.PENDING,
+      },
+      { transaction }
+    );
+
+    let globalItemIndex = 0;
+
+    for (let routeIndex = 0; routeIndex < payload.routes.length; routeIndex++) {
+      const routePayload = payload.routes[routeIndex];
+
+      await assertActiveOfficeLocation(
+        routePayload.office_location_id,
+        transaction
+      );
+
+      const route = await Route.create(
+        {
+          shipment_id: shipment.id,
+          office_location_id: routePayload.office_location_id,
+          route_order: routeIndex + 1,
+          status: ROUTE_STATUS.PENDING,
+          receive_at: null,
+          notes: routePayload.notes,
+        },
+        { transaction }
+      );
+
+      for (const recipientPayload of routePayload.recipients) {
+        const recipientUser = await resolveRecipientUser(
+          recipientPayload,
+          routePayload.office_location_id,
+          transaction
+        );
+
+        const recipient = await Recipient.create(
+          {
+            route_id: route.id,
+            recipient_user_id: recipientUser.id,
+            name: recipientUser.fullname,
+            notes: recipientPayload.notes,
+            status: RECIPIENT_STATUS.PENDING,
+            received_at: null,
+          },
+          { transaction }
+        );
+
+        for (const itemPayload of recipientPayload.items) {
+          const itemCode = generateItemCode({
+            shipmentCode,
+            itemType: itemPayload.item_type,
+            itemIndex: globalItemIndex,
+          });
+
+          const qrCodeUrl = await generateAndSaveQRCode(itemCode);
+
+          const item = await Item.create(
+            {
+              shipment_id: shipment.id,
+              recipient_id: recipient.id,
+              item_code: itemCode,
+              item_name: itemPayload.item_name,
+              item_type: itemPayload.item_type,
+              description: itemPayload.description,
+              img_item_url: itemPayload.img_item_url,
+              img_qrcode_url: qrCodeUrl,
+              is_round_trip: itemPayload.is_round_trip,
+              status: ITEM_STATUS.PENDING,
+            },
+            { transaction }
+          );
+
+          await ItemRoute.create(
+            {
+              item_id: item.id,
+              route_id: route.id,
+              is_scanned_pickup: false,
+              pickup_scanned_at: null,
+              pickup_scanned_by_user_id: null,
+              is_scanned_delivery: false,
+              delivery_scanned_at: null,
+              delivery_scanned_by_user_id: null,
+              status: ITEM_ROUTE_STATUS.PENDING,
+            },
+            { transaction }
+          );
+
+          globalItemIndex++;
+        }
+      }
+    }
+
+    await writeLog(
+      shipment.id,
+      creatorUserId,
+      'CREATED',
+      'Resi pengiriman baru berhasil dibuat.',
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getShipmentByIdService(shipment.id);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
+
 export const getAllShipmentsService = async ({ status, q, page, limit }) => {
   const offset = (page - 1) * limit;
 
   const where = {};
-  if (status) where.status = status;
+
+  if (status) {
+    where.status = status;
+  }
+
   if (q) {
     where[Op.or] = [
-      { shipment_code: { [Op.like]: `%${q}%` } },
-      { title: { [Op.like]: `%${q}%` } },
-      { '$creator.fullname$': { [Op.like]: `%${q}%` } },
+      {
+        shipment_code: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        title: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$creator.fullname$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
     ];
   }
 
@@ -87,10 +311,17 @@ export const getAllShipmentsService = async ({ status, q, page, limit }) => {
       'description',
       'status',
       'createdAt',
+      'updatedAt',
       itemCountLiteral,
       routeCountLiteral,
     ],
-    include: [{ ...creatorInclude, required: false }, activeAssignmentInclude],
+    include: [
+      {
+        ...creatorInclude,
+        required: false,
+      },
+      activeAssignmentInclude,
+    ],
   });
 
   return {
@@ -101,11 +332,13 @@ export const getAllShipmentsService = async ({ status, q, page, limit }) => {
       totalItems,
       totalPages: Math.ceil(totalItems / limit),
     },
-    filters: { status: status || null, q: q || '' },
+    filters: {
+      status: status || null,
+      q: q || '',
+    },
   };
 };
 
-// GET /api/shipments/:id
 export const getShipmentByIdService = async (shipmentId) => {
   const shipment = await Shipment.findByPk(shipmentId, {
     attributes: [
@@ -116,75 +349,206 @@ export const getShipmentByIdService = async (shipmentId) => {
       'description',
       'status',
       'createdAt',
+      'updatedAt',
     ],
     include: [
       creatorInclude,
       activeAssignmentInclude,
-      { model: Item, as: 'items' },
-      { model: Route, as: 'routes' },
+      {
+        model: Route,
+        as: 'routes',
+        include: [
+          {
+            model: OfficeLocation,
+            as: 'location',
+            attributes: ['id', 'name', 'code', 'address'],
+          },
+          {
+            model: Recipient,
+            as: 'recipients',
+            include: [
+              {
+                model: User,
+                as: 'recipientUser',
+                attributes: ['id', 'fullname', 'email', 'phone'],
+              },
+              {
+                model: Item,
+                as: 'items',
+                include: [
+                  {
+                    model: ItemRoute,
+                    as: 'itemRoutes',
+                    include: [
+                      {
+                        model: Route,
+                        as: 'route',
+                        attributes: [
+                          'id',
+                          'office_location_id',
+                          'route_order',
+                          'status',
+                        ],
+                      },
+                      {
+                        model: User,
+                        as: 'pickupScannedBy',
+                        attributes: ['id', 'fullname'],
+                      },
+                      {
+                        model: User,
+                        as: 'deliveryScannedBy',
+                        attributes: ['id', 'fullname'],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        model: Item,
+        as: 'items',
+        include: [
+          {
+            model: Recipient,
+            as: 'recipient',
+            attributes: [
+              'id',
+              'recipient_user_id',
+              'name',
+              'notes',
+              'status',
+              'received_at',
+            ],
+          },
+          {
+            model: ItemRoute,
+            as: 'itemRoutes',
+          },
+        ],
+      },
+      {
+        model: ShipmentLog,
+        as: 'logs',
+        include: [
+          {
+            model: User,
+            as: 'actor',
+            attributes: ['id', 'fullname', 'email', 'role'],
+          },
+        ],
+      },
+    ],
+    order: [
+      [{ model: Route, as: 'routes' }, 'route_order', 'ASC'],
+      [
+        { model: Route, as: 'routes' },
+        { model: Recipient, as: 'recipients' },
+        'createdAt',
+        'ASC',
+      ],
+      [
+        { model: Route, as: 'routes' },
+        { model: Recipient, as: 'recipients' },
+        { model: Item, as: 'items' },
+        'createdAt',
+        'ASC',
+      ],
+      [{ model: ShipmentLog, as: 'logs' }, 'createdAt', 'ASC'],
     ],
   });
-
-  if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
-
-  return shipment;
-};
-
-// PATCH /api/shipments/:id
-export const updateShipmentService = async (shipmentId, payload, actorId) => {
-  const shipment = await Shipment.findByPk(shipmentId);
 
   if (!shipment) {
     throw new AppError('Data resi tidak ditemukan', 404);
   }
 
-  const updateData = {};
-
-  if (Object.prototype.hasOwnProperty.call(payload, 'title')) {
-    updateData.title = payload.title;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(payload, 'description')) {
-    updateData.description = payload.description;
-  }
-
-  if (Object.prototype.hasOwnProperty.call(payload, 'status')) {
-    updateData.status = payload.status;
-  }
-
-  if (Object.keys(updateData).length === 0) {
-    throw new AppError('Tidak ada data yang diperbarui', 400);
-  }
-
-  await shipment.update(updateData);
-
-  await writeLog(
-    shipment.id,
-    actorId,
-    'UPDATED',
-    'Data resi diperbarui.',
-    null
-  );
-
   return shipment;
 };
 
-// DELETE /api/shipments/:id
-export const deleteShipmentService = async (shipmentId, actorId) => {
-  const shipment = await Shipment.findByPk(shipmentId);
-  if (!shipment) throw new AppError('Data resi tidak ditemukan', 404);
+export const updateShipmentService = async (shipmentId, payload, actorId) => {
+  const transaction = await sequelize.transaction();
 
-  if (shipment.status !== SHIPMENT_STATUS.PENDING) {
-    throw new AppError('Hanya resi berstatus PENDING yang dapat dihapus', 400);
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+    });
+
+    if (!shipment) {
+      throw new AppError('Data resi tidak ditemukan', 404);
+    }
+
+    const updateData = {};
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'title')) {
+      updateData.title = payload.title;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'description')) {
+      updateData.description = payload.description;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(payload, 'status')) {
+      updateData.status = payload.status;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      throw new AppError('Tidak ada data yang diperbarui', 400);
+    }
+
+    await shipment.update(updateData, { transaction });
+
+    await writeLog(
+      shipment.id,
+      actorId,
+      'UPDATED',
+      'Data resi diperbarui.',
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getShipmentByIdService(shipment.id);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
   }
+};
 
-  await writeLog(
-    shipment.id,
-    actorId,
-    'DELETED',
-    'Resi pengiriman dihapus.',
-    null
-  );
+export const deleteShipmentService = async (shipmentId, actorId) => {
+  const transaction = await sequelize.transaction();
 
-  await shipment.destroy();
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+    });
+
+    if (!shipment) {
+      throw new AppError('Data resi tidak ditemukan', 404);
+    }
+
+    if (shipment.status !== SHIPMENT_STATUS.PENDING) {
+      throw new AppError(
+        'Hanya resi berstatus PENDING yang dapat dihapus',
+        400
+      );
+    }
+
+    await writeLog(
+      shipment.id,
+      actorId,
+      'DELETED',
+      'Resi pengiriman dihapus.',
+      transaction
+    );
+
+    await shipment.destroy({ transaction });
+
+    await transaction.commit();
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
 };
