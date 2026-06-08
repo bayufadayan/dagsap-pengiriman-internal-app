@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert } from "react-bootstrap";
 import { ArrowLeft, Check, ChevronRight, Loader2 } from "lucide-react";
@@ -7,54 +7,30 @@ import UserLayout from "@/layouts/UserLayout";
 
 import StepInformation from "@/components/features/user/create-shipment/StepInformation";
 import StepRoutes from "@/components/features/user/create-shipment/StepRoutes";
-import StepItems from "@/components/features/user/create-shipment/StepItems";
 import StepReview from "@/components/features/user/create-shipment/StepReview";
 
 import useCreateShipmentStore from "@/stores/createShipmentStore";
-import { useCreateShipmentMutation } from "@/hooks/mutations/useShipmentMutations";
+import {
+  useCreateShipmentMutation,
+  useUploadShipmentImagesMutation,
+} from "@/hooks/mutations/useShipmentMutations";
 import {
   getFirstZodErrorMessage,
   getShipmentFormErrorStep,
   shipmentFormSchema,
+  validateShipmentStep,
 } from "@/lib/validations/shipmentFormSchema";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
+import {
+  buildCreateShipmentPayload,
+  collectShipmentImageFiles,
+} from "@/lib/utils/createShipmentPayload";
 
 const STEPS = [
   { id: 1, label: "Informasi", desc: "Data dasar pengiriman" },
-  { id: 2, label: "Tujuan", desc: "Rute & lokasi penerima" },
-  { id: 3, label: "Barang", desc: "Detail barang/dokumen" },
-  { id: 4, label: "Review", desc: "Cek ulang & ajukan" },
+  { id: 2, label: "Destinasi", desc: "Lokasi, penerima & barang" },
+  { id: 3, label: "Review", desc: "Cek ulang & kirim" },
 ];
-
-function buildShipmentFormData(storeData) {
-  const payload = {
-    title: storeData.title.trim(),
-    description: storeData.description?.trim() || "",
-    is_round_trip: storeData.is_round_trip,
-    routes: storeData.routes.map((route) => ({
-      recipient_user_id: route.recipient_user_id,
-      office_location_id: route.office_location_id,
-      notes: route.notes?.trim() || "",
-    })),
-    items: storeData.items.map((item) => ({
-      item_name: item.item_name.trim(),
-      item_type: item.item_type,
-      description: item.description?.trim() || "",
-    })),
-  };
-
-  const formData = new FormData();
-
-  formData.append("payload", JSON.stringify(payload));
-
-  storeData.items.forEach((item) => {
-    if (item.image_file) {
-      formData.append("image", item.image_file);
-    }
-  });
-
-  return formData;
-}
 
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
@@ -64,16 +40,39 @@ export default function CreateShipmentPage() {
 
   const storeData = useCreateShipmentStore();
 
+  const imageFiles = useMemo(() => collectShipmentImageFiles(storeData), [storeData]);
+
+  const uploadImagesMutation = useUploadShipmentImagesMutation();
   const createShipmentMutation = useCreateShipmentMutation({
-    onSuccess: () => {
+    onSuccess: (response) => {
       storeData.resetForm();
-      navigate("/user/shipments", { replace: true });
+
+      const createdShipmentId = response?.data?.id;
+      const createdShipmentCode = response?.data?.shipment_code;
+      const detailTarget = createdShipmentId || createdShipmentCode;
+
+      navigate(detailTarget ? `/user/shipments/${detailTarget}` : "/user/shipments", {
+        replace: true,
+      });
     },
   });
 
+  function goToStep(step) {
+    setErrorMsg(null);
+    setCurrentStep(step);
+  }
+
   function nextStep() {
     setErrorMsg(null);
-    setCurrentStep((prev) => Math.min(prev + 1, 4));
+
+    const validation = validateShipmentStep(currentStep, storeData);
+
+    if (!validation.success) {
+      setErrorMsg(getFirstZodErrorMessage(validation.error));
+      return;
+    }
+
+    setCurrentStep((prev) => Math.min(prev + 1, STEPS.length));
   }
 
   function prevStep() {
@@ -93,15 +92,33 @@ export default function CreateShipmentPage() {
     }
 
     try {
-      const formData = buildShipmentFormData(storeData);
+      let uploadedImageUrls = {};
 
-      await createShipmentMutation.mutateAsync(formData);
+      if (imageFiles.length > 0) {
+        const formData = new FormData();
+
+        imageFiles.forEach(({ tempId, file }) => {
+          formData.append(tempId, file);
+        });
+
+        const uploadResponse = await uploadImagesMutation.mutateAsync(formData);
+        uploadedImageUrls = uploadResponse?.data || {};
+      }
+
+      const payload = buildCreateShipmentPayload(storeData, uploadedImageUrls);
+
+      await createShipmentMutation.mutateAsync(payload);
     } catch (error) {
       setErrorMsg(getApiErrorMessage(error, "Terjadi kesalahan saat membuat pengiriman."));
     }
   }
 
-  const isSubmitting = createShipmentMutation.isPending;
+  const isSubmitting = uploadImagesMutation.isPending || createShipmentMutation.isPending;
+  const submitText = uploadImagesMutation.isPending
+    ? "Mengupload gambar..."
+    : createShipmentMutation.isPending
+      ? "Mengirim data..."
+      : "Kirim Pengiriman";
 
   return (
     <UserLayout hideBottomNav>
@@ -112,18 +129,22 @@ export default function CreateShipmentPage() {
               type="button"
               className="btn btn-light rounded-circle p-2 border"
               onClick={() => navigate(-1)}
+              disabled={isSubmitting}
+              aria-label="Kembali"
             >
               <ArrowLeft size={18} />
             </button>
 
             <div>
               <h1 className="fs-5 fw-bold mb-0">Buat Pengiriman Baru</h1>
-              <span className="small text-secondary d-md-none">Langkah {currentStep} dari 4</span>
+              <span className="small text-secondary d-md-none">
+                Langkah {currentStep} dari {STEPS.length}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="container-fluid py-4" style={{ maxWidth: "1100px" }}>
+        <div className="container-fluid py-4" style={{ maxWidth: "1120px" }}>
           <div className="row g-4">
             <div className="col-12 col-lg-4 col-xl-3 d-none d-lg-block">
               <div
@@ -138,11 +159,14 @@ export default function CreateShipmentPage() {
                     const isDone = currentStep > step.id;
 
                     return (
-                      <div
+                      <button
                         key={step.id}
-                        className="d-flex align-items-start gap-3 position-relative"
+                        type="button"
+                        className="btn text-start p-0 border-0 bg-transparent d-flex align-items-start gap-3 position-relative"
+                        onClick={() => goToStep(step.id)}
+                        disabled={isSubmitting}
                       >
-                        {step.id < 4 && (
+                        {step.id < STEPS.length && (
                           <div
                             className={`position-absolute ${isDone ? "bg-primary" : "bg-light"}`}
                             style={{
@@ -182,7 +206,7 @@ export default function CreateShipmentPage() {
                             {step.desc}
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -202,7 +226,7 @@ export default function CreateShipmentPage() {
                       {currentStep > step.id ? <Check size={14} /> : step.id}
                     </div>
 
-                    {step.id < 4 && (
+                    {step.id < STEPS.length && (
                       <div
                         className={`flex-fill mx-1 ${
                           currentStep > step.id ? "bg-primary" : "bg-light"
@@ -232,8 +256,7 @@ export default function CreateShipmentPage() {
                 <main className="p-4 p-lg-5 flex-grow-1">
                   {currentStep === 1 && <StepInformation />}
                   {currentStep === 2 && <StepRoutes />}
-                  {currentStep === 3 && <StepItems />}
-                  {currentStep === 4 && <StepReview setStep={setCurrentStep} />}
+                  {currentStep === 3 && <StepReview setStep={setCurrentStep} />}
                 </main>
 
                 <footer className="bg-white border-top p-4 d-flex justify-content-between align-items-center">
@@ -251,21 +274,21 @@ export default function CreateShipmentPage() {
                   <button
                     type="button"
                     className="btn btn-primary px-4 px-md-5 py-2 rounded-3 fw-bold d-flex align-items-center shadow-sm small"
-                    onClick={currentStep === 4 ? handleSubmit : nextStep}
+                    onClick={currentStep === STEPS.length ? handleSubmit : nextStep}
                     disabled={isSubmitting}
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 size={16} className="me-2 animate-spin" />
-                        Memproses...
+                        {submitText}
                       </>
-                    ) : currentStep === 4 ? (
-                      "Ajukan Pengiriman"
+                    ) : currentStep === STEPS.length ? (
+                      submitText
                     ) : (
-                      "Lanjutkan"
+                      "Lanjut"
                     )}
 
-                    {!isSubmitting && currentStep !== 4 && (
+                    {!isSubmitting && currentStep !== STEPS.length && (
                       <ChevronRight size={16} className="ms-2" />
                     )}
                   </button>

@@ -1,5 +1,5 @@
 import { Loader2, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function SearchSelectField({
   label,
@@ -9,6 +9,9 @@ export default function SearchSelectField({
   onSelect,
   onClear,
   minQueryLength = 2,
+  disabled = false,
+  helperText = "",
+  emptyText = "Data tidak ditemukan.",
 }) {
   const wrapperRef = useRef(null);
 
@@ -36,43 +39,56 @@ export default function SearchSelectField({
     };
   }, []);
 
-  useEffect(() => {
-    const trimmedQuery = query.trim();
+  const fetchOptions = useCallback(
+    async (keyword) => {
+      if (disabled) return;
 
-    if (trimmedQuery.length < minQueryLength || trimmedQuery === valueLabel) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setOptions([]);
-      return;
-    }
+      const trimmedQuery = keyword.trim();
 
-    let isMounted = true;
+      if (trimmedQuery.length < minQueryLength) {
+        setOptions([]);
+        setIsOpen(false);
+        return;
+      }
 
-    const timer = setTimeout(async () => {
       try {
         setIsLoading(true);
-
         const result = await loadOptions(trimmedQuery);
-
-        if (isMounted) {
-          setOptions(result);
-          setIsOpen(true);
-        }
+        setOptions(result || []);
+        setIsOpen(true);
       } catch {
-        if (isMounted) {
-          setOptions([]);
-        }
+        setOptions([]);
+        setIsOpen(true);
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       }
+    },
+    [disabled, loadOptions, minQueryLength],
+  );
+
+  useEffect(() => {
+    if (disabled) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setOptions([]);
+      setIsOpen(false);
+      return undefined;
+    }
+
+    const trimmedQuery = query.trim();
+
+    if (trimmedQuery.length < minQueryLength || (valueLabel && trimmedQuery === valueLabel)) {
+      setOptions([]);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      fetchOptions(trimmedQuery);
     }, 350);
 
     return () => {
-      isMounted = false;
       clearTimeout(timer);
     };
-  }, [query, valueLabel, minQueryLength, loadOptions]);
+  }, [disabled, fetchOptions, minQueryLength, query, valueLabel]);
 
   function handleClear() {
     setQuery("");
@@ -102,6 +118,7 @@ export default function SearchSelectField({
           className="form-control"
           value={query}
           placeholder={placeholder}
+          disabled={disabled}
           onFocus={() => {
             if (options.length > 0) {
               setIsOpen(true);
@@ -112,7 +129,7 @@ export default function SearchSelectField({
           }}
         />
 
-        {(query || valueLabel) && (
+        {(query || valueLabel) && !disabled && (
           <button
             type="button"
             className="btn btn-light border"
@@ -124,6 +141,8 @@ export default function SearchSelectField({
         )}
       </div>
 
+      {helperText && <div className="small text-secondary mt-1">{helperText}</div>}
+
       {isLoading && (
         <div className="small text-secondary mt-1 d-flex align-items-center gap-1">
           <Loader2 size={14} className="animate-spin" />
@@ -131,7 +150,7 @@ export default function SearchSelectField({
         </div>
       )}
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <div
           className="position-absolute start-0 end-0 bg-white border rounded-3 shadow-sm mt-1 overflow-hidden"
           style={{ zIndex: 20, maxHeight: 260, overflowY: "auto" }}
@@ -151,7 +170,7 @@ export default function SearchSelectField({
               </button>
             ))
           ) : (
-            <div className="small text-secondary px-3 py-3">Data tidak ditemukan.</div>
+            <div className="small text-secondary px-3 py-3">{emptyText}</div>
           )}
         </div>
       )}

@@ -4,6 +4,7 @@ import {
   cancelShipmentApi,
   confirmReceiveShipmentApi,
   createShipmentRequest,
+  uploadShipmentImagesApi,
 } from "@/api/shipmentService";
 
 import { queryKeys } from "@/lib/constants/queryKeys";
@@ -11,6 +12,14 @@ import { queryKeys } from "@/lib/constants/queryKeys";
 function invalidateShipmentRelatedQueries(queryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.shipments.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.user });
+}
+
+export function useUploadShipmentImagesMutation(options = {}) {
+  return useMutation({
+    mutationKey: ["shipments", "upload-images"],
+    mutationFn: uploadShipmentImagesApi,
+    ...options,
+  });
 }
 
 export function useCreateShipmentMutation(options = {}) {

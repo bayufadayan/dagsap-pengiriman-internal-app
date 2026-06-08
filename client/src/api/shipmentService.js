@@ -13,12 +13,18 @@ function buildNotFoundError(message) {
   return error;
 }
 
-export async function createShipmentRequest(formData) {
-  const response = await axiosInstance.post("/shipments", formData, {
+export async function uploadShipmentImagesApi(formData) {
+  const response = await axiosInstance.post("/uploads", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
   });
+
+  return response.data;
+}
+
+export async function createShipmentRequest(payload) {
+  const response = await axiosInstance.post("/shipments", payload);
 
   return response.data;
 }
