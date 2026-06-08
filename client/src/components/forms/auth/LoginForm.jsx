@@ -22,7 +22,7 @@ export default function LoginForm() {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      email: "",
+      identifier: "",
       password: "",
     },
   });
@@ -66,28 +66,28 @@ export default function LoginForm() {
 
       <div>
         <Controller
-          name="email"
+          name="identifier"
           control={control}
           render={({ field }) => (
             <MyInputField
-              id="email"
+              id="identifier"
               name={field.name}
-              label="Email"
-              placeholder="Email"
-              type="email"
+              label="Email atau ID Karyawan"
+              placeholder="Email atau ID Karyawan"
+              type="text"
               value={field.value}
               onChange={(event) => {
                 field.onChange(event);
                 loginMutation.reset();
               }}
               disabled={loginMutation.isPending}
-              autoComplete="email"
+              autoComplete="ID"
             />
           )}
         />
 
-        {errors.email?.message && (
-          <div className="small text-danger mt-1">{errors.email.message}</div>
+        {errors.identifier?.message && (
+          <div className="small text-danger mt-1">{errors.identifier.message}</div>
         )}
       </div>
 

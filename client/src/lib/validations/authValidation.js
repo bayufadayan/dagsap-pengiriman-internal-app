@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.email("Format email tidak valid."),
+  identifier: z.string().min(1, "Email atau employee ID wajib diisi"),
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
