@@ -404,6 +404,7 @@ export default function ShipmentDetailUserPage() {
                           alt={`QR Code ${item.item_code}`}
                           className="rounded-3 border bg-white"
                           style={{ width: 96, height: 96, objectFit: "contain" }}
+                          crossOrigin="anonymous"
                         />
                         <div className="small text-secondary">
                           <div className="fw-bold text-dark d-flex align-items-center gap-1 mb-1">
