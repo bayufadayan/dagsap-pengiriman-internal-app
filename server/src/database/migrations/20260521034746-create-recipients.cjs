@@ -22,10 +22,21 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
+      recipient_user_id: {
+        type: Sequelize.UUID,
+        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+        comment: 'Opsional: user penerima jika dipilih dari master user',
+      },
       name: {
         type: Sequelize.STRING(150),
         allowNull: false,
-        comment: 'Nama penerima, bisa dari daftar user di lokasi tersebut',
+        comment: 'Snapshot nama penerima saat shipment dibuat',
       },
       notes: {
         type: Sequelize.TEXT,
@@ -35,7 +46,7 @@ module.exports = {
       status: {
         type: Sequelize.ENUM(...Object.values(RECIPIENT_STATUS)),
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: RECIPIENT_STATUS.PENDING,
       },
       received_at: {
         type: Sequelize.DATE,
@@ -53,8 +64,15 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('recipients', ['route_id'], { name: 'idx_recipients_route' });
-    await queryInterface.addIndex('recipients', ['status'], { name: 'idx_recipients_status' });
+    await queryInterface.addIndex('recipients', ['route_id'], {
+      name: 'idx_recipients_route',
+    });
+    await queryInterface.addIndex('recipients', ['recipient_user_id'], {
+      name: 'idx_recipients_user',
+    });
+    await queryInterface.addIndex('recipients', ['status'], {
+      name: 'idx_recipients_status',
+    });
   },
 
   async down(queryInterface) {

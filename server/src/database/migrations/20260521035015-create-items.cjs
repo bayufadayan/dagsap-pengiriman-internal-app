@@ -21,6 +21,17 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
+        comment: 'Denormalisasi ringan agar query item per shipment lebih mudah',
+      },
+      recipient_id: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: 'recipients',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
       item_code: {
         type: Sequelize.STRING(100),
@@ -34,7 +45,7 @@ module.exports = {
       item_type: {
         type: Sequelize.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
-        defaultValue: 'PACKAGE',
+        defaultValue: ITEM_TYPE.PACKAGE,
       },
       description: {
         type: Sequelize.TEXT,
@@ -56,7 +67,7 @@ module.exports = {
       status: {
         type: Sequelize.ENUM(...Object.values(ITEM_STATUS)),
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: ITEM_STATUS.PENDING,
       },
       created_at: {
         type: Sequelize.DATE,
@@ -70,9 +81,18 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('items', ['shipment_id'], { name: 'idx_items_shipment' });
-    await queryInterface.addIndex('items', ['item_code'], { name: 'idx_items_code' });
-    await queryInterface.addIndex('items', ['status'], { name: 'idx_items_status' });
+    await queryInterface.addIndex('items', ['shipment_id'], {
+      name: 'idx_items_shipment',
+    });
+    await queryInterface.addIndex('items', ['recipient_id'], {
+      name: 'idx_items_recipient',
+    });
+    await queryInterface.addIndex('items', ['item_code'], {
+      name: 'idx_items_code',
+    });
+    await queryInterface.addIndex('items', ['status'], {
+      name: 'idx_items_status',
+    });
   },
 
   async down(queryInterface) {

@@ -40,7 +40,7 @@ module.exports = {
       status: {
         type: Sequelize.ENUM(...Object.values(ROUTE_STATUS)),
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: ROUTE_STATUS.PENDING,
       },
       receive_at: {
         type: Sequelize.DATE,
@@ -49,6 +49,7 @@ module.exports = {
       notes: {
         type: Sequelize.TEXT,
         allowNull: true,
+        comment: 'Catatan destinasi / lokasi pengiriman',
       },
       created_at: {
         type: Sequelize.DATE,
@@ -62,9 +63,18 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('routes', ['shipment_id'], { name: 'idx_routes_shipment' });
-    await queryInterface.addIndex('routes', ['office_location_id'], { name: 'idx_routes_location' });
-    await queryInterface.addIndex('routes', ['status'], { name: 'idx_routes_status' });
+    await queryInterface.addIndex('routes', ['shipment_id'], {
+      name: 'idx_routes_shipment',
+    });
+    await queryInterface.addIndex('routes', ['office_location_id'], {
+      name: 'idx_routes_location',
+    });
+    await queryInterface.addIndex('routes', ['status'], {
+      name: 'idx_routes_status',
+    });
+    await queryInterface.addIndex('routes', ['shipment_id', 'route_order'], {
+      name: 'idx_routes_shipment_order',
+    });
   },
 
   async down(queryInterface) {

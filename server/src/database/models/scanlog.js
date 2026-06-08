@@ -1,4 +1,5 @@
 'use strict';
+
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
@@ -8,10 +9,22 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
+      ScanLog.belongsTo(models.Route, {
+        foreignKey: 'route_id',
+        as: 'route',
+      });
+
       ScanLog.belongsTo(models.Item, {
-        foreignKey: 'shipment_item_id',
+        foreignKey: 'item_id',
         as: 'item',
       });
+
+      ScanLog.belongsTo(models.ItemRoute, {
+        foreignKey: 'item_route_id',
+        as: 'itemRoute',
+      });
+
       ScanLog.belongsTo(models.User, {
         foreignKey: 'scanned_by_user_id',
         as: 'scannedBy',
@@ -31,7 +44,15 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.BIGINT,
         allowNull: false,
       },
-      shipment_item_id: {
+      route_id: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      item_id: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      item_route_id: {
         type: DataTypes.UUID,
         allowNull: true,
       },

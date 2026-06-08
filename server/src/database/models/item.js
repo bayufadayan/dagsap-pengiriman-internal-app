@@ -1,4 +1,5 @@
 'use strict';
+
 import { ITEM_STATUS, ITEM_TYPE } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
@@ -9,13 +10,20 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
+      ShipmentItem.belongsTo(models.Recipient, {
+        foreignKey: 'recipient_id',
+        as: 'recipient',
+      });
+
       ShipmentItem.hasMany(models.ItemRoute, {
         foreignKey: 'item_id',
         as: 'itemRoutes',
       });
+
       ShipmentItem.hasMany(models.ScanLog, {
-        foreignKey: 'shipment_item_id',
-        as: 'scans',
+        foreignKey: 'item_id',
+        as: 'scanLogs',
       });
     }
   }
@@ -32,6 +40,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.BIGINT,
         allowNull: false,
       },
+      recipient_id: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
       item_code: {
         type: DataTypes.STRING(100),
         allowNull: true,
@@ -44,7 +56,7 @@ export default (sequelize, DataTypes) => {
       item_type: {
         type: DataTypes.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
-        defaultValue: 'PACKAGE',
+        defaultValue: ITEM_TYPE.PACKAGE,
       },
       description: {
         type: DataTypes.TEXT,
@@ -66,7 +78,7 @@ export default (sequelize, DataTypes) => {
       status: {
         type: DataTypes.ENUM(...Object.values(ITEM_STATUS)),
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: ITEM_STATUS.PENDING,
       },
     },
     {

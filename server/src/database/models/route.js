@@ -1,4 +1,5 @@
 'use strict';
+
 import { ROUTE_STATUS } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
@@ -9,18 +10,27 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
       Route.belongsTo(models.OfficeLocation, {
         foreignKey: 'office_location_id',
         as: 'location',
       });
+
       Route.hasMany(models.Recipient, {
         foreignKey: 'route_id',
         as: 'recipients',
       });
+
       Route.hasMany(models.ItemRoute, {
         foreignKey: 'route_id',
         as: 'itemRoutes',
       });
+
+      Route.hasMany(models.ScanLog, {
+        foreignKey: 'route_id',
+        as: 'scanLogs',
+      });
+
       Route.hasOne(models.DeliveryProof, {
         foreignKey: 'route_id',
         as: 'deliveryProof',
@@ -52,7 +62,7 @@ export default (sequelize, DataTypes) => {
       status: {
         type: DataTypes.ENUM(...Object.values(ROUTE_STATUS)),
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: ROUTE_STATUS.PENDING,
       },
       receive_at: {
         type: DataTypes.DATE,
