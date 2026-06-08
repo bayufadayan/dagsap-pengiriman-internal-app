@@ -47,68 +47,62 @@ const itemTypeSchema = z.preprocess(
   })
 );
 
-const imageUrlSchema = z
-  .union([
-    z.string().trim().url('URL gambar tidak valid'),
-    z.string().trim().startsWith('/uploads/', 'Path gambar harus dari folder uploads'),
-    z.literal(''),
-    z.null(),
-    z.undefined(),
-  ])
-  .optional()
-  .transform((value) => {
-    if (value === '' || value === undefined) return null;
-    return value;
-  });
+const imageUrlSchema = z.union([
+  z.string().trim().url('URL gambar tidak valid'),
+  z.string().trim().startsWith('/uploads/', 'Path gambar harus dari folder uploads'),
+  z.literal(''),
+  z.null(),
+  z.undefined(),
+]).optional().transform((value) => {
+  if (value === '' || value === undefined) return null;
+  return value;
+});
 
-const createShipmentItemSchema = z
-  .object({
-    item_name: z
-      .string()
-      .trim()
-      .min(2, 'Nama barang minimal 2 karakter')
-      .max(255, 'Nama barang maksimal 255 karakter'),
+const createShipmentItemSchema = z.object({
+  item_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama barang minimal 2 karakter')
+    .max(255, 'Nama barang maksimal 255 karakter'),
 
-    item_type: itemTypeSchema,
+  item_type: itemTypeSchema,
 
-    description: nullableText(
-      500,
-      'Deskripsi barang maksimal 500 karakter'
-    ),
+  description: nullableText(
+    500,
+    'Deskripsi barang maksimal 500 karakter'
+  ),
 
-    img_item_url: imageUrlSchema,
+  img_item_url: imageUrlSchema,
 
-    is_round_trip: z
-      .boolean()
-      .optional()
-      .default(false),
-  })
-  .strict();
+  is_round_trip: z
+    .boolean()
+    .optional()
+    .default(false),
+}).strict();
 
-const createShipmentRecipientSchema = z
-  .object({
-    recipient_user_id: z
-      .string()
-      .uuid('ID penerima tidak valid')
-      .optional()
-      .nullable(),
+const createShipmentRecipientSchema = z.object({
+  recipient_user_id: z
+    .string()
+    .uuid('ID penerima tidak valid')
+    .optional()
+    .nullable(),
 
-    name: z
-      .string()
-      .trim()
-      .min(2, 'Nama penerima minimal 2 karakter')
-      .max(150, 'Nama penerima maksimal 150 karakter')
-      .optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Nama penerima minimal 2 karakter')
+    .max(150, 'Nama penerima maksimal 150 karakter')
+    .optional(),
 
-    notes: nullableText(
-      500,
-      'Catatan penerima maksimal 500 karakter'
-    ),
+  notes: nullableText(
+    500,
+    'Catatan penerima maksimal 500 karakter'
+  ),
 
-    items: z
-      .array(createShipmentItemSchema)
-      .min(1, 'Minimal satu barang wajib diisi untuk setiap penerima'),
-  })
+  items: z
+    .array(createShipmentItemSchema)
+    .min(1, 'Minimal satu barang wajib diisi untuk setiap penerima'),
+})
   .strict()
   .refine(
     (data) => Boolean(data.recipient_user_id || data.name),
@@ -213,3 +207,36 @@ export const updateShipmentByIdSchema = z
       message: 'Minimal satu field harus dikirim untuk diperbarui',
     }
   );
+
+export const shipmentCodeParamSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(3, 'Kode pengiriman tidak valid')
+    .max(100, 'Kode pengiriman tidak valid'),
+});
+
+export const assignDriverSchema = z
+  .object({
+    driver_user_id: z
+      .string({
+        required_error: 'Driver wajib dipilih',
+      })
+      .uuid('ID driver tidak valid'),
+  })
+  .strict();
+
+export const cancelShipmentSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .max(500, 'Alasan pembatalan maksimal 500 karakter')
+      .optional()
+      .nullable()
+      .transform((value) => {
+        if (value === '' || value === undefined) return null;
+        return value;
+      }),
+  })
+  .strict();

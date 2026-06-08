@@ -565,3 +565,453 @@ export const deleteShipmentService = async (shipmentId, actorId) => {
     throw error;
   }
 };
+
+const buildShipmentListWhere = ({ status, q }) => {
+  const where = {};
+
+  if (status) {
+    where.status = status;
+  }
+
+  if (q) {
+    where[Op.or] = [
+      {
+        shipment_code: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        title: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$creator.fullname$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
+    ];
+  }
+
+  return where;
+};
+
+export const getMyShipmentsService = async (userId, { status, q, page, limit }) => {
+  const offset = (page - 1) * limit;
+
+  const where = {
+    creator_user_id: userId,
+    ...buildShipmentListWhere({ status, q }),
+  };
+
+  const { rows: shipments, count: totalItems } = await Shipment.findAndCountAll({
+    where,
+    limit,
+    offset,
+    distinct: true,
+    subQuery: false,
+    order: [['createdAt', 'DESC']],
+    attributes: [
+      'id',
+      'shipment_code',
+      'creator_user_id',
+      'title',
+      'description',
+      'status',
+      'createdAt',
+      'updatedAt',
+      itemCountLiteral,
+      routeCountLiteral,
+    ],
+    include: [
+      {
+        ...creatorInclude,
+        required: false,
+      },
+      activeAssignmentInclude,
+    ],
+  });
+
+  return {
+    shipments,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+    },
+    filters: {
+      status: status || null,
+      q: q || '',
+    },
+  };
+};
+
+export const getIncomingShipmentsService = async (
+  userId,
+  { status, q, page, limit }
+) => {
+  const offset = (page - 1) * limit;
+
+  const recipientWhere = {
+    recipient_user_id: userId,
+  };
+
+  if (q) {
+    recipientWhere[Op.or] = [
+      {
+        name: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        notes: {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$route.shipment.shipment_code$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$route.shipment.title$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$route.shipment.creator.fullname$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
+      {
+        '$items.item_name$': {
+          [Op.like]: `%${q}%`,
+        },
+      },
+    ];
+  }
+
+  const shipmentWhere = {};
+
+  if (status) {
+    shipmentWhere.status = status;
+  }
+
+  const { rows: recipients, count: totalItems } =
+    await Recipient.findAndCountAll({
+      where: recipientWhere,
+      limit,
+      offset,
+      distinct: true,
+      subQuery: false,
+      order: [['createdAt', 'DESC']],
+      attributes: [
+        'id',
+        'route_id',
+        'recipient_user_id',
+        'name',
+        'notes',
+        'status',
+        'received_at',
+        'createdAt',
+        'updatedAt',
+      ],
+      include: [
+        {
+          model: Route,
+          as: 'route',
+          required: true,
+          attributes: [
+            'id',
+            'shipment_id',
+            'office_location_id',
+            'route_order',
+            'status',
+            'receive_at',
+            'notes',
+            'createdAt',
+            'updatedAt',
+          ],
+          include: [
+            {
+              model: OfficeLocation,
+              as: 'location',
+              attributes: ['id', 'name', 'code', 'address'],
+            },
+            {
+              model: Shipment,
+              as: 'shipment',
+              required: true,
+              where: shipmentWhere,
+              attributes: [
+                'id',
+                'shipment_code',
+                'creator_user_id',
+                'title',
+                'description',
+                'status',
+                'createdAt',
+                'updatedAt',
+              ],
+              include: [
+                {
+                  ...creatorInclude,
+                  required: false,
+                },
+                activeAssignmentInclude,
+              ],
+            },
+          ],
+        },
+        {
+          model: Item,
+          as: 'items',
+          required: false,
+          attributes: [
+            'id',
+            'shipment_id',
+            'recipient_id',
+            'item_code',
+            'item_name',
+            'item_type',
+            'description',
+            'img_item_url',
+            'img_qrcode_url',
+            'is_round_trip',
+            'status',
+            'createdAt',
+            'updatedAt',
+          ],
+          include: [
+            {
+              model: ItemRoute,
+              as: 'itemRoutes',
+              required: false,
+              attributes: [
+                'id',
+                'item_id',
+                'route_id',
+                'is_scanned_pickup',
+                'pickup_scanned_at',
+                'pickup_scanned_by_user_id',
+                'is_scanned_delivery',
+                'delivery_scanned_at',
+                'delivery_scanned_by_user_id',
+                'status',
+                'createdAt',
+                'updatedAt',
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+  return {
+    incoming: recipients,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+    },
+    filters: {
+      status: status || null,
+      q: q || '',
+    },
+  };
+};
+
+export const getShipmentByCodeService = async (shipmentCode) => {
+  const shipment = await Shipment.findOne({
+    where: {
+      shipment_code: shipmentCode,
+    },
+    attributes: ['id'],
+  });
+
+  if (!shipment) {
+    throw new AppError('Data resi tidak ditemukan', 404);
+  }
+
+  return getShipmentByIdService(shipment.id);
+};
+
+export const assignDriverService = async (shipmentId, payload, actorId) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+    });
+
+    if (!shipment) {
+      throw new AppError('Data resi tidak ditemukan', 404);
+    }
+
+    if (
+      [SHIPMENT_STATUS.COMPLETED, SHIPMENT_STATUS.CANCELLED].includes(
+        shipment.status
+      )
+    ) {
+      throw new AppError(
+        'Pengiriman yang sudah selesai atau dibatalkan tidak dapat di-assign driver',
+        400
+      );
+    }
+
+    const driver = await User.findOne({
+      where: {
+        id: payload.driver_user_id,
+        role: 'DRIVER',
+        is_active: true,
+      },
+      attributes: ['id', 'fullname'],
+      transaction,
+    });
+
+    if (!driver) {
+      throw new AppError('Driver tidak ditemukan atau tidak aktif', 404);
+    }
+
+    const existingAssignment = await Assignment.findOne({
+      where: {
+        shipment_id: shipment.id,
+        status: {
+          [Op.notIn]: [
+            ASSIGNMENT_STATUS.CANCELLED,
+            ASSIGNMENT_STATUS.COMPLETED,
+          ],
+        },
+      },
+      transaction,
+    });
+
+    if (existingAssignment) {
+      await existingAssignment.update(
+        {
+          driver_user_id: driver.id,
+          assigned_by: actorId,
+          assigned_at: new Date(),
+          status: ASSIGNMENT_STATUS.ASSIGNED,
+          cancellation_reason: null,
+        },
+        { transaction }
+      );
+    } else {
+      await Assignment.create(
+        {
+          shipment_id: shipment.id,
+          driver_user_id: driver.id,
+          assigned_by: actorId,
+          assigned_at: new Date(),
+          pickup_at: null,
+          completed_at: null,
+          status: ASSIGNMENT_STATUS.ASSIGNED,
+          cancellation_reason: null,
+        },
+        { transaction }
+      );
+    }
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.DRIVER_ASSIGNED,
+      },
+      { transaction }
+    );
+
+    await writeLog(
+      shipment.id,
+      actorId,
+      'ASSIGNED_DRIVER',
+      `Driver ${driver.fullname} ditugaskan untuk pengiriman ini.`,
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getShipmentByIdService(shipment.id);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
+
+export const cancelShipmentService = async (shipmentId, payload, actor) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+    });
+
+    if (!shipment) {
+      throw new AppError('Data resi tidak ditemukan', 404);
+    }
+
+    const isAdmin = actor.role === 'ADMIN';
+    const isCreator = shipment.creator_user_id === actor.id;
+
+    if (!isAdmin && !isCreator) {
+      throw new AppError(
+        'Anda tidak memiliki akses untuk membatalkan pengiriman ini',
+        403
+      );
+    }
+
+    const allowedCancelStatuses = [
+      SHIPMENT_STATUS.PENDING,
+      SHIPMENT_STATUS.DRIVER_ASSIGNED,
+    ];
+
+    if (!allowedCancelStatuses.includes(shipment.status)) {
+      throw new AppError(
+        'Pengiriman hanya dapat dibatalkan saat masih PENDING atau DRIVER_ASSIGNED',
+        400
+      );
+    }
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.CANCELLED,
+      },
+      { transaction }
+    );
+
+    await Assignment.update(
+      {
+        status: ASSIGNMENT_STATUS.CANCELLED,
+        cancellation_reason: payload.reason || 'Pengiriman dibatalkan',
+      },
+      {
+        where: {
+          shipment_id: shipment.id,
+          status: {
+            [Op.notIn]: [
+              ASSIGNMENT_STATUS.CANCELLED,
+              ASSIGNMENT_STATUS.COMPLETED,
+            ],
+          },
+        },
+        transaction,
+      }
+    );
+
+    await writeLog(
+      shipment.id,
+      actor.id,
+      'CANCELLED',
+      payload.reason || 'Pengiriman dibatalkan.',
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getShipmentByIdService(shipment.id);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
