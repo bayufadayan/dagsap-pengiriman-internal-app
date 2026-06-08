@@ -72,10 +72,23 @@ async function writeLog(
   description,
   transaction = null
 ) {
+  let safeActorId = null;
+
+  if (actorId) {
+    const actor = await User.findByPk(actorId, {
+      attributes: ['id'],
+      transaction,
+    });
+
+    if (actor) {
+      safeActorId = actor.id;
+    }
+  }
+
   await ShipmentLog.create(
     {
       shipment_id: shipmentId,
-      actor_user_id: actorId,
+      actor_user_id: safeActorId,
       action,
       description,
     },
