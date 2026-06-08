@@ -38,8 +38,8 @@ export function mapShipmentCard(item) {
   );
 
   return {
-    dbId: item.id,
-    id: item.shipment_code,
+    id: item.id,
+    shipment_code: item.shipment_code,
     title: item.title,
     description: item.description,
     status: getShipmentStatusLabel(item.status),

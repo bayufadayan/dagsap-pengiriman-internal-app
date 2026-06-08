@@ -7,7 +7,7 @@ export default function Summary({ data }) {
         <h2 className="h5 fw-bold mb-0">Ringkasan Pengiriman</h2>
       </div>
 
-      <div className="row row-cols-3 g-2">
+      <div className="row row-cols-2 row-cols-md-4 g-2">
         {data.map((item) => (
           <div key={item.label} className="col">
             <SummaryCard item={item} />

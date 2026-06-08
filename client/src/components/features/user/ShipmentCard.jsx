@@ -49,67 +49,103 @@ function getStatusBadgeClass(variant) {
 
 export default function ShipmentCard({ shipment, compact = false }) {
   return (
-    <Link to={`/user/shipments/${shipment.id}`} className="text-decoration-none text-dark">
-      <article className="bg-white border rounded-4 p-3 shadow-sm">
-        <div className="d-flex gap-3 align-items-start">
+    <Link
+      to={`/user/shipments/${shipment.shipment_code}`}
+      className="text-decoration-none text-dark d-block h-100"
+    >
+      <article className="bg-white border rounded-4 p-3 shadow-sm h-100 d-flex flex-column">
+        <div
+          className={`badge rounded-pill flex-shrink-0 mb-2 ${getStatusBadgeClass(
+            shipment.statusVariant,
+          )}`}
+          style={{
+            fontSize: "0.65rem",
+            maxWidth: 110,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {shipment.status}
+        </div>
+        <div className="d-flex gap-3 align-items-start flex-grow-1">
+          {/* Icon */}
           <div
             className={`rounded-4 d-flex align-items-center justify-content-center flex-shrink-0 ${getIconClass(
               shipment.statusVariant,
             )}`}
-            style={{ width: 52, height: 52 }}
+            style={{ width: 48, height: 48 }}
           >
             <ShipmentTypeIcon type={shipment.type} />
           </div>
 
-          <div className="flex-grow-1">
-            <div className="d-flex justify-content-between gap-2">
-              <div>
-                <div className="fw-bold">{shipment.id}</div>
-                <div className="fw-semibold small">{shipment.title}</div>
-              </div>
-
-              <span
-                className={`badge rounded-pill align-self-start ${getStatusBadgeClass(
-                  shipment.statusVariant,
-                )}`}
-              >
-                {shipment.status}
-              </span>
+          {/* Konten */}
+          <div className="flex-grow-1 d-flex flex-column" style={{ minWidth: 0 }}>
+            {/* Baris atas: ID + badge */}
+            <div className="d-flex justify-content-between align-items-start">
+              <div className="fw-regular font-small text-secondary">{shipment.shipment_code}</div>
             </div>
 
+            {/* Title dengan truncate */}
+            <div
+              className="fw-bold mt-1"
+              style={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {shipment.title}
+            </div>
+
+            {/* Info barang & tujuan */}
             <div className="small text-secondary mt-1">
               {shipment.itemCount} barang • {shipment.routeCount} tujuan
             </div>
 
+            {/* Rute saat ini */}
             <div className="d-flex align-items-center gap-1 small mt-2 text-primary">
               <ShipmentStatusIcon variant={shipment.statusVariant} />
-              <span>{shipment.currentRoute}</span>
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {shipment.currentRoute}
+              </span>
             </div>
 
+            {/* Footer driver (non-compact) */}
             {!compact && (
-              <div className="border-top mt-3 pt-2 d-flex align-items-center justify-content-between small">
-                <div className="d-flex align-items-center gap-2">
+              <div className="border-top mt-auto pt-2 d-flex align-items-center justify-content-between small">
+                <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
                   <span
-                    className="rounded-circle bg-light border d-flex align-items-center justify-content-center"
+                    className="rounded-circle bg-light border d-flex align-items-center justify-content-center flex-shrink-0"
                     style={{ width: 28, height: 28 }}
                   >
                     <UserRound size={15} />
                   </span>
-
-                  <div>
-                    <div className="fw-semibold">
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      className="fw-semibold"
+                      style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    >
                       {shipment.driver ? `Driver: ${shipment.driver}` : "Belum ada driver"}
                     </div>
                     <div className="text-secondary">{shipment.time}</div>
                   </div>
                 </div>
-
-                <ChevronRight size={20} className="text-secondary" />
+                <ChevronRight size={20} className="text-secondary flex-shrink-0" />
               </div>
             )}
           </div>
 
-          {compact && <ChevronRight size={20} className="text-secondary mt-4" />}
+          {/* Arrow compact */}
+          {compact && (
+            <ChevronRight size={20} className="text-secondary flex-shrink-0 align-self-center" />
+          )}
         </div>
       </article>
     </Link>

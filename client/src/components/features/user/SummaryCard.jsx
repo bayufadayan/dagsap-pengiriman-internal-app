@@ -1,9 +1,10 @@
-import { Package, Clock, CheckCircle2 } from "lucide-react";
+import { Package, Clock, CheckCircle2, Truck } from "lucide-react";
 
 const iconMap = {
   primary: Package,
   warning: Clock,
   success: CheckCircle2,
+  info: Truck,
 };
 
 export default function SummaryCard({ item }) {

@@ -1,4 +1,10 @@
 import axiosInstance from "@/api/axiosInstance";
+import { getUserDashboardApi } from "./dashboardService";
+
+export async function getUserDashboardOverviewApi() {
+  return getUserDashboardApi();
+}
+
 
 export async function getMyProfileApi() {
   const response = await axiosInstance.get("/users/me");

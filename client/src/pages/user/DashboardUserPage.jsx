@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronRight, Box, Loader2, RefreshCcw } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, Box } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 
 import UserLayout from "@/layouts/UserLayout";
@@ -8,61 +8,26 @@ import Hero from "@/components/shared/hero/Hero";
 import CallToAction from "@/components/features/user/CallToAction";
 import SearchBar from "@/components/shared/search/SearchBar";
 import Summary from "@/components/features/user/Summary";
+import LoadingPage from "@/components/shared/loading-page/LoadingPage";
+import ErrorDataFetchingPage from "@/components/shared/error-data-fetching/ErrorDataFetchingPage";
 
 import useAuthStore from "@/stores/authStore";
-import { useMyProfileQuery } from "@/hooks/queries/useUserQueries";
-import { useIncomingShipmentsQuery, useMyShipmentsQuery } from "@/hooks/queries/useShipmentQueries";
-import { buildShipmentSummary, mapIncomingCard, mapShipmentCard } from "@/lib/utils/shipmentMapper";
+import { useUserDashboardQuery } from "@/hooks/queries/useUserQueries";
+import { normalizeDashboardData } from "@/lib/utils/dashboardUtils";
 
 export default function DashboardUserPage() {
   const navigate = useNavigate();
-
   const authUser = useAuthStore((state) => state.user);
+  const displayName = authUser?.fullname || "Pengguna";
 
   const [trackCode, setTrackCode] = useState("");
 
-  const profileQuery = useMyProfileQuery();
-  const myShipmentsQuery = useMyShipmentsQuery();
-  const incomingShipmentsQuery = useIncomingShipmentsQuery();
+  const { data: userDashboardData, isLoading, isError, refetch } = useUserDashboardQuery();
+  const dashboardData = normalizeDashboardData(userDashboardData);
+  const { summary, recentShipments, recentIncoming } = dashboardData;
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const myShipments = myShipmentsQuery.data?.data || [];
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const incomingShipments = incomingShipmentsQuery.data?.data || [];
-
-  const mappedShipments = useMemo(() => myShipments.map(mapShipmentCard), [myShipments]);
-  const mappedIncoming = useMemo(() => incomingShipments.map(mapIncomingCard), [incomingShipments]);
-
-  const summary = useMemo(() => buildShipmentSummary(myShipments), [myShipments]);
-
-  const summaryArray = [
-    {
-      label: "Sedang Diproses",
-      value: summary.aktif,
-      variant: "primary",
-      description: "Pengiriman aktif",
-    },
-    {
-      label: "Menunggu",
-      value: summary.menunggu,
-      variant: "warning",
-      description: "Belum diproses",
-    },
-    {
-      label: "Selesai",
-      value: summary.selesai,
-      variant: "success",
-      description: "Telah sampai",
-    },
-  ];
-
-  const recentShipments = mappedShipments.slice(0, 4);
-  const recentIncoming = mappedIncoming.slice(0, 4);
-
-  const isLoading =
-    profileQuery.isLoading || myShipmentsQuery.isLoading || incomingShipmentsQuery.isLoading;
-
-  const isError = myShipmentsQuery.isError || incomingShipmentsQuery.isError;
+  console.log("all daya", userDashboardData);
+  console.log("ada ngga bos", recentIncoming);
 
   function handleTrackSearch() {
     const code = trackCode.trim();
@@ -72,18 +37,10 @@ export default function DashboardUserPage() {
     navigate(`/user/shipments/${code}`);
   }
 
-  function handleRefresh() {
-    myShipmentsQuery.refetch();
-    incomingShipmentsQuery.refetch();
-    profileQuery.refetch();
-  }
-
   if (isLoading) {
     return (
       <UserLayout>
-        <div className="min-vh-100 d-flex justify-content-center align-items-center">
-          <Loader2 size={36} className="text-primary animate-spin" />
-        </div>
+        <LoadingPage />
       </UserLayout>
     );
   }
@@ -91,25 +48,10 @@ export default function DashboardUserPage() {
   if (isError) {
     return (
       <UserLayout>
-        <div className="min-vh-100 d-flex justify-content-center align-items-center px-3">
-          <div className="bg-white border rounded-4 p-4 shadow-sm text-center">
-            <div className="fw-bold mb-2">Gagal memuat dashboard</div>
-            <p className="small text-secondary mb-3">Coba muat ulang data dashboard kamu.</p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm rounded-3"
-              onClick={handleRefresh}
-            >
-              <RefreshCcw size={15} className="me-1" />
-              Muat Ulang
-            </button>
-          </div>
-        </div>
+        <ErrorDataFetchingPage reset={refetch} />
       </UserLayout>
     );
   }
-
-  const displayName = profileQuery.data?.data?.fullname || authUser?.fullname || "Pengguna";
 
   return (
     <UserLayout>
@@ -128,7 +70,7 @@ export default function DashboardUserPage() {
               placeholder="Cari kode SPID pengiriman..."
             />
 
-            <Summary data={summaryArray} />
+            <Summary data={summary} />
 
             <section>
               <div className="d-flex justify-content-between align-items-center mb-3">
@@ -188,10 +130,24 @@ export default function DashboardUserPage() {
                           </div>
 
                           <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                            <div className="fw-bold small">{item.id}</div>
-                            <div className="small fw-semibold text-truncate">{item.title}</div>
-                            <div className="small text-secondary" style={{ fontSize: "0.8rem" }}>
+                            <div className="fw-bold small text-truncate">{item.shipmentCode}</div>
+
+                            <div className="small fw-semibold text-truncate">
+                              {item.shipmentTitle}
+                            </div>
+
+                            <div
+                              className="small text-secondary text-truncate"
+                              style={{ fontSize: "0.8rem" }}
+                            >
                               {item.itemCount} barang • Dari: {item.sender}
+                            </div>
+
+                            <div
+                              className="small text-secondary text-truncate"
+                              style={{ fontSize: "0.78rem" }}
+                            >
+                              Lokasi: {item.locationName}
                             </div>
                           </div>
 
