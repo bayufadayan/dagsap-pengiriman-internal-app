@@ -28,7 +28,7 @@ module.exports = {
     await queryInterface.bulkInsert('users', [
       {
         id: uuidv4(),
-        employee_id: 'EMP-001',
+        employee_id: '9943.001',
         fullname: 'Admin',
         email: 'admin@spid.com',
         password: await bcrypt.hash('123456', 10),
@@ -42,7 +42,7 @@ module.exports = {
       },
       {
         id: uuidv4(),
-        employee_id: 'EMP-002',
+        employee_id: '9943.002',
         fullname: 'Driver Niko',
         email: 'driver1@spid.com',
         password: await bcrypt.hash('123456', 10),
@@ -56,7 +56,7 @@ module.exports = {
       },
       {
         id: uuidv4(),
-        employee_id: 'EMP-003',
+        employee_id: '9943.003',
         fullname: 'Driver Josh',
         email: 'driver2@spid.com',
         password: await bcrypt.hash('123456', 10),
@@ -70,7 +70,7 @@ module.exports = {
       },
       {
         id: uuidv4(),
-        employee_id: 'EMP-004',
+        employee_id: '9943.004',
         fullname: 'Bayu Fadayan',
         email: 'bayufadayan@gmail.com',
         password: await bcrypt.hash('123456', 10),
@@ -84,7 +84,7 @@ module.exports = {
       },
       {
         id: uuidv4(),
-        employee_id: 'EMP-005',
+        employee_id: '9943.005',
         fullname: 'John Doe',
         email: 'muhamaduserdua@spid.com',
         password: await bcrypt.hash('123456', 10),
@@ -98,7 +98,7 @@ module.exports = {
       },
       {
         id: uuidv4(),
-        employee_id: 'EMP-006',
+        employee_id: '9943.006',
         fullname: 'Jenny',
         email: 'muhamadusertiga@spid.com',
         password: await bcrypt.hash('123456', 10),

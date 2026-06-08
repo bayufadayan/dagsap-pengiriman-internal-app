@@ -8,7 +8,7 @@ import {
   ITEM_STATUS,
   SCAN_TYPE,
   CONDITION_STATUS,
-  USER_ROLE,
+  ROLE,
 } from '#constants/enums.constants';
 
 const {
@@ -128,7 +128,7 @@ function normalizeUpper(value) {
 }
 
 function isDriver(actor) {
-  return actor?.role === USER_ROLE.DRIVER;
+  return actor?.role === ROLE.DRIVER;
 }
 
 function toPlain(model) {
@@ -400,7 +400,7 @@ export const getAvailableDriversService = async () => {
   ).map((assignment) => assignment.driver_user_id);
 
   const where = {
-    role: USER_ROLE.DRIVER,
+    role: ROLE.DRIVER,
     is_active: true,
   };
 
@@ -510,7 +510,7 @@ export const scanItemService = async (assignmentId, driverId, payload) => {
 
   const assignment = await findAssignment(assignmentId, {
     id: driverId,
-    role: USER_ROLE.DRIVER,
+    role: ROLE.DRIVER,
   });
 
   assertProcessable(assignment);
@@ -567,7 +567,7 @@ export const confirmPickupService = async (assignmentId, driverId, payload) => {
       assignmentId,
       {
         id: driverId,
-        role: USER_ROLE.DRIVER,
+        role: ROLE.DRIVER,
       },
       { transaction: t }
     );
@@ -667,7 +667,7 @@ export const confirmDeliveryService = async (assignmentId, driverId, payload) =>
       assignmentId,
       {
         id: driverId,
-        role: USER_ROLE.DRIVER,
+        role: ROLE.DRIVER,
       },
       { transaction: t }
     );
@@ -847,7 +847,7 @@ export const reportIssueService = async (assignmentId, driverId, payload) => {
       assignmentId,
       {
         id: driverId,
-        role: USER_ROLE.DRIVER,
+        role: ROLE.DRIVER,
       },
       { transaction: t }
     );

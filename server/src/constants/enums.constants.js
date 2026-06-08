@@ -51,3 +51,11 @@ export const RECIPIENT_STATUS = Object.freeze({
   PENDING: 'PENDING',
   RECEIVED: 'RECEIVED',
 });
+
+export const CONDITION_STATUS = Object.freeze({
+  STATUS: "NOTPERMITTED"
+})
+
+export const SCAN_TYPE = Object.freeze({
+  STATUS: "NOTPERMITTED"
+})

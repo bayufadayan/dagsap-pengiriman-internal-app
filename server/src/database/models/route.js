@@ -13,21 +13,17 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'office_location_id',
         as: 'location',
       });
-      Route.hasMany(models.ShipmentRecipient, {
+      Route.hasMany(models.Recipient, {
         foreignKey: 'route_id',
         as: 'recipients',
       });
-      Route.hasMany(models.ShipmentItemRoute, {
+      Route.hasMany(models.ItemRoute, {
         foreignKey: 'route_id',
         as: 'itemRoutes',
       });
-      Route.hasOne(models.ShipmentDeliveryProof, {
+      Route.hasOne(models.DeliveryProof, {
         foreignKey: 'route_id',
         as: 'deliveryProof',
-      });
-      Route.hasMany(models.ItemConditionLog, {
-        foreignKey: 'shipment_route_id',
-        as: 'conditionLogs',
       });
     }
   }
