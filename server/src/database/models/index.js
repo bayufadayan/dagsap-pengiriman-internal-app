@@ -12,7 +12,7 @@ import ItemRouteModel from './itemroute.js';
 import AssignmentModel from './assignment.js';
 import DeliveryProofModel from './deliveryproof.js';
 import RecipientModel from './recipient.js';
-import ShipmentLogModel from './shipment.js';
+import ShipmentLogModel from './shipmentlog.js';
 import ScanLogModel from './scanlog.js';
 
 const db = {};
