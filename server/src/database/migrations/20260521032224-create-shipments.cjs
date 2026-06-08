@@ -1,4 +1,7 @@
 'use strict';
+
+const { SHIPMENT_STATUS } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -32,27 +35,8 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true,
       },
-      is_round_trip: {
-        type: Sequelize.BOOLEAN,
-        allowNull: false,
-        defaultValue: false,
-      },
-      current_route_order: {
-        type: Sequelize.INTEGER,
-        allowNull: false,
-        defaultValue: 0,
-      },
       status: {
-        type: Sequelize.ENUM(
-          'PENDING',
-          'DRIVER_ASSIGNED',
-          'IN_TRANSIT',
-          'PARTIAL_DELIVERED',
-          'COMPLETED',
-          'CANCELLED',
-          'DELAYED',
-          'FAILED'
-        ),
+        type: Sequelize.ENUM(...Object.values(SHIPMENT_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },

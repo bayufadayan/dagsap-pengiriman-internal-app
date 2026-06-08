@@ -1,8 +1,11 @@
 'use strict';
+
+const { ITEM_TYPE, ITEM_STATUS } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('shipment_items', {
+    await queryInterface.createTable('items', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -29,7 +32,7 @@ module.exports = {
         allowNull: false,
       },
       item_type: {
-        type: Sequelize.ENUM('DOCUMENT', 'PACKAGE'),
+        type: Sequelize.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
         defaultValue: 'PACKAGE',
       },
@@ -45,8 +48,13 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: true,
       },
+      is_round_trip: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       status: {
-        type: Sequelize.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+        type: Sequelize.ENUM(...Object.values(ITEM_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },
@@ -62,12 +70,12 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('shipment_items', ['shipment_id'], { name: 'idx_items_shipment' });
-    await queryInterface.addIndex('shipment_items', ['item_code'], { name: 'idx_items_code' });
-    await queryInterface.addIndex('shipment_items', ['status'], { name: 'idx_items_status' });
+    await queryInterface.addIndex('items', ['shipment_id'], { name: 'idx_items_shipment' });
+    await queryInterface.addIndex('items', ['item_code'], { name: 'idx_items_code' });
+    await queryInterface.addIndex('items', ['status'], { name: 'idx_items_status' });
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('shipment_items');
+    await queryInterface.dropTable('items');
   },
 };

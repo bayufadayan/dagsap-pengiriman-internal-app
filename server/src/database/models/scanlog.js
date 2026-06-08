@@ -8,7 +8,7 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-      ScanLog.belongsTo(models.ShipmentItem, {
+      ScanLog.belongsTo(models.Item, {
         foreignKey: 'shipment_item_id',
         as: 'item',
       });

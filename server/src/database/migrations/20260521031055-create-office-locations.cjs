@@ -22,26 +22,6 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: false,
       },
-      building: {
-        type: Sequelize.STRING(100),
-        allowNull: true,
-      },
-      floor: {
-        type: Sequelize.STRING(50),
-        allowNull: true,
-      },
-      room: {
-        type: Sequelize.STRING(100),
-        allowNull: true,
-      },
-      department: {
-        type: Sequelize.STRING(100),
-        allowNull: true,
-      },
-      notes: {
-        type: Sequelize.TEXT,
-        allowNull: true,
-      },
       is_active: {
         type: Sequelize.BOOLEAN,
         allowNull: false,

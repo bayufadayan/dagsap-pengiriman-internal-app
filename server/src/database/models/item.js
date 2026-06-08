@@ -1,4 +1,5 @@
 'use strict';
+import { ITEM_STATUS, ITEM_TYPE } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
@@ -8,13 +9,13 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+      ShipmentItem.hasMany(models.ItemRoute, {
+        foreignKey: 'item_id',
+        as: 'itemRoutes',
+      });
       ShipmentItem.hasMany(models.ScanLog, {
         foreignKey: 'shipment_item_id',
         as: 'scans',
-      });
-      ShipmentItem.hasMany(models.ItemConditionLog, {
-        foreignKey: 'shipment_item_id',
-        as: 'conditionLogs',
       });
     }
   }
@@ -41,7 +42,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       item_type: {
-        type: DataTypes.ENUM('DOCUMENT', 'PACKAGE'),
+        type: DataTypes.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
         defaultValue: 'PACKAGE',
       },
@@ -57,16 +58,21 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
+      is_round_trip: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       status: {
-        type: DataTypes.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+        type: DataTypes.ENUM(...Object.values(ITEM_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },
     },
     {
       sequelize,
-      modelName: 'ShipmentItem',
-      tableName: 'shipment_items',
+      modelName: 'Item',
+      tableName: 'items',
       timestamps: true,
       underscored: true,
     }

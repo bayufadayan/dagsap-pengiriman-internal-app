@@ -1,4 +1,5 @@
 'use strict';
+import { ROLE } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
@@ -16,15 +17,11 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'creator_user_id',
         as: 'createdShipments',
       });
-      User.hasMany(models.ShipmentRoute, {
-        foreignKey: 'recipient_user_id',
-        as: 'routes',
-      });
-      User.hasMany(models.ShipmentAssignment, {
+      User.hasMany(models.Assignment, {
         foreignKey: 'driver_user_id',
         as: 'assignmentsAsDriver',
       });
-      User.hasMany(models.ShipmentAssignment, {
+      User.hasMany(models.Assignment, {
         foreignKey: 'assigned_by',
         as: 'assignmentsCreated',
       });
@@ -36,9 +33,9 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'scanned_by_user_id',
         as: 'scans',
       });
-      User.hasMany(models.ItemConditionLog, {
-        foreignKey: 'checked_by_user_id',
-        as: 'conditionChecks',
+      User.hasMany(models.DeliveryProof, {
+        foreignKey: 'driver_user_id',
+        as: 'deliveryProofs',
       });
     }
   }
@@ -70,7 +67,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       role: {
-        type: DataTypes.ENUM('USER', 'DRIVER', 'ADMIN'),
+        type: DataTypes.ENUM(...Object.values(ROLE)),
         allowNull: false,
         defaultValue: 'USER',
       },

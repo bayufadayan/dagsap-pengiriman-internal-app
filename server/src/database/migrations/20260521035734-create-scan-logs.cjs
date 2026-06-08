@@ -19,11 +19,11 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      shipment_item_id: {
+      item_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
-          model: 'shipment_items',
+          model: 'items',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -65,7 +65,7 @@ module.exports = {
     });
 
     await queryInterface.addIndex('scan_logs', ['shipment_id'], { name: 'idx_scanlogs_shipment' });
-    await queryInterface.addIndex('scan_logs', ['shipment_item_id'], { name: 'idx_scanlogs_item' });
+    await queryInterface.addIndex('scan_logs', ['item_id'], { name: 'idx_scanlogs_item' });
     await queryInterface.addIndex('scan_logs', ['scanned_by_user_id'], { name: 'idx_scanlogs_scanner' });
   },
 

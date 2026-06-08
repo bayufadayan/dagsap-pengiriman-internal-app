@@ -7,13 +7,14 @@ module.exports = {
   async up(queryInterface) {
     const now = new Date();
 
-    const divisions = await queryInterface.sequelize.query(
-      'SELECT id, code FROM divisions',
-      { type: queryInterface.sequelize.QueryTypes.SELECT }
-    );
+    const divisions = await queryInterface.sequelize.query('SELECT id, code FROM divisions', {
+      type: queryInterface.sequelize.QueryTypes.SELECT,
+    });
 
     const divMap = {};
-    divisions.forEach((d) => { divMap[d.code] = d.id; });
+    divisions.forEach((d) => {
+      divMap[d.code] = d.id;
+    });
 
     await queryInterface.bulkInsert('positions', [
       {

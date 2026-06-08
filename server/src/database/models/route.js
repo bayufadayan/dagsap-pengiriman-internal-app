@@ -1,29 +1,38 @@
 'use strict';
+import { ROUTE_STATUS } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
-  class ShipmentRoute extends Model {
+  class Route extends Model {
     static associate(models) {
-      ShipmentRoute.belongsTo(models.Shipment, {
+      Route.belongsTo(models.Shipment, {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-      ShipmentRoute.belongsTo(models.User, {
-        foreignKey: 'recipient_user_id',
-        as: 'recipient',
-      });
-      ShipmentRoute.belongsTo(models.OfficeLocation, {
+      Route.belongsTo(models.OfficeLocation, {
         foreignKey: 'office_location_id',
         as: 'location',
       });
-      ShipmentRoute.hasMany(models.ItemConditionLog, {
+      Route.hasMany(models.ShipmentRecipient, {
+        foreignKey: 'route_id',
+        as: 'recipients',
+      });
+      Route.hasMany(models.ShipmentItemRoute, {
+        foreignKey: 'route_id',
+        as: 'itemRoutes',
+      });
+      Route.hasOne(models.ShipmentDeliveryProof, {
+        foreignKey: 'route_id',
+        as: 'deliveryProof',
+      });
+      Route.hasMany(models.ItemConditionLog, {
         foreignKey: 'shipment_route_id',
         as: 'conditionLogs',
       });
     }
   }
 
-  ShipmentRoute.init(
+  Route.init(
     {
       id: {
         type: DataTypes.UUID,
@@ -33,10 +42,6 @@ export default (sequelize, DataTypes) => {
       },
       shipment_id: {
         type: DataTypes.BIGINT,
-        allowNull: false,
-      },
-      recipient_user_id: {
-        type: DataTypes.UUID,
         allowNull: false,
       },
       office_location_id: {
@@ -49,7 +54,7 @@ export default (sequelize, DataTypes) => {
         defaultValue: 1,
       },
       status: {
-        type: DataTypes.ENUM('PENDING', 'DELIVERED', 'RECEIVED'),
+        type: DataTypes.ENUM(...Object.values(ROUTE_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },
@@ -64,12 +69,12 @@ export default (sequelize, DataTypes) => {
     },
     {
       sequelize,
-      modelName: 'ShipmentRoute',
-      tableName: 'shipment_routes',
+      modelName: 'Route',
+      tableName: 'routes',
       timestamps: true,
       underscored: true,
     }
   );
 
-  return ShipmentRoute;
+  return Route;
 };

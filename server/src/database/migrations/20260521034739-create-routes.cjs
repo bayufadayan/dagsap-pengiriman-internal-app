@@ -1,8 +1,11 @@
 'use strict';
+
+const { ROUTE_STATUS } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('shipment_routes', {
+    await queryInterface.createTable('routes', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -18,16 +21,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
-      },
-      recipient_user_id: {
-        type: Sequelize.UUID,
-        allowNull: false,
-        references: {
-          model: 'users',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
       office_location_id: {
         type: Sequelize.UUID,
@@ -45,7 +38,7 @@ module.exports = {
         defaultValue: 1,
       },
       status: {
-        type: Sequelize.ENUM('PENDING', 'DELIVERED', 'RECEIVED'),
+        type: Sequelize.ENUM(...Object.values(ROUTE_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },
@@ -69,13 +62,12 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('shipment_routes', ['shipment_id'], { name: 'idx_routes_shipment' });
-    await queryInterface.addIndex('shipment_routes', ['recipient_user_id'], { name: 'idx_routes_recipient' });
-    await queryInterface.addIndex('shipment_routes', ['office_location_id'], { name: 'idx_routes_location' });
-    await queryInterface.addIndex('shipment_routes', ['status'], { name: 'idx_routes_status' });
+    await queryInterface.addIndex('routes', ['shipment_id'], { name: 'idx_routes_shipment' });
+    await queryInterface.addIndex('routes', ['office_location_id'], { name: 'idx_routes_location' });
+    await queryInterface.addIndex('routes', ['status'], { name: 'idx_routes_status' });
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('shipment_routes');
+    await queryInterface.dropTable('routes');
   },
 };
