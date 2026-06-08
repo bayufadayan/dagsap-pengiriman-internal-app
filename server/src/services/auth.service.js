@@ -8,21 +8,26 @@ import { sendEmail } from '#utils/sendEmail';
 
 const { User } = db;
 
-export const loginService = async ({ email, password }) => {
-  const user = await User.findOne({ where: { email } });
+export const loginService = async ({ identifier, password }) => {
+  const user = await User.findOne({
+    where: {
+      [Op.or]: [{ email: identifier }, { employee_id: identifier }],
+    },
+  });
 
   if (!user) {
-    throw new AppError('Invalid email or password', 401);
+    throw new AppError('Invalid email/employee_id or password', 401);
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) {
-    throw new AppError('Invalid email or password', 401);
+    throw new AppError('Invalid email/employee_id or password', 401);
   }
 
   const tokenPayload = {
     id: user.id,
     email: user.email,
+    employee_id: user.employee_id,
     role: user.role,
   };
 
@@ -36,6 +41,7 @@ export const loginService = async ({ email, password }) => {
       id: user.id,
       fullname: user.fullname,
       email: user.email,
+      employee_id: user.employee_id,
       role: user.role,
     },
   };
@@ -63,7 +69,16 @@ export const refreshSessionService = async (token) => {
   }
 };
 
-export const registerService = async ({ employee_id, fullname, email, password, role, phone, position_id, default_location_id }) => {
+export const registerService = async ({
+  employee_id,
+  fullname,
+  email,
+  password,
+  role,
+  phone,
+  position_id,
+  default_location_id,
+}) => {
   const isEmailExist = await User.findOne({ where: { email } });
   if (isEmailExist) {
     throw new AppError('Email sudah terdaftar', 409);
