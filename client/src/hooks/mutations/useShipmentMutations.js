@@ -8,6 +8,11 @@ import {
 
 import { queryKeys } from "@/lib/constants/queryKeys";
 
+function invalidateShipmentRelatedQueries(queryClient) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.shipments.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.user });
+}
+
 export function useCreateShipmentMutation(options = {}) {
   const queryClient = useQueryClient();
 
@@ -16,10 +21,7 @@ export function useCreateShipmentMutation(options = {}) {
     mutationFn: createShipmentRequest,
     ...options,
     onSuccess: (response, variables, context) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.shipments.all,
-      });
-
+      invalidateShipmentRelatedQueries(queryClient);
       options.onSuccess?.(response, variables, context);
     },
   });
@@ -33,9 +35,11 @@ export function useCancelShipmentMutation(options = {}) {
     mutationFn: ({ id, reason }) => cancelShipmentApi(id, { reason }),
     ...options,
     onSuccess: (response, variables, context) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.shipments.all,
-      });
+      invalidateShipmentRelatedQueries(queryClient);
+
+      if (variables?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.shipments.detail(variables.id) });
+      }
 
       options.onSuccess?.(response, variables, context);
     },
@@ -50,10 +54,7 @@ export function useConfirmReceiveShipmentMutation(options = {}) {
     mutationFn: ({ routeId, notes }) => confirmReceiveShipmentApi(routeId, { notes }),
     ...options,
     onSuccess: (response, variables, context) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.shipments.all,
-      });
-
+      invalidateShipmentRelatedQueries(queryClient);
       options.onSuccess?.(response, variables, context);
     },
   });

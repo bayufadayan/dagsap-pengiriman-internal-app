@@ -75,7 +75,10 @@ export default function IncomingShipmentCard({ item }) {
   const isProblem = item.statusVariant === "danger";
 
   return (
-    <Link to={`/user/incoming/${item.id}`} className="text-decoration-none text-dark">
+    <Link
+      to={`/user/incoming/${encodeURIComponent(item.detailId || item.id)}`}
+      className="text-decoration-none text-dark"
+    >
       <article className="bg-white border rounded-4 p-3 shadow-sm">
         <div className="d-flex align-items-center gap-3">
           <div
@@ -92,8 +95,8 @@ export default function IncomingShipmentCard({ item }) {
           <div className="flex-grow-1">
             <div className="d-flex justify-content-between align-items-start gap-2">
               <div>
-                <div className="fw-bold fs-5 lh-sm">{item.id}</div>
-                <div className="fw-semibold">{item.title}</div>
+                <div className="fw-bold fs-6 lh-sm">{item.shipmentCode || item.id}</div>
+                <div className="fw-semibold">{item.shipmentTitle || item.title}</div>
               </div>
 
               <StatusBadge status={item.status} variant={item.statusVariant} />

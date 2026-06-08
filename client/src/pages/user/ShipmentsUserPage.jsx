@@ -10,28 +10,52 @@ import { buildShipmentSummary, mapShipmentCard } from "@/lib/utils/shipmentMappe
 
 const FILTERS = ["Semua", "Aktif", "Menunggu", "Selesai", "Dibatalkan"];
 
+function getShipmentsPayload(response) {
+  return response?.data ?? response ?? {};
+}
+
+function getShipmentsRows(response) {
+  const data = getShipmentsPayload(response);
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.shipments)) return data.shipments;
+
+  return [];
+}
+
 export default function ShipmentsUserPage() {
   const [activeFilter, setActiveFilter] = useState("Semua");
   const [searchQuery, setSearchQuery] = useState("");
 
   const myShipmentsQuery = useMyShipmentsQuery();
 
-  const shipments = useMemo(() => {
-    const rawShipments = myShipmentsQuery.data?.data || [];
-    return rawShipments.map(mapShipmentCard);
-  }, [myShipmentsQuery.data]);
+  const rawShipments = useMemo(
+    () => getShipmentsRows(myShipmentsQuery.data),
+    [myShipmentsQuery.data],
+  );
+
+  const shipments = useMemo(() => rawShipments.map(mapShipmentCard), [rawShipments]);
 
   const filteredShipments = useMemo(() => {
-    return shipments.filter((item) => {
-      const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
+    return shipments.filter((item) => {
       const matchesSearch =
-        item.title.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
+        !query ||
+        String(item.title || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.shipment_code || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.description || "")
+          .toLowerCase()
+          .includes(query);
 
       let matchesFilter = true;
 
       if (activeFilter === "Aktif") {
-        matchesFilter = ["DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(
+        matchesFilter = ["ASSIGNED", "DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(
           item.rawStatus,
         );
       } else if (activeFilter === "Menunggu") {
@@ -46,9 +70,8 @@ export default function ShipmentsUserPage() {
     });
   }, [shipments, searchQuery, activeFilter]);
 
-  const summary = useMemo(() => {
-    return buildShipmentSummary(myShipmentsQuery.data?.data || []);
-  }, [myShipmentsQuery.data]);
+  const summary = useMemo(() => buildShipmentSummary(rawShipments), [rawShipments]);
+  const pagination = getShipmentsPayload(myShipmentsQuery.data)?.pagination;
 
   return (
     <UserLayout>
@@ -65,9 +88,11 @@ export default function ShipmentsUserPage() {
             className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex"
           >
             <Bell size={20} />
-            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-              3
-            </span>
+            {summary.menunggu > 0 && (
+              <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {summary.menunggu}
+              </span>
+            )}
           </button>
         </header>
 
@@ -76,7 +101,8 @@ export default function ShipmentsUserPage() {
             <SearchBar
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Cari SPID atau judul pengiriman..."
+              placeholder="Cari SPID, judul, atau deskripsi pengiriman..."
+              showFilter={false}
             />
 
             <div
@@ -100,6 +126,9 @@ export default function ShipmentsUserPage() {
             <div className="d-flex justify-content-between align-items-center mb-1">
               <div className="fw-bold text-primary small">
                 {filteredShipments.length} Pengiriman
+                {pagination?.totalItems !== undefined && (
+                  <span className="text-secondary fw-normal"> dari {pagination.totalItems}</span>
+                )}
               </div>
               <div className="small text-secondary">
                 Urutkan: <span className="fw-semibold text-dark">Terbaru</span>
@@ -124,7 +153,7 @@ export default function ShipmentsUserPage() {
             ) : filteredShipments.length > 0 ? (
               <div className="row row-cols-1 row-cols-md-2 g-3">
                 {filteredShipments.map((shipment) => (
-                  <div key={shipment.id} className="col">
+                  <div key={shipment.id || shipment.shipment_code} className="col">
                     <ShipmentCard shipment={shipment} />
                   </div>
                 ))}

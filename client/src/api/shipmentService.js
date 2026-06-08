@@ -1,5 +1,18 @@
 import axiosInstance from "@/api/axiosInstance";
 
+function buildNotFoundError(message) {
+  const error = new Error(message);
+  error.response = {
+    status: 404,
+    data: {
+      success: false,
+      message,
+      data: null,
+    },
+  };
+  return error;
+}
+
 export async function createShipmentRequest(formData) {
   const response = await axiosInstance.post("/shipments", formData, {
     headers: {
@@ -10,13 +23,48 @@ export async function createShipmentRequest(formData) {
   return response.data;
 }
 
-export async function getMyShipmentsApi() {
-  const response = await axiosInstance.get("/shipments/my");
+export async function getMyShipmentsApi(params = {}) {
+  const response = await axiosInstance.get("/shipments/my", { params });
   return response.data;
 }
 
-export async function getIncomingShipmentsApi() {
-  const response = await axiosInstance.get("/shipments/incoming");
+export async function getIncomingShipmentsApi(params = {}) {
+  const response = await axiosInstance.get("/shipments/incoming", { params });
+  return response.data;
+}
+
+export async function getIncomingShipmentDetailApi(incomingId) {
+  const response = await getIncomingShipmentsApi({ limit: 100 });
+  const incoming = response?.data?.incoming ?? [];
+  const stringId = String(incomingId ?? "");
+
+  const detail = incoming.find((item) => {
+    const shipment = item?.route?.shipment;
+
+    return [
+      item?.id,
+      item?.route_id,
+      item?.route?.id,
+      item?.route?.shipment_id,
+      shipment?.id,
+      shipment?.shipment_code,
+    ]
+      .filter((value) => value !== undefined && value !== null)
+      .some((value) => String(value) === stringId);
+  });
+
+  if (!detail) {
+    throw buildNotFoundError("Detail penerimaan tidak ditemukan.");
+  }
+
+  return {
+    ...response,
+    data: detail,
+  };
+}
+
+export async function getShipmentByIdApi(shipmentId) {
+  const response = await axiosInstance.get(`/shipments/${encodeURIComponent(shipmentId)}`);
   return response.data;
 }
 
@@ -45,8 +93,8 @@ export async function assignDriverApi(shipmentId, payload) {
   return response.data;
 }
 
-export async function getAllShipmentsApi() {
-  const response = await axiosInstance.get("/shipments");
+export async function getAllShipmentsApi(params = {}) {
+  const response = await axiosInstance.get("/shipments", { params });
   return response.data;
 }
 

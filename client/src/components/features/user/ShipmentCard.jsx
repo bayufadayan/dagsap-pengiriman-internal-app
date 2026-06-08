@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
   ChevronRight,
@@ -50,7 +51,7 @@ function getStatusBadgeClass(variant) {
 export default function ShipmentCard({ shipment, compact = false }) {
   return (
     <Link
-      to={`/user/shipments/${shipment.shipment_code}`}
+      to={`/user/shipments/${encodeURIComponent(shipment.detailId || shipment.id || shipment.shipment_code)}`}
       className="text-decoration-none text-dark d-block h-100"
     >
       <article className="bg-white border rounded-4 p-3 shadow-sm h-100 d-flex flex-column">
@@ -151,3 +152,4 @@ export default function ShipmentCard({ shipment, compact = false }) {
     </Link>
   );
 }
+

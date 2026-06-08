@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Box,
+  CalendarDays,
   CheckCircle2,
   FileText,
   History,
@@ -14,29 +15,24 @@ import { useNavigate, useParams } from "react-router-dom";
 import UserLayout from "@/layouts/UserLayout";
 import { MyButton } from "@/components/ui/MyButton";
 
-import useAuthStore from "@/stores/authStore";
-import { useShipmentTrackingQuery } from "@/hooks/queries/useShipmentQueries";
 import { useConfirmReceiveShipmentMutation } from "@/hooks/mutations/useShipmentMutations";
-import { formatDateTime } from "@/lib/utils/date";
-import { getApiErrorMessage } from "@/lib/utils/apiError";
+import { useIncomingShipmentDetailQuery } from "@/hooks/queries/useShipmentQueries";
 
-function PurpleBadge({ children }) {
-  return (
-    <span
-      className="badge rounded-pill px-3 py-2"
-      style={{ backgroundColor: "#F3E8FF", color: "#7C3AED" }}
-    >
-      {children}
-    </span>
-  );
-}
+import { getApiErrorMessage } from "@/lib/utils/apiError";
+import { formatDateTime } from "@/lib/utils/date";
+import {
+  getRouteStatusLabel,
+  getShipmentStatusLabel,
+  getShipmentStatusVariant,
+} from "@/lib/utils/shipmentMapper";
 
 function SectionCard({ title, icon: Icon, children }) {
   return (
     <section className="bg-white border rounded-4 p-4 shadow-sm">
-      <h2 className="fs-6 fw-bold text-primary mb-4 d-flex align-items-center gap-2">
-        <Icon size={18} /> {title}
-      </h2>
+      <div className="d-flex align-items-center gap-2 mb-3">
+        <Icon size={18} className="text-primary" />
+        <h2 className="fs-6 fw-bold mb-0">{title}</h2>
+      </div>
 
       {children}
     </section>
@@ -45,43 +41,47 @@ function SectionCard({ title, icon: Icon, children }) {
 
 function InfoRow({ label, value }) {
   return (
-    <div className="row py-2 border-bottom mb-2 align-items-center">
-      <div className="col-5 text-secondary small">{label}</div>
-      <div className="col-7 fw-semibold small text-end">{value}</div>
+    <div className="d-flex justify-content-between gap-3 py-2 border-bottom small">
+      <div className="text-secondary">{label}</div>
+      <div className="fw-semibold text-end">{value}</div>
     </div>
   );
+}
+
+function getStatusBadgeClass(status, routeStatus) {
+  const variant = routeStatus === "RECEIVED" ? "success" : getShipmentStatusVariant(status);
+
+  const map = {
+    primary: "bg-primary-subtle text-primary border-primary-subtle",
+    warning: "bg-warning-subtle text-warning-emphasis border-warning-subtle",
+    success: "bg-success-subtle text-success border-success-subtle",
+    danger: "bg-danger-subtle text-danger border-danger-subtle",
+  };
+
+  return map[variant] || "bg-secondary-subtle text-secondary border-secondary-subtle";
 }
 
 export default function IncomingDetailUserPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const user = useAuthStore((state) => state.user);
-
-  const shipmentQuery = useShipmentTrackingQuery(id);
+  const incomingDetailQuery = useIncomingShipmentDetailQuery(id);
 
   const confirmReceiveMutation = useConfirmReceiveShipmentMutation({
     onSuccess: () => {
-      shipmentQuery.refetch();
+      incomingDetailQuery.refetch();
     },
   });
 
-  const shipment = shipmentQuery.data?.data;
-
-  const myRoute =
-    shipment?.routes?.find((route) => route.recipient_user_id === user?.id) ||
-    shipment?.routes?.[0] ||
-    null;
-
-  const isReceived = myRoute?.status === "RECEIVED";
-
-  const canConfirmReceive =
-    Boolean(myRoute?.id) &&
-    !isReceived &&
-    ["IN_TRANSIT", "PARTIAL_DELIVERED"].includes(shipment?.status);
+  const incoming = incomingDetailQuery.data?.data;
+  const route = incoming?.route || null;
+  const shipment = route?.shipment || null;
+  const items = Array.isArray(incoming?.items) ? incoming.items : [];
+  const isReceived = incoming?.status === "RECEIVED" || Boolean(incoming?.received_at);
+  const isReadyToConfirm = route?.status === "DELIVERED" && !isReceived;
 
   async function handleReceive() {
-    if (!myRoute?.id) return;
+    if (!route?.id) return;
 
     const isConfirmed = window.confirm("Apakah kamu yakin sudah menerima barang ini?");
 
@@ -89,7 +89,7 @@ export default function IncomingDetailUserPage() {
 
     try {
       await confirmReceiveMutation.mutateAsync({
-        routeId: myRoute.id,
+        routeId: route.id,
         notes: "Barang diterima",
       });
     } catch (error) {
@@ -97,7 +97,7 @@ export default function IncomingDetailUserPage() {
     }
   }
 
-  if (shipmentQuery.isLoading) {
+  if (incomingDetailQuery.isLoading) {
     return (
       <UserLayout hideBottomNav>
         <div className="min-vh-100 d-flex justify-content-center align-items-center bg-light">
@@ -107,7 +107,7 @@ export default function IncomingDetailUserPage() {
     );
   }
 
-  if (shipmentQuery.isError || !shipment) {
+  if (incomingDetailQuery.isError || !incoming || !shipment) {
     return (
       <UserLayout hideBottomNav>
         <div className="p-4 text-center mt-5">
@@ -133,6 +133,7 @@ export default function IncomingDetailUserPage() {
             type="button"
             className="btn btn-light rounded-circle p-2 border shadow-sm"
             onClick={() => navigate(-1)}
+            aria-label="Kembali"
           >
             <ArrowLeft size={18} />
           </button>
@@ -152,8 +153,20 @@ export default function IncomingDetailUserPage() {
             </div>
 
             <div className="d-flex flex-column position-relative z-1">
-              <div className="mb-2">
-                <PurpleBadge>{shipment.shipment_code}</PurpleBadge>
+              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+                <span className="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 border border-primary-subtle">
+                  {shipment.shipment_code}
+                </span>
+
+                <span
+                  className={`badge rounded-pill px-3 py-2 border ${getStatusBadgeClass(shipment.status, route?.status)}`}
+                >
+                  {isReceived
+                    ? "Diterima"
+                    : route?.status === "DELIVERED"
+                      ? "Siap Diterima"
+                      : getShipmentStatusLabel(shipment.status)}
+                </span>
               </div>
 
               <h2 className="fs-4 fw-bold mb-2">{shipment.title}</h2>
@@ -165,32 +178,40 @@ export default function IncomingDetailUserPage() {
               <div className="d-flex flex-wrap align-items-center gap-3 mt-2 bg-light p-3 rounded-3 border">
                 <div className="d-flex align-items-center gap-2">
                   <Box size={16} className="text-primary" />
-                  <span className="fw-semibold small">{shipment.items?.length || 0} Barang</span>
+                  <span className="fw-semibold small">{items.length} Barang</span>
                 </div>
 
                 <div className="d-flex align-items-center gap-2">
                   <UserRound size={16} className="text-primary" />
                   <span className="small">
-                    Dari: <b>{shipment.creator?.fullname || "Admin"}</b>
+                    Dari: <b>{shipment.creator?.fullname || "-"}</b>
                   </span>
+                </div>
+
+                <div className="d-flex align-items-center gap-2">
+                  <CalendarDays size={16} className="text-primary" />
+                  <span className="small">{formatDateTime(shipment.createdAt)}</span>
                 </div>
               </div>
             </div>
           </section>
 
           <SectionCard title="Informasi Penerimaan" icon={Info}>
-            <InfoRow label="Ruangan Tujuan" value={myRoute?.location?.name || "-"} />
-
+            <InfoRow label="Penerima" value={incoming?.name || "-"} />
+            <InfoRow label="Lokasi Tujuan" value={route?.location?.name || "-"} />
+            <InfoRow label="Alamat" value={route?.location?.address || "-"} />
             <InfoRow
               label="Urutan Rute"
-              value={`Ke-${myRoute?.route_order || "-"} dari ${shipment.routes?.length || 0}`}
+              value={`Ke-${route?.route_order || "-"} dari ${shipment.routes?.length || 1}`}
             />
-
+            <InfoRow label="Status Rute" value={getRouteStatusLabel(route?.status)} />
             <InfoRow
-              label="Status Barang"
+              label="Status Penerimaan"
               value={
                 isReceived ? (
                   <span className="text-success fw-bold">✓ Diterima</span>
+                ) : route?.status === "DELIVERED" ? (
+                  <span className="text-primary fw-bold">Siap dikonfirmasi</span>
                 ) : (
                   <span className="text-warning fw-bold">⌛ Menunggu</span>
                 )
@@ -198,34 +219,46 @@ export default function IncomingDetailUserPage() {
             />
 
             {isReceived && (
-              <InfoRow label="Waktu Terima" value={formatDateTime(myRoute?.receive_at)} />
+              <InfoRow
+                label="Waktu Terima"
+                value={formatDateTime(incoming?.received_at || route?.receive_at)}
+              />
             )}
           </SectionCard>
 
           <SectionCard title="Daftar Barang Bawaan" icon={Box}>
-            {shipment.items?.map((item) => (
-              <div key={item.id} className="d-flex align-items-center gap-3 py-3 border-bottom">
-                <div
-                  className="rounded-4 bg-light border d-flex align-items-center justify-content-center"
-                  style={{ width: 44, height: 44 }}
-                >
-                  <Box size={20} className="text-primary" />
-                </div>
+            {items.length > 0 ? (
+              items.map((item) => (
+                <div key={item.id} className="d-flex align-items-start gap-3 py-3 border-bottom">
+                  <div
+                    className="rounded-4 bg-light border d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 44, height: 44 }}
+                  >
+                    <Box size={20} className="text-primary" />
+                  </div>
 
-                <div className="flex-grow-1">
-                  <div className="fw-bold small mb-1">{item.item_name}</div>
-                  <div className="small text-secondary text-capitalize">
-                    {item.item_type} - {item.item_code}
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <div className="fw-bold small mb-1">{item.item_name}</div>
+                    <div className="small text-secondary mb-1">{item.description || "-"}</div>
+                    <div className="d-flex gap-2 flex-wrap align-items-center">
+                      <span className="badge bg-light text-secondary border">{item.item_code}</span>
+                      <span className="small text-secondary text-capitalize">{item.item_type}</span>
+                      <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
+                        {item.status || "-"}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <div className="small text-secondary">Belum ada barang tercatat.</div>
+            )}
           </SectionCard>
 
-          {myRoute?.notes && (
+          {incoming?.notes && (
             <SectionCard title="Catatan Khusus Buat Kamu" icon={FileText}>
               <div className="alert alert-warning mb-0 small rounded-3 border-0">
-                "{myRoute.notes}"
+                &quot;{incoming.notes}&quot;
               </div>
             </SectionCard>
           )}
@@ -263,7 +296,7 @@ export default function IncomingDetailUserPage() {
           </SectionCard>
         </main>
 
-        {canConfirmReceive && (
+        {isReadyToConfirm && (
           <footer className="p-4 bg-white border-top shadow-lg sticky-bottom w-100">
             <div className="mx-auto" style={{ maxWidth: 800 }}>
               <MyButton

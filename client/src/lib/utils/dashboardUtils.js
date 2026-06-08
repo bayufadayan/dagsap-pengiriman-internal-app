@@ -96,26 +96,42 @@ function mapDashboardIncomingCard(item) {
   const shipmentCode = shipment?.shipment_code || item?.shipment_code || "-";
 
   const isReceived = item?.status === "RECEIVED" || route?.status === "RECEIVED";
-  const isProblem = ["CANCELLED", "FAILED", "DELAYED"].includes(shipment?.status);
+  const isReadyToConfirm = route?.status === "DELIVERED" && item?.status !== "RECEIVED";
+  const isProblem = ["CANCELLED", "FAILED", "DELAYED", "ISSUE_REPORTED"].includes(shipment?.status);
 
   return {
-    id: shipmentCode,
+    id: item?.id || shipmentCode,
+    detailId: item?.id || shipmentCode,
     recipientId: item?.id,
     routeId: item?.route_id || route?.id,
     shipmentCode,
     shipmentTitle: shipment?.title || "Tanpa Judul",
     title: shipment?.title || "Tanpa Judul",
-    status: isReceived ? "Diterima" : isProblem ? "Bermasalah" : "Menunggu",
+    status: isReceived
+      ? "Diterima"
+      : isProblem
+        ? "Bermasalah"
+        : isReadyToConfirm
+          ? "Menunggu Konfirmasi"
+          : "Menunggu",
     rawStatus: shipment?.status,
     routeStatus: route?.status,
-    statusVariant: isReceived ? "success" : isProblem ? "danger" : "purple",
+    statusVariant: isReceived
+      ? "success"
+      : isProblem
+        ? "danger"
+        : isReadyToConfirm
+          ? "primary"
+          : "purple",
     sender: shipment?.creator?.fullname || "-",
     itemCount: toNumber(item?.itemCount ?? items.length),
     locationName: location?.name || "-",
     currentPosition: getRouteDisplayText(route),
     eta: isReceived
       ? formatDashboardDateTime(item?.received_at || route?.receive_at)
-      : "Menunggu update",
+      : isReadyToConfirm
+        ? "Menunggu konfirmasi"
+        : "Menunggu update",
     type: "package",
   };
 }

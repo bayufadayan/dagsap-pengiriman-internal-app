@@ -8,7 +8,20 @@ import SearchBar from "@/components/shared/search/SearchBar";
 import { useIncomingShipmentsQuery } from "@/hooks/queries/useShipmentQueries";
 import { buildIncomingSummary, mapIncomingCard } from "@/lib/utils/shipmentMapper";
 
-const FILTERS = ["Semua", "Menunggu", "Diterima", "Bermasalah"];
+const FILTERS = ["Semua", "Menunggu", "Siap Diterima", "Diterima", "Bermasalah"];
+
+function getIncomingPayload(response) {
+  return response?.data ?? response ?? {};
+}
+
+function getIncomingRows(response) {
+  const data = getIncomingPayload(response);
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.incoming)) return data.incoming;
+
+  return [];
+}
 
 export default function IncomingUserPage() {
   const [activeFilter, setActiveFilter] = useState("Semua");
@@ -16,24 +29,38 @@ export default function IncomingUserPage() {
 
   const incomingShipmentsQuery = useIncomingShipmentsQuery();
 
-  const incoming = useMemo(() => {
-    const rawIncoming = incomingShipmentsQuery.data?.data || [];
-    return rawIncoming.map(mapIncomingCard);
-  }, [incomingShipmentsQuery.data]);
+  const rawIncoming = useMemo(
+    () => getIncomingRows(incomingShipmentsQuery.data),
+    [incomingShipmentsQuery.data],
+  );
+
+  const incoming = useMemo(() => rawIncoming.map(mapIncomingCard), [rawIncoming]);
 
   const filteredIncoming = useMemo(() => {
-    return incoming.filter((item) => {
-      const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
+    return incoming.filter((item) => {
       const matchesSearch =
-        item.title.toLowerCase().includes(query) ||
-        item.id.toLowerCase().includes(query) ||
-        item.sender.toLowerCase().includes(query);
+        !query ||
+        String(item.shipmentTitle || item.title || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.shipmentCode || item.id || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.sender || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.locationName || "")
+          .toLowerCase()
+          .includes(query);
 
       let matchesFilter = true;
 
       if (activeFilter === "Menunggu") {
         matchesFilter = item.status === "Menunggu";
+      } else if (activeFilter === "Siap Diterima") {
+        matchesFilter = item.status === "Menunggu Konfirmasi";
       } else if (activeFilter === "Diterima") {
         matchesFilter = item.status === "Diterima";
       } else if (activeFilter === "Bermasalah") {
@@ -45,6 +72,7 @@ export default function IncomingUserPage() {
   }, [incoming, searchQuery, activeFilter]);
 
   const summary = useMemo(() => buildIncomingSummary(incoming), [incoming]);
+  const pagination = getIncomingPayload(incomingShipmentsQuery.data)?.pagination;
 
   return (
     <UserLayout>
@@ -61,9 +89,11 @@ export default function IncomingUserPage() {
             className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex"
           >
             <Bell size={24} />
-            <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-              3
-            </span>
+            {summary.menunggu > 0 && (
+              <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                {summary.menunggu}
+              </span>
+            )}
           </button>
         </header>
 
@@ -72,7 +102,8 @@ export default function IncomingUserPage() {
             <SearchBar
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Cari SPID, judul, atau pengirim..."
+              placeholder="Cari SPID, judul, pengirim, atau lokasi..."
+              showFilter={false}
             />
 
             <div
@@ -96,6 +127,9 @@ export default function IncomingUserPage() {
             <div className="d-flex justify-content-between align-items-center mb-1">
               <div className="fw-bold">
                 <span className="text-primary">{filteredIncoming.length}</span> Penerimaan
+                {pagination?.totalItems !== undefined && (
+                  <span className="text-secondary fw-normal"> dari {pagination.totalItems}</span>
+                )}
               </div>
 
               <div className="text-secondary small">
@@ -121,7 +155,7 @@ export default function IncomingUserPage() {
             ) : filteredIncoming.length > 0 ? (
               <div className="row row-cols-1 row-cols-md-2 g-3">
                 {filteredIncoming.map((item) => (
-                  <div key={item.id} className="col">
+                  <div key={item.recipientId || item.id} className="col">
                     <IncomingShipmentCard item={item} />
                   </div>
                 ))}
@@ -175,7 +209,7 @@ export default function IncomingUserPage() {
             </section>
 
             <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
-              <h2 className="h5 fw-bold mb-3">Status Hari Ini</h2>
+              <h2 className="h5 fw-bold mb-3">Status Penerimaan</h2>
 
               <div className="d-grid gap-3">
                 <div className="d-flex justify-content-between align-items-center">
