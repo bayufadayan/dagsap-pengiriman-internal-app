@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
 import {
-  getAdminDashboardOverviewApi,
   getAdminShipmentsApi,
   getAdminShipmentDetailApi,
   getAvailableDriversApi,
@@ -14,13 +13,14 @@ import {
   getAdminDivisionsApi,
   getAdminPositionsApi,
 } from "@/api/adminService";
+import { getAdminDashboardApi } from "@/api/dashboardService";
 
 import { queryKeys } from "@/lib/constants/queryKeys";
 
 export function useAdminDashboardQuery(options = {}) {
   return useQuery({
     queryKey: queryKeys.dashboard.admin,
-    queryFn: getAdminDashboardOverviewApi,
+    queryFn: getAdminDashboardApi,
     staleTime: 1000 * 60,
     ...options,
   });

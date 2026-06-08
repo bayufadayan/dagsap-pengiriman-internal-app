@@ -6,6 +6,7 @@ export default function SearchBar({
   onChange,
   onSearch,
   onFilter,
+  showFilter = true,
   className = "",
 }) {
   function handleKeyDown(e) {
@@ -39,19 +40,21 @@ export default function SearchBar({
         />
       </div>
 
-      <button
-        type="button"
-        className="btn btn-light border rounded-4 d-inline-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
-        style={{
-          width: 52,
-          height: 52,
-          backgroundColor: "#fff",
-        }}
-        onClick={onFilter}
-        aria-label="Filter"
-      >
-        <SlidersHorizontal size={21} strokeWidth={2.25} />
-      </button>
+      {showFilter && (
+        <button
+          type="button"
+          className="btn btn-light border rounded-4 d-inline-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+          style={{
+            width: 52,
+            height: 52,
+            backgroundColor: "#fff",
+          }}
+          onClick={onFilter}
+          aria-label="Filter"
+        >
+          <SlidersHorizontal size={21} strokeWidth={2.25} />
+        </button>
+      )}
     </div>
   );
 }

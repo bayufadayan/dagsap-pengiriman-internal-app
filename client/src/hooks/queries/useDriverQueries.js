@@ -14,11 +14,12 @@ import {
 import { queryKeys } from "@/lib/constants/queryKeys";
 import { mapDriverTasksData } from "@/lib/utils/driverMapper";
 
-export function useDriverDashboardQuery() {
+export function useDriverDashboardQuery(options = {}) {
   return useQuery({
-    queryKey: queryKeys.driver.dashboard,
+    queryKey: queryKeys.dashboard.driver,
     queryFn: getDriverDashboardApi,
-    select: (response) => response.data,
+    staleTime: 1000 * 60,
+    ...options,
   });
 }
 
@@ -76,7 +77,7 @@ export function useConfirmDriverPickupMutation() {
     mutationFn: ({ assignmentId, payload }) => confirmDriverPickupApi(assignmentId, payload),
     onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.dashboard });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
       queryClient.invalidateQueries({
         queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
       });
@@ -92,7 +93,7 @@ export function useConfirmDriverDeliveryMutation() {
     onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.driver.history });
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.dashboard });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
       queryClient.invalidateQueries({
         queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
       });
@@ -108,7 +109,7 @@ export function useReportDriverIssueMutation() {
     onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
       queryClient.invalidateQueries({ queryKey: queryKeys.driver.history });
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.dashboard });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
       queryClient.invalidateQueries({
         queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
       });

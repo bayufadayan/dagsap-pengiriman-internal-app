@@ -13,7 +13,7 @@ import ErrorDataFetchingPage from "@/components/shared/error-data-fetching/Error
 
 import useAuthStore from "@/stores/authStore";
 import { useUserDashboardQuery } from "@/hooks/queries/useUserQueries";
-import { normalizeDashboardData } from "@/lib/utils/dashboardUtils";
+import { normalizeUserDashboardData } from "@/lib/utils/dashboardUtils";
 
 export default function DashboardUserPage() {
   const navigate = useNavigate();
@@ -23,18 +23,15 @@ export default function DashboardUserPage() {
   const [trackCode, setTrackCode] = useState("");
 
   const { data: userDashboardData, isLoading, isError, refetch } = useUserDashboardQuery();
-  const dashboardData = normalizeDashboardData(userDashboardData);
+  const dashboardData = normalizeUserDashboardData(userDashboardData);
   const { summary, recentShipments, recentIncoming } = dashboardData;
-
-  console.log("all daya", userDashboardData);
-  console.log("ada ngga bos", recentIncoming);
 
   function handleTrackSearch() {
     const code = trackCode.trim();
 
     if (!code) return;
 
-    navigate(`/user/shipments/${code}`);
+    navigate(`/user/shipments/${encodeURIComponent(code)}`);
   }
 
   if (isLoading) {
@@ -56,7 +53,7 @@ export default function DashboardUserPage() {
   return (
     <UserLayout>
       <div className="px-3 px-lg-4 pt-4 pb-3 pb-lg-5">
-        <Hero name={displayName} />
+        <Hero name={displayName} notificationCount={summary[3]?.value || 0} />
 
         <div className="row g-4">
           <div className="col-12 col-xl-8 gap-3 d-flex flex-column">
@@ -66,8 +63,8 @@ export default function DashboardUserPage() {
               value={trackCode}
               onChange={(event) => setTrackCode(event.target.value)}
               onSearch={handleTrackSearch}
-              onFilter={() => navigate("/user/shipments")}
               placeholder="Cari kode SPID pengiriman..."
+              showFilter={false}
             />
 
             <Summary data={summary} />
@@ -111,8 +108,8 @@ export default function DashboardUserPage() {
                 {recentIncoming.length > 0 ? (
                   recentIncoming.map((item) => (
                     <Link
-                      key={item.id}
-                      to={`/user/incoming/${item.id}`}
+                      key={item.recipientId || item.id}
+                      to={`/user/incoming/${encodeURIComponent(item.id)}`}
                       className="text-decoration-none text-dark"
                     >
                       <article className="bg-light border rounded-4 p-3 transition-all hover-shadow">

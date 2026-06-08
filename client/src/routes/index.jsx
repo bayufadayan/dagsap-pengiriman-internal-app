@@ -17,6 +17,7 @@ import IncomingUserPage from "@/pages/user/IncomingUserPage";
 import IncomingDetailUserPage from "@/pages/user/IncomingDetailUserPage";
 import ProfileUserPage from "@/pages/user/ProfileUserPage";
 
+import DashboardDriverPage from "@/pages/driver/DashboardDriverPage";
 import TasksDriverPage from "@/pages/driver/TasksDriverPage";
 import TaskDetailDriverPage from "@/pages/driver/TaskDetailDriverPage";
 import ScanDriverPage from "@/pages/driver/ScanDriverPage";
@@ -73,7 +74,8 @@ export default function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["DRIVER"]} />}>
-        <Route path="/driver" element={<Navigate to="/driver/tasks" replace />} />
+        <Route path="/driver" element={<Navigate to="/driver/dashboard" replace />} />
+        <Route path="/driver/dashboard" element={<DashboardDriverPage />} />
         <Route path="/driver/tasks" element={<TasksDriverPage />} />
         <Route path="/driver/tasks/:id" element={<TaskDetailDriverPage />} />
         <Route path="/driver/scan" element={<ScanDriverPage />} />
