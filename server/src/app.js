@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
 import helmet from 'helmet';
+import path from 'path';
 import cookieParser from 'cookie-parser';
 import { authLimiter } from '#middlewares/rateLimit.middleware';
 import sequelize from '#config/db.config';
@@ -17,6 +18,7 @@ import divisionRoutes from '#routes/division.routes';
 import positionRoutes from '#routes/position.routes';
 import dashboardRoutes from '#routes/dashboard.routes';
 import driverRoutes from '#routes/driver.routes';
+import uploadRoutes from '#routes/upload.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -44,6 +46,8 @@ app.get('/ping', (req, res) => {
     },
   });
 });
+app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
+app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/shipments', shipmentRoutes);
