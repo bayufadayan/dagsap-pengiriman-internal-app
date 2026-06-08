@@ -9,11 +9,6 @@ const locationAttributes = [
   'name',
   'code',
   'address',
-  'building',
-  'floor',
-  'room',
-  'department',
-  'notes',
   'is_active',
   'createdAt',
   'updatedAt',
@@ -29,9 +24,6 @@ const buildLocationSearchWhere = (q = '') => {
       { name: { [Op.like]: `%${keyword}%` } },
       { code: { [Op.like]: `%${keyword}%` } },
       { address: { [Op.like]: `%${keyword}%` } },
-      { building: { [Op.like]: `%${keyword}%` } },
-      { room: { [Op.like]: `%${keyword}%` } },
-      { department: { [Op.like]: `%${keyword}%` } },
     ],
   };
 };
@@ -42,7 +34,7 @@ export const searchLocationsService = async (searchQuery) => {
       is_active: true,
       ...buildLocationSearchWhere(searchQuery),
     },
-    attributes: ['id', 'name', 'code', 'building', 'floor', 'room', 'department'],
+    attributes: ['id', 'name', 'code', 'address'],
     order: [['name', 'ASC']],
     limit: 10,
   });
