@@ -1,32 +1,174 @@
 import { NavLink } from "react-router-dom";
-
 import driverNavigation from "@/lib/constants/driverNavigation";
 
 export default function DriverBottomNav() {
   return (
-    <nav className="d-lg-none position-fixed bottom-0 start-0 w-100 bg-white border-top shadow-sm z-3">
-      <div className="d-flex justify-content-around align-items-center px-2 pt-2 pb-3">
-        {driverNavigation.map((item) => {
-          const Icon = item.icon;
+    <>
+      <nav className="user-bottom-nav d-lg-none">
+        <svg
+          className="user-bottom-nav-shape"
+          viewBox="0 0 390 92"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="
+              M 16 8
+              H 128
+              C 152 8 156 60 195 60
+              C 234 60 238 8 262 8
+              H 374
+              C 383 8 390 15 390 24
+              V 92
+              H 0
+              V 24
+              C 0 15 7 8 16 8
+              Z
+            "
+            fill="#FFFFFF"
+            stroke="rgba(0,0,0,0.10)"
+            strokeWidth="1"
+          />
+        </svg>
 
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.end}
-              className={({ isActive }) =>
-                [
-                  "text-decoration-none d-flex flex-column align-items-center small",
-                  isActive ? "text-primary fw-semibold" : "text-secondary",
-                ].join(" ")
-              }
-            >
-              <Icon size={22} />
-              <span style={{ fontSize: 11, marginTop: 4 }}>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </div>
-    </nav>
+        <div className="user-bottom-nav-menu">
+          {driverNavigation.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === "/user"}
+                className={({ isActive }) =>
+                  [
+                    "user-bottom-nav-item",
+                    item.isMain ? "user-bottom-nav-item-main" : "",
+                    isActive ? "active" : "",
+                  ].join(" ")
+                }
+              >
+                {item.isMain ? (
+                  <span className="user-bottom-nav-action">
+                    <Icon size={34} strokeWidth={2.4} />
+                  </span>
+                ) : (
+                  <>
+                    <Icon size={25} strokeWidth={2.1} />
+                    <span className="user-bottom-nav-label">{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+
+      <style>
+        {`
+          .user-bottom-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1030;
+            width: 100%;
+            height: 92px;
+            background: transparent;
+          }
+
+          .user-bottom-nav-shape {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 92px;
+            display: block;
+            pointer-events: none;
+          }
+
+          .user-bottom-nav-menu {
+            position: relative;
+            z-index: 2;
+            height: 92px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            align-items: center;
+            padding: 20px 10px 10px;
+          }
+
+          .user-bottom-nav-item {
+            min-width: 0;
+            height: 58px;
+            color: #252a2e;
+            text-decoration: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 500;
+            -webkit-tap-highlight-color: transparent;
+            transition: color 0.18s ease, transform 0.18s ease;
+          }
+
+          .user-bottom-nav-item.active {
+            color: #0d6efd;
+            font-weight: 600;
+          }
+
+          .user-bottom-nav-item:active {
+            transform: scale(0.96);
+          }
+
+          .user-bottom-nav-label {
+            max-width: 74px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            line-height: 1.1;
+          }
+
+          .user-bottom-nav-item-main {
+            justify-content: flex-start;
+          }
+
+          .user-bottom-nav-action {
+            width: 64px;
+            height: 64px;
+            margin-top: -32px;
+            border-radius: 999px;
+            background: #0d6efd;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          @media (max-width: 380px) {
+            .user-bottom-nav,
+            .user-bottom-nav-shape,
+            .user-bottom-nav-menu {
+              height: 88px;
+            }
+
+            .user-bottom-nav-menu {
+              padding: 18px 6px 8px;
+            }
+
+            .user-bottom-nav-item {
+              font-size: 11px;
+            }
+
+            .user-bottom-nav-action {
+              width: 64px;
+              height: 64px;
+              margin-top: -50px;
+              border-width: 7px;
+            }
+          }
+        `}
+      </style>
+    </>
   );
 }
