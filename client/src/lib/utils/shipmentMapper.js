@@ -4,8 +4,9 @@ export const SHIPMENT_STATUS_LABEL = {
   PENDING: "Menunggu",
   ASSIGNED: "Ditugaskan",
   DRIVER_ASSIGNED: "Driver Ditugaskan",
+  ON_DELIVERY: "Sedang Diantar",
   IN_TRANSIT: "Dalam Perjalanan",
-  PARTIAL_DELIVERED: "Sebagian Selesai",
+  PARTIAL_DELIVERED: "Sebagian Diantar",
   DELIVERED: "Terkirim",
   COMPLETED: "Selesai",
   CANCELLED: "Dibatalkan",
@@ -16,11 +17,20 @@ export const SHIPMENT_STATUS_LABEL = {
 
 export const ROUTE_STATUS_LABEL = {
   PENDING: "Menunggu",
+  IN_PROGRESS: "Sedang Diproses",
   IN_TRANSIT: "Dalam Perjalanan",
   DELIVERED: "Sudah Diantar",
   RECEIVED: "Diterima",
   COMPLETED: "Selesai",
   CANCELLED: "Dibatalkan",
+};
+
+export const ITEM_STATUS_LABEL = {
+  PENDING: "Menunggu",
+  PICKED_UP: "Sudah Dipickup",
+  DELIVERED: "Sudah Diantar",
+  RECEIVED: "Diterima",
+  RETURNED: "Dikembalikan",
 };
 
 export function getShipmentStatusLabel(status) {
@@ -31,6 +41,10 @@ export function getRouteStatusLabel(status) {
   return ROUTE_STATUS_LABEL[status] || getShipmentStatusLabel(status);
 }
 
+export function getItemStatusLabel(status) {
+  return ITEM_STATUS_LABEL[status] || getRouteStatusLabel(status);
+}
+
 export function getShipmentStatusVariant(status) {
   if (["PENDING", "ASSIGNED", "DRIVER_ASSIGNED"].includes(status)) return "warning";
   if (["COMPLETED", "RECEIVED"].includes(status)) return "success";
@@ -39,8 +53,16 @@ export function getShipmentStatusVariant(status) {
   return "primary";
 }
 
-export function getIncomingStatusVariant(status, routeStatus) {
-  if (status === "RECEIVED" || routeStatus === "RECEIVED") return "success";
+export function getIncomingStatusVariant(status, routeStatus, recipientStatus) {
+  if (
+    recipientStatus === "RECEIVED" ||
+    status === "RECEIVED" ||
+    routeStatus === "RECEIVED" ||
+    routeStatus === "COMPLETED"
+  ) {
+    return "success";
+  }
+
   if (["CANCELLED", "FAILED", "DELAYED", "ISSUE_REPORTED"].includes(status)) return "danger";
   if (routeStatus === "DELIVERED") return "primary";
 
@@ -50,8 +72,8 @@ export function getIncomingStatusVariant(status, routeStatus) {
 export function getShipmentCurrentRouteText(status) {
   if (status === "PENDING") return "Menunggu admin";
   if (["ASSIGNED", "DRIVER_ASSIGNED"].includes(status)) return "Menunggu pickup driver";
-  if (status === "IN_TRANSIT") return "Dalam perjalanan";
-  if (status === "PARTIAL_DELIVERED") return "Sebagian tujuan selesai";
+  if (["ON_DELIVERY", "IN_TRANSIT"].includes(status)) return "Dalam perjalanan";
+  if (status === "PARTIAL_DELIVERED") return "Sebagian tujuan sudah diantar";
   if (status === "COMPLETED") return "Pengiriman selesai";
   if (status === "CANCELLED") return "Pengiriman dibatalkan";
   if (status === "DELAYED") return "Pengiriman tertunda";
@@ -88,10 +110,18 @@ function getIncomingStatusLabel(item) {
   const route = getRouteFromIncoming(item);
   const shipment = getShipmentFromIncoming(item);
 
-  if (item?.status === "RECEIVED" || route?.status === "RECEIVED") return "Diterima";
+  if (
+    item?.status === "RECEIVED" ||
+    route?.status === "RECEIVED" ||
+    route?.status === "COMPLETED"
+  ) {
+    return "Diterima";
+  }
+
   if (["CANCELLED", "FAILED", "DELAYED", "ISSUE_REPORTED"].includes(shipment?.status)) {
     return "Bermasalah";
   }
+
   if (route?.status === "DELIVERED") return "Menunggu Konfirmasi";
 
   return "Menunggu";
@@ -123,7 +153,11 @@ export function mapIncomingCard(item = {}) {
   const shipment = getShipmentFromIncoming(item);
   const location = route?.location || {};
   const statusLabel = getIncomingStatusLabel(item);
-  const statusVariant = getIncomingStatusVariant(shipment?.status || item?.status, route?.status);
+  const statusVariant = getIncomingStatusVariant(
+    shipment?.status || item?.status,
+    route?.status,
+    item?.status,
+  );
   const items = asArray(item?.items);
 
   return {
@@ -157,7 +191,9 @@ export function mapIncomingCard(item = {}) {
 export function buildShipmentSummary(shipments = []) {
   return {
     aktif: shipments.filter((item) =>
-      ["ASSIGNED", "DRIVER_ASSIGNED", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(item.status),
+      ["ASSIGNED", "DRIVER_ASSIGNED", "ON_DELIVERY", "IN_TRANSIT", "PARTIAL_DELIVERED"].includes(
+        item.status,
+      ),
     ).length,
     menunggu: shipments.filter((item) => item.status === "PENDING").length,
     selesai: shipments.filter((item) => item.status === "COMPLETED").length,
@@ -167,7 +203,9 @@ export function buildShipmentSummary(shipments = []) {
 
 export function buildIncomingSummary(incoming = []) {
   return {
-    menunggu: incoming.filter((item) => !["Diterima", "Bermasalah"].includes(item.status)).length,
+    total: incoming.length,
+    menunggu: incoming.filter((item) => item.status === "Menunggu").length,
+    siapDiterima: incoming.filter((item) => item.status === "Menunggu Konfirmasi").length,
     diterima: incoming.filter((item) => item.status === "Diterima").length,
     bermasalah: incoming.filter((item) => item.status === "Bermasalah").length,
   };
