@@ -28,7 +28,7 @@ function createEmptyRecipient() {
     recipient_email: "",
     recipient_phone: "",
     notes: "",
-    items: [createEmptyItem(1)],
+    items: [],
   };
 }
 
