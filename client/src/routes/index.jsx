@@ -36,20 +36,13 @@ import PositionsAdminPage from "@/pages/admin/PositionsAdminPage";
 import ProfileAdminPage from "@/pages/admin/ProfileAdminPage";
 
 import NotFoundPage from "@/pages/error/NotFoundPage";
-
-function AuthBootstrapFallback() {
-  return (
-    <div className="min-vh-100 d-flex align-items-center justify-content-center bg-white">
-      <p className="small text-muted mb-0">Memuat sesi...</p>
-    </div>
-  );
-}
+import LoadingPage from "@/components/shared/loading-page/LoadingPage";
 
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
 
   if (isBootstrapping) {
-    return <AuthBootstrapFallback />;
+    return <LoadingPage />;
   }
 
   return (

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert } from "react-bootstrap";
-import { ArrowLeft, Check, ChevronRight, Loader2 } from "lucide-react";
+import { Modal } from "react-bootstrap";
+import { ArrowLeft, Check, ChevronRight, Loader2, AlertCircle } from "lucide-react";
 
 import UserLayout from "@/layouts/UserLayout";
 
@@ -240,14 +240,25 @@ export default function CreateShipmentPage() {
             </div>
 
             <div className="col-12 col-lg-8 col-xl-9">
-              {errorMsg && (
-                <Alert
-                  variant="danger"
-                  className="mb-4 rounded-4 shadow-sm fw-semibold border-0 small"
-                >
-                  ⚠️ {errorMsg}
-                </Alert>
-              )}
+              <Modal show={!!errorMsg} onHide={() => setErrorMsg("")} centered>
+                <Modal.Header className="border-0 pb-0">
+                  <div className="d-flex align-items-center gap-2 text-danger fw-bold">
+                    <AlertCircle size={20} />
+                    <span>Terjadi Kesalahan</span>
+                  </div>
+                  <button type="button" className="btn-close" onClick={() => setErrorMsg("")} />
+                </Modal.Header>
+                <Modal.Body className="pt-2 pb-1 text-muted small">{errorMsg}</Modal.Body>
+                <Modal.Footer className="border-0 pt-0">
+                  <button
+                    type="button"
+                    className="btn btn-danger px-4 rounded-3 fw-semibold small"
+                    onClick={() => setErrorMsg("")}
+                  >
+                    Tutup
+                  </button>
+                </Modal.Footer>
+              </Modal>
 
               <div
                 className="card border-0 shadow-sm rounded-4 overflow-hidden d-flex flex-column"

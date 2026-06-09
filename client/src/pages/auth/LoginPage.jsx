@@ -9,7 +9,7 @@ export default function LoginPage() {
       title="Masuk ke SPID"
       description="Untuk melanjutkan akses ke dalam sistem, silakan login menggunakan akun Anda."
       mobileTitle={
-        <>
+        <div>
           <span className="d-block fs-6 fw-bold dark-font-color mb-2">Selamat Datang di</span>
 
           <img
@@ -18,7 +18,7 @@ export default function LoginPage() {
             className="d-block mx-auto"
             style={{ width: 220, maxWidth: "100%" }}
           />
-        </>
+        </div>
       }
       mobileDescription="Sistem pengiriman internal dokumen dan barang PT Dagsap Endura Eatore"
       icon={LogIn}

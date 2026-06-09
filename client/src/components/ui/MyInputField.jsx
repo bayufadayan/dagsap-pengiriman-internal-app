@@ -81,7 +81,7 @@ export function MyTextAreaField({
       />
 
       {label && (
-        <Form.Label htmlFor={id} className="my-input-label">
+        <Form.Label htmlFor={id} className="my-input-label label-textarea">
           {label}
         </Form.Label>
       )}

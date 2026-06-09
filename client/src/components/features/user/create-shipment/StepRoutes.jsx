@@ -129,11 +129,6 @@ export default function StepRoutes() {
         </button>
       </div>
 
-      <div className="alert alert-info small rounded-4 border-0 bg-info-subtle text-info-emphasis mb-4">
-        Nama penerima sebaiknya dipilih setelah lokasi kantor ditentukan. Jika backend mengirim data
-        lokasi user, daftar penerima otomatis dibatasi sesuai lokasi tersebut.
-      </div>
-
       <div className="d-flex flex-column gap-4">
         {routes.length === 0 && (
           <div className="text-center p-5 border border-2 rounded-4 border-dashed bg-white text-secondary">

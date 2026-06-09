@@ -32,17 +32,6 @@ export default function StepInformation() {
             onChange={(e) => updateInfo("description", e.target.value)}
           />
         </div>
-
-        <div className="col-12">
-          <div className="alert alert-primary border-0 rounded-4 small mb-0">
-            <div className="fw-bold mb-1">Catatan sistem</div>
-            <div>
-              Field <strong>status</strong>, <strong>shipment_code</strong>, dan{" "}
-              <strong>creator_user_id</strong> tidak perlu diisi dari frontend karena akan dibuat
-              oleh backend saat pengiriman dikirim.
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   );

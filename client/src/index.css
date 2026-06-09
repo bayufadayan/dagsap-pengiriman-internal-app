@@ -135,3 +135,14 @@ body,
 .font-small {
     font-size: 12px;
 }
+
+input::-ms-reveal,
+input::-ms-clear,
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-textfield-decoration-container {
+    display: none;
+}
+
+input::-ms-reveal {
+    display: none;
+}
