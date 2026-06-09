@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 
 export const generateAndSaveQRCode = async (itemCode) => {
+
   try {
     const uploadDir = path.join(process.cwd(), 'public', 'uploads');
     await fs.mkdir(uploadDir, { recursive: true });
@@ -19,7 +20,7 @@ export const generateAndSaveQRCode = async (itemCode) => {
       errorCorrectionLevel: 'H',
     });
 
-    return `/uploads/${fileName}`;
+    return `http://localhost:3000/uploads/${fileName}`;
   } catch (error) {
     console.error('Error generating QR code:', error);
     throw new Error('Gagal membuat gambar QR Code', { cause: error });

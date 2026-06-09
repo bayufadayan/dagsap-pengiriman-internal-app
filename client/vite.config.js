@@ -20,6 +20,7 @@ export default defineConfig({
   server: {
     allowedHosts: [
       "vicontiel-uncomprehensive-zora.ngrok-free.dev",
+      "spid-woad.vercel.app",
       "bl65c4t2-8080.asse.devtunnels.ms",
     ],
     host: true,
