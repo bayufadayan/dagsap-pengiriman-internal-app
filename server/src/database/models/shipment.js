@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { SHIPMENT_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {
@@ -8,15 +9,15 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'creator_user_id',
         as: 'creator',
       });
-      Shipment.hasMany(models.ShipmentItem, {
+      Shipment.hasMany(models.Item, {
         foreignKey: 'shipment_id',
         as: 'items',
       });
-      Shipment.hasMany(models.ShipmentRoute, {
+      Shipment.hasMany(models.Route, {
         foreignKey: 'shipment_id',
         as: 'routes',
       });
-      Shipment.hasMany(models.ShipmentAssignment, {
+      Shipment.hasMany(models.Assignment, {
         foreignKey: 'shipment_id',
         as: 'assignments',
       });
@@ -56,27 +57,8 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true,
       },
-      is_round_trip: {
-        type: DataTypes.BOOLEAN,
-        allowNull: false,
-        defaultValue: false,
-      },
-      current_route_order: {
-        type: DataTypes.INTEGER,
-        allowNull: false,
-        defaultValue: 0,
-      },
       status: {
-        type: DataTypes.ENUM(
-          'PENDING',
-          'DRIVER_ASSIGNED',
-          'IN_TRANSIT',
-          'PARTIAL_DELIVERED',
-          'COMPLETED',
-          'CANCELLED',
-          'DELAYED',
-          'FAILED'
-        ),
+        type: DataTypes.ENUM(...Object.values(SHIPMENT_STATUS)),
         allowNull: false,
         defaultValue: 'PENDING',
       },

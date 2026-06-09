@@ -1,8 +1,11 @@
 'use strict';
+
+const { ITEM_TYPE, ITEM_STATUS } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('shipment_items', {
+    await queryInterface.createTable('items', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -18,6 +21,17 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
+        comment: 'Denormalisasi ringan agar query item per shipment lebih mudah',
+      },
+      recipient_id: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: 'recipients',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
       item_code: {
         type: Sequelize.STRING(100),
@@ -29,9 +43,9 @@ module.exports = {
         allowNull: false,
       },
       item_type: {
-        type: Sequelize.ENUM('DOCUMENT', 'PACKAGE'),
+        type: Sequelize.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
-        defaultValue: 'PACKAGE',
+        defaultValue: ITEM_TYPE.PACKAGE,
       },
       description: {
         type: Sequelize.TEXT,
@@ -45,10 +59,15 @@ module.exports = {
         type: Sequelize.STRING(255),
         allowNull: true,
       },
-      status: {
-        type: Sequelize.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+      is_round_trip: {
+        type: Sequelize.BOOLEAN,
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: false,
+      },
+      status: {
+        type: Sequelize.ENUM(...Object.values(ITEM_STATUS)),
+        allowNull: false,
+        defaultValue: ITEM_STATUS.PENDING,
       },
       created_at: {
         type: Sequelize.DATE,
@@ -62,12 +81,21 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('shipment_items', ['shipment_id'], { name: 'idx_items_shipment' });
-    await queryInterface.addIndex('shipment_items', ['item_code'], { name: 'idx_items_code' });
-    await queryInterface.addIndex('shipment_items', ['status'], { name: 'idx_items_status' });
+    await queryInterface.addIndex('items', ['shipment_id'], {
+      name: 'idx_items_shipment',
+    });
+    await queryInterface.addIndex('items', ['recipient_id'], {
+      name: 'idx_items_recipient',
+    });
+    await queryInterface.addIndex('items', ['item_code'], {
+      name: 'idx_items_code',
+    });
+    await queryInterface.addIndex('items', ['status'], {
+      name: 'idx_items_status',
+    });
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('shipment_items');
+    await queryInterface.dropTable('items');
   },
 };

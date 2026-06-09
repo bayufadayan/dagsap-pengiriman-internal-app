@@ -1,4 +1,7 @@
 'use strict';
+
+const { ROLE } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -29,7 +32,7 @@ module.exports = {
         allowNull: false,
       },
       role: {
-        type: Sequelize.ENUM('USER', 'DRIVER', 'ADMIN'),
+        type: Sequelize.ENUM(...Object.values(ROLE)),
         allowNull: false,
         defaultValue: 'USER',
       },
@@ -84,7 +87,9 @@ module.exports = {
 
     await queryInterface.addIndex('users', ['role'], { name: 'idx_users_role' });
     await queryInterface.addIndex('users', ['position_id'], { name: 'idx_users_position' });
-    await queryInterface.addIndex('users', ['default_location_id'], { name: 'idx_users_default_location' });
+    await queryInterface.addIndex('users', ['default_location_id'], {
+      name: 'idx_users_default_location',
+    });
     await queryInterface.addIndex('users', ['is_active'], { name: 'idx_users_is_active' });
   },
 

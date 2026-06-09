@@ -31,9 +31,10 @@ export const queryKeys = {
   shipments: {
     all: ["shipments"],
     list: (params) => ["shipments", "list", params],
-    detail: (id) => ["shipments", id],
-    my: ["shipments", "my"],
-    incoming: ["shipments", "incoming"],
+    detail: (id) => ["shipments", "detail", id],
+    my: (params = {}) => ["shipments", "my", params],
+    incoming: (params = {}) => ["shipments", "incoming", params],
+    incomingDetail: (id) => ["shipments", "incoming", "detail", id],
     track: (code) => ["shipments", "track", code],
   },
 

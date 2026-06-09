@@ -1,8 +1,9 @@
-import { ClipboardList, ScanLine, Clock3, UserRound } from "lucide-react";
+import { Home, ClipboardList, ScanLine, Clock3, UserRound } from "lucide-react";
 
 const driverNavigation = [
-  { label: "Tugas", path: "/driver/tasks", icon: ClipboardList, end: true },
-  { label: "Scan Barang", path: "/driver/scan", icon: ScanLine },
+  { label: "Beranda", path: "/driver/dashboard", icon: Home, end: true },
+  { label: "Tugas", path: "/driver/tasks", icon: ClipboardList },
+  { label: "Scan", path: "/driver/scan", icon: ScanLine },
   { label: "Riwayat", path: "/driver/history", icon: Clock3 },
   { label: "Profil", path: "/driver/profile", icon: UserRound },
 ];

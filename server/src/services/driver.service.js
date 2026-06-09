@@ -1,229 +1,231 @@
+
 import { Op } from 'sequelize';
+
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
+
 import {
-  SHIPMENT_STATUS,
   ASSIGNMENT_STATUS,
-  ROUTE_STATUS,
+  ITEM_ROUTE_STATUS,
   ITEM_STATUS,
-  SCAN_TYPE,
-  CONDITION_STATUS,
-  USER_ROLE,
+  ROUTE_STATUS,
+  SHIPMENT_STATUS,
 } from '#constants/enums.constants';
 
 const {
-  User,
   Shipment,
-  ShipmentAssignment,
-  ShipmentItem,
-  ShipmentRoute,
-  ShipmentLog,
+  Route,
+  Recipient,
+  Item,
+  ItemRoute,
+  Assignment,
+  User,
   OfficeLocation,
+  ShipmentLog,
   ScanLog,
-  ItemConditionLog,
+  DeliveryProof,
   sequelize,
 } = db;
-
-// ─── Status Groups ────────────────────────────────────────────────────────
 
 const ACTIVE_ASSIGNMENT_STATUSES = [
   ASSIGNMENT_STATUS.ASSIGNED,
   ASSIGNMENT_STATUS.IN_PROGRESS,
-  ASSIGNMENT_STATUS.IN_TRANSIT,
-  ASSIGNMENT_STATUS.ISSUE_REPORTED,
 ];
 
-const ACTIVE_SHIPMENT_STATUSES = [
-  SHIPMENT_STATUS.DRIVER_ASSIGNED,
-  SHIPMENT_STATUS.IN_TRANSIT,
-  SHIPMENT_STATUS.PARTIAL_DELIVERED,
-  SHIPMENT_STATUS.DELAYED,
-];
-
-const DONE_ASSIGNMENT_STATUSES = [
+const FINAL_ASSIGNMENT_STATUSES = [
   ASSIGNMENT_STATUS.COMPLETED,
   ASSIGNMENT_STATUS.CANCELLED,
-  ASSIGNMENT_STATUS.FAILED,
 ];
 
-// ─── Shared Attributes ────────────────────────────────────────────────────
+const creatorInclude = {
+  model: User,
+  as: 'creator',
+  attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+};
 
-const driverAttributes = ['id', 'fullname', 'email', 'phone', 'role'];
+const driverInclude = {
+  model: User,
+  as: 'driver',
+  attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+};
 
-const userAttributes = ['id', 'fullname', 'email', 'phone', 'role'];
+const assignedByInclude = {
+  model: User,
+  as: 'assignedBy',
+  attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+};
 
-const recipientAttributes = ['id', 'fullname', 'email', 'phone'];
+const locationInclude = {
+  model: OfficeLocation,
+  as: 'location',
+  attributes: ['id', 'name', 'code', 'address'],
+};
 
-const locationAttributes = [
-  'id',
-  'name',
-  'code',
-  'address',
-  'building',
-  'floor',
-  'room',
-  'department',
-];
+const pickupScannedByInclude = {
+  model: User,
+  as: 'pickupScannedBy',
+  attributes: ['id', 'fullname'],
+};
 
-// ─── Shared Includes ──────────────────────────────────────────────────────
+const deliveryScannedByInclude = {
+  model: User,
+  as: 'deliveryScannedBy',
+  attributes: ['id', 'fullname'],
+};
 
-function buildShipmentInclude({ withLogs = false } = {}) {
-  const include = [
+const itemRouteInclude = {
+  model: ItemRoute,
+  as: 'itemRoutes',
+  required: false,
+  include: [pickupScannedByInclude, deliveryScannedByInclude],
+};
+
+// const recipientInclude = {
+//   model: Recipient,
+//   as: 'recipients',
+//   required: false,
+//   include: [
+//     {
+//       model: User,
+//       as: 'recipientUser',
+//       attributes: ['id', 'fullname', 'email', 'phone'],
+//     },
+//     {
+//       model: Item,
+//       as: 'items',
+//       required: false,
+//       include: [itemRouteInclude],
+//     },
+//   ],
+// };
+
+// const routeDetailInclude = {
+//   model: Route,
+//   as: 'routes',
+//   required: false,
+//   include: [locationInclude, recipientInclude],
+// };
+
+const shipmentTaskInclude = {
+  model: Shipment,
+  as: 'shipment',
+  attributes: [
+    'id',
+    'shipment_code',
+    'creator_user_id',
+    'title',
+    'description',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ],
+  include: [
+    creatorInclude,
     {
-      model: User,
-      as: 'creator',
-      attributes: userAttributes,
-    },
-    {
-      model: ShipmentItem,
-      as: 'items',
-      separate: true,
-      order: [['createdAt', 'ASC']],
-    },
-    {
-      model: ShipmentRoute,
+      model: Route,
       as: 'routes',
-      separate: true,
-      order: [['route_order', 'ASC']],
+      required: false,
       include: [
+        locationInclude,
         {
-          model: User,
-          as: 'recipient',
-          attributes: recipientAttributes,
-        },
-        {
-          model: OfficeLocation,
-          as: 'location',
-          attributes: locationAttributes,
+          model: Recipient,
+          as: 'recipients',
+          required: false,
+          attributes: [
+            'id',
+            'route_id',
+            'recipient_user_id',
+            'name',
+            'notes',
+            'status',
+            'received_at',
+          ],
         },
       ],
     },
-  ];
+  ],
+};
 
-  if (withLogs) {
-    include.push({
-      model: ShipmentLog,
-      as: 'logs',
-      separate: true,
-      limit: 10,
-      order: [['createdAt', 'DESC']],
-      include: [
-        {
-          model: User,
-          as: 'actor',
-          attributes: ['id', 'fullname', 'role'],
-        },
-      ],
+// const shipmentDetailInclude = {
+//   model: Shipment,
+//   as: 'shipment',
+//   attributes: [
+//     'id',
+//     'shipment_code',
+//     'creator_user_id',
+//     'title',
+//     'description',
+//     'status',
+//     'createdAt',
+//     'updatedAt',
+//   ],
+//   include: [
+//     creatorInclude,
+//     routeDetailInclude,
+//     {
+//       model: Item,
+//       as: 'items',
+//       required: false,
+//       include: [
+//         {
+//           model: Recipient,
+//           as: 'recipient',
+//           attributes: [
+//             'id',
+//             'route_id',
+//             'recipient_user_id',
+//             'name',
+//             'notes',
+//             'status',
+//             'received_at',
+//           ],
+//         },
+//         itemRouteInclude,
+//       ],
+//     },
+//     {
+//       model: ShipmentLog,
+//       as: 'logs',
+//       required: false,
+//       include: [
+//         {
+//           model: User,
+//           as: 'actor',
+//           attributes: ['id', 'fullname', 'email', 'role'],
+//         },
+//       ],
+//     },
+//   ],
+// };
+
+const uniqueValues = (values) => {
+  return [...new Set(values.filter(Boolean))];
+};
+
+async function writeShipmentLog(
+  shipmentId,
+  actorId,
+  action,
+  description,
+  transaction = null
+) {
+  let safeActorId = null;
+
+  if (actorId) {
+    const actor = await User.findByPk(actorId, {
+      attributes: ['id'],
+      transaction,
     });
+
+    if (actor) {
+      safeActorId = actor.id;
+    }
   }
 
-  return include;
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────
-
-function normalizeUpper(value) {
-  if (typeof value !== 'string') return value;
-  return value.trim().toUpperCase();
-}
-
-function isDriver(actor) {
-  return actor?.role === USER_ROLE.DRIVER;
-}
-
-function toPlain(model) {
-  return typeof model?.toJSON === 'function' ? model.toJSON() : model;
-}
-
-/**
- * Ambil assignment beserta shipment lengkap.
- * Jika actor adalah DRIVER, pastikan assignment miliknya.
- */
-async function findAssignment(assignmentId, actor, { withLogs = false, transaction } = {}) {
-  const where = { id: assignmentId };
-
-  if (isDriver(actor)) {
-    where.driver_user_id = actor.id;
-  }
-
-  const assignment = await ShipmentAssignment.findOne({
-    where,
-    include: [
-      {
-        model: User,
-        as: 'driver',
-        attributes: driverAttributes,
-      },
-      {
-        model: User,
-        as: 'assignedBy',
-        attributes: driverAttributes,
-      },
-      {
-        model: Shipment,
-        as: 'shipment',
-        required: true,
-        include: buildShipmentInclude({ withLogs }),
-      },
-    ],
-    transaction,
-  });
-
-  if (!assignment) {
-    throw new AppError('Tugas tidak ditemukan', 404);
-  }
-
-  return assignment;
-}
-
-/**
- * Pastikan assignment masih bisa diproses.
- */
-function assertProcessable(assignment) {
-  if (DONE_ASSIGNMENT_STATUSES.includes(assignment.status)) {
-    throw new AppError(`Tugas berstatus "${assignment.status}" tidak bisa lagi diproses`, 400);
-  }
-}
-
-/**
- * Cari item berdasarkan item_codes.
- * Kalau item_codes kosong, berarti semua item shipment diproses.
- */
-function resolveItems(allItems = [], itemCodes = []) {
-  if (!itemCodes || itemCodes.length === 0) return allItems;
-
-  const found = allItems.filter((item) => itemCodes.includes(item.item_code));
-
-  if (found.length !== itemCodes.length) {
-    const missing = itemCodes.filter((code) => !allItems.some((item) => item.item_code === code));
-    throw new AppError(`Kode barang tidak ditemukan: ${missing.join(', ')}`, 400);
-  }
-
-  return found;
-}
-
-/**
- * Ambil rute berikutnya yang belum diterima.
- */
-function getNextPendingRoute(shipment) {
-  const sortedRoutes = [...(shipment.routes ?? [])].sort((a, b) => a.route_order - b.route_order);
-
-  return (
-    sortedRoutes.find(
-      (route) =>
-        route.route_order > shipment.current_route_order && route.status !== ROUTE_STATUS.RECEIVED
-    ) ?? null
-  );
-}
-
-/**
- * Tulis shipment log.
- */
-async function writeLog(shipmentId, actorId, action, description, transaction) {
   await ShipmentLog.create(
     {
       shipment_id: shipmentId,
-      actor_user_id: actorId,
+      actor_user_id: safeActorId,
       action,
       description,
     },
@@ -231,807 +233,1047 @@ async function writeLog(shipmentId, actorId, action, description, transaction) {
   );
 }
 
-/**
- * Mapping issue ke status item.
- */
-function getItemStatusByIssueType(issueType) {
-  if (issueType === CONDITION_STATUS.MISSING) return ITEM_STATUS.LOST;
-  if (issueType === CONDITION_STATUS.DAMAGED) return ITEM_STATUS.DAMAGED;
-
-  return ITEM_STATUS.IN_TRANSIT;
+async function createScanLog(
+  {
+    shipmentId,
+    routeId = null,
+    itemId = null,
+    itemRouteId = null,
+    scannedByUserId,
+    scanType,
+    notes = null,
+  },
+  transaction = null
+) {
+  await ScanLog.create(
+    {
+      shipment_id: shipmentId,
+      route_id: routeId,
+      item_id: itemId,
+      item_route_id: itemRouteId,
+      scanned_by_user_id: scannedByUserId,
+      scan_type: scanType,
+      notes,
+    },
+    { transaction }
+  );
 }
 
-/**
- * Mapping issue ke status shipment.
- */
-function getShipmentStatusByIssueType(issueType) {
-  const failedIssues = [CONDITION_STATUS.MISSING, CONDITION_STATUS.DAMAGED];
-
-  if (failedIssues.includes(issueType)) {
-    return SHIPMENT_STATUS.FAILED;
+function assertDriverAccess(assignment, user) {
+  if (!assignment) {
+    throw new AppError('Tugas driver tidak ditemukan', 404);
   }
 
-  return SHIPMENT_STATUS.DELAYED;
+  if (user.role === 'DRIVER' && assignment.driver_user_id !== user.id) {
+    throw new AppError('Anda tidak memiliki akses ke tugas ini', 403);
+  }
 }
 
-/**
- * Tidak semua issue cocok masuk ke condition log.
- * DELAYED / OTHER cukup masuk ShipmentLog.
- */
-function shouldCreateConditionLog(issueType) {
-  return [CONDITION_STATUS.DAMAGED, CONDITION_STATUS.MISSING].includes(issueType);
+function assertDriverOwnsAssignment(assignment, driverUserId) {
+  if (!assignment) {
+    throw new AppError('Tugas driver tidak ditemukan', 404);
+  }
+
+  if (assignment.driver_user_id !== driverUserId) {
+    throw new AppError('Anda tidak memiliki akses ke tugas ini', 403);
+  }
 }
 
-// ─── Presentation Helpers ─────────────────────────────────────────────────
+function assertAssignmentActionable(assignment) {
+  if (FINAL_ASSIGNMENT_STATUSES.includes(assignment.status)) {
+    throw new AppError(
+      'Tugas yang sudah selesai atau dibatalkan tidak dapat diproses',
+      400
+    );
+  }
 
-function deriveTaskStatus(assignmentStatus, shipmentStatus) {
   if (
-    assignmentStatus === ASSIGNMENT_STATUS.COMPLETED ||
-    shipmentStatus === SHIPMENT_STATUS.COMPLETED
+    assignment.shipment &&
+    [SHIPMENT_STATUS.CANCELLED, SHIPMENT_STATUS.COMPLETED].includes(
+      assignment.shipment.status
+    )
   ) {
-    return 'Selesai';
+    throw new AppError(
+      'Pengiriman yang sudah selesai atau dibatalkan tidak dapat diproses',
+      400
+    );
   }
-
-  if (
-    assignmentStatus === ASSIGNMENT_STATUS.CANCELLED ||
-    shipmentStatus === SHIPMENT_STATUS.CANCELLED
-  ) {
-    return 'Dibatalkan';
-  }
-
-  if (assignmentStatus === ASSIGNMENT_STATUS.FAILED || shipmentStatus === SHIPMENT_STATUS.FAILED) {
-    return 'Gagal';
-  }
-
-  if (
-    assignmentStatus === ASSIGNMENT_STATUS.ISSUE_REPORTED ||
-    shipmentStatus === SHIPMENT_STATUS.DELAYED
-  ) {
-    return 'Bermasalah';
-  }
-
-  if ([SHIPMENT_STATUS.IN_TRANSIT, SHIPMENT_STATUS.PARTIAL_DELIVERED].includes(shipmentStatus)) {
-    return 'Diantar';
-  }
-
-  return 'Pickup';
 }
 
-const STATUS_VARIANT = Object.freeze({
-  Selesai: 'success',
-  Diantar: 'primary',
-  Pickup: 'warning',
-  Bermasalah: 'warning',
-  Dibatalkan: 'danger',
-  Gagal: 'danger',
-});
-
-const STATUS_ACTION = Object.freeze({
-  Selesai: 'Lihat Riwayat',
-  Diantar: 'Konfirmasi Delivery',
-  Pickup: 'Mulai Pickup',
-  Bermasalah: 'Lihat Masalah',
-  Dibatalkan: 'Tugas Dibatalkan',
-  Gagal: 'Tugas Gagal',
-});
-
-function formatTaskListItem(assignment) {
-  const plain = toPlain(assignment);
-  const shipment = plain.shipment;
-  const taskStatus = deriveTaskStatus(plain.status, shipment.status);
-  const currentRoute = getNextPendingRoute(shipment);
-
-  return {
-    assignment_id: plain.id,
-    shipment_id: shipment.id,
-    shipment_code: shipment.shipment_code,
-    title: shipment.title,
-    description: shipment.description,
-
-    status: taskStatus,
-    raw_assignment_status: plain.status,
-    raw_shipment_status: shipment.status,
-
-    variant: STATUS_VARIANT[taskStatus] ?? 'secondary',
-    action: STATUS_ACTION[taskStatus] ?? '-',
-
-    sender: shipment.creator?.fullname ?? '-',
-    sender_phone: shipment.creator?.phone ?? '-',
-
-    item_count: shipment.items?.length ?? 0,
-    route_count: shipment.routes?.length ?? 0,
-
-    current_destination: currentRoute?.location?.name ?? '-',
-    current_route: currentRoute
-      ? {
-          id: currentRoute.id,
-          order: currentRoute.route_order,
-          status: currentRoute.status,
-          recipient: currentRoute.recipient,
-          location: currentRoute.location,
-        }
-      : null,
-
-    assigned_at: plain.assigned_at,
-    pickup_at: plain.pickup_at,
-    completed_at: plain.completed_at,
-  };
-}
-
-function calcDuration(start, end) {
-  if (!start || !end) return '-';
-
-  const diffMs = new Date(end) - new Date(start);
-  if (diffMs <= 0) return '-';
-
-  const hours = Math.floor(diffMs / 3_600_000);
-  const minutes = Math.floor((diffMs % 3_600_000) / 60_000);
-
-  if (hours === 0) return `${minutes} menit`;
-  if (minutes === 0) return `${hours} jam`;
-
-  return `${hours} jam ${minutes} menit`;
-}
-
-// ─── Services ─────────────────────────────────────────────────────────────
-
-// GET /api/drivers/available — Admin
-export const getAvailableDriversService = async () => {
-  const busyIds = (
-    await ShipmentAssignment.findAll({
-      attributes: ['driver_user_id'],
-      where: {
-        driver_user_id: { [Op.ne]: null },
-        status: { [Op.in]: ACTIVE_ASSIGNMENT_STATUSES },
+async function getAssignmentForAction(
+  assignmentId,
+  driverUserId,
+  transaction = null
+) {
+  const assignment = await Assignment.findByPk(assignmentId, {
+    transaction,
+    include: [
+      {
+        model: Shipment,
+        as: 'shipment',
+        attributes: ['id', 'shipment_code', 'title', 'status'],
       },
-      include: [
-        {
-          model: Shipment,
-          as: 'shipment',
-          required: true,
-          where: {
-            status: { [Op.in]: ACTIVE_SHIPMENT_STATUSES },
-          },
-          attributes: [],
-        },
-      ],
-      raw: true,
-    })
-  ).map((assignment) => assignment.driver_user_id);
-
-  const where = {
-    role: USER_ROLE.DRIVER,
-    is_active: true,
-  };
-
-  if (busyIds.length > 0) {
-    where.id = { [Op.notIn]: busyIds };
-  }
-
-  return User.findAll({
-    where,
-    attributes: driverAttributes,
-    order: [['fullname', 'ASC']],
+    ],
   });
-};
 
-// GET /api/drivers/tasks — Driver miliknya | Admin semua aktif
-export const getDriverTasksService = async (actor) => {
-  const where = {
-    status: { [Op.in]: ACTIVE_ASSIGNMENT_STATUSES },
-  };
+  assertDriverOwnsAssignment(assignment, driverUserId);
+  assertAssignmentActionable(assignment);
 
-  if (isDriver(actor)) {
-    where.driver_user_id = actor.id;
-  }
+  return assignment;
+}
 
-  const assignments = await ShipmentAssignment.findAll({
-    where,
+async function getDetailedAssignment(assignmentId) {
+  const assignment = await Assignment.findByPk(assignmentId, {
+    attributes: [
+      'id',
+      'shipment_id',
+      'driver_user_id',
+      'assigned_by',
+      'assigned_at',
+      'pickup_at',
+      'completed_at',
+      'status',
+      'cancellation_reason',
+      'createdAt',
+      'updatedAt',
+    ],
     include: [
       {
         model: User,
         as: 'driver',
-        attributes: driverAttributes,
+        attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+      },
+      {
+        model: User,
+        as: 'assignedBy',
+        attributes: ['id', 'fullname', 'email', 'role'],
       },
       {
         model: Shipment,
         as: 'shipment',
-        required: true,
-        include: buildShipmentInclude(),
+        attributes: [
+          'id',
+          'shipment_code',
+          'creator_user_id',
+          'title',
+          'description',
+          'status',
+          'createdAt',
+          'updatedAt',
+        ],
+        include: [
+          {
+            model: User,
+            as: 'creator',
+            attributes: ['id', 'fullname', 'email', 'phone', 'role'],
+          },
+          {
+            model: Route,
+            as: 'routes',
+            attributes: [
+              'id',
+              'shipment_id',
+              'office_location_id',
+              'route_order',
+              'status',
+              'receive_at',
+              'notes',
+              'createdAt',
+              'updatedAt',
+            ],
+            include: [
+              {
+                model: OfficeLocation,
+                as: 'location',
+                attributes: ['id', 'name', 'code', 'address'],
+              },
+              {
+                model: Recipient,
+                as: 'recipients',
+                attributes: [
+                  'id',
+                  'route_id',
+                  'recipient_user_id',
+                  'name',
+                  'notes',
+                  'status',
+                  'received_at',
+                  'createdAt',
+                  'updatedAt',
+                ],
+                include: [
+                  {
+                    model: User,
+                    as: 'recipientUser',
+                    attributes: ['id', 'fullname', 'email', 'phone'],
+                  },
+                  {
+                    model: Item,
+                    as: 'items',
+                    attributes: [
+                      'id',
+                      'shipment_id',
+                      'recipient_id',
+                      'item_code',
+                      'item_name',
+                      'item_type',
+                      'description',
+                      'img_item_url',
+                      'img_qrcode_url',
+                      'is_round_trip',
+                      'status',
+                      'createdAt',
+                      'updatedAt',
+                    ],
+                    include: [
+                      {
+                        model: ItemRoute,
+                        as: 'itemRoutes',
+                        required: false,
+                        attributes: [
+                          'id',
+                          'item_id',
+                          'route_id',
+                          'is_scanned_pickup',
+                          'pickup_scanned_at',
+                          'pickup_scanned_by_user_id',
+                          'is_scanned_delivery',
+                          'delivery_scanned_at',
+                          'delivery_scanned_by_user_id',
+                          'status',
+                          'createdAt',
+                          'updatedAt',
+                        ],
+                        include: [
+                          {
+                            model: User,
+                            as: 'pickupScannedBy',
+                            attributes: ['id', 'fullname'],
+                          },
+                          {
+                            model: User,
+                            as: 'deliveryScannedBy',
+                            attributes: ['id', 'fullname'],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                model: DeliveryProof,
+                as: 'deliveryProof',
+                required: false,
+                attributes: [
+                  'id',
+                  'route_id',
+                  'driver_user_id',
+                  'photo_url',
+                  'createdAt',
+                  'updatedAt',
+                ],
+              },
+            ],
+          },
+          {
+            model: ShipmentLog,
+            as: 'logs',
+            required: false,
+            attributes: [
+              'id',
+              'shipment_id',
+              'actor_user_id',
+              'action',
+              'description',
+              'createdAt',
+              'updatedAt',
+            ],
+            include: [
+              {
+                model: User,
+                as: 'actor',
+                attributes: ['id', 'fullname', 'email', 'role'],
+              },
+            ],
+          },
+        ],
       },
     ],
-    order: [['assigned_at', 'DESC']],
+    order: [
+      [
+        { model: Shipment, as: 'shipment' },
+        { model: Route, as: 'routes' },
+        'route_order',
+        'ASC',
+      ],
+      [
+        { model: Shipment, as: 'shipment' },
+        { model: Route, as: 'routes' },
+        { model: Recipient, as: 'recipients' },
+        'createdAt',
+        'ASC',
+      ],
+      [
+        { model: Shipment, as: 'shipment' },
+        { model: Route, as: 'routes' },
+        { model: Recipient, as: 'recipients' },
+        { model: Item, as: 'items' },
+        'createdAt',
+        'ASC',
+      ],
+      [
+        { model: Shipment, as: 'shipment' },
+        { model: ShipmentLog, as: 'logs' },
+        'createdAt',
+        'ASC',
+      ],
+    ],
   });
 
-  return assignments.map(formatTaskListItem);
-};
+  if (!assignment) {
+    throw new AppError('Data tugas tidak ditemukan', 404);
+  }
 
-// GET /api/drivers/tasks/:assignmentId — Driver miliknya | Admin semua
-export const getDriverTaskDetailService = async (assignmentId, actor) => {
-  const assignment = await findAssignment(assignmentId, actor, { withLogs: true });
+  return assignment;
+}
 
-  const plain = assignment.toJSON();
-  const shipment = plain.shipment;
-  const taskStatus = deriveTaskStatus(plain.status, shipment.status);
-  const currentRoute = getNextPendingRoute(shipment);
+async function getRouteForDelivery(shipmentId, routeId, itemCodes, transaction) {
+  if (routeId) {
+    const route = await Route.findOne({
+      where: {
+        id: routeId,
+        shipment_id: shipmentId,
+      },
+      transaction,
+    });
 
-  return {
-    assignment_id: plain.id,
-    assignment_status: plain.status,
-    task_status: taskStatus,
-    variant: STATUS_VARIANT[taskStatus] ?? 'secondary',
-    action: STATUS_ACTION[taskStatus] ?? '-',
+    if (!route) {
+      throw new AppError('Rute pengiriman tidak ditemukan pada tugas ini', 404);
+    }
 
-    assigned_at: plain.assigned_at,
-    pickup_at: plain.pickup_at,
-    completed_at: plain.completed_at,
+    return route;
+  }
 
-    driver: plain.driver,
-    assigned_by: plain.assignedBy,
-
-    shipment: {
-      id: shipment.id,
-      shipment_code: shipment.shipment_code,
-      title: shipment.title,
-      description: shipment.description,
-      is_round_trip: shipment.is_round_trip,
-      status: shipment.status,
-      current_route_order: shipment.current_route_order,
-      created_at: shipment.createdAt,
-      creator: shipment.creator,
-    },
-
-    summary: {
-      item_count: shipment.items?.length ?? 0,
-      route_count: shipment.routes?.length ?? 0,
-    },
-
-    current_route: currentRoute
-      ? {
-          id: currentRoute.id,
-          order: currentRoute.route_order,
-          status: currentRoute.status,
-          notes: currentRoute.notes,
-          receive_at: currentRoute.receive_at,
-          recipient: currentRoute.recipient,
-          location: currentRoute.location,
-        }
-      : null,
-
-    items: shipment.items ?? [],
-    routes: shipment.routes ?? [],
-    logs: shipment.logs ?? [],
-  };
-};
-
-// POST /api/drivers/tasks/:assignmentId/scan — Driver
-export const scanItemService = async (assignmentId, driverId, payload) => {
-  const scanType = normalizeUpper(payload.scan_type || SCAN_TYPE.VALIDATE);
-
-  const assignment = await findAssignment(assignmentId, {
-    id: driverId,
-    role: USER_ROLE.DRIVER,
+  const itemRoutes = await ItemRoute.findAll({
+    attributes: ['route_id'],
+    include: [
+      {
+        model: Item,
+        as: 'item',
+        required: true,
+        where: {
+          shipment_id: shipmentId,
+          item_code: {
+            [Op.in]: itemCodes,
+          },
+        },
+        attributes: [],
+      },
+    ],
+    transaction,
   });
 
-  assertProcessable(assignment);
+  const routeIds = uniqueValues(itemRoutes.map((itemRoute) => itemRoute.route_id));
 
-  const shipment = assignment.shipment;
-  const item = shipment.items.find((shipmentItem) => shipmentItem.item_code === payload.item_code);
+  if (routeIds.length === 0) {
+    throw new AppError('Barang tidak ditemukan pada tugas ini', 404);
+  }
 
-  if (!item) {
+  if (routeIds.length > 1) {
     throw new AppError(
-      `Barang dengan kode "${payload.item_code}" tidak ditemukan pada tugas ini`,
+      'route_id wajib dikirim jika barang berasal dari beberapa rute',
+      400
+    );
+  }
+
+  const route = await Route.findOne({
+    where: {
+      id: routeIds[0],
+      shipment_id: shipmentId,
+    },
+    transaction,
+  });
+
+  if (!route) {
+    throw new AppError('Rute pengiriman tidak ditemukan pada tugas ini', 404);
+  }
+
+  return route;
+}
+
+async function getItemsByCodes(shipmentId, itemCodes, transaction) {
+  const normalizedItemCodes = uniqueValues(itemCodes);
+
+  const items = await Item.findAll({
+    where: {
+      shipment_id: shipmentId,
+      item_code: {
+        [Op.in]: normalizedItemCodes,
+      },
+    },
+    include: [
+      {
+        model: Recipient,
+        as: 'recipient',
+        include: [
+          {
+            model: Route,
+            as: 'route',
+            attributes: ['id', 'shipment_id', 'route_order', 'status'],
+          },
+        ],
+      },
+      itemRouteInclude,
+    ],
+    transaction,
+  });
+
+  if (items.length !== normalizedItemCodes.length) {
+    const foundCodes = items.map((item) => item.item_code);
+    const notFoundCodes = normalizedItemCodes.filter(
+      (itemCode) => !foundCodes.includes(itemCode)
+    );
+
+    throw new AppError(
+      `Barang tidak ditemukan pada tugas ini: ${notFoundCodes.join(', ')}`,
       404
     );
   }
 
-  const now = new Date();
+  return items;
+}
 
-  const scanLog = await ScanLog.create({
-    shipment_id: shipment.id,
-    shipment_item_id: item.id,
-    scanned_by_user_id: driverId,
-    scan_type: scanType,
-    scanned_at: now,
-    notes: payload.notes || `Scan ${scanType} untuk barang ${payload.item_code}`,
+function getPrimaryItemRoute(item) {
+  const routeId = item.recipient?.route_id;
+  const itemRoute = item.itemRoutes?.find(
+    (currentItemRoute) => currentItemRoute.route_id === routeId
+  );
+
+  if (!itemRoute) {
+    throw new AppError(
+      `Data tracking rute untuk barang ${item.item_code} tidak ditemukan`,
+      404
+    );
+  }
+
+  return itemRoute;
+}
+
+async function refreshShipmentProgress(shipmentId, assignmentId, transaction) {
+  const deliveredItemRoutes = await ItemRoute.count({
+    where: {
+      is_scanned_delivery: true,
+    },
+    include: [
+      {
+        model: Item,
+        as: 'item',
+        required: true,
+        where: {
+          shipment_id: shipmentId,
+        },
+      },
+    ],
+    transaction,
   });
 
-  return {
-    valid: true,
-    scan_type: scanType,
-
-    assignment: {
-      id: assignment.id,
-      status: assignment.status,
-    },
-
-    item: {
-      id: item.id,
-      item_code: item.item_code,
-      item_name: item.item_name,
-      item_type: item.item_type,
-      status: item.status,
-    },
-
-    scan_log_id: scanLog.id,
-    scanned_at: scanLog.scanned_at,
-  };
-};
-
-// POST /api/drivers/tasks/:assignmentId/confirm-pickup — Driver
-export const confirmPickupService = async (assignmentId, driverId, payload) => {
-  const t = await sequelize.transaction();
-
-  try {
-    const assignment = await findAssignment(
-      assignmentId,
-      {
-        id: driverId,
-        role: USER_ROLE.DRIVER,
-      },
-      { transaction: t }
-    );
-
-    assertProcessable(assignment);
-
-    const shipment = assignment.shipment;
-
-    if (assignment.pickup_at) {
-      throw new AppError('Pickup sudah pernah dikonfirmasi', 400);
-    }
-
-    if (shipment.status !== SHIPMENT_STATUS.DRIVER_ASSIGNED) {
-      throw new AppError('Pengiriman belum siap untuk pickup', 400);
-    }
-
-    const targetItems = resolveItems(shipment.items, payload.item_codes);
-    const now = new Date();
-
-    await ShipmentAssignment.update(
-      {
-        status: ASSIGNMENT_STATUS.IN_TRANSIT,
-        pickup_at: now,
-      },
-      {
-        where: { id: assignment.id },
-        transaction: t,
-      }
-    );
-
-    await Shipment.update(
-      {
-        status: SHIPMENT_STATUS.IN_TRANSIT,
-      },
-      {
-        where: { id: shipment.id },
-        transaction: t,
-      }
-    );
-
-    await ShipmentItem.update(
-      {
-        status: ITEM_STATUS.PICKED_UP,
-      },
-      {
-        where: { shipment_id: shipment.id },
-        transaction: t,
-      }
-    );
-
-    if (targetItems.length > 0) {
-      await ScanLog.bulkCreate(
-        targetItems.map((item) => ({
-          shipment_id: shipment.id,
-          shipment_item_id: item.id,
-          scanned_by_user_id: driverId,
-          scan_type: SCAN_TYPE.PICKUP,
-          scanned_at: now,
-          notes: payload.notes || `Barang ${item.item_code} discan saat pickup`,
-        })),
-        { transaction: t }
-      );
-    }
-
-    await writeLog(
-      shipment.id,
-      driverId,
-      'PICKUP_CONFIRMED',
-      payload.notes || 'Driver mengonfirmasi pickup barang.',
-      t
-    );
-
-    await t.commit();
-
-    return {
-      assignment_id: assignment.id,
-      shipment_id: shipment.id,
-      shipment_code: shipment.shipment_code,
-      assignment_status: ASSIGNMENT_STATUS.IN_TRANSIT,
-      shipment_status: SHIPMENT_STATUS.IN_TRANSIT,
-      pickup_at: now,
-      scanned_item_count: targetItems.length,
-    };
-  } catch (err) {
-    await t.rollback();
-    throw err;
-  }
-};
-
-// POST /api/drivers/tasks/:assignmentId/confirm-delivery — Driver
-// POST /api/drivers/tasks/:assignmentId/confirm-delivery — Driver
-export const confirmDeliveryService = async (assignmentId, driverId, payload) => {
-  const t = await sequelize.transaction();
-
-  try {
-    const assignment = await findAssignment(
-      assignmentId,
-      {
-        id: driverId,
-        role: USER_ROLE.DRIVER,
-      },
-      { transaction: t }
-    );
-
-    assertProcessable(assignment);
-
-    const shipment = assignment.shipment;
-
-    if (!assignment.pickup_at) {
-      throw new AppError('Pickup harus dikonfirmasi terlebih dahulu sebelum delivery', 400);
-    }
-
-    const allowedShipmentStatuses = [SHIPMENT_STATUS.IN_TRANSIT, SHIPMENT_STATUS.PARTIAL_DELIVERED];
-
-    if (!allowedShipmentStatuses.includes(shipment.status)) {
-      throw new AppError('Pengiriman belum berada dalam proses delivery', 400);
-    }
-
-    const targetRoute = payload.route_id
-      ? shipment.routes.find((route) => route.id === payload.route_id)
-      : getNextPendingRoute(shipment);
-
-    if (!targetRoute) {
-      throw new AppError('Rute delivery berikutnya tidak ditemukan', 404);
-    }
-
-    if (targetRoute.status === ROUTE_STATUS.RECEIVED) {
-      throw new AppError('Rute ini sudah dikonfirmasi diterima oleh penerima', 400);
-    }
-
-    if (targetRoute.status === ROUTE_STATUS.DELIVERED) {
-      throw new AppError('Rute ini sudah diantar dan sedang menunggu konfirmasi penerima', 400);
-    }
-
-    if (targetRoute.status !== ROUTE_STATUS.PENDING) {
-      throw new AppError(
-        `Rute berstatus "${targetRoute.status}" tidak bisa dikonfirmasi delivery`,
-        400
-      );
-    }
-
-    const expectedOrder = shipment.current_route_order + 1;
-
-    if (targetRoute.route_order !== expectedOrder) {
-      throw new AppError(
-        `Tidak bisa melewati urutan rute. Rute berikutnya adalah rute ke-${expectedOrder}`,
-        400
-      );
-    }
-
-    const targetItems = resolveItems(shipment.items, payload.item_codes);
-    const conditionStatus = normalizeUpper(payload.condition_status || CONDITION_STATUS.GOOD);
-    const now = new Date();
-
-    const [updatedRouteCount] = await ShipmentRoute.update(
-      {
-        status: ROUTE_STATUS.DELIVERED,
-        notes: payload.notes || targetRoute.notes,
-      },
-      {
-        where: {
-          id: targetRoute.id,
-          status: ROUTE_STATUS.PENDING,
-        },
-        transaction: t,
-      }
-    );
-
-    if (updatedRouteCount === 0) {
-      throw new AppError('Rute gagal dikonfirmasi karena status sudah berubah', 409);
-    }
-
-    const allRoutesDeliveredOrReceived = shipment.routes.every((route) => {
-      if (route.id === targetRoute.id) return true;
-
-      return [ROUTE_STATUS.DELIVERED, ROUTE_STATUS.RECEIVED].includes(route.status);
-    });
-
+  if (deliveredItemRoutes > 0) {
     await Shipment.update(
       {
         status: SHIPMENT_STATUS.PARTIAL_DELIVERED,
       },
       {
-        where: { id: shipment.id },
-        transaction: t,
+        where: { id: shipmentId },
+        transaction,
       }
     );
 
-    await ShipmentAssignment.update(
+    await Assignment.update(
       {
-        status: ASSIGNMENT_STATUS.IN_TRANSIT,
+        status: ASSIGNMENT_STATUS.IN_PROGRESS,
       },
       {
-        where: { id: assignment.id },
-        transaction: t,
+        where: { id: assignmentId },
+        transaction,
       }
     );
 
-    await ShipmentItem.update(
-      {
-        status: ITEM_STATUS.IN_TRANSIT,
+    return SHIPMENT_STATUS.PARTIAL_DELIVERED;
+  }
+
+  return null;
+}
+
+// GET /api/drivers/available
+export const getAvailableDriversService = async () => {
+  const activeAssignments = await Assignment.findAll({
+    where: {
+      driver_user_id: {
+        [Op.ne]: null,
       },
+      status: {
+        [Op.in]: ACTIVE_ASSIGNMENT_STATUSES,
+      },
+    },
+    attributes: ['driver_user_id'],
+    group: ['driver_user_id'],
+  });
+
+  const busyDriverIds = activeAssignments.map(
+    (assignment) => assignment.driver_user_id
+  );
+
+  const where = {
+    role: 'DRIVER',
+    is_active: true,
+  };
+
+  if (busyDriverIds.length > 0) {
+    where.id = {
+      [Op.notIn]: busyDriverIds,
+    };
+  }
+
+  return User.findAll({
+    where,
+    attributes: [
+      'id',
+      'employee_id',
+      'fullname',
+      'email',
+      'phone',
+      'role',
+      'default_location_id',
+      'is_active',
+    ],
+    include: [
       {
-        where: { shipment_id: shipment.id },
-        transaction: t,
-      }
+        model: OfficeLocation,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code', 'address'],
+      },
+    ],
+    order: [['fullname', 'ASC']],
+  });
+};
+
+// GET /api/drivers/tasks
+export const getDriverTasksService = async (user) => {
+  const where = {
+    status: {
+      [Op.in]: ACTIVE_ASSIGNMENT_STATUSES,
+    },
+  };
+
+  if (user.role === 'DRIVER') {
+    where.driver_user_id = user.id;
+  }
+
+  return Assignment.findAll({
+    where,
+    include: [
+      driverInclude,
+      assignedByInclude,
+      shipmentTaskInclude,
+    ],
+    order: [['assigned_at', 'DESC'], ['createdAt', 'DESC']],
+  });
+};
+
+// GET /api/drivers/tasks/:assignmentId
+export const getDriverTaskDetailService = async (assignmentId, user) => {
+  const assignment = await getDetailedAssignment(assignmentId);
+
+  assertDriverAccess(assignment, user);
+
+  return assignment;
+};
+
+// POST /api/drivers/tasks/:assignmentId/scan
+export const scanItemService = async (assignmentId, driverUserId, payload) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const assignment = await getAssignmentForAction(
+      assignmentId,
+      driverUserId,
+      transaction
     );
 
-    if (targetItems.length > 0) {
-      await ScanLog.bulkCreate(
-        targetItems.map((item) => ({
-          shipment_id: shipment.id,
-          shipment_item_id: item.id,
-          scanned_by_user_id: driverId,
-          scan_type: SCAN_TYPE.DELIVERY,
-          scanned_at: now,
-          notes: payload.notes || `Barang ${item.item_code} discan saat delivery`,
-        })),
-        { transaction: t }
-      );
+    const item = await Item.findOne({
+      where: {
+        shipment_id: assignment.shipment_id,
+        item_code: payload.item_code,
+      },
+      include: [
+        {
+          model: Recipient,
+          as: 'recipient',
+          include: [
+            {
+              model: Route,
+              as: 'route',
+              attributes: ['id', 'route_order', 'status'],
+            },
+          ],
+        },
+        itemRouteInclude,
+      ],
+      transaction,
+    });
 
-      await ItemConditionLog.bulkCreate(
-        targetItems.map((item) => ({
-          shipment_item_id: item.id,
-          shipment_route_id: targetRoute.id,
-          checked_by_user_id: driverId,
-          condition_status: conditionStatus,
-          photo_url: payload.photo_url || null,
-          notes: payload.notes || null,
-        })),
-        { transaction: t }
-      );
+    if (!item) {
+      throw new AppError('Barang tidak ditemukan pada tugas ini', 404);
     }
 
-    await writeLog(
-      shipment.id,
-      driverId,
-      allRoutesDeliveredOrReceived ? 'ALL_ROUTES_DELIVERED' : 'DELIVERY_CONFIRMED',
-      payload.notes || `Driver mengonfirmasi delivery untuk rute ke-${targetRoute.route_order}.`,
-      t
+    const selectedItemRoute = payload.route_id
+      ? item.itemRoutes?.find((itemRoute) => itemRoute.route_id === payload.route_id)
+      : getPrimaryItemRoute(item);
+
+    if (!selectedItemRoute) {
+      throw new AppError('Barang tidak terdaftar pada rute yang dipilih', 404);
+    }
+
+    await createScanLog(
+      {
+        shipmentId: assignment.shipment_id,
+        routeId: selectedItemRoute.route_id,
+        itemId: item.id,
+        itemRouteId: selectedItemRoute.id,
+        scannedByUserId: driverUserId,
+        scanType: 'VALIDATE',
+        notes: payload.notes || `Validasi scan ${payload.item_code}`,
+      },
+      transaction
     );
 
-    await t.commit();
+    await transaction.commit();
 
     return {
-      assignment_id: assignment.id,
-      shipment_id: shipment.id,
-      shipment_code: shipment.shipment_code,
-      assignment_status: ASSIGNMENT_STATUS.IN_TRANSIT,
-      shipment_status: SHIPMENT_STATUS.PARTIAL_DELIVERED,
-
-      delivered_route: {
-        id: targetRoute.id,
-        route_order: targetRoute.route_order,
-        status: ROUTE_STATUS.DELIVERED,
-        delivery_confirmed_at: now,
-        receive_at: null,
-      },
-
-      is_completed: false,
-      is_waiting_receiver_confirmation: true,
-      is_all_routes_delivered: allRoutesDeliveredOrReceived,
-      scanned_item_count: targetItems.length,
+      valid: true,
+      item,
+      itemRoute: selectedItemRoute,
+      message: 'Barang valid untuk tugas driver ini',
     };
-  } catch (err) {
-    await t.rollback();
-    throw err;
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
   }
 };
 
-// POST /api/drivers/tasks/:assignmentId/report-issue — Driver
-export const reportIssueService = async (assignmentId, driverId, payload) => {
-  const t = await sequelize.transaction();
+// POST /api/drivers/tasks/:assignmentId/confirm-pickup
+export const confirmPickupService = async (assignmentId, driverUserId, payload) => {
+  const transaction = await sequelize.transaction();
 
   try {
-    const assignment = await findAssignment(
+    const assignment = await getAssignmentForAction(
       assignmentId,
-      {
-        id: driverId,
-        role: USER_ROLE.DRIVER,
-      },
-      { transaction: t }
+      driverUserId,
+      transaction
     );
 
-    assertProcessable(assignment);
+    const items = await getItemsByCodes(
+      assignment.shipment_id,
+      payload.item_codes,
+      transaction
+    );
 
-    const shipment = assignment.shipment;
-    const issueType = normalizeUpper(payload.issue_type);
-    const now = new Date();
+    for (const item of items) {
+      const itemRoute = getPrimaryItemRoute(item);
 
-    const relatedItem = payload.item_code
-      ? shipment.items.find((item) => item.item_code === payload.item_code)
-      : null;
+      await itemRoute.update(
+        {
+          is_scanned_pickup: true,
+          pickup_scanned_at: itemRoute.pickup_scanned_at || new Date(),
+          pickup_scanned_by_user_id:
+            itemRoute.pickup_scanned_by_user_id || driverUserId,
+          status: itemRoute.is_scanned_delivery
+            ? ITEM_ROUTE_STATUS.DELIVERED
+            : ITEM_ROUTE_STATUS.SCANNED_PICKUP,
+        },
+        { transaction }
+      );
 
-    if (payload.item_code && !relatedItem) {
-      throw new AppError(`Barang dengan kode "${payload.item_code}" tidak ditemukan`, 404);
+      await item.update(
+        {
+          status: item.status === ITEM_STATUS.DELIVERED
+            ? ITEM_STATUS.DELIVERED
+            : ITEM_STATUS.PICKED_UP,
+        },
+        { transaction }
+      );
+
+      await createScanLog(
+        {
+          shipmentId: assignment.shipment_id,
+          routeId: itemRoute.route_id,
+          itemId: item.id,
+          itemRouteId: itemRoute.id,
+          scannedByUserId: driverUserId,
+          scanType: 'PICKUP',
+          notes: payload.notes || `Pickup barang ${item.item_code}`,
+        },
+        transaction
+      );
     }
 
-    const relatedRoute = payload.route_id
-      ? shipment.routes.find((route) => route.id === payload.route_id)
-      : getNextPendingRoute(shipment);
-
-    if (payload.route_id && !relatedRoute) {
-      throw new AppError('Rute tidak ditemukan pada tugas ini', 404);
-    }
-
-    const newShipmentStatus = getShipmentStatusByIssueType(issueType);
-
-    await ShipmentAssignment.update(
+    await assignment.update(
       {
-        status: ASSIGNMENT_STATUS.ISSUE_REPORTED,
+        status: ASSIGNMENT_STATUS.IN_PROGRESS,
+        pickup_at: assignment.pickup_at || new Date(),
       },
-      {
-        where: { id: assignment.id },
-        transaction: t,
-      }
+      { transaction }
     );
 
     await Shipment.update(
       {
-        status: newShipmentStatus,
+        status: SHIPMENT_STATUS.ON_DELIVERY,
       },
       {
-        where: { id: shipment.id },
-        transaction: t,
+        where: {
+          id: assignment.shipment_id,
+        },
+        transaction,
       }
     );
 
-    if (relatedItem) {
-      await ShipmentItem.update(
-        {
-          status: getItemStatusByIssueType(issueType),
-        },
-        {
-          where: { id: relatedItem.id },
-          transaction: t,
-        }
-      );
+    const routeIds = uniqueValues(
+      items.map((item) => getPrimaryItemRoute(item).route_id)
+    );
 
-      await ScanLog.create(
-        {
-          shipment_id: shipment.id,
-          shipment_item_id: relatedItem.id,
-          scanned_by_user_id: driverId,
-          scan_type: SCAN_TYPE.ISSUE,
-          scanned_at: now,
-          notes: payload.notes,
-        },
-        { transaction: t }
-      );
-    }
-
-    if (relatedItem && relatedRoute && shouldCreateConditionLog(issueType)) {
-      await ItemConditionLog.create(
-        {
-          shipment_item_id: relatedItem.id,
-          shipment_route_id: relatedRoute.id,
-          checked_by_user_id: driverId,
-          condition_status: issueType,
-          photo_url: payload.photo_url || null,
-          notes: payload.notes,
-        },
-        { transaction: t }
-      );
-    }
-
-    await writeLog(shipment.id, driverId, 'ISSUE_REPORTED', `[${issueType}] ${payload.notes}`, t);
-
-    await t.commit();
-
-    return {
-      assignment_id: assignment.id,
-      shipment_id: shipment.id,
-      shipment_code: shipment.shipment_code,
-      assignment_status: ASSIGNMENT_STATUS.ISSUE_REPORTED,
-      shipment_status: newShipmentStatus,
-
-      issue: {
-        type: issueType,
-        notes: payload.notes,
-        item_code: payload.item_code || null,
-        route_id: relatedRoute?.id || null,
-        photo_url: payload.photo_url || null,
+    await Route.update(
+      {
+        status: ROUTE_STATUS.IN_PROGRESS,
       },
-    };
-  } catch (err) {
-    await t.rollback();
-    throw err;
+      {
+        where: {
+          id: routeIds,
+          status: ROUTE_STATUS.PENDING,
+        },
+        transaction,
+      }
+    );
+
+    await writeShipmentLog(
+      assignment.shipment_id,
+      driverUserId,
+      'PICKUP_CONFIRMED',
+      `Pickup dikonfirmasi untuk ${items.length} barang.`,
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getDetailedAssignment(assignmentId);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
   }
 };
 
-// GET /api/drivers/history — Driver miliknya | Admin semua selesai
-export const getDriverHistoryService = async (actor) => {
-  const assignmentWhere = {
-    status: { [Op.in]: DONE_ASSIGNMENT_STATUSES },
+// POST /api/drivers/tasks/:assignmentId/confirm-delivery
+export const confirmDeliveryService = async (
+  assignmentId,
+  driverUserId,
+  payload
+) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const assignment = await getAssignmentForAction(
+      assignmentId,
+      driverUserId,
+      transaction
+    );
+
+    const route = await getRouteForDelivery(
+      assignment.shipment_id,
+      payload.route_id,
+      payload.item_codes,
+      transaction
+    );
+
+    const normalizedItemCodes = uniqueValues(payload.item_codes);
+
+    const items = await Item.findAll({
+      where: {
+        shipment_id: assignment.shipment_id,
+        item_code: {
+          [Op.in]: normalizedItemCodes,
+        },
+      },
+      include: [
+        {
+          model: ItemRoute,
+          as: 'itemRoutes',
+          required: true,
+          where: {
+            route_id: route.id,
+          },
+        },
+      ],
+      transaction,
+    });
+
+    if (items.length !== normalizedItemCodes.length) {
+      const foundCodes = items.map((item) => item.item_code);
+      const notFoundCodes = normalizedItemCodes.filter(
+        (itemCode) => !foundCodes.includes(itemCode)
+      );
+
+      throw new AppError(
+        `Barang tidak ditemukan pada rute ini: ${notFoundCodes.join(', ')}`,
+        404
+      );
+    }
+
+    for (const item of items) {
+      const itemRoute = item.itemRoutes?.[0];
+
+      if (!itemRoute) {
+        throw new AppError(
+          `Data tracking rute untuk barang ${item.item_code} tidak ditemukan`,
+          404
+        );
+      }
+
+      if (!itemRoute.is_scanned_pickup) {
+        throw new AppError(
+          `Barang ${item.item_code} belum dikonfirmasi pickup`,
+          400
+        );
+      }
+
+      await itemRoute.update(
+        {
+          is_scanned_delivery: true,
+          delivery_scanned_at: itemRoute.delivery_scanned_at || new Date(),
+          delivery_scanned_by_user_id:
+            itemRoute.delivery_scanned_by_user_id || driverUserId,
+          status: ITEM_ROUTE_STATUS.DELIVERED,
+        },
+        { transaction }
+      );
+
+      await item.update(
+        {
+          status: ITEM_STATUS.DELIVERED,
+        },
+        { transaction }
+      );
+
+      await createScanLog(
+        {
+          shipmentId: assignment.shipment_id,
+          routeId: route.id,
+          itemId: item.id,
+          itemRouteId: itemRoute.id,
+          scannedByUserId: driverUserId,
+          scanType: 'DELIVERY',
+          notes:
+            payload.notes ||
+            `Delivery barang ${item.item_code} - kondisi ${payload.condition_status}`,
+        },
+        transaction
+      );
+    }
+
+    if (payload.photo_url) {
+      const existingProof = await DeliveryProof.findOne({
+        where: {
+          route_id: route.id,
+          driver_user_id: driverUserId,
+        },
+        transaction,
+      });
+
+      if (existingProof) {
+        await existingProof.update(
+          {
+            photo_url: payload.photo_url,
+          },
+          { transaction }
+        );
+      } else {
+        await DeliveryProof.create(
+          {
+            route_id: route.id,
+            driver_user_id: driverUserId,
+            photo_url: payload.photo_url,
+          },
+          { transaction }
+        );
+      }
+    }
+
+    const remainingRouteItems = await ItemRoute.count({
+      where: {
+        route_id: route.id,
+        is_scanned_delivery: false,
+      },
+      transaction,
+    });
+
+    if (remainingRouteItems === 0) {
+      await route.update(
+        {
+          status: ROUTE_STATUS.DELIVERED,
+        },
+        { transaction }
+      );
+    } else {
+      await route.update(
+        {
+          status: ROUTE_STATUS.IN_PROGRESS,
+        },
+        { transaction }
+      );
+    }
+
+    const newShipmentStatus = await refreshShipmentProgress(
+      assignment.shipment_id,
+      assignment.id,
+      transaction
+    );
+
+    await writeShipmentLog(
+      assignment.shipment_id,
+      driverUserId,
+      'DELIVERY_CONFIRMED',
+      `Delivery dikonfirmasi untuk ${items.length} barang pada rute ${route.route_order}.`,
+      transaction
+    );
+
+    await transaction.commit();
+
+    return {
+      assignment: await getDetailedAssignment(assignmentId),
+      shipment_status: newShipmentStatus,
+    };
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
+
+// POST /api/drivers/tasks/:assignmentId/report-issue
+export const reportIssueService = async (assignmentId, driverUserId, payload) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const assignment = await getAssignmentForAction(
+      assignmentId,
+      driverUserId,
+      transaction
+    );
+
+    let route = null;
+    let item = null;
+    let itemRoute = null;
+
+    if (payload.route_id) {
+      route = await Route.findOne({
+        where: {
+          id: payload.route_id,
+          shipment_id: assignment.shipment_id,
+        },
+        transaction,
+      });
+
+      if (!route) {
+        throw new AppError('Rute pengiriman tidak ditemukan pada tugas ini', 404);
+      }
+    }
+
+    if (payload.item_code) {
+      item = await Item.findOne({
+        where: {
+          shipment_id: assignment.shipment_id,
+          item_code: payload.item_code,
+        },
+        include: [itemRouteInclude],
+        transaction,
+      });
+
+      if (!item) {
+        throw new AppError('Barang tidak ditemukan pada tugas ini', 404);
+      }
+
+      if (route) {
+        itemRoute = item.itemRoutes?.find(
+          (currentItemRoute) => currentItemRoute.route_id === route.id
+        );
+
+        if (!itemRoute) {
+          throw new AppError('Barang tidak terdaftar pada rute yang dipilih', 404);
+        }
+      } else {
+        itemRoute = item.itemRoutes?.[0] || null;
+      }
+    }
+
+    const issueNotes = [
+      `Tipe masalah: ${payload.issue_type}`,
+      payload.notes,
+      payload.photo_url ? `Foto: ${payload.photo_url}` : null,
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    await createScanLog(
+      {
+        shipmentId: assignment.shipment_id,
+        routeId: route?.id || itemRoute?.route_id || null,
+        itemId: item?.id || null,
+        itemRouteId: itemRoute?.id || null,
+        scannedByUserId: driverUserId,
+        scanType: 'ISSUE',
+        notes: issueNotes,
+      },
+      transaction
+    );
+
+    await writeShipmentLog(
+      assignment.shipment_id,
+      driverUserId,
+      'ISSUE_REPORTED',
+      issueNotes,
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getDetailedAssignment(assignmentId);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
+
+// GET /api/drivers/history
+export const getDriverHistoryService = async (user) => {
+  const where = {
+    status: {
+      [Op.in]: [
+        ASSIGNMENT_STATUS.COMPLETED,
+        ASSIGNMENT_STATUS.CANCELLED,
+      ],
+    },
   };
 
-  if (isDriver(actor)) {
-    assignmentWhere.driver_user_id = actor.id;
+  if (user.role === 'DRIVER') {
+    where.driver_user_id = user.id;
   }
 
-  const assignments = await ShipmentAssignment.findAll({
-    where: assignmentWhere,
+  return Assignment.findAll({
+    where,
     include: [
-      {
-        model: User,
-        as: 'driver',
-        attributes: driverAttributes,
-      },
-      {
-        model: Shipment,
-        as: 'shipment',
-        required: true,
-        include: [
-          {
-            model: User,
-            as: 'creator',
-            attributes: ['id', 'fullname', 'phone'],
-          },
-          {
-            model: ShipmentItem,
-            as: 'items',
-            attributes: ['id', 'item_code', 'item_name', 'status'],
-          },
-          {
-            model: ShipmentRoute,
-            as: 'routes',
-            separate: true,
-            order: [['route_order', 'ASC']],
-            attributes: ['id', 'route_order', 'status'],
-          },
-        ],
-      },
+      driverInclude,
+      assignedByInclude,
+      shipmentTaskInclude,
     ],
-    order: [['updatedAt', 'DESC']],
-  });
-
-  return assignments.map((assignment) => {
-    const plain = assignment.toJSON();
-    const shipment = plain.shipment;
-    const taskStatus = deriveTaskStatus(plain.status, shipment.status);
-    const finishedAt = plain.completed_at || plain.updatedAt;
-
-    return {
-      assignment_id: plain.id,
-      shipment_id: shipment.id,
-      shipment_code: shipment.shipment_code,
-      title: shipment.title,
-
-      status: taskStatus,
-      raw_assignment_status: plain.status,
-      raw_shipment_status: shipment.status,
-      variant: STATUS_VARIANT[taskStatus] ?? 'secondary',
-
-      driver: plain.driver,
-      sender: shipment.creator?.fullname ?? '-',
-
-      item_count: shipment.items?.length ?? 0,
-      route_count: shipment.routes?.length ?? 0,
-
-      assigned_at: plain.assigned_at,
-      pickup_at: plain.pickup_at,
-      finished_at: finishedAt,
-      duration: calcDuration(plain.assigned_at, finishedAt),
-    };
+    order: [['completed_at', 'DESC'], ['updatedAt', 'DESC']],
   });
 };
+

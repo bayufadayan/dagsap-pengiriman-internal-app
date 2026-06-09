@@ -48,3 +48,13 @@ export async function reportDriverIssueApi(assignmentId, payload) {
 
   return response.data;
 }
+
+export async function uploadDriverProofImageApi(formData) {
+  const response = await axiosInstance.post("/uploads", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+
+  return response.data;
+}

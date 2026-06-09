@@ -1,142 +1,181 @@
+
 import { asyncHandler } from '#utils/asyncHandler';
 import {
   createShipmentSchema,
   getShipmentsQuerySchema,
+  updateShipmentByIdSchema,
   assignDriverSchema,
   cancelShipmentSchema,
+  shipmentCodeParamSchema,
+  confirmReceiveParamSchema,
   confirmReceiveSchema,
 } from '#validations/shipment.validation';
 import {
   createShipmentService,
   getAllShipmentsService,
   getShipmentByIdService,
-  getShipmentByCodeService,
+  updateShipmentService,
+  deleteShipmentService,
   getMyShipmentsService,
   getIncomingShipmentsService,
+  getShipmentByCodeService,
   assignDriverService,
   cancelShipmentService,
-  confirmReceiveService,
+  confirmReceiveShipmentService,
 } from '#services/shipment.service';
 
-// POST /api/shipments — User, Admin
 export const createShipment = asyncHandler(async (req, res) => {
-  let parsedPayload;
-  try {
-    parsedPayload = JSON.parse(req.body.payload);
-  } catch {
-    return res.status(400).json({
-      success: false,
-      message: 'Format payload tidak valid. Pastikan formatnya JSON string.',
-      data: null,
-    });
-  }
-
-  const validatedData = createShipmentSchema.parse(parsedPayload);
-  const result = await createShipmentService(req.user.id, validatedData, req.files);
+  const creatorUserId = req.user.id;
+  const validatedPayload = createShipmentSchema.parse(req.body);
+  const shipment = await createShipmentService(creatorUserId, validatedPayload);
 
   return res.status(201).json({
     success: true,
-    message: 'Resi pengiriman berhasil dibuat',
-    data: result,
+    message: 'Pengiriman berhasil dibuat',
+    data: shipment,
   });
 });
 
-// GET /api/shipments — Admin only
 export const getAllShipments = asyncHandler(async (req, res) => {
   const validatedQuery = getShipmentsQuerySchema.parse(req.query);
   const result = await getAllShipmentsService(validatedQuery);
 
   return res.status(200).json({
     success: true,
-    message: 'Daftar resi berhasil diambil',
+    message: 'Daftar pengiriman berhasil diambil',
     data: result,
   });
 });
 
-// GET /api/shipments/my — User, Admin
-export const getMyShipments = asyncHandler(async (req, res) => {
-  const shipments = await getMyShipmentsService(req.user.id);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Riwayat pengiriman saya berhasil diambil',
-    data: shipments,
-  });
-});
-
-// GET /api/shipments/incoming — User, Admin
-export const getIncomingShipments = asyncHandler(async (req, res) => {
-  const shipments = await getIncomingShipmentsService(req.user.id);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Daftar penerimaan saya berhasil diambil',
-    data: shipments,
-  });
-});
-
-// GET /api/shipments/track/:code — Login user (semua role)
-export const getShipmentByCode = asyncHandler(async (req, res) => {
-  const shipment = await getShipmentByCodeService(req.params.code);
-
-  if (!shipment) {
-    return res.status(404).json({
-      success: false,
-      message: 'Data resi tidak ditemukan',
-      data: null,
-    });
-  }
-
-  return res.status(200).json({
-    success: true,
-    message: 'Detail resi berhasil diambil',
-    data: shipment,
-  });
-});
-
-// GET /api/shipments/:id — Admin only
 export const getShipmentById = asyncHandler(async (req, res) => {
-  const shipment = await getShipmentByIdService(req.params.id);
+  const shipmentId = req.params.id;
+  const shipment = await getShipmentByIdService(shipmentId);
 
   return res.status(200).json({
     success: true,
-    message: 'Detail shipment berhasil diambil',
+    message: 'Detail pengiriman berhasil diambil',
     data: shipment,
   });
 });
 
-// PATCH /api/shipments/:id/assign-driver — Admin only
+export const updateShipment = asyncHandler(async (req, res) => {
+  const shipmentId = req.params.id;
+  const actorId = req.user.id;
+  const validatedPayload = updateShipmentByIdSchema.parse(req.body);
+
+  const updatedShipment = await updateShipmentService(
+    shipmentId,
+    validatedPayload,
+    actorId
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Pengiriman berhasil diperbarui',
+    data: updatedShipment,
+  });
+});
+
+export const deleteShipment = asyncHandler(async (req, res) => {
+  const shipmentId = req.params.id;
+  const actorId = req.user.id;
+  await deleteShipmentService(shipmentId, actorId);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Pengiriman berhasil dihapus',
+    data: null,
+  });
+});
+
+export const getMyShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const validatedQuery = getShipmentsQuerySchema.parse(req.query);
+
+  const result = await getMyShipmentsService(userId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar pengiriman saya berhasil diambil',
+    data: result,
+  });
+});
+
+export const getIncomingShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const validatedQuery = getShipmentsQuerySchema.parse(req.query);
+
+  const result = await getIncomingShipmentsService(userId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar pengiriman masuk berhasil diambil',
+    data: result,
+  });
+});
+
+export const getShipmentByCode = asyncHandler(async (req, res) => {
+  const { code } = shipmentCodeParamSchema.parse(req.params);
+
+  const shipment = await getShipmentByCodeService(code);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail pengiriman berhasil diambil',
+    data: shipment,
+  });
+});
+
 export const assignDriver = asyncHandler(async (req, res) => {
-  const validatedData = assignDriverSchema.parse(req.body);
-  const result = await assignDriverService(req.params.id, req.user.id, validatedData);
+  const shipmentId = req.params.id;
+  const actorId = req.user.id;
+  const validatedPayload = assignDriverSchema.parse(req.body);
+
+  const shipment = await assignDriverService(
+    shipmentId,
+    validatedPayload,
+    actorId
+  );
 
   return res.status(200).json({
     success: true,
     message: 'Driver berhasil ditugaskan',
-    data: result,
+    data: shipment,
   });
 });
 
-// PATCH /api/shipments/:id/cancel — User, Admin
 export const cancelShipment = asyncHandler(async (req, res) => {
-  const validatedData = cancelShipmentSchema.parse(req.body);
-  const result = await cancelShipmentService(req.params.id, req.user, validatedData);
+  const shipmentId = req.params.id;
+  const actor = req.user;
+  const validatedPayload = cancelShipmentSchema.parse(req.body);
+
+  const shipment = await cancelShipmentService(
+    shipmentId,
+    validatedPayload,
+    actor
+  );
 
   return res.status(200).json({
     success: true,
     message: 'Pengiriman berhasil dibatalkan',
-    data: result,
+    data: shipment,
   });
 });
 
-// PATCH /api/shipments/incoming/:routeId/confirm-receive — User, Admin
-export const confirmReceive = asyncHandler(async (req, res) => {
-  const validatedData = confirmReceiveSchema.parse(req.body);
-  const result = await confirmReceiveService(req.params.routeId, req.user.id, validatedData);
+export const confirmReceiveShipment = asyncHandler(async (req, res) => {
+  const { recipientId } = confirmReceiveParamSchema.parse(req.params);
+  const validatedPayload = confirmReceiveSchema.parse(req.body || {});
+
+  const shipment = await confirmReceiveShipmentService(
+    recipientId,
+    req.user,
+    validatedPayload
+  );
 
   return res.status(200).json({
     success: true,
-    message: 'Barang berhasil dikonfirmasi diterima',
-    data: result,
+    message: 'Penerimaan barang berhasil dikonfirmasi',
+    data: shipment,
   });
 });
+

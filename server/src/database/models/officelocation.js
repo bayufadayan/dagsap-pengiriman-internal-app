@@ -4,7 +4,7 @@ import { Model } from 'sequelize';
 export default (sequelize, DataTypes) => {
   class OfficeLocation extends Model {
     static associate(models) {
-      OfficeLocation.hasMany(models.ShipmentRoute, {
+      OfficeLocation.hasMany(models.Route, {
         foreignKey: 'office_location_id',
         as: 'routes',
       });
@@ -35,26 +35,6 @@ export default (sequelize, DataTypes) => {
       address: {
         type: DataTypes.TEXT,
         allowNull: false,
-      },
-      building: {
-        type: DataTypes.STRING(100),
-        allowNull: true,
-      },
-      floor: {
-        type: DataTypes.STRING(50),
-        allowNull: true,
-      },
-      room: {
-        type: DataTypes.STRING(100),
-        allowNull: true,
-      },
-      department: {
-        type: DataTypes.STRING(100),
-        allowNull: true,
-      },
-      notes: {
-        type: DataTypes.TEXT,
-        allowNull: true,
       },
       is_active: {
         type: DataTypes.BOOLEAN,

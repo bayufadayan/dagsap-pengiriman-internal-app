@@ -8,6 +8,7 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
+
       ShipmentLog.belongsTo(models.User, {
         foreignKey: 'actor_user_id',
         as: 'actor',

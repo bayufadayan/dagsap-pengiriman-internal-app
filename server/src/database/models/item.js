@@ -1,4 +1,6 @@
 'use strict';
+
+import { ITEM_STATUS, ITEM_TYPE } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
@@ -8,13 +10,20 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-      ShipmentItem.hasMany(models.ScanLog, {
-        foreignKey: 'shipment_item_id',
-        as: 'scans',
+
+      ShipmentItem.belongsTo(models.Recipient, {
+        foreignKey: 'recipient_id',
+        as: 'recipient',
       });
-      ShipmentItem.hasMany(models.ItemConditionLog, {
-        foreignKey: 'shipment_item_id',
-        as: 'conditionLogs',
+
+      ShipmentItem.hasMany(models.ItemRoute, {
+        foreignKey: 'item_id',
+        as: 'itemRoutes',
+      });
+
+      ShipmentItem.hasMany(models.ScanLog, {
+        foreignKey: 'item_id',
+        as: 'scanLogs',
       });
     }
   }
@@ -31,6 +40,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.BIGINT,
         allowNull: false,
       },
+      recipient_id: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
       item_code: {
         type: DataTypes.STRING(100),
         allowNull: true,
@@ -41,9 +54,9 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       item_type: {
-        type: DataTypes.ENUM('DOCUMENT', 'PACKAGE'),
+        type: DataTypes.ENUM(...Object.values(ITEM_TYPE)),
         allowNull: false,
-        defaultValue: 'PACKAGE',
+        defaultValue: ITEM_TYPE.PACKAGE,
       },
       description: {
         type: DataTypes.TEXT,
@@ -57,16 +70,21 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: true,
       },
-      status: {
-        type: DataTypes.ENUM('PENDING', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'LOST', 'DAMAGED'),
+      is_round_trip: {
+        type: DataTypes.BOOLEAN,
         allowNull: false,
-        defaultValue: 'PENDING',
+        defaultValue: false,
+      },
+      status: {
+        type: DataTypes.ENUM(...Object.values(ITEM_STATUS)),
+        allowNull: false,
+        defaultValue: ITEM_STATUS.PENDING,
       },
     },
     {
       sequelize,
-      modelName: 'ShipmentItem',
-      tableName: 'shipment_items',
+      modelName: 'Item',
+      tableName: 'items',
       timestamps: true,
       underscored: true,
     }

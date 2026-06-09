@@ -12,8 +12,13 @@ import {
 } from "lucide-react";
 
 import { useAdminDashboardQuery } from "@/hooks/queries/useAdminQueries";
-import { DataState, PageHeader, StatusBadge } from "@/components/features/admin/AdminSharedComponents";
+import {
+  DataState,
+  PageHeader,
+  StatusBadge,
+} from "@/components/features/admin/AdminSharedComponents";
 import { formatDateTime, getShipmentCounts } from "@/lib/utils/adminUtils";
+import { normalizeAdminDashboardData } from "@/lib/utils/dashboardUtils";
 import { getApiErrorMessage } from "@/lib/utils/apiError";
 
 function StatCard({ label, value, description, icon: Icon, variant = "primary" }) {
@@ -94,13 +99,18 @@ function RecentShipmentList({ shipments = [] }) {
             const counts = getShipmentCounts(shipment);
 
             return (
-              <Link key={shipment.id} to="/admin/shipments" className="list-group-item list-group-item-action p-3">
+              <Link
+                key={shipment.id}
+                to="/admin/shipments"
+                className="list-group-item list-group-item-action p-3"
+              >
                 <div className="d-flex align-items-start justify-content-between gap-3">
                   <div className="overflow-hidden">
                     <div className="fw-bold text-truncate">{shipment.shipment_code}</div>
                     <div className="small text-secondary text-truncate">{shipment.title}</div>
                     <div className="small text-secondary mt-1">
-                      {shipment.creator?.fullname || "-"} • {counts.itemCount} barang • {counts.routeCount} tujuan
+                      {shipment.creator?.fullname || "-"} • {counts.itemCount} barang •{" "}
+                      {counts.routeCount} tujuan
                     </div>
                   </div>
                   <StatusBadge status={shipment.status} />
@@ -143,16 +153,52 @@ function RecentActivityList({ activities = [] }) {
 
 export default function DashboardAdminPage() {
   const dashboardQuery = useAdminDashboardQuery();
-  const dashboard = dashboardQuery.data?.data;
-  const summary = dashboard?.summary ?? {};
+  const dashboard = normalizeAdminDashboardData(dashboardQuery.data);
+  const summary = dashboard.summary;
 
   const stats = [
-    { label: "Total Pengiriman", value: summary.totalShipments, description: "Seluruh data pengiriman", icon: Package, variant: "primary" },
-    { label: "Menunggu Plotting", value: summary.pendingAssignments, description: "Belum punya driver", icon: ClipboardList, variant: "warning" },
-    { label: "Aktif Berjalan", value: summary.activeShipments, description: "Driver sedang bertugas", icon: Truck, variant: "info" },
-    { label: "Selesai", value: summary.completedShipments, description: "Pengiriman completed", icon: CheckCircle2, variant: "success" },
-    { label: "Kendala", value: summary.issueShipments, description: "Cancel, delay, atau failed", icon: AlertTriangle, variant: "danger" },
-    { label: "Total User", value: summary.totalUsers, description: `${summary.totalDrivers ?? 0} driver terdaftar`, icon: Users, variant: "secondary" },
+    {
+      label: "Total Pengiriman",
+      value: summary.totalShipments,
+      description: "Seluruh data pengiriman",
+      icon: Package,
+      variant: "primary",
+    },
+    {
+      label: "Menunggu Plotting",
+      value: summary.pendingAssignments,
+      description: "Belum punya driver",
+      icon: ClipboardList,
+      variant: "warning",
+    },
+    {
+      label: "Aktif Berjalan",
+      value: summary.activeShipments,
+      description: "Driver sedang bertugas",
+      icon: Truck,
+      variant: "info",
+    },
+    {
+      label: "Selesai",
+      value: summary.completedShipments,
+      description: "Pengiriman completed",
+      icon: CheckCircle2,
+      variant: "success",
+    },
+    {
+      label: "Kendala",
+      value: summary.issueShipments,
+      description: "Cancel, delay, atau failed",
+      icon: AlertTriangle,
+      variant: "danger",
+    },
+    {
+      label: "Total User",
+      value: summary.totalUsers,
+      description: `${summary.totalDrivers ?? 0} driver terdaftar`,
+      icon: Users,
+      variant: "secondary",
+    },
   ];
 
   return (
@@ -164,7 +210,11 @@ export default function DashboardAdminPage() {
           icon={Activity}
           breadcrumb={[{ label: "Dashboard", active: true }]}
           action={
-            <button type="button" className="btn btn-outline-secondary rounded-3" onClick={() => dashboardQuery.refetch()}>
+            <button
+              type="button"
+              className="btn btn-outline-secondary rounded-3"
+              onClick={() => dashboardQuery.refetch()}
+            >
               <RefreshCcw size={16} className="me-2" />
               Refresh
             </button>
@@ -186,13 +236,13 @@ export default function DashboardAdminPage() {
 
           <div className="row g-4">
             <div className="col-12 col-xl-7">
-              <WeeklyChart data={dashboard?.weeklyShipments ?? []} />
+              <WeeklyChart data={dashboard.weeklyShipments} />
             </div>
             <div className="col-12 col-xl-5">
-              <RecentShipmentList shipments={dashboard?.recentShipments ?? []} />
+              <RecentShipmentList shipments={dashboard.shipments} />
             </div>
             <div className="col-12">
-              <RecentActivityList activities={dashboard?.recentActivities ?? []} />
+              <RecentActivityList activities={dashboard.recentActivities} />
             </div>
           </div>
         </DataState>

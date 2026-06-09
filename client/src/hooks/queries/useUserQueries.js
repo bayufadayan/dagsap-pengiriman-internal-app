@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getMyProfileApi, getUserDashboardOverviewApi } from "@/api/userService";
+import { getMyProfileApi } from "@/api/userService";
+import { getUserDashboardApi } from "@/api/dashboardService";
 import { queryKeys } from "@/lib/constants/queryKeys";
 
 export function useUserDashboardQuery(options = {}) {
   return useQuery({
     queryKey: queryKeys.dashboard.user,
-    queryFn: getUserDashboardOverviewApi,
+    queryFn: getUserDashboardApi,
     staleTime: 1000 * 60,
     ...options,
   });

@@ -19,11 +19,31 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      shipment_item_id: {
+      route_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
-          model: 'shipment_items',
+          model: 'routes',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      item_id: {
+        type: Sequelize.UUID,
+        allowNull: true,
+        references: {
+          model: 'items',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'SET NULL',
+      },
+      item_route_id: {
+        type: Sequelize.UUID,
+        allowNull: true,
+        references: {
+          model: 'item_routes',
           key: 'id',
         },
         onUpdate: 'CASCADE',
@@ -64,9 +84,21 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('scan_logs', ['shipment_id'], { name: 'idx_scanlogs_shipment' });
-    await queryInterface.addIndex('scan_logs', ['shipment_item_id'], { name: 'idx_scanlogs_item' });
-    await queryInterface.addIndex('scan_logs', ['scanned_by_user_id'], { name: 'idx_scanlogs_scanner' });
+    await queryInterface.addIndex('scan_logs', ['shipment_id'], {
+      name: 'idx_scanlogs_shipment',
+    });
+    await queryInterface.addIndex('scan_logs', ['route_id'], {
+      name: 'idx_scanlogs_route',
+    });
+    await queryInterface.addIndex('scan_logs', ['item_id'], {
+      name: 'idx_scanlogs_item',
+    });
+    await queryInterface.addIndex('scan_logs', ['item_route_id'], {
+      name: 'idx_scanlogs_item_route',
+    });
+    await queryInterface.addIndex('scan_logs', ['scanned_by_user_id'], {
+      name: 'idx_scanlogs_scanner',
+    });
   },
 
   async down(queryInterface) {

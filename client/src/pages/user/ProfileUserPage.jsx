@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Alert, Form } from "react-bootstrap";
 import {
   Bell,
+  BriefcaseBusiness,
+  Building2,
   ChevronRight,
   Headphones,
   Info,
@@ -9,9 +11,11 @@ import {
   LockKeyhole,
   LogOut,
   Mail,
+  MapPin,
   Pencil,
   Phone,
   Save,
+  IdCard,
   ShieldCheck,
   UserRound,
   X,
@@ -85,6 +89,22 @@ function AccountInfoRow({ icon: Icon, label, value, withBorder = true }) {
       </div>
     </div>
   );
+}
+
+function getPositionText(profile) {
+  const positionName = profile?.position?.name;
+  const divisionName = profile?.position?.division?.name;
+
+  if (positionName && divisionName) return `${positionName} • ${divisionName}`;
+  return positionName || divisionName || "-";
+}
+
+function getLocationText(profile) {
+  const location = profile?.defaultLocation;
+
+  if (!location) return "-";
+
+  return [location.name, location.code].filter(Boolean).join(" • ");
 }
 
 function getInitials(name) {
@@ -231,6 +251,17 @@ export default function ProfileUserPage() {
           <div className="d-flex justify-content-center align-items-center py-5">
             <Loader2 size={32} className="text-primary animate-spin" />
           </div>
+        ) : profileQuery.isError ? (
+          <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4">
+            Gagal mengambil data profil. Silakan muat ulang.
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
+              onClick={() => profileQuery.refetch()}
+            >
+              Coba Lagi
+            </button>
+          </div>
         ) : (
           <div className="row g-4">
             <div className="col-12 col-lg-4">
@@ -257,9 +288,9 @@ export default function ProfileUserPage() {
                   <div className="col-12 col-sm-6 col-lg-12">
                     <div className="bg-light border rounded-4 p-3 h-100">
                       <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
-                        Nama Lengkap
+                        NIK / Employee ID
                       </div>
-                      <div className="fw-bold small mt-1">{profile?.fullname || "-"}</div>
+                      <div className="fw-bold small mt-1">{profile?.employee_id || "-"}</div>
                     </div>
                   </div>
 
@@ -275,11 +306,18 @@ export default function ProfileUserPage() {
                   <div className="col-12">
                     <div className="bg-light border rounded-4 p-3 h-100">
                       <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
+                        Posisi / Divisi
+                      </div>
+                      <div className="fw-bold small mt-1">{getPositionText(profile)}</div>
+                    </div>
+                  </div>
+
+                  <div className="col-12">
+                    <div className="bg-light border rounded-4 p-3 h-100">
+                      <div className="text-secondary" style={{ fontSize: "0.8rem" }}>
                         Lokasi Default
                       </div>
-                      <div className="fw-bold small mt-1">
-                        {profile?.defaultLocation?.name || "-"}
-                      </div>
+                      <div className="fw-bold small mt-1">{getLocationText(profile)}</div>
                     </div>
                   </div>
                 </div>
@@ -316,6 +354,26 @@ export default function ProfileUserPage() {
                         icon={Phone}
                         label="Nomor Telepon"
                         value={profile?.phone || "-"}
+                      />
+                      <AccountInfoRow
+                        icon={IdCard}
+                        label="Employee ID"
+                        value={profile?.employee_id || "-"}
+                      />
+                      <AccountInfoRow
+                        icon={BriefcaseBusiness}
+                        label="Posisi"
+                        value={profile?.position?.name || "-"}
+                      />
+                      <AccountInfoRow
+                        icon={Building2}
+                        label="Divisi"
+                        value={profile?.position?.division?.name || "-"}
+                      />
+                      <AccountInfoRow
+                        icon={MapPin}
+                        label="Lokasi Default"
+                        value={profile?.defaultLocation?.address || getLocationText(profile)}
                       />
                       <AccountInfoRow
                         icon={ShieldCheck}

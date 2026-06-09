@@ -24,7 +24,7 @@ export const getProfileService = async (userId) => {
       {
         model: OfficeLocation,
         as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address', 'building', 'floor', 'room', 'department'],
+        attributes: ['id', 'name', 'code', 'address'],
       },
     ],
   });
@@ -88,7 +88,7 @@ export const getUserByIdService = async (userId) => {
       {
         model: OfficeLocation,
         as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address', 'building', 'floor', 'room', 'department'],
+        attributes: ['id', 'name', 'code', 'address'],
       },
     ],
   });

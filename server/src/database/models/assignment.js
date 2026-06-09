@@ -1,25 +1,26 @@
 'use strict';
+import { ASSIGNMENT_STATUS } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
-  class ShipmentAssignment extends Model {
+  class Assignment extends Model {
     static associate(models) {
-      ShipmentAssignment.belongsTo(models.Shipment, {
+      Assignment.belongsTo(models.Shipment, {
         foreignKey: 'shipment_id',
         as: 'shipment',
       });
-      ShipmentAssignment.belongsTo(models.User, {
+      Assignment.belongsTo(models.User, {
         foreignKey: 'driver_user_id',
         as: 'driver',
       });
-      ShipmentAssignment.belongsTo(models.User, {
+      Assignment.belongsTo(models.User, {
         foreignKey: 'assigned_by',
         as: 'assignedBy',
       });
     }
   }
 
-  ShipmentAssignment.init(
+  Assignment.init(
     {
       id: {
         type: DataTypes.UUID,
@@ -52,15 +53,7 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM(
-          'ASSIGNED',
-          'IN_PROGRESS',
-          'IN_TRANSIT',
-          'ISSUE_REPORTED',
-          'COMPLETED',
-          'CANCELLED',
-          'FAILED'
-        ),
+        type: DataTypes.ENUM(...Object.values(ASSIGNMENT_STATUS)),
         allowNull: false,
         defaultValue: 'ASSIGNED',
       },
@@ -71,12 +64,12 @@ export default (sequelize, DataTypes) => {
     },
     {
       sequelize,
-      modelName: 'ShipmentAssignment',
-      tableName: 'shipment_assignments',
+      modelName: 'Assignment',
+      tableName: 'assignments',
       timestamps: true,
       underscored: true,
     }
   );
 
-  return ShipmentAssignment;
+  return Assignment;
 };

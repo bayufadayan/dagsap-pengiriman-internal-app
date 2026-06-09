@@ -17,4 +17,11 @@ export default defineConfig({
       "@utils": path.resolve(__dirname, "./src/utils"),
     },
   },
+  server: {
+    allowedHosts: [
+      "vicontiel-uncomprehensive-zora.ngrok-free.dev",
+      "bl65c4t2-8080.asse.devtunnels.ms",
+    ],
+    host: true,
+  },
 });

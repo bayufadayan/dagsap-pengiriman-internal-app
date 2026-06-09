@@ -1,4 +1,5 @@
 import express from 'express';
+
 import {
   getAvailableDrivers,
   getDriverTasks,
@@ -9,13 +10,18 @@ import {
   reportIssue,
   getDriverHistory,
 } from '#controllers/driver.controller';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
+import {
+  authenticate,
+  authorize,
+} from '#middlewares/auth.middleware';
 
 const router = express.Router();
 
 router.use(authenticate);
 
 router.get('/available', authorize('ADMIN'), getAvailableDrivers);
+
 router.get('/tasks', authorize('DRIVER', 'ADMIN'), getDriverTasks);
 router.get('/tasks/:assignmentId', authorize('DRIVER', 'ADMIN'), getDriverTaskDetail);
 

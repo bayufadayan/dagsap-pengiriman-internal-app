@@ -3,29 +3,33 @@ import { DataTypes } from 'sequelize';
 
 import DivisionModel from './division.js';
 import PositionModel from './position.js';
+import OfficeLocationModel from './officelocation.js';
 import UserModel from './user.js';
 import ShipmentModel from './shipment.js';
-import ShipmentRouteModel from './shipmentroute.js';
-import ShipmentAssignmentModel from './shipmentassignment.js';
-import ShipmentItemModel from './shipmentitem.js';
+import RouteModel from './route.js';
+import RecipientModel from './recipient.js';
+import ItemModel from './item.js';
+import ItemRouteModel from './itemroute.js';
+import AssignmentModel from './assignment.js';
+import DeliveryProofModel from './deliveryproof.js';
 import ShipmentLogModel from './shipmentlog.js';
-import ItemConditionLogModel from './itemconditionlog.js';
 import ScanLogModel from './scanlog.js';
-import OfficeLocationModel from './officelocation.js';
 
 const db = {};
 
 db.Division = DivisionModel(sequelize, DataTypes);
 db.Position = PositionModel(sequelize, DataTypes);
+db.OfficeLocation = OfficeLocationModel(sequelize, DataTypes);
 db.User = UserModel(sequelize, DataTypes);
 db.Shipment = ShipmentModel(sequelize, DataTypes);
-db.ShipmentRoute = ShipmentRouteModel(sequelize, DataTypes);
-db.ShipmentAssignment = ShipmentAssignmentModel(sequelize, DataTypes);
-db.ShipmentItem = ShipmentItemModel(sequelize, DataTypes);
+db.Route = RouteModel(sequelize, DataTypes);
+db.Recipient = RecipientModel(sequelize, DataTypes);
+db.Item = ItemModel(sequelize, DataTypes);
+db.ItemRoute = ItemRouteModel(sequelize, DataTypes);
+db.Assignment = AssignmentModel(sequelize, DataTypes);
+db.DeliveryProof = DeliveryProofModel(sequelize, DataTypes);
 db.ShipmentLog = ShipmentLogModel(sequelize, DataTypes);
-db.ItemConditionLog = ItemConditionLogModel(sequelize, DataTypes);
 db.ScanLog = ScanLogModel(sequelize, DataTypes);
-db.OfficeLocation = OfficeLocationModel(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {
