@@ -85,10 +85,20 @@ export const deleteUserById = asyncHandler(async (req, res) => {
 });
 
 export const searchUsers = asyncHandler(async (req, res) => {
-  const { q } = req.query;
-  const searchQuery = q || '';
+  const { q, office_location_id } = req.query;
 
-  const users = await searchUsersService(searchQuery);
+  const searchQuery = typeof q === 'string' ? q.trim() : '';
+  const officeLocationId =
+    typeof office_location_id === 'string' && office_location_id.trim()
+      ? office_location_id.trim()
+      : null;
+  const currentUserId = req.user?.id;
+
+  const users = await searchUsersService({
+    searchQuery,
+    officeLocationId,
+    currentUserId,
+  });
 
   return res.status(200).json({
     success: true,
@@ -96,3 +106,4 @@ export const searchUsers = asyncHandler(async (req, res) => {
     data: users,
   });
 });
+

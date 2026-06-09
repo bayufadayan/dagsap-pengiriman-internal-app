@@ -127,18 +127,49 @@ export const deleteUserByIdService = async (userId) => {
   return true;
 };
 
-export const searchUsersService = async (searchQuery) => {
-  const users = await User.findAll({
-    where: {
-      [Op.or]: [
-        { fullname: { [Op.like]: `%${searchQuery}%` } },
-        { email: { [Op.like]: `%${searchQuery}%` } },
-      ],
-    },
+export const searchUsersService = async ({
+  searchQuery = '',
+  officeLocationId = null,
+  currentUserId = null,
+} = {}) => {
+  const keyword = typeof searchQuery === 'string' ? searchQuery.trim() : '';
 
-    attributes: ['id', 'fullname', 'email', 'role', 'phone'],
+  const whereCondition = {
+    is_active: true,
+  };
+
+  if (currentUserId) {
+    whereCondition.id = {
+      [Op.ne]: currentUserId,
+    };
+  }
+
+  if (officeLocationId) {
+    whereCondition.default_location_id = officeLocationId;
+  }
+
+  if (keyword) {
+    whereCondition[Op.or] = [
+      { fullname: { [Op.like]: `%${keyword}%` } },
+      { email: { [Op.like]: `%${keyword}%` } },
+      { employee_id: { [Op.like]: `%${keyword}%` } },
+    ];
+  }
+
+  const users = await User.findAll({
+    where: whereCondition,
+    attributes: ['id', 'employee_id', 'fullname', 'email', 'role', 'phone', 'default_location_id'],
+    include: [
+      {
+        model: OfficeLocation,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code', 'address'],
+      },
+    ],
+    order: [['fullname', 'ASC']],
     limit: 10,
   });
 
   return users;
 };
+
