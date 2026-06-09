@@ -1,3 +1,4 @@
+
 import express from 'express';
 import {
   createShipment,
@@ -10,6 +11,7 @@ import {
   getShipmentByCode,
   assignDriver,
   cancelShipment,
+  confirmReceiveShipment,
 } from '#controllers/shipment.controller';
 import {
   authenticate,
@@ -25,6 +27,7 @@ router.get('/', authorize('ADMIN'), getAllShipments);
 
 router.get('/my', authorize('USER', 'ADMIN'), getMyShipments);
 router.get('/incoming', authorize('USER', 'ADMIN'), getIncomingShipments);
+router.patch('/incoming/:recipientId/confirm-receive', authorize('USER', 'ADMIN'), confirmReceiveShipment);
 router.get('/track/:code', authenticate, getShipmentByCode);
 
 router.get('/:id', authorize('ADMIN', 'DRIVER', 'USER'), getShipmentById);
@@ -33,6 +36,6 @@ router.patch('/:id/cancel', authorize('USER', 'ADMIN'), cancelShipment);
 router.patch('/:id', authorize('ADMIN'), updateShipment);
 router.delete('/:id', authorize('ADMIN'), deleteShipment);
 
-// confirm shipment belum
 
 export default router;
+

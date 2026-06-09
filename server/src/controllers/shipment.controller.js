@@ -1,3 +1,4 @@
+
 import { asyncHandler } from '#utils/asyncHandler';
 import {
   createShipmentSchema,
@@ -6,6 +7,8 @@ import {
   assignDriverSchema,
   cancelShipmentSchema,
   shipmentCodeParamSchema,
+  confirmReceiveParamSchema,
+  confirmReceiveSchema,
 } from '#validations/shipment.validation';
 import {
   createShipmentService,
@@ -18,6 +21,7 @@ import {
   getShipmentByCodeService,
   assignDriverService,
   cancelShipmentService,
+  confirmReceiveShipmentService,
 } from '#services/shipment.service';
 
 export const createShipment = asyncHandler(async (req, res) => {
@@ -157,3 +161,21 @@ export const cancelShipment = asyncHandler(async (req, res) => {
     data: shipment,
   });
 });
+
+export const confirmReceiveShipment = asyncHandler(async (req, res) => {
+  const { recipientId } = confirmReceiveParamSchema.parse(req.params);
+  const validatedPayload = confirmReceiveSchema.parse(req.body || {});
+
+  const shipment = await confirmReceiveShipmentService(
+    recipientId,
+    req.user,
+    validatedPayload
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Penerimaan barang berhasil dikonfirmasi',
+    data: shipment,
+  });
+});
+

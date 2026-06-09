@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 import { ITEM_TYPE, SHIPMENT_STATUS } from '#constants/enums.constants';
 
@@ -216,6 +217,28 @@ export const shipmentCodeParamSchema = z.object({
     .max(100, 'Kode pengiriman tidak valid'),
 });
 
+
+export const confirmReceiveParamSchema = z.object({
+  recipientId: z
+    .string()
+    .uuid('ID penerima tidak valid'),
+});
+
+export const confirmReceiveSchema = z
+  .object({
+    notes: z
+      .string()
+      .trim()
+      .max(500, 'Catatan penerimaan maksimal 500 karakter')
+      .optional()
+      .nullable()
+      .transform((value) => {
+        if (value === '' || value === undefined || value === null) return null;
+        return value;
+      }),
+  })
+  .strict();
+
 export const assignDriverSchema = z
   .object({
     driver_user_id: z
@@ -240,3 +263,4 @@ export const cancelShipmentSchema = z
       }),
   })
   .strict();
+

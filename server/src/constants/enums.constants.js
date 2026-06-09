@@ -1,3 +1,4 @@
+
 export const ROLE = Object.freeze({
   USER: 'USER',
   DRIVER: 'DRIVER',
@@ -18,6 +19,7 @@ export const ROUTE_STATUS = Object.freeze({
   IN_PROGRESS: 'IN_PROGRESS',
   DELIVERED: 'DELIVERED',
   RECEIVED: 'RECEIVED',
+  COMPLETED: 'COMPLETED',
 });
 
 export const ITEM_STATUS = Object.freeze({
@@ -38,6 +40,7 @@ export const ITEM_ROUTE_STATUS = Object.freeze({
   SCANNED_PICKUP: 'SCANNED_PICKUP',
   SCANNED_DELIVERY: 'SCANNED_DELIVERY',
   DELIVERED: 'DELIVERED',
+  RECEIVED: 'RECEIVED',
 });
 
 export const ASSIGNMENT_STATUS = Object.freeze({

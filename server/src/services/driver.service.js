@@ -1,3 +1,4 @@
+
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
@@ -660,20 +661,6 @@ function getPrimaryItemRoute(item) {
 }
 
 async function refreshShipmentProgress(shipmentId, assignmentId, transaction) {
-  const totalItemRoutes = await ItemRoute.count({
-    include: [
-      {
-        model: Item,
-        as: 'item',
-        required: true,
-        where: {
-          shipment_id: shipmentId,
-        },
-      },
-    ],
-    transaction,
-  });
-
   const deliveredItemRoutes = await ItemRoute.count({
     where: {
       is_scanned_delivery: true,
@@ -690,31 +677,6 @@ async function refreshShipmentProgress(shipmentId, assignmentId, transaction) {
     ],
     transaction,
   });
-
-  if (totalItemRoutes > 0 && deliveredItemRoutes === totalItemRoutes) {
-    await Shipment.update(
-      {
-        status: SHIPMENT_STATUS.COMPLETED,
-      },
-      {
-        where: { id: shipmentId },
-        transaction,
-      }
-    );
-
-    await Assignment.update(
-      {
-        status: ASSIGNMENT_STATUS.COMPLETED,
-        completed_at: new Date(),
-      },
-      {
-        where: { id: assignmentId },
-        transaction,
-      }
-    );
-
-    return SHIPMENT_STATUS.COMPLETED;
-  }
 
   if (deliveredItemRoutes > 0) {
     await Shipment.update(
@@ -1314,3 +1276,4 @@ export const getDriverHistoryService = async (user) => {
     order: [['completed_at', 'DESC'], ['updatedAt', 'DESC']],
   });
 };
+

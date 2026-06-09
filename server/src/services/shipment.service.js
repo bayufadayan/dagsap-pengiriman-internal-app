@@ -1,3 +1,4 @@
+
 import { Op, Sequelize } from 'sequelize';
 
 import db from '#database/models/index';
@@ -838,6 +839,344 @@ export const getShipmentByCodeService = async (shipmentCode) => {
   return getShipmentByIdService(shipment.id);
 };
 
+
+async function getRecipientForReceive(recipientId, transaction) {
+  const recipient = await Recipient.findByPk(recipientId, {
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+    attributes: [
+      'id',
+      'route_id',
+      'recipient_user_id',
+      'name',
+      'notes',
+      'status',
+      'received_at',
+      'createdAt',
+      'updatedAt',
+    ],
+    include: [
+      {
+        model: Route,
+        as: 'route',
+        attributes: [
+          'id',
+          'shipment_id',
+          'office_location_id',
+          'route_order',
+          'status',
+          'receive_at',
+          'notes',
+        ],
+        include: [
+          {
+            model: Shipment,
+            as: 'shipment',
+            attributes: [
+              'id',
+              'shipment_code',
+              'creator_user_id',
+              'title',
+              'status',
+            ],
+          },
+        ],
+      },
+      {
+        model: Item,
+        as: 'items',
+        required: false,
+        include: [
+          {
+            model: ItemRoute,
+            as: 'itemRoutes',
+            required: false,
+          },
+        ],
+      },
+    ],
+  });
+
+  if (!recipient) {
+    throw new AppError('Data penerima tidak ditemukan', 404);
+  }
+
+  return recipient;
+}
+
+function assertRecipientConfirmAccess(recipient, actor) {
+  const isAdmin = actor.role === 'ADMIN';
+  const isRecipient = recipient.recipient_user_id === actor.id;
+
+  if (!isAdmin && !isRecipient) {
+    throw new AppError(
+      'Anda tidak memiliki akses untuk mengonfirmasi penerimaan ini',
+      403
+    );
+  }
+}
+
+function getRecipientItemRoute(item, routeId) {
+  return item.itemRoutes?.find((itemRoute) => itemRoute.route_id === routeId);
+}
+
+function assertRecipientItemsAreDelivered(recipient) {
+  const route = recipient.route;
+  const shipment = route?.shipment;
+  const items = Array.isArray(recipient.items) ? recipient.items : [];
+
+  if (!route || !shipment) {
+    throw new AppError('Data rute pengiriman tidak lengkap', 500);
+  }
+
+  if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+    throw new AppError('Pengiriman sudah dibatalkan', 400);
+  }
+  if (recipient.status === RECIPIENT_STATUS.RECEIVED) {
+    throw new AppError('Penerimaan ini sudah pernah dikonfirmasi', 400);
+  }
+
+  if (route.status !== ROUTE_STATUS.DELIVERED) {
+    throw new AppError(
+      'Barang belum selesai diantar oleh driver sehingga belum dapat dikonfirmasi penerima',
+      400
+    );
+  }
+
+  if (items.length === 0) {
+    throw new AppError('Tidak ada barang untuk penerima ini', 400);
+  }
+
+  for (const item of items) {
+    const itemRoute = getRecipientItemRoute(item, route.id);
+
+    if (!itemRoute) {
+      throw new AppError(
+        `Data tracking rute untuk barang ${item.item_code} tidak ditemukan`,
+        404
+      );
+    }
+
+    if (!itemRoute.is_scanned_delivery) {
+      throw new AppError(
+        `Barang ${item.item_code} belum discan delivery oleh driver`,
+        400
+      );
+    }
+
+    if (item.status !== ITEM_STATUS.DELIVERED) {
+      throw new AppError(
+        `Barang ${item.item_code} belum berstatus DELIVERED`,
+        400
+      );
+    }
+
+    if (itemRoute.status !== ITEM_ROUTE_STATUS.DELIVERED) {
+      throw new AppError(
+        `Tracking barang ${item.item_code} belum berstatus DELIVERED`,
+        400
+      );
+    }
+  }
+}
+
+async function completeRouteIfAllRecipientsReceived(route, receivedAt, transaction) {
+  const pendingRecipients = await Recipient.count({
+    where: {
+      route_id: route.id,
+      status: {
+        [Op.ne]: RECIPIENT_STATUS.RECEIVED,
+      },
+    },
+    transaction,
+  });
+
+  if (pendingRecipients > 0) {
+    return false;
+  }
+
+  await route.update(
+    {
+      status: ROUTE_STATUS.COMPLETED,
+      receive_at: route.receive_at || receivedAt,
+    },
+    { transaction }
+  );
+
+  return true;
+}
+
+async function completeShipmentIfAllRoutesCompleted(shipment, actorId, transaction) {
+  const unfinishedRoutes = await Route.count({
+    where: {
+      shipment_id: shipment.id,
+      status: {
+        [Op.notIn]: [ROUTE_STATUS.COMPLETED, ROUTE_STATUS.RECEIVED],
+      },
+    },
+    transaction,
+  });
+
+  if (unfinishedRoutes > 0) {
+    if (
+      [
+        SHIPMENT_STATUS.ON_DELIVERY,
+        SHIPMENT_STATUS.DRIVER_ASSIGNED,
+        SHIPMENT_STATUS.PENDING,
+        // Backward compatibility: versi sebelumnya sempat menandai shipment
+        // COMPLETED setelah driver delivery, padahal penerima belum confirm.
+        SHIPMENT_STATUS.COMPLETED,
+      ].includes(shipment.status)
+    ) {
+      await Shipment.update(
+        {
+          status: SHIPMENT_STATUS.PARTIAL_DELIVERED,
+        },
+        {
+          where: {
+            id: shipment.id,
+          },
+          transaction,
+        }
+      );
+    }
+
+    return false;
+  }
+
+  await Shipment.update(
+    {
+      status: SHIPMENT_STATUS.COMPLETED,
+    },
+    {
+      where: {
+        id: shipment.id,
+      },
+      transaction,
+    }
+  );
+
+  await Assignment.update(
+    {
+      status: ASSIGNMENT_STATUS.COMPLETED,
+      completed_at: new Date(),
+    },
+    {
+      where: {
+        shipment_id: shipment.id,
+        status: {
+          [Op.notIn]: [
+            ASSIGNMENT_STATUS.CANCELLED,
+            ASSIGNMENT_STATUS.COMPLETED,
+          ],
+        },
+      },
+      transaction,
+    }
+  );
+
+  await writeLog(
+    shipment.id,
+    actorId,
+    'COMPLETED',
+    'Seluruh rute dan penerima sudah mengonfirmasi penerimaan. Pengiriman selesai.',
+    transaction
+  );
+
+  return true;
+}
+
+export const confirmReceiveShipmentService = async (
+  recipientId,
+  actor,
+  payload = {}
+) => {
+  const transaction = await sequelize.transaction();
+
+  try {
+    const recipient = await getRecipientForReceive(recipientId, transaction);
+
+    assertRecipientConfirmAccess(recipient, actor);
+    assertRecipientItemsAreDelivered(recipient);
+
+    const receivedAt = new Date();
+    const route = recipient.route;
+    const shipment = route.shipment;
+    const itemIds = recipient.items.map((item) => item.id);
+    const itemRouteIds = recipient.items.map((item) => {
+      return getRecipientItemRoute(item, route.id).id;
+    });
+
+    await recipient.update(
+      {
+        status: RECIPIENT_STATUS.RECEIVED,
+        received_at: receivedAt,
+      },
+      { transaction }
+    );
+
+    await Item.update(
+      {
+        status: ITEM_STATUS.RECEIVED,
+      },
+      {
+        where: {
+          id: itemIds,
+        },
+        transaction,
+      }
+    );
+
+    await ItemRoute.update(
+      {
+        status: ITEM_ROUTE_STATUS.RECEIVED,
+      },
+      {
+        where: {
+          id: itemRouteIds,
+        },
+        transaction,
+      }
+    );
+
+    const isRouteCompleted = await completeRouteIfAllRecipientsReceived(
+      route,
+      receivedAt,
+      transaction
+    );
+
+    const isShipmentCompleted = await completeShipmentIfAllRoutesCompleted(
+      shipment,
+      actor.id,
+      transaction
+    );
+
+    const logDescription = [
+      `${actor.fullname || recipient.name} mengonfirmasi penerimaan ${itemIds.length} barang untuk ${recipient.name}.`,
+      payload.notes ? `Catatan: ${payload.notes}` : null,
+      isRouteCompleted ? `Rute ${route.route_order} selesai.` : null,
+      isShipmentCompleted ? 'Pengiriman selesai.' : null,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    await writeLog(
+      shipment.id,
+      actor.id,
+      'RECIPIENT_CONFIRMED_RECEIVE',
+      logDescription,
+      transaction
+    );
+
+    await transaction.commit();
+
+    return getShipmentByIdService(shipment.id);
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
+};
+
 export const assignDriverService = async (shipmentId, payload, actorId) => {
   const transaction = await sequelize.transaction();
 
@@ -1015,3 +1354,4 @@ export const cancelShipmentService = async (shipmentId, payload, actor) => {
     throw error;
   }
 };
+
