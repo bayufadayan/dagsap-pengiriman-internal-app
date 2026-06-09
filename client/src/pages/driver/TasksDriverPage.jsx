@@ -7,7 +7,7 @@ import DriverTaskCard from "@/components/features/driver/DriverTaskCard";
 import { useDriverTasksQuery } from "@/hooks/queries/useDriverQueries";
 import { getApiErrorMessage } from "@/lib/utils/driverMapper";
 
-const FILTERS = ["Semua", "Pickup", "Diantar", "Selesai", "Bermasalah"];
+const FILTERS = ["Semua", "Pickup", "Delivery", "Selesai", "Dibatalkan"];
 
 export default function TasksDriverPage() {
   const [activeFilter, setActiveFilter] = useState("Semua");
@@ -21,9 +21,15 @@ export default function TasksDriverPage() {
     return tasks.filter((item) => {
       const matchesSearch =
         !query ||
-        item.title.toLowerCase().includes(query) ||
-        item.shipmentCode.toLowerCase().includes(query) ||
-        item.sender.toLowerCase().includes(query);
+        String(item.title || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.shipmentCode || "")
+          .toLowerCase()
+          .includes(query) ||
+        String(item.sender || "")
+          .toLowerCase()
+          .includes(query);
 
       const matchesFilter = activeFilter === "Semua" || item.status === activeFilter;
 
@@ -33,8 +39,8 @@ export default function TasksDriverPage() {
 
   const driverStats = useMemo(() => {
     const pickupCount = tasks.filter((item) => item.status === "Pickup").length;
-    const deliveryCount = tasks.filter((item) => item.status === "Diantar").length;
-    const issueCount = tasks.filter((item) => item.status === "Bermasalah").length;
+    const deliveryCount = tasks.filter((item) => item.status === "Delivery").length;
+    const doneCount = tasks.filter((item) => item.status === "Selesai").length;
 
     return [
       {
@@ -44,16 +50,16 @@ export default function TasksDriverPage() {
         variant: "warning",
       },
       {
-        label: "Di Jalan",
+        label: "Delivery",
         value: deliveryCount,
         description: "Sedang diantar",
         variant: "primary",
       },
       {
-        label: "Masalah",
-        value: issueCount,
-        description: "Perlu dicek",
-        variant: "danger",
+        label: "Selesai",
+        value: doneCount,
+        description: "Tugas selesai",
+        variant: "success",
       },
     ];
   }, [tasks]);
@@ -70,7 +76,7 @@ export default function TasksDriverPage() {
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Driver</p>
             <h1 className="h2 fw-bold mb-1">Tugas Saya</h1>
-            <p className="text-secondary mb-0">Pantau pickup dan pengiriman aktifmu.</p>
+            <p className="text-secondary mb-0">Pantau pickup dan delivery aktifmu.</p>
           </div>
 
           <button
@@ -222,13 +228,13 @@ export default function TasksDriverPage() {
                 </div>
 
                 <div className="d-flex justify-content-between">
-                  <span className="text-secondary">Di jalan</span>
+                  <span className="text-secondary">Delivery</span>
                   <span className="fw-bold text-primary">{driverStats[1].value}</span>
                 </div>
 
                 <div className="d-flex justify-content-between">
-                  <span className="text-secondary">Masalah</span>
-                  <span className="fw-bold text-danger">{driverStats[2].value}</span>
+                  <span className="text-secondary">Selesai</span>
+                  <span className="fw-bold text-success">{driverStats[2].value}</span>
                 </div>
               </div>
             </section>

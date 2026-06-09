@@ -51,11 +51,12 @@ export default function DriverTaskCard({ task }) {
   const style = getVariantStyle(task.variant);
   const locationText = formatLocation(task.currentLocation);
   const addressText = formatAddress(task.currentLocation);
+  const detailPath = `/driver/tasks/${encodeURIComponent(task.assignmentId)}`;
 
   return (
-    <Link to={`/driver/tasks/${task.assignmentId}`} className="text-decoration-none text-dark">
+    <Link to={detailPath} className="text-decoration-none text-dark d-block h-100">
       <article
-        className="bg-white rounded-4 p-3 shadow-sm border h-100"
+        className="bg-white rounded-4 p-3 shadow-sm border h-100 d-flex flex-column"
         style={{ borderLeft: `4px solid ${style.border}` }}
       >
         <div className="d-flex justify-content-between gap-2 mb-2">
@@ -75,7 +76,7 @@ export default function DriverTaskCard({ task }) {
           </div>
         </div>
 
-        <div className="d-flex">
+        <div className="d-flex flex-grow-1">
           <div className="flex-grow-1" style={{ minWidth: 0 }}>
             <div className="small text-secondary mb-1 text-truncate">
               <UserRound size={16} className="me-1" />
@@ -84,7 +85,7 @@ export default function DriverTaskCard({ task }) {
 
             <div className="small text-secondary mb-3">
               <Box size={16} className="me-1" />
-              {task.itemCount} barang • {task.routeCount} tujuan
+              {task.itemCount || 0} barang • {task.routeCount || 0} tujuan
             </div>
 
             <div className="small text-secondary">
@@ -97,7 +98,7 @@ export default function DriverTaskCard({ task }) {
 
             <div className="small text-secondary mt-2">
               <Clock3 size={16} className="me-1" />
-              Status: {task.status}
+              Ditugaskan: {task.time}
             </div>
           </div>
 

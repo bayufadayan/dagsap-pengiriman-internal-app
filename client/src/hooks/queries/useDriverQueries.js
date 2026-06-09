@@ -10,9 +10,20 @@ import {
   getDriverTasksApi,
   reportDriverIssueApi,
   scanDriverItemApi,
+  uploadDriverProofImageApi,
 } from "@/api/driverService";
 import { queryKeys } from "@/lib/constants/queryKeys";
 import { mapDriverTasksData } from "@/lib/utils/driverMapper";
+
+function invalidateDriverWorkQueries(queryClient, assignmentId) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
+  queryClient.invalidateQueries({ queryKey: queryKeys.driver.history });
+  queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
+
+  if (assignmentId) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.driver.taskDetail(assignmentId) });
+  }
+}
 
 export function useDriverDashboardQuery(options = {}) {
   return useQuery({
@@ -62,7 +73,6 @@ export function useScanDriverItemMutation() {
   return useMutation({
     mutationFn: ({ assignmentId, payload }) => scanDriverItemApi(assignmentId, payload),
     onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
       queryClient.invalidateQueries({
         queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
       });
@@ -76,11 +86,7 @@ export function useConfirmDriverPickupMutation() {
   return useMutation({
     mutationFn: ({ assignmentId, payload }) => confirmDriverPickupApi(assignmentId, payload),
     onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
-      });
+      invalidateDriverWorkQueries(queryClient, variables.assignmentId);
     },
   });
 }
@@ -91,12 +97,7 @@ export function useConfirmDriverDeliveryMutation() {
   return useMutation({
     mutationFn: ({ assignmentId, payload }) => confirmDriverDeliveryApi(assignmentId, payload),
     onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.history });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
-      });
+      invalidateDriverWorkQueries(queryClient, variables.assignmentId);
     },
   });
 }
@@ -107,12 +108,14 @@ export function useReportDriverIssueMutation() {
   return useMutation({
     mutationFn: ({ assignmentId, payload }) => reportDriverIssueApi(assignmentId, payload),
     onSuccess: (_response, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.tasks });
-      queryClient.invalidateQueries({ queryKey: queryKeys.driver.history });
-      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.driver });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.driver.taskDetail(variables.assignmentId),
-      });
+      invalidateDriverWorkQueries(queryClient, variables.assignmentId);
     },
+  });
+}
+
+export function useUploadDriverProofImageMutation() {
+  return useMutation({
+    mutationKey: ["drivers", "delivery-proof", "upload"],
+    mutationFn: uploadDriverProofImageApi,
   });
 }

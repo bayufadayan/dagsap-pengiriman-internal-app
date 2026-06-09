@@ -1,82 +1,29 @@
 import { Link } from "react-router-dom";
-import {
-  Bell,
-  Clock3,
-  History,
-  Loader2,
-  PackageCheck,
-  RefreshCcw,
-  MapPin,
-  SearchX,
-  Truck,
-} from "lucide-react";
+import { Bell, CheckCircle2, Loader2, PackageCheck, ScanLine, Truck } from "lucide-react";
 
 import DriverMobileLayout from "@/layouts/DriverMobileLayout";
 import DriverStatCard from "@/components/features/driver/DriverStatCard";
 import DriverTaskCard from "@/components/features/driver/DriverTaskCard";
 import { useDriverDashboardQuery } from "@/hooks/queries/useDriverQueries";
-import useAuthStore from "@/stores/authStore";
 import { normalizeDriverDashboardData } from "@/lib/utils/dashboardUtils";
-import { formatDateTime, getApiErrorMessage } from "@/lib/utils/driverMapper";
+import { getApiErrorMessage } from "@/lib/utils/driverMapper";
 
-function SummaryPill({ icon: Icon, label, value, variant = "primary" }) {
-  return (
-    <div className="bg-white border rounded-4 p-3 shadow-sm h-100">
-      <div className="d-flex align-items-center gap-3">
-        <div
-          className={`rounded-4 bg-${variant}-subtle text-${variant}-emphasis d-flex align-items-center justify-content-center flex-shrink-0`}
-          style={{ width: 44, height: 44 }}
-        >
-          <Icon size={22} />
-        </div>
+function getGreeting() {
+  const hour = new Date().getHours();
 
-        <div>
-          <div className="small text-secondary">{label}</div>
-          <div className="fs-4 fw-bold lh-sm">{value ?? 0}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
+  if (hour >= 4 && hour < 11) return "Selamat pagi";
+  if (hour >= 11 && hour < 15) return "Selamat siang";
+  if (hour >= 15 && hour < 18) return "Selamat sore";
 
-function HistoryItem({ item }) {
-  const isProblem = ["CANCELLED", "FAILED", "DELAYED", "ISSUE_REPORTED"].includes(
-    item.rawAssignmentStatus,
-  );
-
-  return (
-    <article className="list-group-item p-3">
-      <div className="d-flex align-items-start justify-content-between gap-3">
-        <div className="overflow-hidden">
-          <div className="fw-bold text-truncate">{item.shipmentCode}</div>
-          <div className="small fw-semibold text-truncate">{item.title}</div>
-          <div className="small text-secondary mt-1">
-            {item.sender} • {item.routeCount} tujuan • {formatDateTime(item.finishedAt)}
-          </div>
-          {item.cancellationReason && (
-            <div className="small text-danger mt-1 line-clamp-2">{item.cancellationReason}</div>
-          )}
-        </div>
-
-        <span
-          className={`badge rounded-pill flex-shrink-0 ${
-            isProblem ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success"
-          }`}
-        >
-          {item.status}
-        </span>
-      </div>
-    </article>
-  );
+  return "Selamat malam";
 }
 
 export default function DashboardDriverPage() {
-  const authUser = useAuthStore((state) => state.user);
-  const dashboardQuery = useDriverDashboardQuery();
-  const dashboard = normalizeDriverDashboardData(dashboardQuery.data);
-
-  const activeTasks = dashboard.tasks;
-  const recentHistory = dashboard.history.slice(0, 5);
+  const { data, isLoading, isError, error, refetch } = useDriverDashboardQuery();
+  const dashboardData = normalizeDriverDashboardData(data);
+  const tasks = dashboardData.tasks || [];
+  const history = dashboardData.history || [];
+  const activeTask = tasks[0] || null;
 
   return (
     <DriverMobileLayout>
@@ -84,146 +31,153 @@ export default function DashboardDriverPage() {
         <header className="d-flex justify-content-between align-items-start gap-3 mb-4">
           <div>
             <p className="text-uppercase small fw-semibold text-primary mb-1">Beranda Driver</p>
-            <h1 className="h2 fw-bold mb-1">Halo, {authUser?.fullname || "Driver"}</h1>
-            <p className="text-secondary mb-0">Pantau ringkasan tugas pickup dan pengirimanmu.</p>
+            <h1 className="h2 fw-bold mb-1">{getGreeting()}</h1>
+            <p className="text-secondary mb-0">
+              Mulai pickup, lanjutkan delivery, dan pantau tugasmu.
+            </p>
           </div>
 
           <button
             type="button"
             className="btn btn-light border rounded-4 position-relative shadow-sm d-none d-lg-inline-flex align-items-center justify-content-center flex-shrink-0"
             style={{ width: 48, height: 48 }}
-            aria-label="Notifikasi"
           >
             <Bell size={22} />
           </button>
         </header>
 
-        {dashboardQuery.isLoading ? (
+        {isLoading ? (
           <div className="bg-white border rounded-4 p-5 shadow-sm d-flex justify-content-center">
             <Loader2 size={32} className="text-primary animate-spin" />
           </div>
-        ) : dashboardQuery.isError ? (
-          <div className="alert alert-danger rounded-4 small fw-semibold text-center py-4 mb-0">
-            {getApiErrorMessage(dashboardQuery.error, "Gagal mengambil dashboard driver.")}
-
+        ) : isError ? (
+          <div className="alert alert-danger rounded-4 text-center">
+            {getApiErrorMessage(error, "Gagal mengambil dashboard driver.")}
             <button
               type="button"
               className="btn btn-outline-danger btn-sm mt-2 d-block mx-auto"
-              onClick={() => dashboardQuery.refetch()}
+              onClick={() => refetch()}
             >
               Coba Lagi
             </button>
           </div>
         ) : (
           <div className="row g-3 g-xl-4">
-            <div className="col-12 col-xl-8 col-xxl-9 d-flex flex-column gap-3">
+            <div className="col-12 col-xl-8 d-flex flex-column gap-3">
               <div className="row row-cols-3 g-2 g-md-3">
-                {dashboard.stats.map((item) => (
+                {dashboardData.stats.map((item) => (
                   <div key={item.label} className="col">
                     <DriverStatCard item={item} />
                   </div>
                 ))}
               </div>
 
-              <div className="row row-cols-2 row-cols-lg-4 g-2 g-md-3">
-                <div className="col">
-                  <SummaryPill
-                    icon={Truck}
-                    label="Total Tugas"
-                    value={dashboard.summary.totalTasks}
-                    variant="primary"
-                  />
-                </div>
-                <div className="col">
-                  <SummaryPill
-                    icon={MapPin}
-                    label="Aktif"
-                    value={dashboard.summary.pickupTasks + dashboard.summary.inTransitTasks}
-                    variant="warning"
-                  />
-                </div>
-                <div className="col">
-                  <SummaryPill
-                    icon={PackageCheck}
-                    label="Selesai"
-                    value={dashboard.summary.completedTasks}
-                    variant="success"
-                  />
-                </div>
-                <div className="col">
-                  <SummaryPill
-                    icon={Clock3}
-                    label="Kendala"
-                    value={dashboard.summary.issueTasks + dashboard.summary.cancelledTasks}
-                    variant="danger"
-                  />
-                </div>
-              </div>
-
-              <section>
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <div>
-                    <h2 className="h5 fw-bold mb-0">Tugas Aktif</h2>
-                    <div className="small text-secondary">
-                      Tugas pickup atau delivery yang perlu dikerjakan.
-                    </div>
+              <section
+                className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm overflow-hidden"
+                style={{ background: "linear-gradient(135deg, rgba(29,114,184,.1), #fff 64%)" }}
+              >
+                <div className="d-flex align-items-center gap-3">
+                  <div
+                    className="rounded-4 bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{ width: 56, height: 56 }}
+                  >
+                    <Truck size={28} />
                   </div>
 
-                  <Link to="/driver/tasks" className="btn btn-sm btn-light border rounded-3">
+                  <div className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <h2 className="h5 fw-bold mb-1">Operasional Hari Ini</h2>
+                    <p className="small text-secondary mb-0">
+                      {dashboardData.summary.totalTasks || 0} total tugas,{" "}
+                      {dashboardData.summary.issueTasks || 0} butuh perhatian.
+                    </p>
+                  </div>
+
+                  <Link
+                    to="/driver/tasks"
+                    className="btn btn-primary rounded-3 fw-semibold d-none d-md-inline-flex"
+                  >
+                    Lihat Tugas
+                  </Link>
+                </div>
+              </section>
+
+              <section>
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h2 className="h5 fw-bold mb-0">Tugas Aktif</h2>
+                  <Link to="/driver/tasks" className="small fw-semibold text-decoration-none">
                     Lihat semua
                   </Link>
                 </div>
 
-                {activeTasks.length > 0 ? (
+                {tasks.length > 0 ? (
                   <div className="row row-cols-1 row-cols-lg-2 g-3">
-                    {activeTasks.map((task) => (
+                    {tasks.slice(0, 4).map((task) => (
                       <div key={task.assignmentId} className="col">
                         <DriverTaskCard task={task} />
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="bg-primary-subtle border border-primary-subtle rounded-4 p-4 text-center">
-                    <div className="bg-white p-3 rounded-circle text-primary mb-3 shadow-sm d-inline-flex">
-                      <SearchX size={32} />
-                    </div>
-                    <div className="fw-bold mb-1">Belum ada tugas aktif</div>
-                    <div className="small text-secondary">
-                      Saat ini tidak ada pickup atau pengiriman berjalan.
-                    </div>
+                  <div className="bg-white border rounded-4 p-4 text-center text-secondary shadow-sm">
+                    Tidak ada tugas aktif saat ini.
                   </div>
                 )}
               </section>
             </div>
 
-            <aside className="col-12 col-xl-4 col-xxl-3 d-flex flex-column gap-3">
-              <section className="bg-white border rounded-4 shadow-sm overflow-hidden">
-                <div className="p-3 border-bottom d-flex align-items-center justify-content-between gap-3">
-                  <div>
-                    <h2 className="h6 fw-bold mb-1">Riwayat Terbaru</h2>
-                    <div className="small text-secondary">5 tugas terakhir</div>
-                  </div>
+            <aside className="col-12 col-xl-4 d-flex flex-column gap-3">
+              <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
+                <h2 className="h5 fw-bold mb-3">Aksi Cepat</h2>
 
-                  <History size={20} className="text-secondary" />
-                </div>
-
-                <div className="list-group list-group-flush">
-                  {recentHistory.length > 0 ? (
-                    recentHistory.map((item) => <HistoryItem key={item.assignmentId} item={item} />)
+                <div className="d-grid gap-2">
+                  {activeTask ? (
+                    <Link
+                      to={`/driver/tasks/${encodeURIComponent(activeTask.assignmentId)}`}
+                      className="btn btn-primary rounded-3 py-2 fw-semibold"
+                    >
+                      <ScanLine size={18} className="me-2" />
+                      Buka Tugas Aktif
+                    </Link>
                   ) : (
-                    <div className="p-4 text-secondary small">Belum ada riwayat tugas.</div>
+                    <Link
+                      to="/driver/tasks"
+                      className="btn btn-outline-primary rounded-3 py-2 fw-semibold"
+                    >
+                      <PackageCheck size={18} className="me-2" />
+                      Cek Tugas
+                    </Link>
                   )}
+
+                  <Link
+                    to="/driver/history"
+                    className="btn btn-light border rounded-3 py-2 fw-semibold"
+                  >
+                    <CheckCircle2 size={18} className="me-2" />
+                    Riwayat Delivery
+                  </Link>
                 </div>
               </section>
 
-              <button
-                type="button"
-                className="btn btn-outline-secondary rounded-4 fw-semibold"
-                onClick={() => dashboardQuery.refetch()}
-              >
-                <RefreshCcw size={16} className="me-2" />
-                Refresh Dashboard
-              </button>
+              <section className="bg-white border rounded-4 p-3 p-lg-4 shadow-sm">
+                <h2 className="h5 fw-bold mb-3">Riwayat Terakhir</h2>
+
+                {history.length > 0 ? (
+                  <div className="d-grid gap-3">
+                    {history.slice(0, 4).map((item) => (
+                      <div
+                        key={item.assignmentId || item.id}
+                        className="border rounded-4 p-3 bg-light"
+                      >
+                        <div className="fw-bold text-truncate">{item.shipmentCode}</div>
+                        <div className="small text-secondary text-truncate">{item.title}</div>
+                        <div className="small text-success fw-semibold mt-1">{item.status}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="small text-secondary">Belum ada riwayat.</div>
+                )}
+              </section>
             </aside>
           </div>
         )}
