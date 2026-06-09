@@ -11,6 +11,7 @@ import { queryKeys } from "@/lib/constants/queryKeys";
 
 function invalidateShipmentRelatedQueries(queryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.shipments.all });
+  queryClient.invalidateQueries({ queryKey: ["shipments", "incoming"] });
   queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.user });
 }
 
@@ -60,10 +61,31 @@ export function useConfirmReceiveShipmentMutation(options = {}) {
 
   return useMutation({
     mutationKey: ["shipments", "confirm-receive"],
-    mutationFn: ({ routeId, notes }) => confirmReceiveShipmentApi(routeId, { notes }),
+    mutationFn: ({ recipientId, id, notes }) =>
+      confirmReceiveShipmentApi(recipientId || id, { notes }),
     ...options,
     onSuccess: (response, variables, context) => {
+      const recipientId = variables?.recipientId || variables?.id;
+      const shipment = response?.data;
+
       invalidateShipmentRelatedQueries(queryClient);
+
+      if (recipientId) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.shipments.incomingDetail(recipientId),
+        });
+      }
+
+      if (shipment?.id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.shipments.detail(shipment.id) });
+      }
+
+      if (shipment?.shipment_code) {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.shipments.track(shipment.shipment_code),
+        });
+      }
+
       options.onSuccess?.(response, variables, context);
     },
   });
