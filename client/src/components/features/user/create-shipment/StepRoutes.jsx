@@ -741,7 +741,7 @@ export default function StepRoutes() {
   }, []);
 
   const loadUsersByLocation = useCallback(async (query, locationId) => {
-    const response = await searchUsersApi(query, { location_id: locationId });
+    const response = await searchUsersApi(query, { office_location_id: locationId });
     const users = filterUsersByLocation(response.data || [], locationId);
     return users.map((user) => ({
       value: user.id,
