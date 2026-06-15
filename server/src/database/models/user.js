@@ -4,11 +4,6 @@ import { Model } from 'sequelize';
 export default (sequelize, DataTypes) => {
   class User extends Model {
     static associate(models) {
-      User.belongsTo(models.Position, {
-        foreignKey: 'position_id',
-        as: 'position',
-      });
-
       User.belongsTo(models.Location, {
         foreignKey: 'default_location_id',
         as: 'defaultLocation',
@@ -106,8 +101,8 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(30),
         allowNull: true,
       },
-      position_id: {
-        type: DataTypes.UUID,
+      position: {
+        type: DataTypes.STRING(100),
         allowNull: true,
       },
       default_location_id: {

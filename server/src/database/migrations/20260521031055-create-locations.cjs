@@ -20,7 +20,7 @@ module.exports = {
         unique: true,
       },
       type: {
-        type: Sequelize.ENUM('office', 'depot', 'hub', 'warehouse', 'other'),
+        type: Sequelize.ENUM('office', 'factory', 'other'),
         allowNull: false,
         defaultValue: 'office',
       },

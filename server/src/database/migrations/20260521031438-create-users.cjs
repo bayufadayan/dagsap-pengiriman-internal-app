@@ -36,17 +36,11 @@ module.exports = {
       },
       phone: {
         type: Sequelize.STRING(30),
-        allowNull: true,
+        allowNull: true,  
       },
-      position_id: {
-        type: Sequelize.UUID,
+      position: {
+        type: Sequelize.STRING(100),
         allowNull: true,
-        references: {
-          model: 'positions',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL',
       },
       default_location_id: {
         type: Sequelize.UUID,
@@ -85,7 +79,6 @@ module.exports = {
     });
 
     await queryInterface.addIndex('users', ['role']);
-    await queryInterface.addIndex('users', ['position_id']);
     await queryInterface.addIndex('users', ['default_location_id']);
     await queryInterface.addIndex('users', ['is_active']);
   },
