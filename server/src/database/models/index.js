@@ -1,7 +1,6 @@
 import sequelize from '#config/db.config';
 import { DataTypes } from 'sequelize';
 
-import Position from './position.js';
 import Location from './location.js';
 import User from './user.js';
 import Box from './box.js';
@@ -16,7 +15,6 @@ import NotificationLog from './notification-log.js';
 
 const db = {};
 
-db.Position = Position(sequelize, DataTypes);
 db.Location = Location(sequelize, DataTypes);
 db.User = User(sequelize, DataTypes);
 db.Box = Box(sequelize, DataTypes);
