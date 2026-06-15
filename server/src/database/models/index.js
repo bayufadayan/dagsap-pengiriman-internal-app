@@ -1,35 +1,31 @@
 import sequelize from '#config/db.config';
 import { DataTypes } from 'sequelize';
 
-import DivisionModel from './division.js';
-import PositionModel from './position.js';
-import OfficeLocationModel from './officelocation.js';
-import UserModel from './user.js';
-import ShipmentModel from './shipment.js';
-import RouteModel from './route.js';
-import RecipientModel from './recipient.js';
-import ItemModel from './item.js';
-import ItemRouteModel from './itemroute.js';
-import AssignmentModel from './assignment.js';
-import DeliveryProofModel from './deliveryproof.js';
-import ShipmentLogModel from './shipmentlog.js';
-import ScanLogModel from './scanlog.js';
+import Location from './location.js';
+import User from './user.js';
+import Box from './box.js';
+import DriverTrip from './driver-trip.js';
+import Shipment from './shipment.js';
+import ShipmentItem from './shipment-item.js';
+import BoxShipment from './box-shipment.js';
+import ShipmentTracking from './shipment-tracking.js';
+import DeliveryProof from './delivery-proof.js';
+import Complaint from './complaint.js';
+import NotificationLog from './notification-log.js';
 
 const db = {};
 
-db.Division = DivisionModel(sequelize, DataTypes);
-db.Position = PositionModel(sequelize, DataTypes);
-db.OfficeLocation = OfficeLocationModel(sequelize, DataTypes);
-db.User = UserModel(sequelize, DataTypes);
-db.Shipment = ShipmentModel(sequelize, DataTypes);
-db.Route = RouteModel(sequelize, DataTypes);
-db.Recipient = RecipientModel(sequelize, DataTypes);
-db.Item = ItemModel(sequelize, DataTypes);
-db.ItemRoute = ItemRouteModel(sequelize, DataTypes);
-db.Assignment = AssignmentModel(sequelize, DataTypes);
-db.DeliveryProof = DeliveryProofModel(sequelize, DataTypes);
-db.ShipmentLog = ShipmentLogModel(sequelize, DataTypes);
-db.ScanLog = ScanLogModel(sequelize, DataTypes);
+db.Location = Location(sequelize, DataTypes);
+db.User = User(sequelize, DataTypes);
+db.Box = Box(sequelize, DataTypes);
+db.DriverTrip = DriverTrip(sequelize, DataTypes);
+db.Shipment = Shipment(sequelize, DataTypes);
+db.ShipmentItem = ShipmentItem(sequelize, DataTypes);
+db.BoxShipment = BoxShipment(sequelize, DataTypes);
+db.ShipmentTracking = ShipmentTracking(sequelize, DataTypes);
+db.DeliveryProof = DeliveryProof(sequelize, DataTypes);
+db.Complaint = Complaint(sequelize, DataTypes);
+db.NotificationLog = NotificationLog(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {

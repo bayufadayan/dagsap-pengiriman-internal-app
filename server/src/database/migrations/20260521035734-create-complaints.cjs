@@ -1,28 +1,37 @@
 'use strict';
-
-const { RECIPIENT_STATUS } = require('#constants/enums.constants');
+const { COMPLAINT_STATUS } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('recipients', {
+    await queryInterface.createTable('complaints', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
         allowNull: false,
         primaryKey: true,
       },
-      route_id: {
+      shipment_id: {
         type: Sequelize.UUID,
         allowNull: false,
         references: {
-          model: 'routes',
+          model: 'shipments',
           key: 'id',
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      recipient_user_id: {
+      reported_by_id: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'RESTRICT',
+      },
+      assigned_to_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
@@ -31,24 +40,25 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Opsional: user penerima jika dipilih dari master user',
       },
-      name: {
-        type: Sequelize.STRING(150),
-        allowNull: false,
-        comment: 'Snapshot nama penerima saat shipment dibuat',
-      },
-      notes: {
+      description: {
         type: Sequelize.TEXT,
-        allowNull: true,
-        comment: 'Ruangan / informasi tambahan penerima',
+        allowNull: false,
       },
       status: {
-        type: Sequelize.ENUM(...Object.values(RECIPIENT_STATUS)),
+        type: Sequelize.ENUM(...Object.values(COMPLAINT_STATUS)),
         allowNull: false,
-        defaultValue: RECIPIENT_STATUS.PENDING,
+        defaultValue: COMPLAINT_STATUS.OPEN,
       },
-      received_at: {
+      resolution_note: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+      resolved_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+      closed_at: {
         type: Sequelize.DATE,
         allowNull: true,
       },
@@ -64,18 +74,13 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('recipients', ['route_id'], {
-      name: 'idx_recipients_route',
-    });
-    await queryInterface.addIndex('recipients', ['recipient_user_id'], {
-      name: 'idx_recipients_user',
-    });
-    await queryInterface.addIndex('recipients', ['status'], {
-      name: 'idx_recipients_status',
-    });
+    await queryInterface.addIndex('complaints', ['shipment_id']);
+    await queryInterface.addIndex('complaints', ['reported_by_id']);
+    await queryInterface.addIndex('complaints', ['assigned_to_id']);
+    await queryInterface.addIndex('complaints', ['status']);
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('recipients');
+    await queryInterface.dropTable('complaints');
   },
 };

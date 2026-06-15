@@ -1,8 +1,10 @@
 'use strict';
+const { LOCATION_TYPE } = require('#constants/enums.constants');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('divisions', {
+    await queryInterface.createTable('locations', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -10,13 +12,26 @@ module.exports = {
         primaryKey: true,
       },
       name: {
-        type: Sequelize.STRING(100),
+        type: Sequelize.STRING(150),
         allowNull: false,
       },
       code: {
-        type: Sequelize.STRING(20),
+        type: Sequelize.STRING(50),
         allowNull: false,
         unique: true,
+      },
+      type: {
+        type: Sequelize.ENUM(...Object.values(LOCATION_TYPE)),
+        allowNull: false,
+        defaultValue: LOCATION_TYPE.OFFICE,
+      },
+      address: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+      phone: {
+        type: Sequelize.STRING(30),
+        allowNull: true,
       },
       is_active: {
         type: Sequelize.BOOLEAN,
@@ -34,9 +49,12 @@ module.exports = {
         defaultValue: Sequelize.NOW,
       },
     });
+
+    await queryInterface.addIndex('locations', ['type']);
+    await queryInterface.addIndex('locations', ['is_active']);
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('divisions');
+    await queryInterface.dropTable('locations');
   },
 };
