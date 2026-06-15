@@ -1,4 +1,5 @@
 'use strict';
+const { ROLE } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -30,9 +31,9 @@ module.exports = {
         allowNull: false,
       },
       role: {
-        type: Sequelize.ENUM('USER', 'DRIVER', 'PIC', 'SUPER_ADMIN'),
+        type: Sequelize.ENUM(...Object.values(ROLE)),
         allowNull: false,
-        defaultValue: 'USER',
+        defaultValue: ROLE.USER,
       },
       phone: {
         type: Sequelize.STRING(30),
@@ -51,7 +52,7 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Lokasi default user bekerja / bertugas',
+        comment: 'Lokasi default user bekerja',
       },
       is_active: {
         type: Sequelize.BOOLEAN,

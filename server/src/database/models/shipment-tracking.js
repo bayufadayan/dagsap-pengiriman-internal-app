@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+const { SHIPMENT_TRACKING_EVENT_TYPE } = require('#constants/enums.constants');
 
 export default (sequelize, DataTypes) => {
   class ShipmentTracking extends Model {
@@ -78,36 +79,12 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       event_type: {
-        type: DataTypes.ENUM(
-          'created',
-          'scanned_by_origin_pic',
-          'added_to_box',
-          'pickup_scanned_by_driver',
-          'driver_destination_set',
-          'departed',
-          'arrived_at_location',
-          'scanned_by_pic_at_location',
-          'sorted_at_location',
-          'forwarded_to_next_box',
-          'arrived_at_destination',
-          'handed_to_recipient',
-          'confirmed_by_recipient',
-          'return_requested',
-          'return_shipment_created',
-          'complaint_created',
-          'status_changed',
-          'cancelled'
-        ),
+        type: DataTypes.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT_TYPE)),
         allowNull: false,
       },
       shipment_status: {
         type: DataTypes.STRING(40),
         allowNull: true,
-      },
-      visibility: {
-        type: DataTypes.ENUM('public', 'internal'),
-        allowNull: false,
-        defaultValue: 'public',
       },
       notes: {
         type: DataTypes.TEXT,

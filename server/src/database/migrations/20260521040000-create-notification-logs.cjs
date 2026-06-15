@@ -1,4 +1,5 @@
 'use strict';
+const { NOTIFICATION_LOG_TYPE } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -53,9 +54,9 @@ module.exports = {
         onDelete: 'CASCADE',
       },
       type: {
-        type: Sequelize.ENUM('shipment', 'complaint', 'round_trip', 'system'),
+        type: Sequelize.ENUM(...Object.values(NOTIFICATION_LOG_TYPE)),
         allowNull: false,
-        defaultValue: 'system',
+        defaultValue: NOTIFICATION_LOG_TYPE.SYSTEM,
       },
       title: {
         type: Sequelize.STRING(150),

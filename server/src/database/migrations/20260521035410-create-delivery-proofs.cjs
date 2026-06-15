@@ -30,11 +30,6 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      proof_type: {
-        type: Sequelize.ENUM('photo', 'signature', 'document', 'other'),
-        allowNull: false,
-        defaultValue: 'photo',
-      },
       file_url: {
         type: Sequelize.STRING(255),
         allowNull: false,
@@ -57,7 +52,6 @@ module.exports = {
 
     await queryInterface.addIndex('delivery_proofs', ['shipment_id']);
     await queryInterface.addIndex('delivery_proofs', ['uploaded_by_id']);
-    await queryInterface.addIndex('delivery_proofs', ['proof_type']);
   },
 
   async down(queryInterface) {

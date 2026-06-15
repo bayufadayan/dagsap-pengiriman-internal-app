@@ -1,4 +1,5 @@
 'use strict';
+const { SHIPMENT_TRACKING_EVENT_TYPE } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -84,37 +85,13 @@ module.exports = {
         comment: 'User yang melakukan aksi: PIC, driver, penerima, admin, dll',
       },
       event_type: {
-        type: Sequelize.ENUM(
-          'created',
-          'scanned_by_origin_pic',
-          'added_to_box',
-          'pickup_scanned_by_driver',
-          'driver_destination_set',
-          'departed',
-          'arrived_at_location',
-          'scanned_by_pic_at_location',
-          'sorted_at_location',
-          'forwarded_to_next_box',
-          'arrived_at_destination',
-          'handed_to_recipient',
-          'confirmed_by_recipient',
-          'return_requested',
-          'return_shipment_created',
-          'complaint_created',
-          'status_changed',
-          'cancelled'
-        ),
+        type: Sequelize.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT_TYPE)),
         allowNull: false,
       },
       shipment_status: {
         type: Sequelize.STRING(40),
         allowNull: true,
         comment: 'Snapshot status shipment setelah event terjadi',
-      },
-      visibility: {
-        type: Sequelize.ENUM('public', 'internal'),
-        allowNull: false,
-        defaultValue: 'public',
       },
       notes: {
         type: Sequelize.TEXT,
@@ -144,7 +121,6 @@ module.exports = {
     await queryInterface.addIndex('shipment_tracking', ['to_location_id']);
     await queryInterface.addIndex('shipment_tracking', ['actor_id']);
     await queryInterface.addIndex('shipment_tracking', ['event_type']);
-    await queryInterface.addIndex('shipment_tracking', ['visibility']);
     await queryInterface.addIndex('shipment_tracking', ['created_at']);
   },
 

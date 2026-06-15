@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { COMPLAINT_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Complaint extends Model {
@@ -51,9 +52,9 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       status: {
-        type: DataTypes.ENUM('open', 'in_review', 'resolved', 'closed', 'rejected'),
+        type: DataTypes.ENUM(...Object.values(COMPLAINT_STATUS)),
         allowNull: false,
-        defaultValue: 'open',
+        defaultValue: COMPLAINT_STATUS.OPEN,
       },
       resolution_note: {
         type: DataTypes.TEXT,

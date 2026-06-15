@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { BOX_SHIPMENT_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class BoxShipment extends Model {
@@ -42,9 +43,9 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       source: {
-        type: DataTypes.ENUM('pic_scan', 'driver_manual', 'system'),
+        type: DataTypes.ENUM(...Object.values(BOX_SHIPMENT_STATUS)),
         allowNull: false,
-        defaultValue: 'pic_scan',
+        defaultValue: BOX_SHIPMENT_STATUS.PIC_SCAN,
       },
       added_at: {
         type: DataTypes.DATE,

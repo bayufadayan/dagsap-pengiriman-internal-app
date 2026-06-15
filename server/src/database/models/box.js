@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { BOXES_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Box extends Model {
@@ -55,9 +56,9 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       status: {
-        type: DataTypes.ENUM('open', 'locked', 'picked_up', 'completed', 'cancelled'),
+        type: DataTypes.ENUM(...Object.values(BOXES_STATUS)),
         allowNull: false,
-        defaultValue: 'open',
+        defaultValue: BOXES_STATUS.OPEN,
       },
       locked_at: {
         type: DataTypes.DATE,

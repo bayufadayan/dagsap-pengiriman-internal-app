@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { NOTIFICATION_LOG_TYPE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class NotificationLog extends Model {
@@ -51,9 +52,9 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       type: {
-        type: DataTypes.ENUM('shipment', 'complaint', 'round_trip', 'system'),
+        type: DataTypes.ENUM(...Object.values(NOTIFICATION_LOG_TYPE)),
         allowNull: false,
-        defaultValue: 'system',
+        defaultValue: NOTIFICATION_LOG_TYPE.SYSTEM,
       },
       title: {
         type: DataTypes.STRING(150),
@@ -66,6 +67,7 @@ export default (sequelize, DataTypes) => {
       payload: {
         type: DataTypes.JSON,
         allowNull: true,
+        comment: 'Data tambahan untuk UI. Contoh: { shipment_code, status, action_url }',
       },
       is_read: {
         type: DataTypes.BOOLEAN,

@@ -32,11 +32,6 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: true,
       },
-      proof_type: {
-        type: DataTypes.ENUM('photo', 'signature', 'document', 'other'),
-        allowNull: false,
-        defaultValue: 'photo',
-      },
       file_url: {
         type: DataTypes.STRING(255),
         allowNull: false,

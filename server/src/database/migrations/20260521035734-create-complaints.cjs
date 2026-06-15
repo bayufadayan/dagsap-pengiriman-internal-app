@@ -1,4 +1,5 @@
 'use strict';
+const { COMPLAINT_STATUS } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -45,9 +46,9 @@ module.exports = {
         allowNull: false,
       },
       status: {
-        type: Sequelize.ENUM('open', 'in_review', 'resolved', 'closed', 'rejected'),
+        type: Sequelize.ENUM(...Object.values(COMPLAINT_STATUS)),
         allowNull: false,
-        defaultValue: 'open',
+        defaultValue: COMPLAINT_STATUS.OPEN,
       },
       resolution_note: {
         type: Sequelize.TEXT,

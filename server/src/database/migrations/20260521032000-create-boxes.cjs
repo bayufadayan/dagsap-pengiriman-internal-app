@@ -1,4 +1,5 @@
 'use strict';
+const { BOXES_STATUS } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -33,9 +34,9 @@ module.exports = {
         comment: 'Tanggal operasional box',
       },
       status: {
-        type: Sequelize.ENUM('open', 'locked', 'picked_up', 'completed', 'cancelled'),
+        type: Sequelize.ENUM(...Object.values(BOXES_STATUS)),
         allowNull: false,
-        defaultValue: 'open',
+        defaultValue: BOXES_STATUS.OPEN,
       },
       locked_at: {
         type: Sequelize.DATE,

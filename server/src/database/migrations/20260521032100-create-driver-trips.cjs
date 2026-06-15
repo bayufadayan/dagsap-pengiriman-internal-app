@@ -1,4 +1,5 @@
 'use strict';
+const { DRIVER_TRIP_STATUS } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -57,12 +58,13 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Tujuan driver jika diketahui saat pickup. Optional karena rute bisa lisan/tidak pasti',
+        comment:
+          'Tujuan driver jika diketahui saat pickup. Optional karena rute bisa lisan/tidak pasti',
       },
       status: {
-        type: Sequelize.ENUM('preparing', 'departed', 'arrived', 'completed', 'cancelled'),
+        type: Sequelize.ENUM(...Object.values(DRIVER_TRIP_STATUS)),
         allowNull: false,
-        defaultValue: 'preparing',
+        defaultValue: DRIVER_TRIP_STATUS.PREPARING,
       },
       departed_at: {
         type: Sequelize.DATE,

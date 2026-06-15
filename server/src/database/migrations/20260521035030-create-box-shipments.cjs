@@ -1,4 +1,5 @@
 'use strict';
+const { BOX_SHIPMENT_STATUS } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -42,9 +43,9 @@ module.exports = {
         comment: 'PIC/driver/system yang memasukkan shipment ke box',
       },
       source: {
-        type: Sequelize.ENUM('pic_scan', 'driver_manual', 'system'),
+        type: Sequelize.ENUM(...Object.values(BOX_SHIPMENT_STATUS)),
         allowNull: false,
-        defaultValue: 'pic_scan',
+        defaultValue: BOX_SHIPMENT_STATUS.PIC_SCAN,
       },
       added_at: {
         type: Sequelize.DATE,

@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { ROLE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class User extends Model {
@@ -93,9 +94,9 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       role: {
-        type: DataTypes.ENUM('USER', 'DRIVER', 'PIC', 'SUPER_ADMIN'),
+        type: DataTypes.ENUM(...Object.values(ROLE)),
         allowNull: false,
-        defaultValue: 'USER',
+        defaultValue: ROLE.USER,
       },
       phone: {
         type: DataTypes.STRING(30),

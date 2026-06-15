@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { SHIPMENT_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {
@@ -154,23 +155,9 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM(
-          'pending',
-          'at_origin',
-          'boxed',
-          'picked_up',
-          'in_transit',
-          'at_location',
-          'delivered',
-          'confirmed',
-          'completed',
-          'return_requested',
-          'returning',
-          'complained',
-          'cancelled'
-        ),
+        type: DataTypes.ENUM(...Object.values(SHIPMENT_STATUS)),
         allowNull: false,
-        defaultValue: 'pending',
+        defaultValue: SHIPMENT_STATUS.PENDING,
       },
       is_round_trip: {
         type: DataTypes.BOOLEAN,

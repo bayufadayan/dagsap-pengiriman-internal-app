@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+import { LOCATION_TYPE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Location extends Model {
@@ -59,9 +60,9 @@ export default (sequelize, DataTypes) => {
         unique: true,
       },
       type: {
-        type: DataTypes.ENUM('office', 'depot', 'hub', 'warehouse', 'other'),
+        type: DataTypes.ENUM(...Object.values(LOCATION_TYPE)),
         allowNull: false,
-        defaultValue: 'office',
+        defaultValue: LOCATION_TYPE.OFFICE,
       },
       address: {
         type: DataTypes.TEXT,
