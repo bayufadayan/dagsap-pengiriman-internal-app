@@ -29,12 +29,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.get('/', (req, res) => {
+app.get('/api', (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Welcome to Sistem Pengiriman Internal Dagsap Backend',
     data: null,
   });
+});
+app.get('/', (req, res) => {
+  return res.redirect('/api');
 });
 
 app.get('/ping', (req, res) => {

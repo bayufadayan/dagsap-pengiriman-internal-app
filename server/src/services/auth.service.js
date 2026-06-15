@@ -39,7 +39,7 @@ export const loginService = async ({ identifier, password }) => {
     refreshToken,
     user: {
       id: user.id,
-      fullname: user.fullname,
+      name: user.name,
       email: user.email,
       employee_id: user.employee_id,
       role: user.role,
@@ -71,40 +71,45 @@ export const refreshSessionService = async (token) => {
 
 export const registerService = async ({
   employee_id,
-  fullname,
+  name,
   email,
   password,
   role,
   phone,
-  position_id,
+  position,
   default_location_id,
 }) => {
-  const isEmailExist = await User.findOne({ where: { email } });
-  if (isEmailExist) {
-    throw new AppError('Email sudah terdaftar', 409);
+  if (email) {
+    const isEmailExist = await User.findOne({
+      where: { email },
+    });
+
+    if (isEmailExist) {
+      throw new AppError('Email sudah terdaftar', 409);
+    }
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
   const newUser = await User.create({
     employee_id,
-    fullname,
+    name,
     email,
     password: hashedPassword,
     phone,
     role: role || 'USER',
-    position_id,
+    position,
     default_location_id,
   });
 
   return {
     id: newUser.id,
     employee_id: newUser.employee_id,
-    fullname: newUser.fullname,
+    name: newUser.name,
     email: newUser.email,
     role: newUser.role,
     phone: newUser.phone,
-    position_id: newUser.position_id,
+    position: newUser.position,
     default_location_id: newUser.default_location_id,
   };
 };
@@ -155,7 +160,7 @@ export const forgotPasswordService = async ({ email }) => {
 
   await sendEmail({
     email: user.email,
-    subject: 'Reset Password - JNT Internal Dagsap',
+    subject: 'Reset Password - Sistem Pengiriman Internal Dagsap',
     message,
   });
 
