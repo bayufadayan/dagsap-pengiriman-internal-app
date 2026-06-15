@@ -1,0 +1,17 @@
+export const LOCATIONS = {
+  FAC_STL: { code: 'FAC-STL', name: 'PABRIK SENTUL' },
+  FAC_BTL: { code: 'FAC-BTL', name: 'PABRIK BANTUL' },
+  FAC_BTG: { code: 'FAC-BTG', name: 'BATANG BOGA LESTARI' },
+  OFC_GWJ: { code: 'OFC-GWJ', name: 'GRAND WIJAYA' },
+  OFC_BDG: { code: 'OFC-BDG', name: 'OFFICE BANDUNG' },
+  OFC_BJM: { code: 'OFC-BJM', name: 'OFFICE BANJARMASIN' },
+  OFC_JBR: { code: 'OFC-JBR', name: 'OFFICE JEMBER' },
+  OFC_LPG: { code: 'OFC-LPG', name: 'OFFICE LAMPUNG' },
+  OFC_LBK: { code: 'OFC-LBK', name: 'OFFICE LOMBOK' },
+  OFC_MDN: { code: 'OFC-MDN', name: 'OFFICE MADIUN' },
+  OFC_SMR: { code: 'OFC-SMR', name: 'OFFICE SEMARANG' },
+  OFC_SRG: { code: 'OFC-SRG', name: 'OFFICE SERANG' },
+  OFC_SBG: { code: 'OFC-SBG', name: 'OFFICE SUBANG' },
+  OFC_SBY: { code: 'OFC-SBY', name: 'OFFICE SURABAYA' },
+  WHS_BKS: { code: 'WHS-BKS', name: 'BALAI KARANTINA SURABAYA' },
+};

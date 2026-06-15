@@ -1,0 +1,91 @@
+'use strict';
+import { Model } from 'sequelize';
+
+export default (sequelize, DataTypes) => {
+  class Box extends Model {
+    static associate(models) {
+      Box.belongsTo(models.Location, {
+        foreignKey: 'location_id',
+        as: 'location',
+      });
+
+      Box.hasMany(models.BoxShipment, {
+        foreignKey: 'box_id',
+        as: 'boxShipments',
+      });
+
+      Box.belongsToMany(models.Shipment, {
+        through: models.BoxShipment,
+        foreignKey: 'box_id',
+        otherKey: 'shipment_id',
+        as: 'shipments',
+      });
+
+      Box.hasOne(models.DriverTrip, {
+        foreignKey: 'box_id',
+        as: 'driverTrip',
+      });
+
+      Box.hasMany(models.ShipmentTracking, {
+        foreignKey: 'box_id',
+        as: 'trackingLogs',
+      });
+    }
+  }
+
+  Box.init(
+    {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      code: {
+        type: DataTypes.STRING(80),
+        allowNull: false,
+        unique: true,
+      },
+      location_id: {
+        type: DataTypes.UUID,
+        allowNull: false,
+      },
+      box_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: false,
+      },
+      status: {
+        type: DataTypes.ENUM('open', 'locked', 'picked_up', 'completed', 'cancelled'),
+        allowNull: false,
+        defaultValue: 'open',
+      },
+      locked_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      picked_up_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      completed_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      notes: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+    },
+    {
+      sequelize,
+      modelName: 'Box',
+      tableName: 'boxes',
+      underscored: true,
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
+    }
+  );
+
+  return Box;
+};

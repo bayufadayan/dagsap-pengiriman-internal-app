@@ -1,6 +1,12 @@
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
-  : [];
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://172.16.30.73:5173',
+  'https://vicontiel-uncomprehensive-zora.ngrok-free.dev', //Tunneling Ngrok
+  'https://bl65c4t2-5173.asse.devtunnels.ms', //Tunneling Dev Tunnels Frontend
+  'https://bl65c4t2-3000.asse.devtunnels.ms', //Tunneling Dev Tunnels Backend
+  'https://spid-woad.vercel.app' // Vercel Deployment
+];
 
 export const corsOptions = {
   origin: (origin, callback) => {

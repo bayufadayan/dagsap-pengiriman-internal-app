@@ -1,8 +1,9 @@
 'use strict';
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('shipment_logs', {
+    await queryInterface.createTable('delivery_proofs', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
@@ -10,7 +11,7 @@ module.exports = {
         primaryKey: true,
       },
       shipment_id: {
-        type: Sequelize.BIGINT,
+        type: Sequelize.UUID,
         allowNull: false,
         references: {
           model: 'shipments',
@@ -19,7 +20,7 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      actor_user_id: {
+      uploaded_by_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
@@ -29,11 +30,16 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
       },
-      action: {
-        type: Sequelize.STRING(100),
+      proof_type: {
+        type: Sequelize.ENUM('photo', 'signature', 'document', 'other'),
+        allowNull: false,
+        defaultValue: 'photo',
+      },
+      file_url: {
+        type: Sequelize.STRING(255),
         allowNull: false,
       },
-      description: {
+      notes: {
         type: Sequelize.TEXT,
         allowNull: true,
       },
@@ -49,11 +55,12 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('shipment_logs', ['shipment_id'], { name: 'idx_logs_shipment' });
-    await queryInterface.addIndex('shipment_logs', ['actor_user_id'], { name: 'idx_logs_actor' });
+    await queryInterface.addIndex('delivery_proofs', ['shipment_id']);
+    await queryInterface.addIndex('delivery_proofs', ['uploaded_by_id']);
+    await queryInterface.addIndex('delivery_proofs', ['proof_type']);
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('shipment_logs');
+    await queryInterface.dropTable('delivery_proofs');
   },
 };

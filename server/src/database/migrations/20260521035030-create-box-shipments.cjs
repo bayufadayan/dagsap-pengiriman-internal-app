@@ -1,19 +1,27 @@
 'use strict';
 
-const { ASSIGNMENT_STATUS } = require('#constants/enums.constants');
-
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('assignments', {
+    await queryInterface.createTable('box_shipments', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
         allowNull: false,
         primaryKey: true,
       },
+      box_id: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: 'boxes',
+          key: 'id',
+        },
+        onUpdate: 'CASCADE',
+        onDelete: 'RESTRICT',
+      },
       shipment_id: {
-        type: Sequelize.BIGINT,
+        type: Sequelize.UUID,
         allowNull: false,
         references: {
           model: 'shipments',
@@ -22,7 +30,7 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      driver_user_id: {
+      added_by_id: {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
@@ -31,36 +39,20 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
+        comment: 'PIC/driver/system yang memasukkan shipment ke box',
       },
-      assigned_by: {
-        type: Sequelize.UUID,
-        allowNull: true,
-        references: {
-          model: 'users',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'SET NULL',
-      },
-      assigned_at: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
-      pickup_at: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
-      completed_at: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
-      status: {
-        type: Sequelize.ENUM(...Object.values(ASSIGNMENT_STATUS)),
+      source: {
+        type: Sequelize.ENUM('pic_scan', 'driver_manual', 'system'),
         allowNull: false,
-        defaultValue: 'ASSIGNED',
+        defaultValue: 'pic_scan',
       },
-      cancellation_reason: {
-        type: Sequelize.TEXT,
+      added_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+      },
+      removed_at: {
+        type: Sequelize.DATE,
         allowNull: true,
       },
       created_at: {
@@ -75,12 +67,16 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('assignments', ['shipment_id'], { name: 'idx_assignments_shipment' });
-    await queryInterface.addIndex('assignments', ['driver_user_id'], { name: 'idx_assignments_driver' });
-    await queryInterface.addIndex('assignments', ['status'], { name: 'idx_assignments_status' });
+    await queryInterface.addIndex('box_shipments', ['box_id']);
+    await queryInterface.addIndex('box_shipments', ['shipment_id']);
+    await queryInterface.addIndex('box_shipments', ['added_by_id']);
+    await queryInterface.addIndex('box_shipments', ['box_id', 'shipment_id'], {
+      unique: true,
+      name: 'box_shipments_box_shipment_unique',
+    });
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('assignments');
+    await queryInterface.dropTable('box_shipments');
   },
 };

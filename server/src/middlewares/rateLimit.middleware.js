@@ -9,6 +9,6 @@ export const authLimiter = rateLimit({
   message: {
     success: false,
     message: 'Too many login attempts, please try again later.',
-    data: null,
+    data: null, 
   },
 });

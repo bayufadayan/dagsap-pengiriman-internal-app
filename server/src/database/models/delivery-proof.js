@@ -4,13 +4,14 @@ import { Model } from 'sequelize';
 export default (sequelize, DataTypes) => {
   class DeliveryProof extends Model {
     static associate(models) {
-      DeliveryProof.belongsTo(models.Route, {
-        foreignKey: 'route_id',
-        as: 'route',
+      DeliveryProof.belongsTo(models.Shipment, {
+        foreignKey: 'shipment_id',
+        as: 'shipment',
       });
+
       DeliveryProof.belongsTo(models.User, {
-        foreignKey: 'driver_user_id',
-        as: 'driver',
+        foreignKey: 'uploaded_by_id',
+        as: 'uploadedBy',
       });
     }
   }
@@ -20,28 +21,39 @@ export default (sequelize, DataTypes) => {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
-        allowNull: false,
         primaryKey: true,
+        allowNull: false,
       },
-      route_id: {
+      shipment_id: {
         type: DataTypes.UUID,
         allowNull: false,
       },
-      driver_user_id: {
+      uploaded_by_id: {
         type: DataTypes.UUID,
-        allowNull: false,
+        allowNull: true,
       },
-      photo_url: {
+      proof_type: {
+        type: DataTypes.ENUM('photo', 'signature', 'document', 'other'),
+        allowNull: false,
+        defaultValue: 'photo',
+      },
+      file_url: {
         type: DataTypes.STRING(255),
         allowNull: false,
+      },
+      notes: {
+        type: DataTypes.TEXT,
+        allowNull: true,
       },
     },
     {
       sequelize,
       modelName: 'DeliveryProof',
       tableName: 'delivery_proofs',
-      timestamps: true,
       underscored: true,
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
     }
   );
 

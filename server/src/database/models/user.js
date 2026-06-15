@@ -1,5 +1,4 @@
 'use strict';
-import { ROLE } from '#constants/enums.constants';
 import { Model } from 'sequelize';
 
 export default (sequelize, DataTypes) => {
@@ -9,33 +8,65 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'position_id',
         as: 'position',
       });
-      User.belongsTo(models.OfficeLocation, {
+
+      User.belongsTo(models.Location, {
         foreignKey: 'default_location_id',
         as: 'defaultLocation',
       });
+
       User.hasMany(models.Shipment, {
-        foreignKey: 'creator_user_id',
+        foreignKey: 'created_by_id',
         as: 'createdShipments',
       });
-      User.hasMany(models.Assignment, {
-        foreignKey: 'driver_user_id',
-        as: 'assignmentsAsDriver',
+
+      User.hasMany(models.Shipment, {
+        foreignKey: 'sender_id',
+        as: 'sentShipments',
       });
-      User.hasMany(models.Assignment, {
-        foreignKey: 'assigned_by',
-        as: 'assignmentsCreated',
+
+      User.hasMany(models.Shipment, {
+        foreignKey: 'recipient_id',
+        as: 'receivedShipments',
       });
-      User.hasMany(models.ShipmentLog, {
-        foreignKey: 'actor_user_id',
-        as: 'logs',
+
+      User.hasMany(models.DriverTrip, {
+        foreignKey: 'driver_id',
+        as: 'driverTrips',
       });
-      User.hasMany(models.ScanLog, {
-        foreignKey: 'scanned_by_user_id',
-        as: 'scans',
+
+      User.hasMany(models.BoxShipment, {
+        foreignKey: 'added_by_id',
+        as: 'addedBoxShipments',
       });
+
+      User.hasMany(models.ShipmentTracking, {
+        foreignKey: 'actor_id',
+        as: 'shipmentTrackingActions',
+      });
+
       User.hasMany(models.DeliveryProof, {
-        foreignKey: 'driver_user_id',
+        foreignKey: 'uploaded_by_id',
         as: 'deliveryProofs',
+      });
+
+      User.hasMany(models.Complaint, {
+        foreignKey: 'reported_by_id',
+        as: 'reportedComplaints',
+      });
+
+      User.hasMany(models.Complaint, {
+        foreignKey: 'assigned_to_id',
+        as: 'assignedComplaints',
+      });
+
+      User.hasMany(models.NotificationLog, {
+        foreignKey: 'receiver_id',
+        as: 'notifications',
+      });
+
+      User.hasMany(models.NotificationLog, {
+        foreignKey: 'sender_id',
+        as: 'sentNotifications',
       });
     }
   }
@@ -45,21 +76,21 @@ export default (sequelize, DataTypes) => {
       id: {
         type: DataTypes.UUID,
         defaultValue: DataTypes.UUIDV4,
-        allowNull: false,
         primaryKey: true,
+        allowNull: false,
       },
       employee_id: {
         type: DataTypes.STRING(50),
         allowNull: true,
         unique: true,
       },
-      fullname: {
+      name: {
         type: DataTypes.STRING(150),
         allowNull: false,
       },
       email: {
         type: DataTypes.STRING(150),
-        allowNull: false,
+        allowNull: true,
         unique: true,
       },
       password: {
@@ -67,13 +98,13 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       role: {
-        type: DataTypes.ENUM(...Object.values(ROLE)),
+        type: DataTypes.ENUM('USER', 'DRIVER', 'PIC', 'SUPER_ADMIN'),
         allowNull: false,
         defaultValue: 'USER',
       },
       phone: {
-        type: DataTypes.STRING(20),
-        allowNull: false,
+        type: DataTypes.STRING(30),
+        allowNull: true,
       },
       position_id: {
         type: DataTypes.UUID,
@@ -101,8 +132,10 @@ export default (sequelize, DataTypes) => {
       sequelize,
       modelName: 'User',
       tableName: 'users',
-      timestamps: true,
       underscored: true,
+      timestamps: true,
+      createdAt: 'created_at',
+      updatedAt: 'updated_at',
     }
   );
 

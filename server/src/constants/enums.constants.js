@@ -1,6 +1,7 @@
 
 export const ROLE = Object.freeze({
   USER: 'USER',
+  PIC: 'PIC',
   DRIVER: 'DRIVER',
   ADMIN: 'ADMIN',
 });

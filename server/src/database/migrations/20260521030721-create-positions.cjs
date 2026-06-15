@@ -15,24 +15,13 @@ module.exports = {
         allowNull: false,
       },
       code: {
-        type: Sequelize.STRING(20),
+        type: Sequelize.STRING(30),
         allowNull: false,
         unique: true,
       },
-      level: {
-        type: Sequelize.TINYINT,
+      description: {
+        type: Sequelize.TEXT,
         allowNull: true,
-        comment: '1=Staff, 2=Supervisor, 3=Manager, 4=Director',
-      },
-      division_id: {
-        type: Sequelize.UUID,
-        allowNull: false,
-        references: {
-          model: 'divisions',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
       },
       is_active: {
         type: Sequelize.BOOLEAN,
@@ -49,10 +38,6 @@ module.exports = {
         allowNull: false,
         defaultValue: Sequelize.NOW,
       },
-    });
-
-    await queryInterface.addIndex('positions', ['division_id'], {
-      name: 'idx_positions_division',
     });
   },
 

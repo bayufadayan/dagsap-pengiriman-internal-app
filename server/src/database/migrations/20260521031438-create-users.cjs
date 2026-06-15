@@ -1,7 +1,5 @@
 'use strict';
 
-const { ROLE } = require('#constants/enums.constants');
-
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -16,15 +14,15 @@ module.exports = {
         type: Sequelize.STRING(50),
         allowNull: true,
         unique: true,
-        comment: 'NIK / ID Karyawan internal perusahaan',
+        comment: 'NIK / ID karyawan',
       },
-      fullname: {
+      name: {
         type: Sequelize.STRING(150),
         allowNull: false,
       },
       email: {
         type: Sequelize.STRING(150),
-        allowNull: false,
+        allowNull: true,
         unique: true,
       },
       password: {
@@ -32,13 +30,13 @@ module.exports = {
         allowNull: false,
       },
       role: {
-        type: Sequelize.ENUM(...Object.values(ROLE)),
+        type: Sequelize.ENUM('USER', 'DRIVER', 'PIC', 'SUPER_ADMIN'),
         allowNull: false,
         defaultValue: 'USER',
       },
       phone: {
-        type: Sequelize.STRING(20),
-        allowNull: false,
+        type: Sequelize.STRING(30),
+        allowNull: true,
       },
       position_id: {
         type: Sequelize.UUID,
@@ -54,11 +52,12 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: true,
         references: {
-          model: 'office_locations',
+          model: 'locations',
           key: 'id',
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
+        comment: 'Lokasi default user bekerja / bertugas',
       },
       is_active: {
         type: Sequelize.BOOLEAN,
@@ -85,12 +84,10 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('users', ['role'], { name: 'idx_users_role' });
-    await queryInterface.addIndex('users', ['position_id'], { name: 'idx_users_position' });
-    await queryInterface.addIndex('users', ['default_location_id'], {
-      name: 'idx_users_default_location',
-    });
-    await queryInterface.addIndex('users', ['is_active'], { name: 'idx_users_is_active' });
+    await queryInterface.addIndex('users', ['role']);
+    await queryInterface.addIndex('users', ['position_id']);
+    await queryInterface.addIndex('users', ['default_location_id']);
+    await queryInterface.addIndex('users', ['is_active']);
   },
 
   async down(queryInterface) {

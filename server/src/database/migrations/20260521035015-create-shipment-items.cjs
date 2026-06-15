@@ -1,37 +1,43 @@
 'use strict';
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.createTable('delivery_proofs', {
+    await queryInterface.createTable('shipment_items', {
       id: {
         type: Sequelize.UUID,
         defaultValue: Sequelize.UUIDV4,
         allowNull: false,
         primaryKey: true,
       },
-      route_id: {
+      shipment_id: {
         type: Sequelize.UUID,
         allowNull: false,
         references: {
-          model: 'routes',
+          model: 'shipments',
           key: 'id',
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
-      driver_user_id: {
-        type: Sequelize.UUID,
-        allowNull: false,
-        references: {
-          model: 'users',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'RESTRICT',
+      item_code: {
+        type: Sequelize.STRING(80),
+        allowNull: true,
+        unique: true,
+        comment: 'Kode/QR item jika scan dilakukan per barang',
       },
-      photo_url: {
-        type: Sequelize.STRING(255),
+      item_name: {
+        type: Sequelize.STRING(200),
         allowNull: false,
+      },
+      quantity: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+        defaultValue: 1,
+      },
+      description: {
+        type: Sequelize.TEXT,
+        allowNull: true,
       },
       created_at: {
         type: Sequelize.DATE,
@@ -45,11 +51,10 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('delivery_proofs', ['route_id'], { name: 'idx_delivery_proofs_route' });
-    await queryInterface.addIndex('delivery_proofs', ['driver_user_id'], { name: 'idx_delivery_proofs_driver' });
+    await queryInterface.addIndex('shipment_items', ['shipment_id']);
   },
 
   async down(queryInterface) {
-    await queryInterface.dropTable('delivery_proofs');
+    await queryInterface.dropTable('shipment_items');
   },
 };
