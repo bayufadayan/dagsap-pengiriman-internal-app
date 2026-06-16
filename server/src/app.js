@@ -13,7 +13,6 @@ import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
 import authRoutes from '#routes/auth.routes';
 import userRoutes from '#routes/user.routes';
 import locationRoutes from '#routes/location.routes';
-import positionRoutes from '#routes/position.routes';
 import uploadRoutes from '#routes/upload.routes';
 
 const app = express();
@@ -54,7 +53,6 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/positions', positionRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
