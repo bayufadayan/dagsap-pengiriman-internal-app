@@ -21,10 +21,6 @@ const PORT = process.env.PORT;
 app.use(helmet());
 app.use(morgan('dev'));
 app.use(cors(corsOptions));
-// app.use(cors({
-//   origin: 'https://vicontiel-uncomprehensive-zora.ngrok-free.dev',
-//   credentials: true
-// }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -56,8 +52,8 @@ app.get('/ping', (req, res) => {
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/users', userRoutes);
 app.use('/api/locations', locationRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/positions', positionRoutes);
 
 app.use(notFoundHandler);
