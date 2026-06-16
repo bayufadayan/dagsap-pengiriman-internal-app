@@ -48,11 +48,11 @@ app.get('/ping', (req, res) => {
     },
   });
 });
-app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
-app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/uploads', uploadRoutes);
+app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 app.use(notFoundHandler);
 app.use(errorHandler);
