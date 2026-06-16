@@ -8,7 +8,7 @@ import {
   deleteUserByIdService,
   searchUsersService,
 } from '#services/user.service';
-import { updateProfileSchema, updateUserByAdminSchema } from '#validations/user.validation';
+import { updateProfileSchema, userQuerySchema, updateUserByAdminSchema } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
   const userId = req.user.id;
@@ -36,9 +36,8 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
 });
 
 export const getAllUsers = asyncHandler(async (req, res) => {
-  const { role } = req.query;
-
-  const users = await getAllUsersService(role);
+  const validatedQuery = userQuerySchema.parse(req.query);
+  const users = await getAllUsersService(validatedQuery);
 
   return res.status(200).json({
     success: true,
@@ -79,24 +78,24 @@ export const deleteUserById = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: 'Data pegawai berhasil dihapus',
+    message: 'Data pegawai berhasil dihapus permanen',
     data: null,
   });
 });
 
 export const searchUsers = asyncHandler(async (req, res) => {
-  const { q, office_location_id } = req.query;
+  const { q, location_id } = req.query;
 
   const searchQuery = typeof q === 'string' ? q.trim() : '';
-  const officeLocationId =
-    typeof office_location_id === 'string' && office_location_id.trim()
-      ? office_location_id.trim()
+  const locationId =
+    typeof location_id === 'string' && location_id.trim()
+      ? location_id.trim()
       : null;
   const currentUserId = req.user?.id;
 
   const users = await searchUsersService({
     searchQuery,
-    officeLocationId,
+    locationId,
     currentUserId,
   });
 
