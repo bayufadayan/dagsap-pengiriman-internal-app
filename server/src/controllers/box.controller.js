@@ -3,12 +3,18 @@ import {
   boxIdParamSchema,
   boxQuerySchema,
   searchBoxQuerySchema,
+  createBoxSchema,
+  scanShipmentToBoxSchema,
+  lockBoxSchema,
   updateBoxSchema,
 } from '#validations/box.validation';
 import {
   searchBoxesService,
   getAllBoxesService,
+  createBoxService,
   getBoxByIdService,
+  scanShipmentToBoxService,
+  lockBoxService,
   updateBoxByIdService,
   deleteBoxByIdService,
 } from '#services/box.service';
@@ -37,6 +43,20 @@ export const getAllBoxes = asyncHandler(async (req, res) => {
   });
 });
 
+export const createBox = asyncHandler(async (req, res) => {
+  const validatedData = createBoxSchema.parse(req.body);
+
+  const result = await createBoxService(validatedData);
+
+  return res.status(result.is_existing ? 200 : 201).json({
+    success: true,
+    message: result.is_existing
+      ? 'Box untuk lokasi dan tanggal ini sudah ada'
+      : 'Box berhasil dibuat',
+    data: result.box,
+  });
+});
+
 export const getBoxById = asyncHandler(async (req, res) => {
   const { id } = boxIdParamSchema.parse(req.params);
 
@@ -46,6 +66,37 @@ export const getBoxById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Detail box berhasil diambil',
     data: box,
+  });
+});
+
+export const scanShipmentToBox = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedData = scanShipmentToBoxSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const result = await scanShipmentToBoxService(id, userId, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message:
+      result.action === 're_added_to_box'
+        ? 'Shipment berhasil dimasukkan ulang ke box'
+        : 'Shipment berhasil dimasukkan ke box',
+    data: result,
+  });
+});
+
+export const lockBox = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedData = lockBoxSchema.parse(req.body ?? {});
+  const userId = req.user.id;
+
+  const result = await lockBoxService(id, userId, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dikunci',
+    data: result,
   });
 });
 
