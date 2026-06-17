@@ -60,6 +60,10 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: BOXES_STATUS.OPEN,
       },
+      img_qrcode_url: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
       locked_at: {
         type: DataTypes.DATE,
         allowNull: true,

@@ -1,14 +1,7 @@
+import { LOCATION_TYPE } from '#constants/enums.constants';
 import { z } from 'zod';
 
-const optionalNullableText = (max, fieldName) =>
-  z
-    .string()
-    .trim()
-    .max(max, `${fieldName} maksimal ${max} karakter`)
-    .optional()
-    .nullable()
-    .transform((value) => value || null);
-
+// HELPER
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;
   if (value === 'true' || value === true) return true;
@@ -16,8 +9,9 @@ const booleanQuerySchema = z.preprocess((value) => {
   return value;
 }, z.boolean().optional());
 
-export const locationIdParamSchema = z.object({
-  id: z.string().uuid('ID lokasi tidak valid'),
+// VALIDATION SCHEMA
+export const searchLocationQuerySchema = z.object({
+  q: z.string().trim().optional().default(''),
 });
 
 export const locationQuerySchema = z.object({
@@ -33,41 +27,36 @@ export const locationQuerySchema = z.object({
     .default(10),
 });
 
-export const searchLocationQuerySchema = z.object({
-  q: z.string().trim().optional().default(''),
-});
-
 export const createLocationSchema = z.object({
   name: z
     .string({ error: 'Nama lokasi wajib diisi' })
     .trim()
     .min(2, 'Nama lokasi minimal 2 karakter')
-    .max(150, 'Nama lokasi maksimal 150 karakter'),
-
+    .max(150, 'Nama lokasi maksimal 150 karakter')
+    .toUpperCase(),
   code: z
-    .string({ error: 'Kode lokasi wajib diisi' })
+    .string()
     .trim()
     .min(2, 'Kode lokasi minimal 2 karakter')
     .max(50, 'Kode lokasi maksimal 50 karakter')
-    .transform((value) => value.toUpperCase()),
-
+    .toUpperCase()
+    .optional()
+    .or(z.literal('')),
+  type: z
+    .enum([LOCATION_TYPE.FACTORY, LOCATION_TYPE.OFFICE, LOCATION_TYPE.OTHER])
+    .default(LOCATION_TYPE.OTHER),
   address: z
-    .string({ error: 'Alamat lokasi wajib diisi' })
-    .trim()
-    .min(5, 'Alamat lokasi minimal 5 karakter'),
-
-  building: optionalNullableText(100, 'Gedung'),
-  floor: optionalNullableText(50, 'Lantai'),
-  room: optionalNullableText(100, 'Ruangan'),
-  department: optionalNullableText(100, 'Departemen'),
-  notes: z
     .string()
     .trim()
+    .min(5, 'Alamat lokasi minimal 5 karakter')
     .optional()
-    .nullable()
-    .transform((value) => value || null),
-
+    .or(z.literal('')),
+  phone: z.string().max(30, 'Nomor telepon maksimal 30 karakter').optional(),
   is_active: z.boolean().optional().default(true),
+});
+
+export const locationIdParamSchema = z.object({
+  id: z.string().uuid('ID lokasi tidak valid'),
 });
 
 export const updateLocationSchema = createLocationSchema.partial();

@@ -9,18 +9,19 @@ import {
   searchUsers
 } from '#controllers/user.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
+import { ROLE } from '#constants/enums.constants';
 
 const router = express.Router();
 
 router.use(authenticate);
 router.get('/me', getMyProfile);
 router.patch('/me', updateMyProfile);
+router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.USER), searchUsers);
 
-router.get('/search', authorize('ADMIN', 'USER'), searchUsers);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllUsers);
 
-router.get('/', authorize('ADMIN'), getAllUsers);
-router.get('/:id', authorize('ADMIN'), getUserById);
-router.patch('/:id', authorize('ADMIN'), updateUserById);
-router.delete('/:id', authorize('ADMIN'), deleteUserById);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getUserById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateUserById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteUserById);
 
 export default router;

@@ -25,11 +25,7 @@ const sanitizeFileName = (value) => {
         .replace(/[^a-z0-9-_]/g, '');
 };
 
-const getBaseUrl = (req) => {
-    return `${req.protocol}://${req.get('host')}`;
-};
-
-export const uploadImagesService = async (files, req) => {
+export const uploadImagesService = async (files) => {
     if (!files || files.length === 0) {
         throw new AppError('Minimal upload satu gambar', 400);
     }
@@ -66,7 +62,7 @@ export const uploadImagesService = async (files, req) => {
 
         await fs.writeFile(filePath, file.buffer);
 
-        const imageUrl = `${getBaseUrl(req)}/uploads/${fileName}`;
+        const imageUrl = `${process.env.APP_URL}/uploads/${fileName}`;
 
         result[originalFieldName] = imageUrl;
     }

@@ -1,0 +1,35 @@
+import { Router } from 'express';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
+import { ROLE } from '#constants/enums.constants';
+import {
+  searchShipments,
+  getAllShipments,
+  createShipment,
+  getShipmentById,
+  getShipmentDetailById,
+  getShipmentTrackingById,
+  confirmShipmentReceived,
+  updateShipmentById,
+  deleteShipmentById,
+} from '#controllers/shipment.controller';
+
+const router = Router();
+const operationalRoles = [ROLE.SUPER_ADMIN, ROLE.USER, ROLE.PIC, ROLE.DRIVER];
+
+router.use(authenticate);
+
+// Endpoint operasional shipment
+router.post('/', authorize(...operationalRoles), createShipment);
+router.get('/:id/detail', authorize(...operationalRoles), getShipmentDetailById);
+router.get('/:id/tracking', authorize(...operationalRoles), getShipmentTrackingById);
+router.post('/:id/confirm-received', authorize(...operationalRoles), confirmShipmentReceived);
+
+// Base endpoint admin
+router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllShipments);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getShipmentById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteShipmentById);
+
+export default router;

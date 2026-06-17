@@ -141,6 +141,10 @@ module.exports = {
         onDelete: 'SET NULL',
         comment: 'Diisi jika shipment ini adalah pengiriman balik dari round trip',
       },
+      img_qrcode_url: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       confirmed_at: {
         type: Sequelize.DATE,
         allowNull: true,

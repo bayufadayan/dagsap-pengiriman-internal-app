@@ -13,18 +13,21 @@ import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
 import authRoutes from '#routes/auth.routes';
 import userRoutes from '#routes/user.routes';
 import locationRoutes from '#routes/location.routes';
-import positionRoutes from '#routes/position.routes';
 import uploadRoutes from '#routes/upload.routes';
+import boxRoutes from '#routes/box.routes';
+import driverTripRoutes from '#routes/driver-trip.routes';
+import shipmentRoutes from '#routes/shipment.routes';
+import shipmentItemRoutes from '#routes/shipment-item.routes';
+import boxShipmentRoutes from '#routes/box-shipment.routes';
+import deliveryProofRoutes from '#routes/delivery-proof.routes';
+import complaintRoutes from '#routes/complaint.routes';
+import notificationLogRoutes from '#routes/notification-log.routes';
 
 const app = express();
 const PORT = process.env.PORT;
 app.use(helmet());
 app.use(morgan('dev'));
 app.use(cors(corsOptions));
-// app.use(cors({
-//   origin: 'https://vicontiel-uncomprehensive-zora.ngrok-free.dev',
-//   credentials: true
-// }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -53,12 +56,19 @@ app.get('/ping', (req, res) => {
     },
   });
 });
-app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
-app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/users', userRoutes);
 app.use('/api/locations', locationRoutes);
-app.use('/api/positions', positionRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/boxes', boxRoutes);
+app.use('/api/driver-trips', driverTripRoutes);
+app.use('/api/shipments', shipmentRoutes);
+app.use('/api/shipment-items', shipmentItemRoutes);
+app.use('/api/box-shipments', boxShipmentRoutes);
+app.use('/api/delivery-proofs', deliveryProofRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/notification-logs', notificationLogRoutes);
+app.use('/api/uploads', uploadRoutes);
+app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 app.use(notFoundHandler);
 app.use(errorHandler);
