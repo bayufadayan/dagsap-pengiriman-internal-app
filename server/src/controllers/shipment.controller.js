@@ -8,6 +8,8 @@ import {
   updateShipmentSchema,
   cancelShipmentSchema,
   createReturnShipmentSchema,
+  createComplaintSchema,
+  createDeliveryProofSchema,
 } from '#validations/shipment.validation';
 import {
   searchShipmentsService,
@@ -22,6 +24,9 @@ import {
   cancelShipmentService,
   createReturnShipmentService,
   getReturnShipmentsService,
+  createComplaintService,
+  createDeliveryProofService,
+  getDeliveryProofsByShipmentService,
 } from '#services/shipment.service';
 
 export const searchShipments = asyncHandler(async (req, res) => {
@@ -173,5 +178,45 @@ export const getReturnShipments = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar return shipment berhasil diambil',
     data: returns,
+  });
+});
+
+export const createComplaint = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = createComplaintSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const complaint = await createComplaintService(id, userId, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Komplain berhasil dibuat',
+    data: complaint,
+  });
+});
+
+export const createDeliveryProof = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = createDeliveryProofSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const deliveryProof = await createDeliveryProofService(id, userId, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Bukti pengiriman berhasil disimpan',
+    data: deliveryProof,
+  });
+});
+
+export const getDeliveryProofsByShipment = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const deliveryProofs = await getDeliveryProofsByShipmentService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar bukti pengiriman berhasil diambil',
+    data: deliveryProofs,
   });
 });

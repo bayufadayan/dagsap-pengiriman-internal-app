@@ -165,3 +165,25 @@ export const createReturnShipmentSchema = z.object({
   notes: optionalNullableStringSchema,
   items: z.array(shipmentItemInputSchema).optional().default([]),
 });
+
+export const createComplaintSchema = z.object({
+  description: z
+    .string({
+      required_error: 'Deskripsi komplain wajib diisi',
+      invalid_type_error: 'Deskripsi komplain harus berupa teks',
+    })
+    .trim()
+    .min(10, 'Deskripsi komplain minimal 10 karakter')
+    .max(1000, 'Deskripsi komplain maksimal 1000 karakter'),
+});
+
+export const createDeliveryProofSchema = z.object({
+  file_url: z
+    .string({
+      required_error: 'File URL wajib diisi',
+    })
+    .trim()
+    .min(1, 'File URL tidak boleh kosong')
+    .max(255, 'File URL maksimal 255 karakter'),
+  notes: optionalNullableStringSchema,
+});
