@@ -38,6 +38,10 @@ module.exports = {
         allowNull: false,
         defaultValue: BOXES_STATUS.OPEN,
       },
+      img_qrcode_url: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       locked_at: {
         type: Sequelize.DATE,
         allowNull: true,

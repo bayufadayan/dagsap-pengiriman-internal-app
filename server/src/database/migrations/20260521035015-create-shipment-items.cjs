@@ -39,6 +39,10 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true,
       },
+      img_item_url: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       created_at: {
         type: Sequelize.DATE,
         allowNull: false,
