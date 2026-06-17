@@ -11,6 +11,7 @@ import {
   confirmShipmentReceived,
   updateShipmentById,
   deleteShipmentById,
+  cancelShipment,
 } from '#controllers/shipment.controller';
 
 const router = Router();
@@ -23,6 +24,7 @@ router.post('/', authorize(...operationalRoles), createShipment);
 router.get('/:id/detail', authorize(...operationalRoles), getShipmentDetailById);
 router.get('/:id/tracking', authorize(...operationalRoles), getShipmentTrackingById);
 router.post('/:id/confirm-received', authorize(...operationalRoles), confirmShipmentReceived);
+router.post('/:id/cancel', authorize(...operationalRoles), cancelShipment);
 
 // Base endpoint admin
 router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);

@@ -135,3 +135,14 @@ export const updateShipmentSchema = z.object({
   cancelled_at: nullableDateTimeSchema,
   notes: optionalNullableStringSchema,
 });
+
+export const cancelShipmentSchema = z.object({
+  reason: z
+    .string({
+      required_error: 'Alasan pembatalan wajib diisi',
+      invalid_type_error: 'Alasan pembatalan harus berupa teks',
+    })
+    .trim()
+    .min(3, 'Alasan pembatalan minimal 3 karakter')
+    .max(500, 'Alasan pembatalan maksimal 500 karakter'),
+});

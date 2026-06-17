@@ -6,6 +6,7 @@ import {
   createShipmentSchema,
   confirmShipmentReceivedSchema,
   updateShipmentSchema,
+  cancelShipmentSchema,
 } from '#validations/shipment.validation';
 import {
   searchShipmentsService,
@@ -17,6 +18,7 @@ import {
   confirmShipmentReceivedService,
   updateShipmentByIdService,
   deleteShipmentByIdService,
+  cancelShipmentService,
 } from '#services/shipment.service';
 
 export const searchShipments = asyncHandler(async (req, res) => {
@@ -128,5 +130,19 @@ export const deleteShipmentById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Shipment berhasil dihapus permanen',
     data: null,
+  });
+});
+
+export const cancelShipment = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = cancelShipmentSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const shipment = await cancelShipmentService(id, userId, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil dibatalkan',
+    data: shipment,
   });
 });

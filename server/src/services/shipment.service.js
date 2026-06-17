@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE } from '#constants/enums.constants';
+import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS } from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
@@ -46,6 +46,7 @@ const {
   ShipmentTracking,
   DeliveryProof,
   Complaint,
+  BoxShipment,
 } = db;
 
 const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'];
@@ -468,3 +469,94 @@ export const deleteShipmentByIdService = async (id) => {
 
   return safeDestroy(shipment, 'Shipment tidak dapat dihapus karena masih digunakan oleh data lain');
 };
+
+export const cancelShipmentService = async (shipmentId, userId, payload) => {
+  const result = await sequelize.transaction(async (transaction) => {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!shipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.COMPLETED) {
+      throw new AppError('Shipment yang sudah complete tidak bisa dibatalkan. Gunakan complaint atau return shipment,', 409);
+    }
+
+    const activeBoxShipment = await BoxShipment.findOne({
+      where: {
+        shipment_id: shipment.id,
+        removed_at: null,
+      },
+      include: [
+        {
+          model: Box,
+          as: 'box',
+          attributes: ['id', 'code', 'status', 'location_id', 'locked_at', 'picked_up_at'],
+          required: true,
+        },
+      ],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (activeBoxShipment) {
+      const box = activeBoxShipment.box;
+
+      if (box.status !== BOXES_STATUS.OPEN || box.locked_at || box.picked_up_at) {
+        throw new AppError(
+          'Shipment sudah berada di box yang terkunci atau sudah dipickup, sehingga tidak bisa dibatalkan',
+          409
+        );
+      }
+
+      await activeBoxShipment.update(
+        {
+          removed_at: new Date(),
+        },
+        { transaction }
+      );
+    }
+
+    const now = new Date();
+    const previousStatus = shipment.status;
+    const previousBoxId = shipment.current_box_id;
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.CANCELLED,
+        cancelled_at: now,
+        current_box_id: null,
+        current_driver_trip_id: null,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+        box_id: previousBoxId,
+        driver_trip_id: null,
+        location_id: shipment.current_location_id,
+        from_location_id: null,
+        to_location_id: shipment.destination_location_id,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CANCELLED,
+        shipment_status: SHIPMENT_STATUS.CANCELLED,
+        notes: payload.reason,
+        metadata: {
+          reason: payload.reason,
+          previous_status: previousStatus,
+          removed_from_box: Boolean(activeBoxShipment),
+        },
+      },
+      { transaction }
+    );
+
+    return shipment.id;
+  });
+
+  return getShipmentDetailByIdService(result)
+}
