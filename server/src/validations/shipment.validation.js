@@ -146,3 +146,22 @@ export const cancelShipmentSchema = z.object({
     .min(3, 'Alasan pembatalan minimal 3 karakter')
     .max(500, 'Alasan pembatalan maksimal 500 karakter'),
 });
+
+export const createReturnShipmentSchema = z.object({
+  sender_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama pengirim minimal 2 karakter')
+    .max(150, 'Nama pengirim maksimal 150 karakter')
+    .optional(),
+  sender_phone: optionalNullableStringSchema,
+  recipient_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama penerima minimal 2 karakter')
+    .max(150, 'Nama penerima maksimal 150 karakter')
+    .optional(),
+  recipient_phone: optionalNullableStringSchema,
+  notes: optionalNullableStringSchema,
+  items: z.array(shipmentItemInputSchema).optional().default([]),
+});

@@ -7,6 +7,7 @@ import {
   confirmShipmentReceivedSchema,
   updateShipmentSchema,
   cancelShipmentSchema,
+  createReturnShipmentSchema,
 } from '#validations/shipment.validation';
 import {
   searchShipmentsService,
@@ -19,6 +20,8 @@ import {
   updateShipmentByIdService,
   deleteShipmentByIdService,
   cancelShipmentService,
+  createReturnShipmentService,
+  getReturnShipmentsService,
 } from '#services/shipment.service';
 
 export const searchShipments = asyncHandler(async (req, res) => {
@@ -144,5 +147,31 @@ export const cancelShipment = asyncHandler(async (req, res) => {
     success: true,
     message: 'Shipment berhasil dibatalkan',
     data: shipment,
+  });
+});
+
+export const createReturnShipment = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = createReturnShipmentSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const returnShipment = await createReturnShipmentService(id, userId, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Return shipment berhasil dibuat',
+    data: returnShipment,
+  });
+});
+
+export const getReturnShipments = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const returns = await getReturnShipmentsService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar return shipment berhasil diambil',
+    data: returns,
   });
 });
