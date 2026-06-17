@@ -1,0 +1,75 @@
+import { asyncHandler } from '#utils/asyncHandler';
+import {
+  deliveryProofIdParamSchema,
+  deliveryProofQuerySchema,
+  searchDeliveryProofQuerySchema,
+  updateDeliveryProofSchema,
+} from '#validations/delivery-proof.validation';
+import {
+  searchDeliveryProofsService,
+  getAllDeliveryProofsService,
+  getDeliveryProofByIdService,
+  updateDeliveryProofByIdService,
+  deleteDeliveryProofByIdService,
+} from '#services/delivery-proof.service';
+
+export const searchDeliveryProofs = asyncHandler(async (req, res) => {
+  const validatedQuery = searchDeliveryProofQuerySchema.parse(req.query);
+
+  const deliveryProofs = await searchDeliveryProofsService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Hasil pencarian bukti pengiriman berhasil diambil',
+    data: deliveryProofs,
+  });
+});
+
+export const getAllDeliveryProofs = asyncHandler(async (req, res) => {
+  const validatedQuery = deliveryProofQuerySchema.parse(req.query);
+
+  const result = await getAllDeliveryProofsService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar bukti pengiriman berhasil diambil',
+    data: result,
+  });
+});
+
+export const getDeliveryProofById = asyncHandler(async (req, res) => {
+  const { id } = deliveryProofIdParamSchema.parse(req.params);
+
+  const deliveryProof = await getDeliveryProofByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail bukti pengiriman berhasil diambil',
+    data: deliveryProof,
+  });
+});
+
+export const updateDeliveryProofById = asyncHandler(async (req, res) => {
+  const { id } = deliveryProofIdParamSchema.parse(req.params);
+  const validatedData = updateDeliveryProofSchema.parse(req.body);
+
+  const deliveryProof = await updateDeliveryProofByIdService(id, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Bukti pengiriman berhasil diperbarui',
+    data: deliveryProof,
+  });
+});
+
+export const deleteDeliveryProofById = asyncHandler(async (req, res) => {
+  const { id } = deliveryProofIdParamSchema.parse(req.params);
+
+  await deleteDeliveryProofByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Bukti pengiriman berhasil dihapus permanen',
+    data: null,
+  });
+});
