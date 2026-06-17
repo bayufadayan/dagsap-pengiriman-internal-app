@@ -4,21 +4,32 @@ import { ROLE } from '#constants/enums.constants';
 import {
   searchShipments,
   getAllShipments,
+  createShipment,
   getShipmentById,
+  getShipmentDetailById,
+  getShipmentTrackingById,
+  confirmShipmentReceived,
   updateShipmentById,
-  deleteShipmentById
+  deleteShipmentById,
 } from '#controllers/shipment.controller';
 
 const router = Router();
+const operationalRoles = [ROLE.SUPER_ADMIN, ROLE.USER, ROLE.PIC, ROLE.DRIVER];
 
 router.use(authenticate);
-router.use(authorize(ROLE.SUPER_ADMIN));
 
-router.get('/search', searchShipments);
-router.get('/', getAllShipments);
-router.get('/:id', getShipmentById);
-router.patch('/:id', updateShipmentById);
-router.put('/:id', updateShipmentById);
-router.delete('/:id', deleteShipmentById);
+// Endpoint operasional shipment
+router.post('/', authorize(...operationalRoles), createShipment);
+router.get('/:id/detail', authorize(...operationalRoles), getShipmentDetailById);
+router.get('/:id/tracking', authorize(...operationalRoles), getShipmentTrackingById);
+router.post('/:id/confirm-received', authorize(...operationalRoles), confirmShipmentReceived);
+
+// Base endpoint admin
+router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllShipments);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getShipmentById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteShipmentById);
 
 export default router;

@@ -2,16 +2,16 @@ import QRCode from 'qrcode';
 import fs from 'fs/promises';
 import path from 'path';
 
-export const generateAndSaveQRCode = async (itemCode) => {
+export const generateAndSaveQRCode = async (code) => {
 
   try {
     const uploadDir = path.join(process.cwd(), 'public', 'uploads');
     await fs.mkdir(uploadDir, { recursive: true });
 
-    const fileName = `${itemCode}-qrcode.png`;
+    const fileName = `qrcode-${code}.png`;
     const filePath = path.join(uploadDir, fileName);
 
-    await QRCode.toFile(filePath, itemCode, {
+    await QRCode.toFile(filePath, code, {
       color: {
         dark: '#000000',
         light: '#ffffff',

@@ -3,12 +3,18 @@ import {
   shipmentIdParamSchema,
   shipmentQuerySchema,
   searchShipmentQuerySchema,
+  createShipmentSchema,
+  confirmShipmentReceivedSchema,
   updateShipmentSchema,
 } from '#validations/shipment.validation';
 import {
   searchShipmentsService,
   getAllShipmentsService,
+  createShipmentService,
   getShipmentByIdService,
+  getShipmentDetailByIdService,
+  getShipmentTrackingByIdService,
+  confirmShipmentReceivedService,
   updateShipmentByIdService,
   deleteShipmentByIdService,
 } from '#services/shipment.service';
@@ -37,6 +43,19 @@ export const getAllShipments = asyncHandler(async (req, res) => {
   });
 });
 
+export const createShipment = asyncHandler(async (req, res) => {
+  const validatedData = createShipmentSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const shipment = await createShipmentService(userId, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Shipment berhasil dibuat',
+    data: shipment,
+  });
+});
+
 export const getShipmentById = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
 
@@ -45,6 +64,44 @@ export const getShipmentById = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Detail shipment berhasil diambil',
+    data: shipment,
+  });
+});
+
+export const getShipmentDetailById = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const shipment = await getShipmentDetailByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail lengkap shipment berhasil diambil',
+    data: shipment,
+  });
+});
+
+export const getShipmentTrackingById = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const timeline = await getShipmentTrackingByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Timeline shipment berhasil diambil',
+    data: timeline,
+  });
+});
+
+export const confirmShipmentReceived = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = confirmShipmentReceivedSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const shipment = await confirmShipmentReceivedService(id, userId, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil dikonfirmasi diterima',
     data: shipment,
   });
 });

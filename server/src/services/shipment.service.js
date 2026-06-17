@@ -1,6 +1,9 @@
 import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
+import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE } from '#constants/enums.constants';
+import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
+import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(
@@ -32,10 +35,35 @@ const safeDestroy = async (record, message) => {
   }
 };
 
-const { Shipment, User, Location, Box, DriverTrip, ShipmentItem, DeliveryProof, Complaint } = db;
+const {
+  sequelize,
+  Shipment,
+  User,
+  Location,
+  Box,
+  DriverTrip,
+  ShipmentItem,
+  ShipmentTracking,
+  DeliveryProof,
+  Complaint,
+} = db;
 
-const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position'];
-const locationAttributes = ['id', 'name', 'code', 'type', 'address'];
+const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'];
+const locationAttributes = ['id', 'name', 'code', 'type', 'address', 'phone', 'is_active'];
+const boxAttributes = ['id', 'code', 'location_id', 'box_date', 'status', 'locked_at', 'picked_up_at', 'completed_at', 'notes'];
+const driverTripAttributes = [
+  'id',
+  'code',
+  'driver_id',
+  'box_id',
+  'from_location_id',
+  'to_location_id',
+  'status',
+  'departed_at',
+  'arrived_at',
+  'completed_at',
+  'notes',
+];
 
 const buildShipmentWhere = ({
   q,
@@ -75,17 +103,104 @@ const shipmentListInclude = [
   { model: Location, as: 'originLocation', attributes: locationAttributes },
   { model: Location, as: 'destinationLocation', attributes: locationAttributes },
   { model: Location, as: 'currentLocation', attributes: locationAttributes, required: false },
-  { model: Box, as: 'currentBox', attributes: ['id', 'code', 'box_date', 'status'], required: false },
-  { model: DriverTrip, as: 'currentDriverTrip', attributes: ['id', 'code', 'status'], required: false },
+  { model: Box, as: 'currentBox', attributes: boxAttributes, required: false },
+  { model: DriverTrip, as: 'currentDriverTrip', attributes: driverTripAttributes, required: false },
 ];
 
-const shipmentDetailInclude = [
-  ...shipmentListInclude,
-  { model: Shipment, as: 'parentShipment', attributes: ['id', 'code', 'status'], required: false },
-  { model: ShipmentItem, as: 'items', required: false },
-  { model: DeliveryProof, as: 'deliveryProofs', required: false },
-  { model: Complaint, as: 'complaints', required: false },
+const trackingTimelineInclude = [
+  { model: Location, as: 'location', attributes: locationAttributes, required: false },
+  { model: Location, as: 'fromLocation', attributes: locationAttributes, required: false },
+  { model: Location, as: 'toLocation', attributes: locationAttributes, required: false },
+  { model: Box, as: 'box', attributes: boxAttributes, required: false },
+  { model: DriverTrip, as: 'driverTrip', attributes: driverTripAttributes, required: false },
+  { model: User, as: 'actor', attributes: userSafeAttributes, required: false },
 ];
+
+const shipmentDetailBaseInclude = shipmentListInclude.filter((include) => include.as !== 'currentDriverTrip');
+
+const shipmentDetailInclude = [
+  ...shipmentDetailBaseInclude,
+  {
+    model: DriverTrip,
+    as: 'currentDriverTrip',
+    attributes: driverTripAttributes,
+    required: false,
+    include: [
+      { model: User, as: 'driver', attributes: userSafeAttributes, required: false },
+      { model: Box, as: 'box', attributes: boxAttributes, required: false },
+      { model: Location, as: 'fromLocation', attributes: locationAttributes, required: false },
+      { model: Location, as: 'toLocation', attributes: locationAttributes, required: false },
+    ],
+  },
+  { model: Shipment, as: 'parentShipment', attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name'], required: false },
+  { model: Shipment, as: 'returnShipments', attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name', 'created_at'], required: false },
+  { model: ShipmentItem, as: 'items', required: false },
+  {
+    model: ShipmentTracking,
+    as: 'trackingLogs',
+    required: false,
+    include: trackingTimelineInclude,
+  },
+  {
+    model: DeliveryProof,
+    as: 'deliveryProofs',
+    required: false,
+    include: [
+      { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
+    ],
+  },
+  {
+    model: Complaint,
+    as: 'complaints',
+    required: false,
+    include: [
+      { model: User, as: 'reportedBy', attributes: userSafeAttributes, required: false },
+      { model: User, as: 'assignedTo', attributes: userSafeAttributes, required: false },
+    ],
+  },
+];
+
+const validateActiveLocation = async (id, label, transaction) => {
+  const location = await Location.findOne({
+    where: { id, is_active: true },
+    transaction,
+  });
+
+  if (!location) {
+    throw new AppError(`${label} tidak ditemukan atau tidak aktif`, 404);
+  }
+
+  return location;
+};
+
+const validateActiveUser = async (id, label, transaction) => {
+  if (!id) return null;
+
+  const user = await User.findOne({
+    where: { id, is_active: true },
+    attributes: userSafeAttributes,
+    transaction,
+  });
+
+  if (!user) {
+    throw new AppError(`${label} tidak ditemukan atau tidak aktif`, 404);
+  }
+
+  return user;
+};
+
+const assertCanConfirmShipment = (shipment, actor) => {
+  const isSuperAdmin = actor.role === ROLE.SUPER_ADMIN;
+  const isRecipient = shipment.recipient_id && shipment.recipient_id === actor.id;
+  const isDestinationPic =
+    actor.role === ROLE.PIC &&
+    actor.default_location_id &&
+    actor.default_location_id === shipment.destination_location_id;
+
+  if (!isSuperAdmin && !isRecipient && !isDestinationPic) {
+    throw new AppError('Anda tidak berhak mengonfirmasi penerimaan shipment ini', 403);
+  }
+};
 
 export const searchShipmentsService = async (query) => {
   return Shipment.findAll({
@@ -121,9 +236,89 @@ export const getAllShipmentsService = async (query) => {
   };
 };
 
+export const createShipmentService = async (userId, payload) => {
+  const result = await sequelize.transaction(async (transaction) => {
+    await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
+    await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
+    await validateActiveUser(payload.sender_id, 'Pengirim', transaction);
+    await validateActiveUser(payload.recipient_id, 'Penerima', transaction);
+
+    if (payload.parent_shipment_id) {
+      const parentShipment = await Shipment.findByPk(payload.parent_shipment_id, { transaction });
+      if (!parentShipment) {
+        throw new AppError('Parent shipment tidak ditemukan', 404);
+      }
+    }
+
+    const code = await generateShipmentCode(Shipment, { transaction });
+    const img_qrcode_url = await generateAndSaveQRCode(code);
+
+    const shipment = await Shipment.create(
+      {
+        code,
+        created_by_id: userId,
+        sender_id: payload.sender_id || null,
+        sender_name: payload.sender_name,
+        sender_phone: payload.sender_phone || null,
+        recipient_id: payload.recipient_id || null,
+        recipient_name: payload.recipient_name,
+        recipient_phone: payload.recipient_phone || null,
+        origin_location_id: payload.origin_location_id,
+        destination_location_id: payload.destination_location_id,
+        current_location_id: payload.origin_location_id,
+        current_box_id: null,
+        current_driver_trip_id: null,
+        status: SHIPMENT_STATUS.PENDING,
+        is_round_trip: payload.is_round_trip || false,
+        parent_shipment_id: payload.parent_shipment_id || null,
+        img_qrcode_url: img_qrcode_url,
+        notes: payload.notes || null,
+      },
+      { transaction }
+    );
+
+    if (payload.items?.length) {
+      await ShipmentItem.bulkCreate(
+        payload.items.map((item) => ({
+          shipment_id: shipment.id,
+          item_name: item.item_name,
+          quantity: item.quantity,
+          description: item.description || null,
+          img_item_url: item.img_item_url || null,
+        })),
+        { transaction }
+      );
+    }
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+        box_id: null,
+        driver_trip_id: null,
+        location_id: payload.origin_location_id,
+        from_location_id: null,
+        to_location_id: payload.destination_location_id,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CREATED,
+        shipment_status: SHIPMENT_STATUS.PENDING,
+        notes: 'Shipment dibuat',
+        metadata: {
+          shipment_code: code,
+          is_round_trip: payload.is_round_trip || false,
+        },
+      },
+      { transaction }
+    );
+
+    return shipment;
+  });
+
+  return getShipmentDetailByIdService(result.id);
+};
+
 export const getShipmentByIdService = async (id) => {
   const shipment = await Shipment.findByPk(id, {
-    include: shipmentDetailInclude,
+    include: shipmentDetailInclude.filter((include) => include.as !== 'trackingLogs'),
     distinct: true,
   });
 
@@ -132,6 +327,124 @@ export const getShipmentByIdService = async (id) => {
   }
 
   return shipment;
+};
+
+export const getShipmentDetailByIdService = async (id) => {
+  const shipment = await Shipment.findByPk(id, {
+    include: shipmentDetailInclude,
+    distinct: true,
+    order: [
+      [{ model: ShipmentTracking, as: 'trackingLogs' }, 'created_at', 'ASC'],
+      [{ model: Complaint, as: 'complaints' }, 'created_at', 'DESC'],
+      [{ model: ShipmentItem, as: 'items' }, 'created_at', 'ASC'],
+      [{ model: DeliveryProof, as: 'deliveryProofs' }, 'created_at', 'DESC'],
+      [{ model: Shipment, as: 'returnShipments' }, 'created_at', 'DESC'],
+    ],
+  });
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  return shipment;
+};
+
+export const getShipmentTrackingByIdService = async (id) => {
+  const shipment = await Shipment.findByPk(id, {
+    attributes: ['id', 'code', 'status'],
+  });
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  const trackingLogs = await ShipmentTracking.findAll({
+    where: { shipment_id: id },
+    include: trackingTimelineInclude,
+    order: [['created_at', 'ASC']],
+  });
+
+  return {
+    shipment,
+    timeline: trackingLogs,
+  };
+};
+
+export const confirmShipmentReceivedService = async (id, userId, payload = {}) => {
+  await sequelize.transaction(async (transaction) => {
+    const shipment = await Shipment.findByPk(id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!shipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.COMPLETED) {
+      throw new AppError('Shipment sudah selesai dan tidak bisa dikonfirmasi ulang', 409);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+      throw new AppError('Shipment sudah dibatalkan dan tidak bisa dikonfirmasi diterima', 409);
+    }
+
+    if (shipment.current_location_id !== shipment.destination_location_id) {
+      throw new AppError('Shipment belum berada di lokasi tujuan', 400);
+    }
+
+    if (shipment.current_box_id !== null) {
+      throw new AppError('Shipment masih berada di dalam box aktif', 400);
+    }
+
+    if (shipment.current_driver_trip_id !== null) {
+      throw new AppError('Shipment masih berada dalam trip driver aktif', 400);
+    }
+
+    const actor = await User.findOne({
+      where: { id: userId, is_active: true },
+      attributes: userSafeAttributes,
+      transaction,
+    });
+
+    if (!actor) {
+      throw new AppError('User login tidak ditemukan atau tidak aktif', 401);
+    }
+
+    assertCanConfirmShipment(shipment, actor);
+
+    const now = new Date();
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.COMPLETED,
+        confirmed_at: now,
+        completed_at: now,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+        box_id: null,
+        driver_trip_id: null,
+        location_id: shipment.destination_location_id,
+        from_location_id: null,
+        to_location_id: null,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CONFIRMED_BY_RECIPIENT,
+        shipment_status: SHIPMENT_STATUS.COMPLETED,
+        notes: payload.notes || 'Shipment dikonfirmasi diterima',
+        metadata: {
+          confirmed_by_role: actor.role,
+        },
+      },
+      { transaction }
+    );
+  });
+
+  return getShipmentDetailByIdService(id);
 };
 
 export const updateShipmentByIdService = async (id, payload) => {

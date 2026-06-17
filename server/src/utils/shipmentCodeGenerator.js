@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 
-const SHIPMENT_PREFIX = 'SPID';
+const SHIPMENT_PREFIX = 'SHP';
+const SHIPMENT_SEQUENCE_LENGTH = 3;
 const ITEM_TYPE_PREFIX = {
   document: 'DOCU',
   package: 'PACK',
@@ -32,27 +33,29 @@ function getNextShipmentSequence(latestShipmentCode) {
   const parts = latestShipmentCode.split('-');
   const lastSequence = Number(parts[parts.length - 1]);
 
-  if (!Number.isInteger(lastSequence)) return 1;
+  if (!Number.isInteger(lastSequence) || lastSequence < 1) return 1;
 
   return lastSequence + 1;
 }
 
-export async function generateShipmentCode(ShipmentModel) {
+export async function generateShipmentCode(ShipmentModel, options = {}) {
+  const { transaction } = options;
   const dateStamp = getJakartaDateStamp();
   const codePrefix = `${SHIPMENT_PREFIX}-${dateStamp}-`;
 
   const latestShipment = await ShipmentModel.findOne({
     where: {
-      shipment_code: {
+      code: {
         [Op.like]: `${codePrefix}%`,
       },
     },
-    order: [['createdAt', 'DESC']],
+    order: [['created_at', 'DESC']],
+    transaction,
   });
 
-  const nextSequence = getNextShipmentSequence(latestShipment?.shipment_code);
+  const nextSequence = getNextShipmentSequence(latestShipment?.code);
 
-  return `${codePrefix}${padNumber(nextSequence, 4)}`;
+  return `${codePrefix}${padNumber(nextSequence, SHIPMENT_SEQUENCE_LENGTH)}`;
 }
 
 export function generateItemCode({ shipmentCode, itemType, itemIndex }) {

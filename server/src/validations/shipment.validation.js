@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { SHIPMENT_STATUS } from '#constants/enums.constants';
 
-
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;
   if (value === 'true' || value === true) return true;
@@ -21,9 +20,9 @@ const optionalUuidSchema = (message = 'ID tidak valid') =>
     return value;
   }, z.string().uuid(message).optional());
 
-const nullableStringSchema = z.preprocess((value) => {
+const optionalNullableStringSchema = z.preprocess((value) => {
   if (value === undefined) return undefined;
-  if (value === null) return null;
+  if (value === null || value === '') return null;
   return String(value).trim();
 }, z.string().nullable().optional());
 
@@ -71,15 +70,58 @@ export const shipmentQuerySchema = z.object({
   ...paginationSchema,
 });
 
+const shipmentItemInputSchema = z.object({
+  item_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama item minimal 2 karakter')
+    .max(200, 'Nama item maksimal 200 karakter'),
+  quantity: z.coerce
+    .number()
+    .int('Quantity harus berupa bilangan bulat')
+    .min(1, 'Quantity minimal 1')
+    .optional()
+    .default(1),
+  description: optionalNullableStringSchema,
+  img_item_url: optionalNullableStringSchema,
+});
+
+export const createShipmentSchema = z.object({
+  sender_id: nullableUuidSchema('ID pengirim tidak valid'),
+  sender_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama pengirim minimal 2 karakter')
+    .max(150, 'Nama pengirim maksimal 150 karakter'),
+  sender_phone: optionalNullableStringSchema,
+  recipient_id: nullableUuidSchema('ID penerima tidak valid'),
+  recipient_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama penerima minimal 2 karakter')
+    .max(150, 'Nama penerima maksimal 150 karakter'),
+  recipient_phone: optionalNullableStringSchema,
+  origin_location_id: z.string().uuid('ID lokasi asal tidak valid'),
+  destination_location_id: z.string().uuid('ID lokasi tujuan tidak valid'),
+  is_round_trip: z.boolean().optional().default(false),
+  parent_shipment_id: nullableUuidSchema('ID parent shipment tidak valid'),
+  notes: optionalNullableStringSchema,
+  items: z.array(shipmentItemInputSchema).optional().default([]),
+});
+
+export const confirmShipmentReceivedSchema = z.object({
+  notes: optionalNullableStringSchema,
+});
+
 export const updateShipmentSchema = z.object({
   code: z.string().trim().min(2, 'Kode shipment minimal 2 karakter').max(80).optional(),
   created_by_id: nullableUuidSchema('ID pembuat tidak valid'),
   sender_id: nullableUuidSchema('ID pengirim tidak valid'),
   sender_name: z.string().trim().min(2).max(150).optional(),
-  sender_phone: nullableStringSchema,
+  sender_phone: optionalNullableStringSchema,
   recipient_id: nullableUuidSchema('ID penerima tidak valid'),
   recipient_name: z.string().trim().min(2).max(150).optional(),
-  recipient_phone: nullableStringSchema,
+  recipient_phone: optionalNullableStringSchema,
   origin_location_id: optionalUuidSchema('ID lokasi asal tidak valid'),
   destination_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
   current_location_id: nullableUuidSchema('ID lokasi saat ini tidak valid'),
@@ -91,5 +133,5 @@ export const updateShipmentSchema = z.object({
   confirmed_at: nullableDateTimeSchema,
   completed_at: nullableDateTimeSchema,
   cancelled_at: nullableDateTimeSchema,
-  notes: nullableStringSchema,
+  notes: optionalNullableStringSchema,
 });
