@@ -5,10 +5,10 @@ export const LOCATION_TYPE = Object.freeze({
 });
 
 export const ROLE = Object.freeze({
-  USER: 'USER',
-  DRIVER: 'DRIVER',
-  PIC: 'PIC',
-  SUPER_ADMIN: 'SUPER_ADMIN',
+  USER: 'user',
+  DRIVER: 'driver',
+  PIC: 'pic',
+  SUPER_ADMIN: 'super_admin',
 });
 
 export const BOXES_STATUS = Object.freeze({
@@ -39,7 +39,6 @@ export const SHIPMENT_STATUS = Object.freeze({
   COMPLETED: 'completed',
   RETURN_REQUESTED: 'return_requested',
   RETURNING: 'returning',
-  COMPLAINED: 'complained',
   CANCELLED: 'cancelled',
 });
 
