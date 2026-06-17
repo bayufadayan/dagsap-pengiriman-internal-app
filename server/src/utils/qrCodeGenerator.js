@@ -20,7 +20,7 @@ export const generateAndSaveQRCode = async (itemCode) => {
       errorCorrectionLevel: 'H',
     });
 
-    return `http://localhost:3000/uploads/${fileName}`;
+    return `${process.env.APP_URL}/uploads/${fileName}`;
   } catch (error) {
     console.error('Error generating QR code:', error);
     throw new Error('Gagal membuat gambar QR Code', { cause: error });
