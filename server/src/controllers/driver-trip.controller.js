@@ -3,12 +3,22 @@ import {
   driverTripIdParamSchema,
   driverTripQuerySchema,
   searchDriverTripQuerySchema,
+  createDriverTripSchema,
+  departDriverTripSchema,
+  arriveDriverTripSchema,
+  unloadDriverTripSchema,
+  completeDriverTripSchema,
   updateDriverTripSchema,
 } from '#validations/driver-trip.validation';
 import {
   searchDriverTripsService,
   getAllDriverTripsService,
+  createDriverTripService,
   getDriverTripByIdService,
+  departDriverTripService,
+  arriveDriverTripService,
+  unloadDriverTripService,
+  completeDriverTripService,
   updateDriverTripByIdService,
   deleteDriverTripByIdService,
 } from '#services/driver-trip.service';
@@ -37,6 +47,18 @@ export const getAllDriverTrips = asyncHandler(async (req, res) => {
   });
 });
 
+export const createDriverTrip = asyncHandler(async (req, res) => {
+  const validatedData = createDriverTripSchema.parse(req.body);
+
+  const driverTrip = await createDriverTripService(req.user, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Trip driver berhasil dibuat',
+    data: driverTrip,
+  });
+});
+
 export const getDriverTripById = asyncHandler(async (req, res) => {
   const { id } = driverTripIdParamSchema.parse(req.params);
 
@@ -46,6 +68,58 @@ export const getDriverTripById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Detail trip driver berhasil diambil',
     data: driverTrip,
+  });
+});
+
+export const departDriverTrip = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const validatedData = departDriverTripSchema.parse(req.body ?? {});
+
+  const result = await departDriverTripService(id, req.user, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Trip driver berhasil diberangkatkan',
+    data: result,
+  });
+});
+
+export const arriveDriverTrip = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const validatedData = arriveDriverTripSchema.parse(req.body ?? {});
+
+  const result = await arriveDriverTripService(id, req.user, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Trip driver berhasil ditandai sampai lokasi tujuan',
+    data: result,
+  });
+});
+
+export const unloadDriverTrip = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const validatedData = unloadDriverTripSchema.parse(req.body ?? {});
+
+  const result = await unloadDriverTripService(id, req.user, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil dikeluarkan dari box',
+    data: result,
+  });
+});
+
+export const completeDriverTrip = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const validatedData = completeDriverTripSchema.parse(req.body ?? {});
+
+  const result = await completeDriverTripService(id, req.user, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Trip driver berhasil diselesaikan',
+    data: result,
   });
 });
 
