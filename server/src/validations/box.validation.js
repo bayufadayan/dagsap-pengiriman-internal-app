@@ -1,29 +1,20 @@
 import { z } from 'zod';
 import { BOXES_STATUS } from '#constants/enums.constants';
 
-
-const booleanQuerySchema = z.preprocess((value) => {
-  if (value === undefined || value === '') return undefined;
-  if (value === 'true' || value === true) return true;
-  if (value === 'false' || value === false) return false;
-  return value;
-}, z.boolean().optional());
-
-const nullableUuidSchema = (message = 'ID tidak valid') =>
-  z.preprocess((value) => {
-    if (value === '') return null;
-    return value;
-  }, z.string().uuid(message).nullable().optional());
-
 const optionalUuidSchema = (message = 'ID tidak valid') =>
   z.preprocess((value) => {
     if (value === '') return undefined;
     return value;
   }, z.string().uuid(message).optional());
 
+const optionalStringSchema = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return undefined;
+  return String(value).trim();
+}, z.string().optional());
+
 const nullableStringSchema = z.preprocess((value) => {
   if (value === undefined) return undefined;
-  if (value === null) return null;
+  if (value === null || value === '') return null;
   return String(value).trim();
 }, z.string().nullable().optional());
 
@@ -31,6 +22,11 @@ const nullableDateTimeSchema = z.preprocess((value) => {
   if (value === '' || value === null) return null;
   return value;
 }, z.union([z.string().min(1), z.date()]).nullable().optional());
+
+const dateOnlySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD');
 
 const paginationSchema = {
   page: z.coerce.number().int().min(1, 'Page minimal 1').optional().default(1),
@@ -62,10 +58,33 @@ export const boxQuerySchema = z.object({
   ...paginationSchema,
 });
 
+export const createBoxSchema = z.object({
+  location_id: z.string().uuid('ID lokasi tidak valid'),
+  box_date: dateOnlySchema,
+  notes: nullableStringSchema,
+});
+
+export const scanShipmentToBoxSchema = z
+  .object({
+    shipment_id: optionalUuidSchema('ID shipment tidak valid'),
+    shipment_code: optionalStringSchema.pipe(
+      z.string().trim().min(2, 'Kode shipment minimal 2 karakter').max(80).optional()
+    ),
+    notes: nullableStringSchema,
+  })
+  .refine((data) => Boolean(data.shipment_id || data.shipment_code), {
+    message: 'shipment_id atau shipment_code wajib diisi',
+    path: ['shipment_code'],
+  });
+
+export const lockBoxSchema = z.object({
+  notes: nullableStringSchema,
+});
+
 export const updateBoxSchema = z.object({
   code: z.string().trim().min(2, 'Kode box minimal 2 karakter').max(80).optional(),
   location_id: optionalUuidSchema('ID lokasi tidak valid'),
-  box_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD').optional(),
+  box_date: dateOnlySchema.optional(),
   status: z.enum(Object.values(BOXES_STATUS)).optional(),
   locked_at: nullableDateTimeSchema,
   picked_up_at: nullableDateTimeSchema,

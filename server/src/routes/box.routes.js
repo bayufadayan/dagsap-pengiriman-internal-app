@@ -4,21 +4,30 @@ import { ROLE } from '#constants/enums.constants';
 import {
   searchBoxes,
   getAllBoxes,
+  createBox,
   getBoxById,
+  scanShipmentToBox,
+  lockBox,
   updateBoxById,
-  deleteBoxById
+  deleteBoxById,
 } from '#controllers/box.controller';
 
 const router = Router();
+const boxOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER];
 
 router.use(authenticate);
-router.use(authorize(ROLE.SUPER_ADMIN));
 
-router.get('/search', searchBoxes);
-router.get('/', getAllBoxes);
-router.get('/:id', getBoxById);
-router.patch('/:id', updateBoxById);
-router.put('/:id', updateBoxById);
-router.delete('/:id', deleteBoxById);
+// Endpoint operasional box
+router.post('/', authorize(...boxOperationalRoles), createBox);
+router.post('/:id/scan-shipment', authorize(...boxOperationalRoles), scanShipmentToBox);
+router.post('/:id/lock', authorize(...boxOperationalRoles), lockBox);
+
+// Base endpoint admin
+router.get('/search', authorize(ROLE.SUPER_ADMIN), searchBoxes);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllBoxes);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getBoxById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateBoxById);
+router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateBoxById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteBoxById);
 
 export default router;

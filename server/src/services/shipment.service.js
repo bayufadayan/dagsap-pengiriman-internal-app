@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE } from '#constants/enums.constants';
+import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS } from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
@@ -46,6 +46,7 @@ const {
   ShipmentTracking,
   DeliveryProof,
   Complaint,
+  BoxShipment,
 } = db;
 
 const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'];
@@ -467,4 +468,338 @@ export const deleteShipmentByIdService = async (id) => {
   }
 
   return safeDestroy(shipment, 'Shipment tidak dapat dihapus karena masih digunakan oleh data lain');
+};
+
+export const cancelShipmentService = async (shipmentId, userId, payload) => {
+  const result = await sequelize.transaction(async (transaction) => {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!shipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.COMPLETED) {
+      throw new AppError('Shipment yang sudah complete tidak bisa dibatalkan. Gunakan complaint atau return shipment,', 409);
+    }
+
+    const activeBoxShipment = await BoxShipment.findOne({
+      where: {
+        shipment_id: shipment.id,
+        removed_at: null,
+      },
+      include: [
+        {
+          model: Box,
+          as: 'box',
+          attributes: ['id', 'code', 'status', 'location_id', 'locked_at', 'picked_up_at'],
+          required: true,
+        },
+      ],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (activeBoxShipment) {
+      const box = activeBoxShipment.box;
+
+      if (box.status !== BOXES_STATUS.OPEN || box.locked_at || box.picked_up_at) {
+        throw new AppError(
+          'Shipment sudah berada di box yang terkunci atau sudah dipickup, sehingga tidak bisa dibatalkan',
+          409
+        );
+      }
+
+      await activeBoxShipment.update(
+        {
+          removed_at: new Date(),
+        },
+        { transaction }
+      );
+    }
+
+    const now = new Date();
+    const previousStatus = shipment.status;
+    const previousBoxId = shipment.current_box_id;
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.CANCELLED,
+        cancelled_at: now,
+        current_box_id: null,
+        current_driver_trip_id: null,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+        box_id: previousBoxId,
+        driver_trip_id: null,
+        location_id: shipment.current_location_id,
+        from_location_id: null,
+        to_location_id: shipment.destination_location_id,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CANCELLED,
+        shipment_status: SHIPMENT_STATUS.CANCELLED,
+        notes: payload.reason,
+        metadata: {
+          reason: payload.reason,
+          previous_status: previousStatus,
+          removed_from_box: Boolean(activeBoxShipment),
+        },
+      },
+      { transaction }
+    );
+
+    return shipment.id;
+  });
+
+  return getShipmentDetailByIdService(result)
+}
+
+export const createReturnShipmentService = async (shipmentId, userId, payload) => {
+  const result = await sequelize.transaction(async (transaction) => {
+    const parentShipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!parentShipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (!parentShipment.is_round_trip) {
+      throw new AppError('Shipment ini bukan round trip', 400);
+    }
+
+    if (parentShipment.status === SHIPMENT_STATUS.CANCELLED) {
+      throw new AppError('Shipment utama sudah dibatalkan', 409);
+    }
+
+    const validStatuses = [
+      SHIPMENT_STATUS.AT_LOCATION,
+      SHIPMENT_STATUS.DELIVERED,
+      SHIPMENT_STATUS.CONFIRMED,
+      SHIPMENT_STATUS.COMPLETED,
+    ];
+
+    if (!validStatuses.includes(parentShipment.status)) {
+      throw new AppError(
+        'Shipment utama belum sampai di tujuan. Return shipment hanya bisa dibuat setelah shipment tiba',
+        409
+      );
+    }
+
+    const existingReturn = await Shipment.findOne({
+      where: {
+        parent_shipment_id: parentShipment.id,
+        status: { [Op.ne]: SHIPMENT_STATUS.CANCELLED },
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (existingReturn) {
+      throw new AppError(
+        'Return shipment untuk pengiriman ini sudah ada',
+        409
+      );
+    }
+
+    const code = await generateShipmentCode(Shipment, { transaction });
+    const img_qrcode_url = await generateAndSaveQRCode(code);
+
+    const returnShipment = await Shipment.create(
+      {
+        code,
+        created_by_id: userId,
+        sender_id: null,
+        sender_name: payload.sender_name || parentShipment.recipient_name,
+        sender_phone: payload.sender_phone || parentShipment.recipient_phone || null,
+        recipient_id: null,
+        recipient_name: payload.recipient_name || parentShipment.sender_name,
+        recipient_phone: payload.recipient_phone || parentShipment.sender_phone || null,
+        origin_location_id: parentShipment.destination_location_id,
+        destination_location_id: parentShipment.origin_location_id,
+        current_location_id: parentShipment.destination_location_id,
+        current_box_id: null,
+        current_driver_trip_id: null,
+        status: SHIPMENT_STATUS.PENDING,
+        is_round_trip: false,
+        parent_shipment_id: parentShipment.id,
+        img_qrcode_url,
+        notes: payload.notes || null,
+      },
+      { transaction }
+    );
+
+    if (payload.items?.length) {
+      await ShipmentItem.bulkCreate(
+        payload.items.map((item) => ({
+          shipment_id: returnShipment.id,
+          item_name: item.item_name,
+          quantity: item.quantity,
+          description: item.description || null,
+          img_item_url: item.img_item_url || null,
+        })),
+        { transaction }
+      );
+    }
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: returnShipment.id,
+        box_id: null,
+        driver_trip_id: null,
+        location_id: parentShipment.destination_location_id,
+        from_location_id: null,
+        to_location_id: parentShipment.origin_location_id,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.RETURN_SHIPMENT_CREATED,
+        shipment_status: SHIPMENT_STATUS.PENDING,
+        notes: payload.notes || 'Return shipment dibuat',
+        metadata: {
+          return_shipment_code: code,
+          parent_shipment_code: parentShipment.code,
+          is_round_trip_return: true,
+        },
+      },
+      { transaction }
+    );
+
+    return returnShipment.id;
+  });
+
+  return getShipmentDetailByIdService(result);
+};
+
+export const getReturnShipmentsService = async (shipmentId) => {
+  const parentShipment = await Shipment.findByPk(shipmentId, {
+    attributes: ['id', 'code'],
+  });
+
+  if (!parentShipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  const returns = await Shipment.findAll({
+    where: { parent_shipment_id: shipmentId },
+    include: shipmentListInclude,
+    order: [['created_at', 'DESC']],
+  });
+
+  return returns;
+};
+
+export const createComplaintService = async (shipmentId, userId, payload) => {
+  const shipment = await Shipment.findByPk(shipmentId);
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+    throw new AppError('Tidak bisa membuat komplain untuk shipment yang sudah dibatalkan', 409);
+  }
+
+  const activeComplaint = await Complaint.findOne({
+    where: {
+      shipment_id: shipmentId,
+      status: { [Op.in]: [COMPLAINT_STATUS.OPEN, COMPLAINT_STATUS.IN_REVIEW] },
+    },
+  });
+
+  if (activeComplaint) {
+    throw new AppError(
+      'Sudah ada komplain aktif untuk shipment ini. Selesaikan komplain sebelumnya terlebih dahulu',
+      409
+    );
+  }
+
+  const complaint = await sequelize.transaction(async (transaction) => {
+    const newComplaint = await Complaint.create(
+      {
+        shipment_id: shipmentId,
+        reported_by_id: userId,
+        assigned_to_id: null,
+        description: payload.description,
+        status: COMPLAINT_STATUS.OPEN,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipmentId,
+        box_id: null,
+        driver_trip_id: null,
+        location_id: shipment.current_location_id || null,
+        from_location_id: null,
+        to_location_id: null,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.COMPLAINT_CREATED,
+        shipment_status: shipment.status,
+        notes: payload.description,
+        metadata: {
+          complaint_id: newComplaint.id,
+          shipment_status_at_complaint: shipment.status,
+        },
+      },
+      { transaction }
+    );
+
+    return newComplaint;
+  });
+
+  return Complaint.findByPk(complaint.id, {
+    include: [
+      { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+      { model: User, as: 'reportedBy', attributes: userSafeAttributes },
+      { model: User, as: 'assignedTo', attributes: userSafeAttributes, required: false },
+    ],
+  });
+};
+
+export const createDeliveryProofService = async (shipmentId, userId, payload) => {
+  const shipment = await Shipment.findByPk(shipmentId);
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  const deliveryProof = await DeliveryProof.create({
+    shipment_id: shipmentId,
+    uploaded_by_id: userId,
+    file_url: payload.file_url,
+    notes: payload.notes || null,
+  });
+
+  return DeliveryProof.findByPk(deliveryProof.id, {
+    include: [
+      { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+      { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
+    ],
+  });
+};
+
+export const getDeliveryProofsByShipmentService = async (shipmentId) => {
+  const shipment = await Shipment.findByPk(shipmentId, {
+    attributes: ['id', 'code'],
+  });
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  return DeliveryProof.findAll({
+    where: { shipment_id: shipmentId },
+    include: [
+      { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
+    ],
+    order: [['created_at', 'DESC']],
+  });
 };

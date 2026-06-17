@@ -135,3 +135,55 @@ export const updateShipmentSchema = z.object({
   cancelled_at: nullableDateTimeSchema,
   notes: optionalNullableStringSchema,
 });
+
+export const cancelShipmentSchema = z.object({
+  reason: z
+    .string({
+      required_error: 'Alasan pembatalan wajib diisi',
+      invalid_type_error: 'Alasan pembatalan harus berupa teks',
+    })
+    .trim()
+    .min(3, 'Alasan pembatalan minimal 3 karakter')
+    .max(500, 'Alasan pembatalan maksimal 500 karakter'),
+});
+
+export const createReturnShipmentSchema = z.object({
+  sender_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama pengirim minimal 2 karakter')
+    .max(150, 'Nama pengirim maksimal 150 karakter')
+    .optional(),
+  sender_phone: optionalNullableStringSchema,
+  recipient_name: z
+    .string()
+    .trim()
+    .min(2, 'Nama penerima minimal 2 karakter')
+    .max(150, 'Nama penerima maksimal 150 karakter')
+    .optional(),
+  recipient_phone: optionalNullableStringSchema,
+  notes: optionalNullableStringSchema,
+  items: z.array(shipmentItemInputSchema).optional().default([]),
+});
+
+export const createComplaintSchema = z.object({
+  description: z
+    .string({
+      required_error: 'Deskripsi komplain wajib diisi',
+      invalid_type_error: 'Deskripsi komplain harus berupa teks',
+    })
+    .trim()
+    .min(10, 'Deskripsi komplain minimal 10 karakter')
+    .max(1000, 'Deskripsi komplain maksimal 1000 karakter'),
+});
+
+export const createDeliveryProofSchema = z.object({
+  file_url: z
+    .string({
+      required_error: 'File URL wajib diisi',
+    })
+    .trim()
+    .min(1, 'File URL tidak boleh kosong')
+    .max(255, 'File URL maksimal 255 karakter'),
+  notes: optionalNullableStringSchema,
+});

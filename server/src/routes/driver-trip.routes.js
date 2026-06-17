@@ -4,21 +4,34 @@ import { ROLE } from '#constants/enums.constants';
 import {
   searchDriverTrips,
   getAllDriverTrips,
+  createDriverTrip,
   getDriverTripById,
+  departDriverTrip,
+  arriveDriverTrip,
+  unloadDriverTrip,
+  completeDriverTrip,
   updateDriverTripById,
-  deleteDriverTripById
+  deleteDriverTripById,
 } from '#controllers/driver-trip.controller';
 
 const router = Router();
+const driverTripOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER];
 
 router.use(authenticate);
-router.use(authorize(ROLE.SUPER_ADMIN));
 
-router.get('/search', searchDriverTrips);
-router.get('/', getAllDriverTrips);
-router.get('/:id', getDriverTripById);
-router.patch('/:id', updateDriverTripById);
-router.put('/:id', updateDriverTripById);
-router.delete('/:id', deleteDriverTripById);
+// Endpoint operasional driver trip
+router.post('/', authorize(...driverTripOperationalRoles), createDriverTrip);
+router.post('/:id/depart', authorize(...driverTripOperationalRoles), departDriverTrip);
+router.post('/:id/arrive', authorize(...driverTripOperationalRoles), arriveDriverTrip);
+router.post('/:id/unload', authorize(...driverTripOperationalRoles), unloadDriverTrip);
+router.post('/:id/complete', authorize(...driverTripOperationalRoles), completeDriverTrip);
+
+// Base endpoint admin
+router.get('/search', authorize(ROLE.SUPER_ADMIN), searchDriverTrips);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllDriverTrips);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getDriverTripById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateDriverTripById);
+router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateDriverTripById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteDriverTripById);
 
 export default router;

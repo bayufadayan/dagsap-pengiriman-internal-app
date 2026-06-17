@@ -1,13 +1,11 @@
 import { z } from 'zod';
 import { DRIVER_TRIP_STATUS } from '#constants/enums.constants';
 
-
-const booleanQuerySchema = z.preprocess((value) => {
-  if (value === undefined || value === '') return undefined;
-  if (value === 'true' || value === true) return true;
-  if (value === 'false' || value === false) return false;
-  return value;
-}, z.boolean().optional());
+const optionalUuidSchema = (message = 'ID tidak valid') =>
+  z.preprocess((value) => {
+    if (value === '') return undefined;
+    return value;
+  }, z.string().uuid(message).optional());
 
 const nullableUuidSchema = (message = 'ID tidak valid') =>
   z.preprocess((value) => {
@@ -15,15 +13,9 @@ const nullableUuidSchema = (message = 'ID tidak valid') =>
     return value;
   }, z.string().uuid(message).nullable().optional());
 
-const optionalUuidSchema = (message = 'ID tidak valid') =>
-  z.preprocess((value) => {
-    if (value === '') return undefined;
-    return value;
-  }, z.string().uuid(message).optional());
-
 const nullableStringSchema = z.preprocess((value) => {
   if (value === undefined) return undefined;
-  if (value === null) return null;
+  if (value === null || value === '') return null;
   return String(value).trim();
 }, z.string().nullable().optional());
 
@@ -31,6 +23,13 @@ const nullableDateTimeSchema = z.preprocess((value) => {
   if (value === '' || value === null) return null;
   return value;
 }, z.union([z.string().min(1), z.date()]).nullable().optional());
+
+const booleanBodySchema = z.preprocess((value) => {
+  if (value === undefined || value === '') return undefined;
+  if (value === 'true' || value === true) return true;
+  if (value === 'false' || value === false) return false;
+  return value;
+}, z.boolean().optional());
 
 const paginationSchema = {
   page: z.coerce.number().int().min(1, 'Page minimal 1').optional().default(1),
@@ -64,6 +63,37 @@ export const driverTripQuerySchema = z.object({
   to_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
   status: z.enum(Object.values(DRIVER_TRIP_STATUS)).optional(),
   ...paginationSchema,
+});
+
+export const createDriverTripSchema = z.object({
+  driver_id: z.string().uuid('ID driver tidak valid'),
+  box_id: z.string().uuid('ID box tidak valid'),
+  from_location_id: z.string().uuid('ID lokasi asal tidak valid'),
+  to_location_id: z.string().uuid('ID lokasi tujuan tidak valid'),
+  notes: nullableStringSchema,
+});
+
+export const departDriverTripSchema = z.object({
+  notes: nullableStringSchema,
+});
+
+export const arriveDriverTripSchema = z.object({
+  notes: nullableStringSchema,
+});
+
+export const unloadDriverTripSchema = z
+  .object({
+    unload_all: booleanBodySchema.default(false),
+    shipment_ids: z.array(z.string().uuid('ID shipment tidak valid')).min(1).optional(),
+    notes: nullableStringSchema,
+  })
+  .refine((data) => data.unload_all === true || Boolean(data.shipment_ids?.length), {
+    message: 'unload_all true atau shipment_ids wajib diisi',
+    path: ['shipment_ids'],
+  });
+
+export const completeDriverTripSchema = z.object({
+  notes: nullableStringSchema,
 });
 
 export const updateDriverTripSchema = z.object({
