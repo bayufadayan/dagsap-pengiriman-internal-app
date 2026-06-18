@@ -12,6 +12,7 @@ import {
   completeDriverTrip,
   updateDriverTripById,
   deleteDriverTripById,
+  getDriverTripShipments,
 } from '#controllers/driver-trip.controller';
 
 const router = Router();
@@ -21,6 +22,7 @@ router.use(authenticate);
 
 // Endpoint operasional driver trip
 router.post('/', authorize(...driverTripOperationalRoles), createDriverTrip);
+router.get('/:id/shipments', authorize(...driverTripOperationalRoles), getDriverTripShipments);
 router.post('/:id/depart', authorize(...driverTripOperationalRoles), departDriverTrip);
 router.post('/:id/arrive', authorize(...driverTripOperationalRoles), arriveDriverTrip);
 router.post('/:id/unload', authorize(...driverTripOperationalRoles), unloadDriverTrip);

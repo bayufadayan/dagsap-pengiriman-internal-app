@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { BOX_SHIPMENT_STATUS } from '#constants/enums.constants';
 
-
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;
   if (value === 'true' || value === true) return true;
@@ -21,12 +20,6 @@ const optionalUuidSchema = (message = 'ID tidak valid') =>
     return value;
   }, z.string().uuid(message).optional());
 
-const nullableStringSchema = z.preprocess((value) => {
-  if (value === undefined) return undefined;
-  if (value === null) return null;
-  return String(value).trim();
-}, z.string().nullable().optional());
-
 const nullableDateTimeSchema = z.preprocess((value) => {
   if (value === '' || value === null) return null;
   return value;
@@ -43,8 +36,21 @@ const paginationSchema = {
     .default(10),
 };
 
+const orderSchema = z.preprocess((value) => {
+  if (value === undefined || value === '') return undefined;
+  return String(value).toUpperCase();
+}, z.enum(['ASC', 'DESC']).optional());
+
 export const boxShipmentIdParamSchema = z.object({
   id: z.string().uuid('ID box shipment tidak valid'),
+});
+
+export const boxShipmentBoxIdParamSchema = z.object({
+  boxId: z.string().uuid('ID box tidak valid'),
+});
+
+export const boxShipmentShipmentIdParamSchema = z.object({
+  shipmentId: z.string().uuid('ID shipment tidak valid'),
 });
 
 export const searchBoxShipmentQuerySchema = z.object({
@@ -62,6 +68,22 @@ export const boxShipmentQuerySchema = z.object({
   added_by_id: optionalUuidSchema('ID penambah tidak valid'),
   source: z.enum(Object.values(BOX_SHIPMENT_STATUS)).optional(),
   ...paginationSchema,
+});
+
+export const boxShipmentByBoxQuerySchema = z.object({
+  active_only: booleanQuerySchema.default(false),
+  page: paginationSchema.page,
+  limit: paginationSchema.limit,
+  sort: z.enum(['added_at', 'removed_at', 'created_at', 'updated_at']).optional().default('added_at'),
+  order: orderSchema.default('DESC'),
+});
+
+export const boxShipmentByShipmentQuerySchema = z.object({
+  active_only: booleanQuerySchema.default(false),
+  page: paginationSchema.page,
+  limit: paginationSchema.limit,
+  sort: z.enum(['added_at', 'removed_at', 'created_at', 'updated_at']).optional().default('added_at'),
+  order: orderSchema.default('ASC'),
 });
 
 export const updateBoxShipmentSchema = z.object({

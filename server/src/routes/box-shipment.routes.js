@@ -6,12 +6,19 @@ import {
   getAllBoxShipments,
   getBoxShipmentById,
   updateBoxShipmentById,
-  deleteBoxShipmentById
+  deleteBoxShipmentById,
+  getBoxShipmentsByBox,
+  getBoxShipmentsByShipment,
 } from '#controllers/box-shipment.controller';
 
 const router = Router();
+const boxShipmentOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER];
 
 router.use(authenticate);
+
+router.get('/by-box/:boxId', authorize(...boxShipmentOperationalRoles), getBoxShipmentsByBox);
+router.get('/by-shipment/:shipmentId', authorize(...boxShipmentOperationalRoles), getBoxShipmentsByShipment);
+
 router.use(authorize(ROLE.SUPER_ADMIN));
 
 router.get('/search', searchBoxShipments);

@@ -10,6 +10,9 @@ import {
   lockBox,
   updateBoxById,
   deleteBoxById,
+  getOpenBox,
+  getBoxShipments,
+  removeShipmentFromBox,
 } from '#controllers/box.controller';
 
 const router = Router();
@@ -19,7 +22,10 @@ router.use(authenticate);
 
 // Endpoint operasional box
 router.post('/', authorize(...boxOperationalRoles), createBox);
+router.get('/open', authorize(...boxOperationalRoles), getOpenBox);
+router.get('/:id/shipments', authorize(...boxOperationalRoles), getBoxShipments);
 router.post('/:id/scan-shipment', authorize(...boxOperationalRoles), scanShipmentToBox);
+router.post('/:id/remove-shipment', authorize(...boxOperationalRoles), removeShipmentFromBox);
 router.post('/:id/lock', authorize(...boxOperationalRoles), lockBox);
 
 // Base endpoint admin

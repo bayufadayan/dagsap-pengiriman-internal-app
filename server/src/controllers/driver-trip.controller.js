@@ -21,6 +21,7 @@ import {
   completeDriverTripService,
   updateDriverTripByIdService,
   deleteDriverTripByIdService,
+  getDriverTripShipmentsService,
 } from '#services/driver-trip.service';
 
 export const searchDriverTrips = asyncHandler(async (req, res) => {
@@ -145,5 +146,17 @@ export const deleteDriverTripById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Trip driver berhasil dihapus permanen',
     data: null,
+  });
+});
+
+export const getDriverTripShipments = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+
+  const result = await getDriverTripShipmentsService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment dalam trip driver berhasil diambil',
+    data: result,
   });
 });

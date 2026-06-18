@@ -588,3 +588,212 @@ export const deleteBoxByIdService = async (id) => {
 
   return safeDestroy(box, 'Box tidak dapat dihapus karena masih digunakan oleh data lain');
 };
+
+export const getOpenBoxService = async ({ location_id, date }) => {
+  return Box.findOne({
+    where: {
+      location_id,
+      box_date: date,
+      status: BOXES_STATUS.OPEN,
+      locked_at: null,
+    },
+    include: [
+      {
+        model: Location,
+        as: 'location',
+        attributes: locationAttributes,
+        required: false,
+      },
+    ],
+    order: [['created_at', 'DESC']],
+  });
+};
+
+export const getBoxShipmentsService = async (boxId, { active_only = true } = {}) => {
+  const box = await Box.findByPk(boxId, {
+    attributes: boxAttributes,
+    include: [
+      {
+        model: Location,
+        as: 'location',
+        attributes: locationAttributes,
+        required: false,
+      },
+    ],
+  });
+
+  if (!box) {
+    throw new AppError('Box tidak ditemukan', 404);
+  }
+
+  const where = { box_id: box.id };
+
+  if (active_only) {
+    where.removed_at = null;
+  }
+
+  const boxShipments = await BoxShipment.findAll({
+    where,
+    include: [
+      {
+        model: Shipment,
+        as: 'shipment',
+        attributes: shipmentAttributes,
+        required: true,
+        include: [
+          { model: User, as: 'sender', attributes: userSafeAttributes, required: false },
+          { model: User, as: 'recipient', attributes: userSafeAttributes, required: false },
+          {
+            model: Location,
+            as: 'destinationLocation',
+            attributes: locationAttributes,
+            required: false,
+          },
+        ],
+      },
+      {
+        model: User,
+        as: 'addedBy',
+        attributes: userSafeAttributes,
+        required: false,
+      },
+    ],
+    order: [
+      ['removed_at', 'ASC'],
+      ['added_at', 'DESC'],
+      ['created_at', 'DESC'],
+    ],
+  });
+
+  return {
+    box,
+    active_only,
+    total: boxShipments.length,
+    box_shipments: boxShipments,
+  };
+};
+
+export const removeShipmentFromBoxService = async (boxId, userId, payload) => {
+  const result = await sequelize.transaction(async (transaction) => {
+    const box = await Box.findByPk(boxId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    if (box.status !== BOXES_STATUS.OPEN) {
+      throw new AppError('Shipment hanya bisa dikeluarkan dari box yang masih open', 409);
+    }
+
+    if (box.locked_at !== null) {
+      throw new AppError('Box sudah dikunci, shipment tidak bisa dikeluarkan dari box', 409);
+    }
+
+    if (box.picked_up_at !== null) {
+      throw new AppError('Box sudah dipickup driver, gunakan endpoint unload driver trip', 409);
+    }
+
+    const boxShipment = await BoxShipment.findOne({
+      where: {
+        box_id: box.id,
+        shipment_id: payload.shipment_id,
+        removed_at: null,
+      },
+      include: [
+        {
+          model: Shipment,
+          as: 'shipment',
+          attributes: shipmentAttributes,
+          required: true,
+        },
+      ],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!boxShipment) {
+      throw new AppError('Shipment tidak ditemukan di box aktif ini', 404);
+    }
+
+    const shipment = await Shipment.findByPk(payload.shipment_id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!shipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (shipment.current_box_id !== box.id) {
+      throw new AppError('Shipment tidak sedang tercatat berada di box ini', 409);
+    }
+
+    const now = new Date();
+
+    await boxShipment.update(
+      {
+        removed_at: now,
+      },
+      { transaction }
+    );
+
+    await shipment.update(
+      {
+        current_box_id: null,
+        current_driver_trip_id: null,
+        current_location_id: box.location_id,
+        status: SHIPMENT_STATUS.PENDING,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+        box_id: box.id,
+        driver_trip_id: null,
+        location_id: box.location_id,
+        from_location_id: null,
+        to_location_id: shipment.destination_location_id,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.STATUS_CHANGED,
+        shipment_status: SHIPMENT_STATUS.PENDING,
+        notes: payload.reason,
+        metadata: {
+          action: 'removed_from_box',
+          reason: payload.reason,
+          box_code: box.code,
+          shipment_code: shipment.code,
+          previous_status: boxShipment.shipment?.status || null,
+        },
+      },
+      { transaction }
+    );
+
+    return {
+      boxId: box.id,
+      shipmentId: shipment.id,
+      boxShipmentId: boxShipment.id,
+    };
+  });
+
+  const [box, shipment, boxShipment] = await Promise.all([
+    getBoxByIdService(result.boxId),
+    Shipment.findByPk(result.shipmentId, {
+      include: shipmentScanInclude,
+    }),
+    BoxShipment.findByPk(result.boxShipmentId, {
+      include: boxShipmentResultInclude,
+    }),
+  ]);
+
+  return {
+    action: 'removed_from_box',
+    box,
+    shipment,
+    box_shipment: boxShipment,
+  };
+};
