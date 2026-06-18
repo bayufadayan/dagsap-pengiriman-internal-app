@@ -758,3 +758,90 @@ export const deleteDriverTripByIdService = async (id) => {
 
   return safeDestroy(driverTrip, 'Trip driver tidak dapat dihapus karena masih digunakan oleh data lain');
 };
+
+export const getDriverTripShipmentsService = async (id) => {
+  const driverTrip = await DriverTrip.findByPk(id, {
+    include: [
+      { model: User, as: 'driver', attributes: userSafeAttributes },
+      { model: Box, as: 'box', attributes: ['id', 'code', 'box_date', 'status', 'location_id'] },
+      { model: Location, as: 'fromLocation', attributes: locationAttributes },
+      { model: Location, as: 'toLocation', attributes: locationAttributes, required: false },
+    ],
+  });
+
+  if (!driverTrip) {
+    throw new AppError('Trip driver tidak ditemukan', 404);
+  }
+
+  let shipmentIds = [];
+
+  if (driverTrip.departed_at) {
+    const trackingLogs = await ShipmentTracking.findAll({
+      where: {
+        driver_trip_id: driverTrip.id,
+      },
+      attributes: ['shipment_id'],
+      raw: true,
+    });
+
+    shipmentIds = [...new Set(trackingLogs.map((log) => log.shipment_id))];
+  }
+
+  const boxShipmentWhere = {
+    box_id: driverTrip.box_id,
+  };
+
+  if (driverTrip.departed_at && shipmentIds.length > 0) {
+    boxShipmentWhere.shipment_id = shipmentIds;
+  }
+
+  if (!driverTrip.departed_at) {
+    boxShipmentWhere.removed_at = null;
+  }
+
+  const boxShipments = await BoxShipment.findAll({
+    where: boxShipmentWhere,
+    include: [
+      {
+        model: Shipment,
+        as: 'shipment',
+        required: true,
+        include: [
+          { model: User, as: 'sender', attributes: userSafeAttributes, required: false },
+          { model: User, as: 'recipient', attributes: userSafeAttributes, required: false },
+          { model: Location, as: 'originLocation', attributes: locationAttributes, required: false },
+          { model: Location, as: 'destinationLocation', attributes: locationAttributes, required: false },
+          { model: Location, as: 'currentLocation', attributes: locationAttributes, required: false },
+        ],
+      },
+      {
+        model: User,
+        as: 'addedBy',
+        attributes: userSafeAttributes,
+        required: false,
+      },
+    ],
+    order: [['added_at', 'ASC']],
+  });
+
+  return {
+    driver_trip: {
+      id: driverTrip.id,
+      code: driverTrip.code,
+      status: driverTrip.status,
+      departed_at: driverTrip.departed_at,
+      arrived_at: driverTrip.arrived_at,
+      completed_at: driverTrip.completed_at,
+      driver: driverTrip.driver,
+      fromLocation: driverTrip.fromLocation,
+      toLocation: driverTrip.toLocation,
+    },
+    box: driverTrip.box,
+    summary: {
+      total_shipments: boxShipments.length,
+      active_in_box: boxShipments.filter((item) => item.removed_at === null).length,
+      removed_from_box: boxShipments.filter((item) => item.removed_at !== null).length,
+    },
+    shipments: boxShipments,
+  };
+};
