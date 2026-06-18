@@ -1,6 +1,10 @@
 import { asyncHandler } from '#utils/asyncHandler';
 import {
   boxShipmentIdParamSchema,
+  boxShipmentBoxIdParamSchema,
+  boxShipmentShipmentIdParamSchema,
+  boxShipmentByBoxQuerySchema,
+  boxShipmentByShipmentQuerySchema,
   boxShipmentQuerySchema,
   searchBoxShipmentQuerySchema,
   updateBoxShipmentSchema,
@@ -8,6 +12,8 @@ import {
 import {
   searchBoxShipmentsService,
   getAllBoxShipmentsService,
+  getBoxShipmentsByBoxService,
+  getBoxShipmentsByShipmentService,
   getBoxShipmentByIdService,
   updateBoxShipmentByIdService,
   deleteBoxShipmentByIdService,
@@ -33,6 +39,32 @@ export const getAllBoxShipments = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar box shipment berhasil diambil',
+    data: result,
+  });
+});
+
+export const getBoxShipmentsByBox = asyncHandler(async (req, res) => {
+  const { boxId } = boxShipmentBoxIdParamSchema.parse(req.params);
+  const validatedQuery = boxShipmentByBoxQuerySchema.parse(req.query);
+
+  const result = await getBoxShipmentsByBoxService(boxId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Histori shipment berdasarkan box berhasil diambil',
+    data: result,
+  });
+});
+
+export const getBoxShipmentsByShipment = asyncHandler(async (req, res) => {
+  const { shipmentId } = boxShipmentShipmentIdParamSchema.parse(req.params);
+  const validatedQuery = boxShipmentByShipmentQuerySchema.parse(req.query);
+
+  const result = await getBoxShipmentsByShipmentService(shipmentId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Histori box berdasarkan shipment berhasil diambil',
     data: result,
   });
 });
