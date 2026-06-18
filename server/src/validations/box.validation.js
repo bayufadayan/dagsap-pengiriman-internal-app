@@ -39,6 +39,21 @@ const paginationSchema = {
     .default(10),
 };
 
+const booleanQuerySchema = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return true;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+
+    if (['true', '1', 'yes', 'y'].includes(normalized)) return true;
+    if (['false', '0', 'no', 'n'].includes(normalized)) return false;
+  }
+
+  return value;
+}, z.boolean());
+
+// ---------------- BOX SERVICE ----------------
+
 export const boxIdParamSchema = z.object({
   id: z.string().uuid('ID box tidak valid'),
 });
@@ -90,4 +105,25 @@ export const updateBoxSchema = z.object({
   picked_up_at: nullableDateTimeSchema,
   completed_at: nullableDateTimeSchema,
   notes: nullableStringSchema,
+});
+
+export const openBoxQuerySchema = z.object({
+  location_id: z.string().uuid('ID lokasi tidak valid'),
+  date: dateOnlySchema,
+});
+
+export const boxShipmentsQuerySchema = z.object({
+  active_only: booleanQuerySchema.optional().default(true),
+});
+
+export const removeShipmentFromBoxSchema = z.object({
+  shipment_id: z.string().uuid('ID shipment tidak valid'),
+  reason: z
+    .string({
+      required_error: 'Alasan mengeluarkan shipment wajib diisi',
+      invalid_type_error: 'Alasan mengeluarkan shipment harus berupa teks',
+    })
+    .trim()
+    .min(3, 'Alasan mengeluarkan shipment minimal 3 karakter')
+    .max(500, 'Alasan mengeluarkan shipment maksimal 500 karakter'),
 });

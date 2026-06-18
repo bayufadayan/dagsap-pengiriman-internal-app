@@ -7,6 +7,9 @@ import {
   scanShipmentToBoxSchema,
   lockBoxSchema,
   updateBoxSchema,
+  openBoxQuerySchema,
+  boxShipmentsQuerySchema,
+  removeShipmentFromBoxSchema,
 } from '#validations/box.validation';
 import {
   searchBoxesService,
@@ -17,6 +20,9 @@ import {
   lockBoxService,
   updateBoxByIdService,
   deleteBoxByIdService,
+  getOpenBoxService,
+  getBoxShipmentsService,
+  removeShipmentFromBoxService,
 } from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
@@ -122,5 +128,46 @@ export const deleteBoxById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Box berhasil dihapus permanen',
     data: null,
+  });
+});
+
+export const getOpenBox = asyncHandler(async (req, res) => {
+  const validatedQuery = openBoxQuerySchema.parse(req.query);
+
+  const box = await getOpenBoxService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: box
+      ? 'Box open berhasil diambil'
+      : 'Box open tidak ditemukan untuk lokasi dan tanggal ini',
+    data: box,
+  });
+});
+
+export const getBoxShipments = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedQuery = boxShipmentsQuerySchema.parse(req.query);
+
+  const result = await getBoxShipmentsService(id, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Isi box berhasil diambil',
+    data: result,
+  });
+});
+
+export const removeShipmentFromBox = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedData = removeShipmentFromBoxSchema.parse(req.body);
+  const userId = req.user.id;
+
+  const result = await removeShipmentFromBoxService(id, userId, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil dikeluarkan dari box',
+    data: result,
   });
 });
