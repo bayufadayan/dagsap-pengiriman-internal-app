@@ -1,14 +1,6 @@
 import { z } from 'zod';
 import { COMPLAINT_STATUS } from '#constants/enums.constants';
 
-
-const booleanQuerySchema = z.preprocess((value) => {
-  if (value === undefined || value === '') return undefined;
-  if (value === 'true' || value === true) return true;
-  if (value === 'false' || value === false) return false;
-  return value;
-}, z.boolean().optional());
-
 const nullableUuidSchema = (message = 'ID tidak valid') =>
   z.preprocess((value) => {
     if (value === '') return null;
@@ -62,6 +54,27 @@ export const complaintQuerySchema = z.object({
   assigned_to_id: optionalUuidSchema('ID assignee tidak valid'),
   status: z.enum(Object.values(COMPLAINT_STATUS)).optional(),
   ...paginationSchema,
+});
+
+export const assignComplaintSchema = z.object({
+  assigned_to_id: z.string().uuid('ID PIC/admin yang ditugaskan tidak valid'),
+  notes: z.string().trim().max(500, 'Catatan maksimal 500 karakter').optional().or(z.literal('')),
+});
+
+export const resolveComplaintSchema = z.object({
+  resolution_note: z
+    .string({
+      required_error: 'Catatan penyelesaian wajib diisi',
+      invalid_type_error: 'Catatan penyelesaian harus berupa teks',
+    })
+    .trim()
+    .min(5, 'Catatan penyelesaian minimal 5 karakter')
+    .max(1000, 'Catatan penyelesaian maksimal 1000 karakter'),
+});
+
+export const closeComplaintSchema = z.object({
+  notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter').optional().or(z.literal('')),
+  complete_shipment: z.boolean().optional().default(false),
 });
 
 export const updateComplaintSchema = z.object({
