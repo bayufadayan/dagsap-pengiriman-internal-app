@@ -1,5 +1,5 @@
 import { Container } from "react-bootstrap";
-import cn from "@/lib/utils/cn";
+import cn from "@/utils/cn";
 import AuthBackground from "@/assets/images/auth-background.png";
 import AppLogo from "@/assets/app-logo.svg";
 import AuthBrandPanel from "@/components/features/auth/AuthBrandPanel";
