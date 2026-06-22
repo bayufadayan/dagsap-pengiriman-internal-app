@@ -1,0 +1,101 @@
+/* ==========================================================================
+   Airmail / Par Avion — design tokens & signature motifs
+   Dipakai bersama oleh ErrorLayout & InfoLayout (status pages)
+   ========================================================================== */
+
+:root {
+    --airmail-ink: #0b2f66;
+    --airmail-mid: #1e5fbf;
+    --airmail-white: #ffffff;
+    --airmail-pale: #eaf1fb;
+}
+
+/* Garis diagonal khas tepi amplop airmail, monokrom biru-putih */
+.airmail-stripe {
+    background: repeating-linear-gradient(-45deg,
+            var(--airmail-ink) 0px,
+            var(--airmail-ink) 10px,
+            var(--airmail-white) 10px,
+            var(--airmail-white) 20px);
+}
+
+.airmail-stripe--top {
+    height: 10px;
+    width: 100%;
+}
+
+.airmail-stripe--left {
+    width: 10px;
+    height: 100%;
+}
+
+/* Cap pos / postmark stamp — lingkaran bertepi kasar, ditempel miring */
+.postmark {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    border: 3px solid var(--airmail-ink);
+    color: var(--airmail-ink);
+    background: var(--airmail-white);
+    transform: rotate(-8deg);
+    filter: contrast(1.05);
+}
+
+/* Tepi sedikit "kasar" ala stempel tinta, lewat double border + sedikit noise */
+.postmark::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px solid var(--airmail-ink);
+    opacity: 0.45;
+}
+
+.postmark__label {
+    font-family: "Figtree", sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 0 0.6rem;
+}
+
+.postmark__code {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    opacity: 0.7;
+    margin-top: 2px;
+}
+
+/* Kartu konten utama di tiap halaman status/auth */
+.airmail-card {
+    position: relative;
+    background: var(--airmail-white);
+    border: 1px solid var(--airmail-pale);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.header-font {
+    font-family: "Figtree", sans-serif;
+}
+
+.body-font,
+body {
+    font-family: "DM Sans", sans-serif;
+}
+
+/* Hormati preferensi reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .postmark {
+        transition: none !important;
+    }
+}

@@ -32,6 +32,12 @@ export default function AppRoutes() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+            {/* Static Pages (Test) */}
+            {/* <Route path="/coming-soon" element={<ComingSoonPage />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
+            <Route path="/server-error" element={<ServerErrorPage />} />
+            <Route path="/maintenance" element={<MaintenancePage />} /> */}
           </Route>
 
           {/* <Route element={<ProtectedRoute allowedRoles={["USER"]} />}>
