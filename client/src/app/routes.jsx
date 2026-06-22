@@ -1,20 +1,21 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
-import useAuthStore from "@/stores/authStore";
 import useAuthBootstrap from "@/features/auth/hooks/useAuthBootstrap";
-import { getRedirectPathByRole } from "@/utils/roleRedirectPath";
+import { PublicRoute, ProtectedRoute } from "./guards";
 
-import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
-import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 
 import LoadingPage from "./pages/LoadingPage";
 import MaintenancePage from "./pages/MaintenancePage";
 import NotFoundPage from "./pages/NotFoundPage";
+import ComingSoonPage from "./pages/ComingSoonPage";
+
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
 
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
@@ -41,6 +42,9 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
             <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
             <Route path="/user/dashboard" element={<UserDashboardPage />} />
+            <Route path="/user/myshipments" element={<ComingSoonPage />} />
+            <Route path="/user/incoming" element={<ComingSoonPage />} />
+            <Route path="/user/me" element={<ComingSoonPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
@@ -63,30 +67,4 @@ export default function AppRoutes() {
       )}
     </Routes>
   );
-}
-
-export function PublicRoute() {
-  const user = useAuthStore((state) => state.user);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
-  if (isAuthenticated && user) {
-    return <Navigate to={getRedirectPathByRole(user.role)} replace />;
-  }
-
-  return <Outlet />;
-}
-
-export function ProtectedRoute({ allowedRoles = [] }) {
-  const user = useAuthStore((state) => state.user);
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
-    return <Navigate to={getRedirectPathByRole(user.role)} replace />;
-  }
-
-  return <Outlet />;
 }

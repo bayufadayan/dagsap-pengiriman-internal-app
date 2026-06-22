@@ -5,20 +5,6 @@ import { Modal } from "react-bootstrap";
 import { MyButton } from "@/components/ui/MyButton";
 import { useLogoutMutation } from "@/features/auth/hooks/useAuthMutations";
 
-/**
- * LogoutButton — tombol logout reusable dengan konfirmasi sederhana.
- *
- * variant="sidebar": tampil sebagai item nav (ikon + label), dipakai
- * di dalam sidebar desktop (User/PIC/Driver yang terang, atau Admin
- * yang gelap — lihat labelColor).
- * variant="menu": tampil sebagai baris menu penuh, dipakai di dalam
- * bottom sheet "Lainnya" pada mobile.
- *
- * labelColor: override warna teks & ikon untuk variant="sidebar".
- * Default tetap merah (#c8482a) untuk sidebar terang (DashboardShell).
- * Sidebar gelap (Admin) sebaiknya pass labelColor="rgba(255,255,255,0.85)"
- * agar tetap terbaca di atas background ink-blue solid.
- */
 export default function LogoutButton({ variant = "sidebar", labelColor = "#c8482a" }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const logoutMutation = useLogoutMutation();
