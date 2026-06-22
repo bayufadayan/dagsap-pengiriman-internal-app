@@ -12,7 +12,6 @@ const axiosConfig = {
 };
 
 export const axiosPublic = axios.create(axiosConfig);
-
 const axiosInstance = axios.create(axiosConfig);
 
 let isRefreshing = false;

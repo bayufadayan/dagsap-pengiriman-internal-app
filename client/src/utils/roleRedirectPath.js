@@ -1,7 +1,8 @@
 export const ROLE_REDIRECT_PATH = {
-  ADMIN: "/admin/dashboard",
-  DRIVER: "/driver/dashboard",
-  USER: "/user/dashboard",
+  super_admin: "/admin/dashboard",
+  driver: "/driver/dashboard",
+  user: "/user/dashboard",
+  pic: "/pic/dashboard",
 };
 
 export function getRedirectPathByRole(role) {

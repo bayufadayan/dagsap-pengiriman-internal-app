@@ -93,6 +93,226 @@ body {
     font-family: "DM Sans", sans-serif;
 }
 
+/* ==========================================================================
+   Dashboard — stat tile, KPI card, box illustration
+   ========================================================================== */
+
+.stat-tile {
+    background: var(--airmail-pale);
+    border-radius: 4px;
+    padding: 1rem;
+}
+
+.stat-tile__value {
+    font-family: "Figtree", sans-serif;
+    font-weight: 700;
+    font-size: 1.85rem;
+    color: var(--airmail-ink);
+    line-height: 1;
+}
+
+.stat-tile__label {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.8rem;
+    color: var(--airmail-ink);
+    opacity: 0.75;
+}
+
+.kpi-card {
+    background: var(--airmail-white);
+    border: 1px solid var(--airmail-pale);
+    border-radius: 4px;
+    padding: 1.1rem 1.25rem;
+}
+
+.kpi-card__value {
+    font-family: "Figtree", sans-serif;
+    font-weight: 700;
+    font-size: 2.1rem;
+    color: var(--airmail-ink);
+    line-height: 1;
+}
+
+.kpi-card__label {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.82rem;
+    color: var(--airmail-ink);
+    opacity: 0.7;
+}
+
+.kpi-card__trend {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* Shipment / tracking list item */
+.tracking-row {
+    border-bottom: 1px solid var(--airmail-pale);
+    padding: 0.75rem 0;
+}
+
+.tracking-row:last-child {
+    border-bottom: none;
+}
+
+.tracking-code {
+    font-family: "DM Sans", sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.02em;
+    color: var(--airmail-ink);
+}
+
+/* Status stamp kecil — versi inline untuk list/tabel, bukan postmark besar */
+.status-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.55rem;
+    border-radius: 3px;
+    border: 1.5px solid currentColor;
+    transform: rotate(-2deg);
+}
+
+.status-stamp--transit {
+    color: var(--airmail-mid);
+}
+
+.status-stamp--done {
+    color: #3d6b4f;
+}
+
+.status-stamp--pending {
+    color: #8b8378;
+}
+
+.status-stamp--urgent {
+    color: #c8482a;
+}
+
+/* Box illustration — representasi visual kotak fisik */
+.box-illustration {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 0.75rem;
+    border-radius: 4px;
+    background: var(--airmail-white);
+}
+
+.box-illustration__shape {
+    width: 64px;
+    height: 56px;
+    position: relative;
+}
+
+.box-illustration__shape--available {
+    border: 2px dashed var(--airmail-ink);
+    border-radius: 3px;
+    opacity: 0.85;
+}
+
+.box-illustration__shape--carried {
+    border: 2px solid var(--airmail-ink);
+    border-radius: 3px;
+    background: var(--airmail-white);
+}
+
+.box-illustration__shape--carried::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: 18px;
+    height: 4px;
+    background: repeating-linear-gradient(-45deg,
+            var(--airmail-ink) 0px,
+            var(--airmail-ink) 3px,
+            var(--airmail-white) 3px,
+            var(--airmail-white) 6px);
+}
+
+.box-illustration__label {
+    margin-top: 0.5rem;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--airmail-ink);
+    text-align: center;
+}
+
+.box-illustration__sub {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.68rem;
+    color: var(--airmail-ink);
+    opacity: 0.65;
+    text-align: center;
+}
+
+/* ==========================================================================
+   Dashboard shell — sidebar ringan untuk User/PIC/Driver (desktop)
+   Beda dari sidebar Admin (ink-blue solid): di sini lebih bersahabat,
+   karena audiencenya operasional harian, bukan command center.
+   ========================================================================== */
+
+.dashboard-shell {
+    display: flex;
+    min-height: 100vh;
+    background: var(--airmail-white);
+}
+
+.dashboard-shell__sidebar {
+    display: none;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 240px;
+    border-right: 1px solid var(--airmail-pale);
+    padding: 1.75rem 1.25rem;
+}
+
+.dashboard-shell__main {
+    flex: 1;
+    min-width: 0;
+}
+
+.dashboard-shell__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 4px;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.88rem;
+    color: var(--airmail-ink);
+    opacity: 0.65;
+    margin-bottom: 0.2rem;
+}
+
+.dashboard-shell__nav-item--active {
+    background: var(--airmail-pale);
+    opacity: 1;
+    font-weight: 600;
+    border-left: 3px solid var(--airmail-mid);
+}
+
+@media (min-width: 768px) {
+    .dashboard-shell__sidebar {
+        display: flex;
+    }
+
+    .dashboard-shell__content {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 2rem 2.5rem;
+    }
+}
+
 /* Hormati preferensi reduced motion */
 @media (prefers-reduced-motion: reduce) {
     .postmark {
