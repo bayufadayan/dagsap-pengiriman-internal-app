@@ -191,3 +191,7 @@ export const resetPasswordService = async ({ token, newPassword }) => {
 
   return true;
 };
+
+export const logoutService = async () => {
+  return true;
+};
