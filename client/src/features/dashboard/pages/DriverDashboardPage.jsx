@@ -1,7 +1,8 @@
-import { LayoutDashboard, Package, ScanLine } from "lucide-react";
+import { ScanLine } from "lucide-react";
 
+import DashboardShell from "@/components/shared/DashboardShell";
+import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import BoxIllustration from "../components/BoxIllustration";
-import DashboardShell from "../components/DashboardShell";
 import "@/styles/airmail.css";
 
 const DUMMY_CARRIED_BOX = {
@@ -21,11 +22,6 @@ const DUMMY_HISTORY = [
 ];
 
 const IS_CARRYING_BOX = true; // contoh state — ganti sesuai data asli nanti
-
-const NAV_ITEMS = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Riwayat", icon: Package },
-];
 
 function Greeting() {
   return (
@@ -101,9 +97,8 @@ function HistoryList() {
 
 export default function DriverDashboardPage() {
   return (
-    <DashboardShell navItems={NAV_ITEMS} greeting={<Greeting />}>
+    <DashboardShell navItems={NAV_ITEMS_DRIVER} greeting={<Greeting />}>
       <div className="bg-white min-vh-100 min-vh-md-auto">
-        {/* Mobile layout — tidak berubah */}
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
         <div className="px-3 pt-4 pb-2 d-flex align-items-center justify-content-between d-md-none">
@@ -182,11 +177,10 @@ export default function DriverDashboardPage() {
           </div>
         )}
 
-        <div className="d-md-none px-3 mt-4 pb-5">
+        <div className="d-md-none px-3 mt-4 pb-3">
           <HistoryList />
         </div>
 
-        {/* Desktop layout — scan tetap dominan, ditemani info box di samping */}
         <div className="d-none d-md-block">
           <div className="d-flex align-items-center justify-content-between mb-4">
             <h1

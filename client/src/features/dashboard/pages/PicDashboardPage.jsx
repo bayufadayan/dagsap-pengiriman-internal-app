@@ -1,7 +1,8 @@
-import { AlertCircle, LayoutDashboard, Package, PackagePlus } from "lucide-react";
+import { AlertCircle, PackagePlus } from "lucide-react";
 
+import DashboardShell from "@/components/shared/DashboardShell";
+import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import BoxIllustration from "../components/BoxIllustration";
-import DashboardShell from "../components/DashboardShell";
 import StatTile from "../components/StatTile";
 import StatusStamp from "../components/StatusStamp";
 import "@/styles/airmail.css";
@@ -16,12 +17,6 @@ const DUMMY_BOXES = [
 const DUMMY_ISSUES = [
   { code: "KMP-0091", text: "Barang rusak saat diterima", variant: "urgent" },
   { code: "RTR-0042", text: "Permintaan retur dokumen", variant: "pending" },
-];
-
-const NAV_ITEMS = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Kiriman Masuk", icon: Package },
-  { label: "Box", icon: Package },
 ];
 
 function Greeting() {
@@ -84,9 +79,8 @@ function IssuesPanel() {
 
 export default function PicDashboardPage() {
   return (
-    <DashboardShell navItems={NAV_ITEMS} greeting={<Greeting />}>
+    <DashboardShell navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="bg-white min-vh-100 min-vh-md-auto">
-        {/* Mobile layout — tidak berubah */}
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
         <div className="px-3 pt-4 pb-2 d-md-none">
           <Greeting />
@@ -135,11 +129,10 @@ export default function PicDashboardPage() {
           </div>
         </div>
 
-        <div className="d-md-none px-3 mt-4 pb-5">
+        <div className="d-md-none px-3 mt-4 pb-3">
           <IssuesPanel />
         </div>
 
-        {/* Desktop layout */}
         <div className="d-none d-md-block">
           <div className="d-flex align-items-center justify-content-between mb-4">
             <h1

@@ -1,14 +1,7 @@
-import {
-  Bell,
-  ChevronRight,
-  LayoutDashboard,
-  Package,
-  PackagePlus,
-  Search,
-  Truck,
-} from "lucide-react";
+import { Bell, ChevronRight, Package, PackagePlus, Search } from "lucide-react";
 
-import DashboardShell from "../components/DashboardShell";
+import DashboardShell from "@/components/shared/DashboardShell";
+import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import StatTile from "../components/StatTile";
 import StatusStamp from "../components/StatusStamp";
 import "@/styles/airmail.css";
@@ -38,12 +31,6 @@ const DUMMY_NOTIFICATIONS = [
   { text: "Kiriman SPID-240611-07 telah diterima.", unread: true },
   { text: "Komplain Anda telah ditanggapi oleh PIC.", unread: true },
   { text: "Kiriman SPID-240609-03 sedang dalam perjalanan.", unread: false },
-];
-
-const NAV_ITEMS = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Kiriman Saya", icon: Package },
-  { label: "Lacak Kiriman", icon: Truck },
 ];
 
 function Greeting() {
@@ -197,9 +184,8 @@ function Notifications() {
 
 export default function UserDashboardPage() {
   return (
-    <DashboardShell navItems={NAV_ITEMS} greeting={<Greeting />}>
+    <DashboardShell navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
       <div className="bg-white min-vh-100 min-vh-md-auto">
-        {/* Top stripe + greeting — hanya tampil di mobile, karena di desktop greeting sudah di sidebar */}
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
         <div className="px-3 pt-4 pb-2 d-md-none">
           <Greeting />
@@ -217,11 +203,10 @@ export default function UserDashboardPage() {
         <div className="d-md-none px-3 mt-4">
           <RecentShipments />
         </div>
-        <div className="d-md-none px-3 mt-4 pb-5">
+        <div className="d-md-none px-3 mt-4 pb-3">
           <Notifications />
         </div>
 
-        {/* Desktop: grid 2 kolom, konten utama lebih lebar + panel notifikasi di kanan */}
         <div className="d-none d-md-block">
           <h1
             className="header-font fw-bold mb-4"

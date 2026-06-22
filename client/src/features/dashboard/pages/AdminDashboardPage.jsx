@@ -1,12 +1,5 @@
-import {
-  AlertCircle,
-  Building2,
-  LayoutDashboard,
-  Package,
-  Truck,
-  Undo2,
-  Users,
-} from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Users } from "lucide-react";
 import {
   BarElement,
   CategoryScale,
@@ -19,6 +12,8 @@ import {
 } from "chart.js";
 import { Bar, Line } from "react-chartjs-2";
 
+import LogoutButton from "@/components/shared/LogoutButton";
+import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 import KpiCard from "../components/KpiCard";
 import StatusStamp from "../components/StatusStamp";
 import "@/styles/airmail.css";
@@ -32,17 +27,6 @@ ChartJS.register(
   Filler,
   Tooltip,
 );
-
-const NAV_ITEMS = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Kiriman", icon: Package },
-  { label: "Box", icon: Package },
-  { label: "Driver", icon: Truck },
-  { label: "Komplain", icon: AlertCircle },
-  { label: "Retur", icon: Undo2 },
-  { label: "Lokasi", icon: Building2 },
-  { label: "Pengguna", icon: Users },
-];
 
 const DUMMY_RECENT_SHIPMENTS = [
   {
@@ -139,40 +123,55 @@ const chartOptions = (indexAxis = "x") => ({
 });
 
 export default function AdminDashboardPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  function isActive(path) {
+    return location.pathname.startsWith(path);
+  }
+
   return (
     <div className="d-flex min-vh-100 bg-white">
       {/* Sidebar */}
       <aside
-        className="d-none d-md-flex flex-column flex-shrink-0"
+        className="d-none d-md-flex flex-column flex-shrink-0 justify-content-between"
         style={{ width: "220px", backgroundColor: "var(--airmail-ink)" }}
       >
-        <div className="px-3 py-4">
-          <span className="header-font fw-bold text-white" style={{ fontSize: "1.1rem" }}>
-            Dagsap Admin
-          </span>
+        <div>
+          <div className="px-3 py-4">
+            <span className="header-font fw-bold text-white" style={{ fontSize: "1.1rem" }}>
+              Dagsap Admin
+            </span>
+          </div>
+          <nav className="px-2">
+            {NAV_ITEMS_ADMIN.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.path);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  className="admin-sidebar__nav-item"
+                  style={{
+                    color: active ? "#ffffff" : "rgba(255,255,255,0.65)",
+                    borderLeft: active ? "3px solid var(--airmail-mid)" : "3px solid transparent",
+                    fontWeight: active ? 600 : 400,
+                  }}
+                >
+                  <Icon size={16} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
-        <nav className="flex-grow-1 px-2">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className="d-flex align-items-center gap-2 px-3 py-2 mb-1 body-font"
-                style={{
-                  color: item.active ? "#ffffff" : "rgba(255,255,255,0.65)",
-                  borderLeft: item.active
-                    ? "3px solid var(--airmail-mid)"
-                    : "3px solid transparent",
-                  fontSize: "0.88rem",
-                  fontWeight: item.active ? 600 : 400,
-                }}
-              >
-                <Icon size={16} />
-                {item.label}
-              </div>
-            );
-          })}
-        </nav>
+
+        <div className="px-2 pb-3" style={{ borderTop: "1px solid rgba(255,255,255,0.15)" }}>
+          <div className="pt-2">
+            <LogoutButton variant="sidebar" labelColor="rgba(255,255,255,0.85)" />
+          </div>
+        </div>
       </aside>
 
       {/* Main content */}

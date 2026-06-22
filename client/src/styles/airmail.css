@@ -46,7 +46,6 @@
     filter: contrast(1.05);
 }
 
-/* Tepi sedikit "kasar" ala stempel tinta, lewat double border + sedikit noise */
 .postmark::before {
     content: "";
     position: absolute;
@@ -75,7 +74,6 @@
     margin-top: 2px;
 }
 
-/* Kartu konten utama di tiap halaman status/auth */
 .airmail-card {
     position: relative;
     background: var(--airmail-white);
@@ -146,7 +144,6 @@ body {
     font-weight: 600;
 }
 
-/* Shipment / tracking list item */
 .tracking-row {
     border-bottom: 1px solid var(--airmail-pale);
     padding: 0.75rem 0;
@@ -164,7 +161,6 @@ body {
     color: var(--airmail-ink);
 }
 
-/* Status stamp kecil — versi inline untuk list/tabel, bukan postmark besar */
 .status-stamp {
     display: inline-flex;
     align-items: center;
@@ -196,7 +192,6 @@ body {
     color: #c8482a;
 }
 
-/* Box illustration — representasi visual kotak fisik */
 .box-illustration {
     display: flex;
     flex-direction: column;
@@ -257,8 +252,7 @@ body {
 
 /* ==========================================================================
    Dashboard shell — sidebar ringan untuk User/PIC/Driver (desktop)
-   Beda dari sidebar Admin (ink-blue solid): di sini lebih bersahabat,
-   karena audiencenya operasional harian, bukan command center.
+   dan bottom navigation (mobile)
    ========================================================================== */
 
 .dashboard-shell {
@@ -292,6 +286,7 @@ body {
     color: var(--airmail-ink);
     opacity: 0.65;
     margin-bottom: 0.2rem;
+    cursor: pointer;
 }
 
 .dashboard-shell__nav-item--active {
@@ -299,6 +294,23 @@ body {
     opacity: 1;
     font-weight: 600;
     border-left: 3px solid var(--airmail-mid);
+}
+
+/* Sidebar Admin — versi gelap solid, nav item sebagai button */
+.admin-sidebar__nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.25rem;
+    border-radius: 4px;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.88rem;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
 }
 
 @media (min-width: 768px) {
