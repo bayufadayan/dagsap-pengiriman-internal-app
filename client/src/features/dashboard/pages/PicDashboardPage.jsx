@@ -5,7 +5,8 @@ import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import BoxIllustration from "../components/BoxIllustration";
 import StatTile from "../components/StatTile";
 import StatusStamp from "../components/StatusStamp";
-// import "@/styles/airmail.css";
+import styles from "../dashboard.module.css";
+import cn from "@/utils/cn";
 
 const DUMMY_BOXES = [
   { boxCode: "BOX-0231", itemCount: 6, status: "available" },
@@ -55,10 +56,13 @@ function IssuesPanel() {
         {DUMMY_ISSUES.map((issue) => (
           <div
             key={issue.code}
-            className="tracking-row d-flex align-items-center justify-content-between"
+            className={cn(
+              styles.recentShipmentTrackingRow,
+              "d-flex align-items-center justify-content-between",
+            )}
           >
             <div>
-              <div className="tracking-code">{issue.code}</div>
+              <div className={styles.recentShipmentTrackingCode}>{issue.code}</div>
               <div
                 className="body-font"
                 style={{ fontSize: "0.78rem", color: "var(--airmail-ink)", opacity: 0.65 }}
