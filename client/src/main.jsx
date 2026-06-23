@@ -6,7 +6,7 @@ import App from './App.jsx';
 // CSS Import
 import './index.css';
 import "@/styles/main-layout.css";
-import '@/styles/stripped-airmail.css';
+import '@/styles/airmail-theme.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -51,34 +51,25 @@
     color: var(--airmail-ink);
 }
 
-/* STAMP STYLES */
-.statusStamp {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-family: "DM Sans", sans-serif;
-    font-size: 0.68rem;
+
+.KPICard {
+    background: var(--airmail-white);
+    border: 1px solid var(--airmail-pale);
+    border-radius: 4px;
+    padding: 1.1rem 1.25rem;
+}
+
+.KPICardValue {
+    font-family: "Figtree", sans-serif;
     font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    padding: 0.2rem 0.55rem;
-    border-radius: 3px;
-    border: 1.5px solid currentColor;
-    transform: rotate(-2deg);
+    font-size: 2.1rem;
+    color: var(--airmail-ink);
+    line-height: 1;
 }
 
-.transit {
-    color: var(--airmail-mid);
-}
-
-.done {
-    color: #3d6b4f;
-}
-
-.pending {
-    color: #8b8378;
-}
-
-.urgent {
-    color: #c8482a;
+.KPICardLabel {
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.82rem;
+    color: var(--airmail-ink);
+    opacity: 0.7;
 }

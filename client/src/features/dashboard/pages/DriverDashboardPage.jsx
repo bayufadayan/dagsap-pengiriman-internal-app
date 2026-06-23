@@ -3,7 +3,6 @@ import { ScanLine } from "lucide-react";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import BoxIllustration from "../components/BoxIllustration";
-// import "@/styles/airmail.css";
 
 const DUMMY_CARRIED_BOX = {
   boxCode: "BOX-0228",

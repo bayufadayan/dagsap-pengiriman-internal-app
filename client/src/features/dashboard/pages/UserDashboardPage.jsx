@@ -1,13 +1,15 @@
-import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
-import StatTile from "../components/StatTile";
-import MainLayout from "@/layouts/MainLayout";
 import "../dashboard.module.css";
+import MainLayout from "@/layouts/MainLayout";
 
+// COMPONENTS
+import StatTile from "../components/StatTile";
 import Greeting from "../components/Greeting";
 import CtaButtons from "../components/CTAButton";
 import RecentShipments from "../components/RecentShipments";
 import Notifications from "../components/Notifications";
 
+// CONSTANTS
+import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 const DUMMY_RECENT_SHIPMENTS = [
   {
     trackingCode: "SPID-240612-01",
@@ -28,7 +30,6 @@ const DUMMY_RECENT_SHIPMENTS = [
     variant: "pending",
   },
 ];
-
 const DUMMY_NOTIFICATIONS = [
   { text: "Kiriman SPID-240611-07 telah diterima.", unread: true },
   { text: "Komplain Anda telah ditanggapi oleh PIC.", unread: true },
