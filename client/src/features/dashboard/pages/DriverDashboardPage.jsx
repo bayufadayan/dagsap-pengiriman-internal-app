@@ -1,9 +1,9 @@
 import { ScanLine } from "lucide-react";
 
-import DashboardShell from "@/components/shared/DashboardShell";
+import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import BoxIllustration from "../components/BoxIllustration";
-import "@/styles/airmail.css";
+// import "@/styles/airmail.css";
 
 const DUMMY_CARRIED_BOX = {
   boxCode: "BOX-0228",
@@ -97,7 +97,7 @@ function HistoryList() {
 
 export default function DriverDashboardPage() {
   return (
-    <DashboardShell navItems={NAV_ITEMS_DRIVER} greeting={<Greeting />}>
+    <MainLayout navItems={NAV_ITEMS_DRIVER} greeting={<Greeting />}>
       <div className="bg-white min-vh-100 min-vh-md-auto">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
@@ -262,6 +262,6 @@ export default function DriverDashboardPage() {
           </div>
         </div>
       </div>
-    </DashboardShell>
+    </MainLayout>
   );
 }

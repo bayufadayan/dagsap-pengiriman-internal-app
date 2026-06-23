@@ -4,7 +4,7 @@ import { MoreHorizontal, X } from "lucide-react";
 import { Offcanvas } from "react-bootstrap";
 
 import LogoutButton from "./LogoutButton";
-import "@/styles/airmail.css";
+// import "@/styles/airmail.css";
 
 const MAX_VISIBLE_ITEMS = 4;
 

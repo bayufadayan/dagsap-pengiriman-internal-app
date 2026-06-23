@@ -1,6 +1,6 @@
 import { Container } from "react-bootstrap";
 import { MyButton } from "@/components/ui/MyButton";
-import "@/styles/airmail.css";
+import "@/styles/airmail.module.css";
 
 /**
  * InfoLayout — kerangka untuk halaman status non-error (Coming Soon, Maintenance).

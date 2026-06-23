@@ -32,6 +32,7 @@ export default function AppRoutes() {
       ) : (
         <>
           <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/loading" element={<LoadingPage />} />
 
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<LoginPage />} />

@@ -1,10 +1,6 @@
-/**
- * StatusStamp — badge status kecil bergaya cap pos (bukan pill rounded),
- * dipakai di list shipment, box, komplain, dst.
- *
- * variant menentukan warna: "transit" (biru), "done" (hijau),
- * "pending" (abu), "urgent" (merah-oranye).
- */
+import styles from "../dashboard.module.css";
+import cn from "@/utils/cn";
+
 export default function StatusStamp({ label, variant = "pending" }) {
-  return <span className={`status-stamp status-stamp--${variant}`}>{label}</span>;
+  return <span className={cn(styles.statusStamp, styles[variant])}>{label}</span>;
 }

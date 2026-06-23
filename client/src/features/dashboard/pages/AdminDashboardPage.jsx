@@ -16,7 +16,7 @@ import LogoutButton from "@/components/shared/LogoutButton";
 import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 import KpiCard from "../components/KpiCard";
 import StatusStamp from "../components/StatusStamp";
-import "@/styles/airmail.css";
+import "@/styles/airmail.module.css";
 
 ChartJS.register(
   CategoryScale,
