@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -7,6 +8,8 @@ import {
   QrCode,
   ScanLine,
   Truck,
+  X,
+  Camera,
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
@@ -138,7 +141,8 @@ function RouteSummary() {
             className="body-font"
             style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
           >
-            {DUMMY_ACTIVE_TRIP.shipment_count} kiriman · Berangkat {formatTime(DUMMY_ACTIVE_TRIP.departed_at)}
+            {DUMMY_ACTIVE_TRIP.shipment_count} kiriman · Berangkat{" "}
+            {formatTime(DUMMY_ACTIVE_TRIP.departed_at)}
           </span>
         </div>
       </div>
@@ -146,101 +150,229 @@ function RouteSummary() {
   );
 }
 
-function ScannerPanel() {
+// --- Komponen Modal Sederhana ---
+function SimpleModal({ isOpen, onClose, children }) {
+  if (!isOpen) return null;
+
   return (
-    <SoftCard style={{ minHeight: "100%" }}>
-      <div className="d-flex flex-column align-items-center text-center py-3 py-md-4">
-        <div
-          className="d-flex align-items-center justify-content-center mb-3"
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+      style={{
+        backgroundColor: "rgba(0,0,0,0.6)",
+        zIndex: 9999,
+        padding: "1rem",
+      }}
+    >
+      <div className="bg-white rounded p-3 w-100" style={{ maxWidth: 500, position: "relative" }}>
+        <button
+          onClick={onClose}
+          className="btn position-absolute top-0 end-0 m-3 p-1"
+          style={{ zIndex: 10 }}
+        >
+          <X size={24} color="var(--airmail-ink)" />
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// --- Komponen Area Kamera ---
+function CameraView() {
+  const [scanMode, setScanMode] = useState("pickup");
+
+  return (
+    <div className="d-flex flex-column align-items-center w-100">
+      {/* Area Toggle Mode */}
+      <div
+        className="d-flex w-100 mb-3"
+        style={{
+          backgroundColor: "var(--airmail-pale)",
+          borderRadius: 8,
+          padding: 4,
+        }}
+      >
+        <button
+          className="btn flex-grow-1 fw-semibold"
+          onClick={() => setScanMode("pickup")}
           style={{
-            width: 112,
-            height: 112,
-            borderRadius: 16,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-            border: "1px dashed var(--airmail-mid)",
+            backgroundColor: scanMode === "pickup" ? "#fff" : "transparent",
+            color: scanMode === "pickup" ? "var(--airmail-ink)" : "var(--airmail-mid)",
+            border: "none",
+            borderRadius: 6,
+            boxShadow: scanMode === "pickup" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            fontSize: "0.86rem",
+            padding: "8px 0",
           }}
         >
-          <QrCode size={58} strokeWidth={1.8} />
-        </div>
-
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
+          <Truck size={16} className="me-2" />
+          Pickup
+        </button>
+        <button
+          className="btn flex-grow-1 fw-semibold"
+          onClick={() => setScanMode("delivery")}
+          style={{
+            backgroundColor: scanMode === "delivery" ? "#fff" : "transparent",
+            color: scanMode === "delivery" ? "var(--airmail-ink)" : "var(--airmail-mid)",
+            border: "none",
+            borderRadius: 6,
+            boxShadow: scanMode === "delivery" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            fontSize: "0.86rem",
+            padding: "8px 0",
+          }}
         >
-          Pindai QR Box
-        </h2>
-        <p
-          className="body-font mb-4"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem", maxWidth: 360 }}
-        >
-          Tampilan ini disiapkan untuk proses pickup box di lokasi asal dan scan delivery saat box
-          sampai di lokasi tujuan.
-        </p>
+          <PackageCheck size={16} className="me-2" />
+          Delivery
+        </button>
+      </div>
 
-        <div className="w-100" style={{ maxWidth: 440 }}>
-          <div
-            className="d-flex align-items-center gap-2 mb-3"
+      {/* Tempat Kamera (Ganti dengan Komponen Scanner Asli) */}
+      <div
+        className="camera-placeholder d-flex flex-column align-items-center justify-content-center w-100 mb-3"
+        style={{
+          aspectRatio: "3/4",
+          maxHeight: "60vh",
+          backgroundColor: "#1a1a1a",
+          borderRadius: 12,
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
+        <Camera size={48} color="#fff" style={{ opacity: 0.3 }} className="mb-2" />
+        <span style={{ color: "#fff", opacity: 0.5, fontSize: "0.85rem" }}>
+          (Kamera Aktif Di Sini)
+        </span>
+
+        {/* Frame Target Scan */}
+        <div
+          className="position-absolute"
+          style={{
+            width: "60%",
+            aspectRatio: "1/1",
+            border: "2px dashed rgba(255,255,255,0.5)",
+            borderRadius: 16,
+          }}
+        />
+      </div>
+
+      {/* Input Manual Fallback */}
+      <div className="w-100">
+        <div
+          className="d-flex align-items-center gap-2"
+          style={{
+            border: "1px solid var(--airmail-pale)",
+            borderRadius: 6,
+            minHeight: 46,
+            padding: "0 0.8rem",
+            backgroundColor: "#fff",
+          }}
+        >
+          <ScanLine size={16} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
+          <input
+            type="text"
+            placeholder="Atau ketik kode box..."
+            className="border-0 body-font flex-grow-1"
             style={{
-              border: "1px solid var(--airmail-pale)",
-              borderRadius: 6,
-              minHeight: 46,
-              padding: "0 0.8rem",
-              backgroundColor: "#fff",
+              color: "var(--airmail-ink)",
+              fontSize: "0.86rem",
+              minWidth: 0,
+              outline: "none",
+              boxShadow: "none",
             }}
-          >
-            <ScanLine size={16} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-            <input
-              type="text"
-              placeholder="Tempel kode QR / kode box di sini"
-              className="border-0 body-font flex-grow-1"
-              style={{
-                color: "var(--airmail-ink)",
-                fontSize: "0.86rem",
-                minWidth: 0,
-                outline: "none",
-                boxShadow: "none",
-              }}
-            />
-          </div>
-
-          <div className="row g-2">
-            <div className="col-12 col-md-6">
-              <button
-                type="button"
-                className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
-                style={{
-                  backgroundColor: "var(--airmail-mid)",
-                  color: "var(--airmail-white)",
-                  borderRadius: 6,
-                  border: "none",
-                  minHeight: 44,
-                  fontSize: "0.84rem",
-                }}
-              >
-                <Truck size={16} />
-                Scan Pickup
-              </button>
-            </div>
-            <div className="col-12 col-md-6">
-              <button
-                type="button"
-                className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
-                style={{
-                  color: "var(--airmail-ink)",
-                  border: "1px solid var(--airmail-pale)",
-                  borderRadius: 6,
-                  minHeight: 44,
-                  fontSize: "0.84rem",
-                }}
-              >
-                <PackageCheck size={16} />
-                Scan Delivery
-              </button>
-            </div>
-          </div>
+          />
         </div>
       </div>
+    </div>
+  );
+}
+
+function ScannerPanel() {
+  const [isMobile, setIsMobile] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+
+  // Deteksi ukuran layar
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 992);
+    handleResize(); // Cek saat mount
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  return (
+    <SoftCard style={{ minHeight: "100%", padding: isMobile ? "1rem" : "1.5rem" }}>
+      {isMobile ? (
+        // --- TAMPILAN MOBILE (FULL KAMERA) ---
+        <div className="d-flex flex-column">
+          <h2
+            className="header-font fw-bold mb-3 text-center"
+            style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
+          >
+            Pindai QR Box
+          </h2>
+          <CameraView />
+        </div>
+      ) : (
+        // --- TAMPILAN DESKTOP (MODAL) ---
+        <div className="d-flex flex-column align-items-center text-center py-4">
+          <div
+            className="d-flex align-items-center justify-content-center mb-3"
+            style={{
+              width: 112,
+              height: 112,
+              borderRadius: 16,
+              backgroundColor: "var(--airmail-pale)",
+              color: "var(--airmail-ink)",
+              border: "1px dashed var(--airmail-mid)",
+            }}
+          >
+            <QrCode size={58} strokeWidth={1.8} />
+          </div>
+
+          <h2
+            className="header-font fw-bold mb-2"
+            style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
+          >
+            Pindai QR Box
+          </h2>
+          <p
+            className="body-font mb-4"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.62,
+              fontSize: "0.84rem",
+              maxWidth: 360,
+            }}
+          >
+            Tampilan ini disiapkan untuk proses pickup box di lokasi asal dan scan delivery saat box
+            sampai di lokasi tujuan.
+          </p>
+
+          <button
+            onClick={() => setShowModal(true)}
+            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold px-4"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              fontSize: "0.9rem",
+            }}
+          >
+            <Camera size={18} />
+            Buka Scanner Kamera
+          </button>
+
+          <SimpleModal isOpen={showModal} onClose={() => setShowModal(false)}>
+            <div className="pt-2">
+              <h3 className="header-font fw-bold text-center mb-3" style={{ fontSize: "1.1rem" }}>
+                Scanner QR
+              </h3>
+              <CameraView />
+            </div>
+          </SimpleModal>
+        </div>
+      )}
     </SoftCard>
   );
 }
@@ -307,7 +439,10 @@ function ScanLog() {
       </div>
 
       {DUMMY_SCAN_LOGS.map((log) => (
-        <div key={`${log.code}-${log.time}`} className="tracking-row d-flex justify-content-between gap-3">
+        <div
+          key={`${log.code}-${log.time}`}
+          className="tracking-row d-flex justify-content-between gap-3"
+        >
           <div>
             <div className="tracking-code mb-1">{log.code}</div>
             <div
