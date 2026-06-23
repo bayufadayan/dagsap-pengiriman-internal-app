@@ -18,6 +18,11 @@ import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
+import MyShipmentPage from "@/features/shipments/pages/MyShipmentPage";
+import DetailShipmentPage from "@/features/shipments/pages/DetailShipmentPage";
+import TrackingShipmentPage from "@/features/shipments/pages/TrackingShipmentPage";
+import TrackingDetailShipmentPage from "@/features/shipments/pages/TrackingDetailShipmentPage";
+import MyProfile from "@/features/users/pages/MyProfile";
 
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
@@ -46,9 +51,14 @@ export default function AppRoutes() {
             <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
             <Route path="/user/dashboard" element={<UserDashboardPage />} />
             <Route path="/user/create-shipment" element={<CreateShipmentPage />} />
-            <Route path="/user/myshipments" element={<ComingSoonPage />} />
-            <Route path="/user/incoming" element={<ComingSoonPage />} />
-            <Route path="/user/me" element={<ComingSoonPage />} />
+            <Route path="/user/shipments" element={<MyShipmentPage />} />
+            <Route path="/user/shipments/:id" element={<DetailShipmentPage />} />
+            <Route path="/user/tracking" element={<TrackingShipmentPage />} />
+            <Route path="/user/tracking/:id" element={<TrackingDetailShipmentPage />} />
+            <Route path="/user/incoming" element={<MyShipmentPage />} />
+            <Route path="/user/incoming/:id" element={<DetailShipmentPage />} />
+            <Route path="/user/me" element={<MyProfile />} />
+            <Route path="/user/complaints" element={<ComingSoonPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
