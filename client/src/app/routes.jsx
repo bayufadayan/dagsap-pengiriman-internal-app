@@ -3,19 +3,21 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import useAuthBootstrap from "@/features/auth/hooks/useAuthBootstrap";
 import { PublicRoute, ProtectedRoute } from "./guards";
 
-import LoginPage from "@/features/auth/pages/LoginPage";
-
 import LoadingPage from "./pages/LoadingPage";
 import MaintenancePage from "./pages/MaintenancePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
 
+import LoginPage from "@/features/auth/pages/LoginPage";
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
+import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
+
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
-import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
-import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
+
+import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
 
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
@@ -43,6 +45,7 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
             <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
             <Route path="/user/dashboard" element={<UserDashboardPage />} />
+            <Route path="/user/create-shipment" element={<CreateShipmentPage />} />
             <Route path="/user/myshipments" element={<ComingSoonPage />} />
             <Route path="/user/incoming" element={<ComingSoonPage />} />
             <Route path="/user/me" element={<ComingSoonPage />} />
