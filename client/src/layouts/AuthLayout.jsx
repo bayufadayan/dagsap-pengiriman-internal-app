@@ -65,7 +65,7 @@ export default function AuthLayout({
             {children}
           </section>
 
-          {isLoginPage && <p className="auth-mobile-version mb-0">Version 1.0.0</p>}
+          {isLoginPage && <p className="auth-mobile-version mb-0">Version ${import.meta.env.VITE_APP_VERSION}</p>}
         </div>
       </Container>
     </main>

@@ -1,4 +1,6 @@
 import { TrendingDown, TrendingUp } from "lucide-react";
+import styles from "../dashboard.module.css";
+import cn from "@/utils/cn";
 
 /**
  * KpiCard — kartu KPI untuk dashboard Admin (desktop). Beda dengan
@@ -14,13 +16,13 @@ export default function KpiCard({ value, label, trend }) {
   const isUp = trend?.direction === "up";
 
   return (
-    <div className="kpi-card flex-fill">
-      <div className="kpi-card__value">{value}</div>
+    <div className={cn(styles.KPICard, "flex-fill")}>
+      <div className={cn(styles.KPICardValue)}>{value}</div>
       <div className="d-flex align-items-center justify-content-between mt-1">
-        <span className="kpi-card__label">{label}</span>
+        <span className={cn(styles.KPICardLabel)}>{label}</span>
         {trend && (
           <span
-            className="kpi-card__trend d-flex align-items-center gap-1"
+            className={cn(styles.KPICardTrend, "d-flex align-items-center gap-1")}
             style={{ color: isUp ? "#3d6b4f" : "#c8482a" }}
           >
             {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}

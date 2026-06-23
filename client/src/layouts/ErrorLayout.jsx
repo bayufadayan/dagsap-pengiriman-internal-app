@@ -1,6 +1,6 @@
 import { Container } from "react-bootstrap";
 import { MyButton } from "@/components/ui/MyButton";
-import "@/styles/airmail.css";
+// import "@/styles/airmail.css";
 
 /**
  * ErrorLayout — kerangka untuk halaman status gagal (404 / 403 / 500).

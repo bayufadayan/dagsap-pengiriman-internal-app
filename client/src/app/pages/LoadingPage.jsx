@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
-import "@/styles/airmail.css";
+// import "@/styles/airmail.css";
 
 /**
  * LoadingPage — kerangka loading dengan motif "airmail / par avion".

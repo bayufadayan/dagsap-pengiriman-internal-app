@@ -1,11 +1,11 @@
 import { AlertCircle, PackagePlus } from "lucide-react";
 
-import DashboardShell from "@/components/shared/DashboardShell";
+import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import BoxIllustration from "../components/BoxIllustration";
 import StatTile from "../components/StatTile";
 import StatusStamp from "../components/StatusStamp";
-import "@/styles/airmail.css";
+// import "@/styles/airmail.css";
 
 const DUMMY_BOXES = [
   { boxCode: "BOX-0231", itemCount: 6, status: "available" },
@@ -79,7 +79,7 @@ function IssuesPanel() {
 
 export default function PicDashboardPage() {
   return (
-    <DashboardShell navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
+    <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="bg-white min-vh-100 min-vh-md-auto">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
         <div className="px-3 pt-4 pb-2 d-md-none">
@@ -196,6 +196,6 @@ export default function PicDashboardPage() {
           </div>
         </div>
       </div>
-    </DashboardShell>
+    </MainLayout>
   );
 }

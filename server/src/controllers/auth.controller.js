@@ -13,6 +13,7 @@ import {
   changePasswordService,
   forgotPasswordService,
   resetPasswordService,
+  logoutService
 } from '#services/auth.service';
 
 export const login = asyncHandler(async (req, res) => {
@@ -93,6 +94,22 @@ export const resetPassword = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Password berhasil direset. Silakan login kembali',
+    data: null,
+  });
+});
+
+export const logout = asyncHandler(async (req, res) => {
+  await logoutService();
+
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Logout berhasil',
     data: null,
   });
 });
