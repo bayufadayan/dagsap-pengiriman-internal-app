@@ -1,14 +1,18 @@
 import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS } from '#constants/enums.constants';
+import {
+  ROLE,
+  SHIPMENT_STATUS,
+  SHIPMENT_TRACKING_EVENT_TYPE,
+  BOXES_STATUS,
+  COMPLAINT_STATUS,
+} from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 
 const cleanPayload = (payload = {}) => {
-  return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== undefined)
-  );
+  return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
 
 const buildSearchWhere = (q = '', fields = []) => {
@@ -49,9 +53,28 @@ const {
   BoxShipment,
 } = db;
 
-const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'];
+const userSafeAttributes = [
+  'id',
+  'employee_id',
+  'name',
+  'email',
+  'role',
+  'phone',
+  'position',
+  'default_location_id',
+];
 const locationAttributes = ['id', 'name', 'code', 'type', 'address', 'phone', 'is_active'];
-const boxAttributes = ['id', 'code', 'location_id', 'box_date', 'status', 'locked_at', 'picked_up_at', 'completed_at', 'notes'];
+const boxAttributes = [
+  'id',
+  'code',
+  'location_id',
+  'box_date',
+  'status',
+  'locked_at',
+  'picked_up_at',
+  'completed_at',
+  'notes',
+];
 const driverTripAttributes = [
   'id',
   'code',
@@ -80,7 +103,14 @@ const buildShipmentWhere = ({
   is_round_trip,
 } = {}) => {
   const where = {
-    ...buildSearchWhere(q, ['code', 'sender_name', 'sender_phone', 'recipient_name', 'recipient_phone', 'notes']),
+    ...buildSearchWhere(q, [
+      'code',
+      'sender_name',
+      'sender_phone',
+      'recipient_name',
+      'recipient_phone',
+      'notes',
+    ]),
   };
 
   if (status) where.status = status;
@@ -117,7 +147,9 @@ const trackingTimelineInclude = [
   { model: User, as: 'actor', attributes: userSafeAttributes, required: false },
 ];
 
-const shipmentDetailBaseInclude = shipmentListInclude.filter((include) => include.as !== 'currentDriverTrip');
+const shipmentDetailBaseInclude = shipmentListInclude.filter(
+  (include) => include.as !== 'currentDriverTrip'
+);
 
 const shipmentDetailInclude = [
   ...shipmentDetailBaseInclude,
@@ -133,8 +165,18 @@ const shipmentDetailInclude = [
       { model: Location, as: 'toLocation', attributes: locationAttributes, required: false },
     ],
   },
-  { model: Shipment, as: 'parentShipment', attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name'], required: false },
-  { model: Shipment, as: 'returnShipments', attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name', 'created_at'], required: false },
+  {
+    model: Shipment,
+    as: 'parentShipment',
+    attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name'],
+    required: false,
+  },
+  {
+    model: Shipment,
+    as: 'returnShipments',
+    attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name', 'created_at'],
+    required: false,
+  },
   { model: ShipmentItem, as: 'items', required: false },
   {
     model: ShipmentTracking,
@@ -146,9 +188,7 @@ const shipmentDetailInclude = [
     model: DeliveryProof,
     as: 'deliveryProofs',
     required: false,
-    include: [
-      { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
-    ],
+    include: [{ model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false }],
   },
   {
     model: Complaint,
@@ -467,7 +507,10 @@ export const deleteShipmentByIdService = async (id) => {
     throw new AppError('Shipment tidak ditemukan', 404);
   }
 
-  return safeDestroy(shipment, 'Shipment tidak dapat dihapus karena masih digunakan oleh data lain');
+  return safeDestroy(
+    shipment,
+    'Shipment tidak dapat dihapus karena masih digunakan oleh data lain'
+  );
 };
 
 export const cancelShipmentService = async (shipmentId, userId, payload) => {
@@ -482,7 +525,10 @@ export const cancelShipmentService = async (shipmentId, userId, payload) => {
     }
 
     if (shipment.status === SHIPMENT_STATUS.COMPLETED) {
-      throw new AppError('Shipment yang sudah complete tidak bisa dibatalkan. Gunakan complaint atau return shipment,', 409);
+      throw new AppError(
+        'Shipment yang sudah complete tidak bisa dibatalkan. Gunakan complaint atau return shipment,',
+        409
+      );
     }
 
     const activeBoxShipment = await BoxShipment.findOne({
@@ -558,8 +604,8 @@ export const cancelShipmentService = async (shipmentId, userId, payload) => {
     return shipment.id;
   });
 
-  return getShipmentDetailByIdService(result)
-}
+  return getShipmentDetailByIdService(result);
+};
 
 export const createReturnShipmentService = async (shipmentId, userId, payload) => {
   const result = await sequelize.transaction(async (transaction) => {
@@ -604,10 +650,7 @@ export const createReturnShipmentService = async (shipmentId, userId, payload) =
     });
 
     if (existingReturn) {
-      throw new AppError(
-        'Return shipment untuk pengiriman ini sudah ada',
-        409
-      );
+      throw new AppError('Return shipment untuk pengiriman ini sudah ada', 409);
     }
 
     const code = await generateShipmentCode(Shipment, { transaction });
@@ -757,7 +800,11 @@ export const createComplaintService = async (shipmentId, userId, payload) => {
 
   return Complaint.findByPk(complaint.id, {
     include: [
-      { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+      {
+        model: Shipment,
+        as: 'shipment',
+        attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+      },
       { model: User, as: 'reportedBy', attributes: userSafeAttributes },
       { model: User, as: 'assignedTo', attributes: userSafeAttributes, required: false },
     ],
@@ -780,7 +827,11 @@ export const createDeliveryProofService = async (shipmentId, userId, payload) =>
 
   return DeliveryProof.findByPk(deliveryProof.id, {
     include: [
-      { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+      {
+        model: Shipment,
+        as: 'shipment',
+        attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+      },
       { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
     ],
   });
@@ -797,9 +848,75 @@ export const getDeliveryProofsByShipmentService = async (shipmentId) => {
 
   return DeliveryProof.findAll({
     where: { shipment_id: shipmentId },
-    include: [
-      { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
-    ],
+    include: [{ model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false }],
     order: [['created_at', 'DESC']],
   });
+};
+
+export const getMyShipmentsService = async (userId, query) => {
+  const { page, limit } = query;
+  const offset = (page - 1) * limit;
+
+  const shipmentWhere = buildShipmentWhere(query);
+
+  const myShipmentWhere = {
+    created_by_id: userId,
+  };
+
+  const { rows, count } = await Shipment.findAndCountAll({
+    where: {
+      [Op.and]: [myShipmentWhere, shipmentWhere],
+    },
+    attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name', 'created_at'],
+    include: [
+      {
+        model: Location,
+        as: 'originLocation',
+        attributes: ['name'],
+        required: false,
+      },
+      {
+        model: Location,
+        as: 'destinationLocation',
+        attributes: ['name'],
+        required: false,
+      },
+      {
+        model: Location,
+        as: 'currentLocation',
+        attributes: ['name'],
+        required: false,
+      },
+    ],
+    distinct: true,
+    order: [['created_at', 'DESC']],
+    limit,
+    offset,
+  });
+
+  const mappedRows = rows.map((shipment) => {
+    const plain = shipment.get({ plain: true });
+
+    return {
+      id: plain.id,
+      code: plain.code,
+      status: plain.status,
+      sender_name: plain.sender_name,
+      recipient_name: plain.recipient_name,
+      origin_location: plain.originLocation?.name ?? null,
+      destination_location: plain.destinationLocation?.name ?? null,
+      current_location: plain.currentLocation?.name ?? null,
+      created_at: plain.created_at,
+    };
+  });
+
+  return {
+    rows: mappedRows,
+    pagination: {
+      page,
+      limit,
+      totalData: count,
+      totalPage: Math.ceil(count / limit),
+    },
+  };
 };

@@ -27,6 +27,7 @@ import {
   createComplaintService,
   createDeliveryProofService,
   getDeliveryProofsByShipmentService,
+  getMyShipmentsService,
 } from '#services/shipment.service';
 
 export const searchShipments = asyncHandler(async (req, res) => {
@@ -218,5 +219,18 @@ export const getDeliveryProofsByShipment = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar bukti pengiriman berhasil diambil',
     data: deliveryProofs,
+  });
+});
+
+export const getMyShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const validatedQuery = shipmentQuerySchema.parse(req.query);
+
+  const result = await getMyShipmentsService(userId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment saya berhasil diambil',
+    data: result,
   });
 });

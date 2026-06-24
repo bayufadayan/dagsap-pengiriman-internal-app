@@ -17,6 +17,7 @@ import {
   createComplaint,
   createDeliveryProof,
   getDeliveryProofsByShipment,
+  getMyShipments,
 } from '#controllers/shipment.controller';
 
 const router = Router();
@@ -26,6 +27,8 @@ router.use(authenticate);
 
 // Endpoint operasional shipment
 router.post('/', authorize(...operationalRoles), createShipment);
+router.get('/my', authorize(...operationalRoles), getMyShipments);
+
 router.get('/:id/detail', authorize(...operationalRoles), getShipmentDetailById);
 router.get('/:id/tracking', authorize(...operationalRoles), getShipmentTrackingById);
 router.get('/:id/returns', authorize(...operationalRoles), getReturnShipments);
