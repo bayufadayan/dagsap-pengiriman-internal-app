@@ -7,5 +7,6 @@ export async function searchLocationsApi(query) {
     },
   });
 
-  return response.data;
+  // return response.data;
+  return response.data.data;
 }

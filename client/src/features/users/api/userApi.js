@@ -9,5 +9,6 @@ export async function searchUsersApi(query, location_id, role) {
     },
   });
 
-  return response.data;
+  // return response.data;
+  return response.data.data;
 }

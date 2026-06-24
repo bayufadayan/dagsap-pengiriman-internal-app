@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
   CheckCircle2,
   Edit3,
   FileImage,
+  Loader2,
   MapPin,
   PackagePlus,
   Plus,
@@ -17,63 +19,43 @@ import {
 
 import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
+
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 
-const DUMMY_CURRENT_USER = {
-  sender_id: "3f8eb514-0615-48fc-a370-3167c4acbf63",
-  sender_name: "Budi Santoso",
-  sender_phone: "",
-  origin_location_id: "69e16ba8-6978-470c-a660-d6e5689d5ea9",
-  origin_location_name: "Kantor Pusat Jakarta",
-};
+import useAuthStore from "@/stores/authStore";
+import { useLocationSearchQuery } from "@/features/locations/hooks/useLocationQueries";
+import { useUserSearchQuery } from "@/features/users/hooks/useUserQueries";
+import { useUploadImagesMutation } from "@/features/uploads/hooks/useUploadMutations";
+import { useCreateShipmentMutation } from "@/features/shipments/hooks/useShipmentMutations";
 
-const DUMMY_RECIPIENTS = [
-  {
-    id: "d7871325-15a0-4f46-b642-dd03b3c9d894",
-    name: "Siti Wijaya",
-    phone: "",
-    location: "Pabrik Sentul",
-  },
-  {
-    id: "83b2b4e1-3e99-4d0c-9a19-9906f8b93a21",
-    name: "Andi Saputra",
-    phone: "081234567890",
-    location: "Cabang Bandung",
-  },
-  {
-    id: "75b38f02-2d1e-423b-b761-8e6a0f31cdee",
-    name: "Reza Firmansyah",
-    phone: "",
-    location: "Gudang Bekasi",
-  },
-];
+// useUserSearchQuery aslinya butuh (query, location_id, role). SearchSelect generik
+// di halaman ini hanya memanggil dengan (keyword), jadi dibungkus supaya cocok
+// tanpa perlu mengubah hook/api penerima yang sudah ada.
+function useRecipientSearchQuery(keyword) {
+  return useUserSearchQuery(keyword, undefined, undefined);
+}
 
-const DUMMY_LOCATIONS = [
-  {
-    id: "a603e227-cabc-4954-b55c-51326ab4fb5a",
-    name: "Pabrik Sentul",
-    address: "Bogor, Jawa Barat",
-  },
-  { id: "fd7b4fd5-1075-47c2-b7e8-12d831fd0caa", name: "Kantor Cabang Bandung", address: "Bandung" },
-  { id: "c587ff04-4411-4210-9042-beb7c5fa991a", name: "Gudang Bekasi", address: "Bekasi" },
-];
+function generateFieldName() {
+  const today = new Date();
+  const datePart = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(
+    today.getDate(),
+  ).padStart(2, "0")}`;
+  const randomPart = Math.random().toString(36).slice(2, 8);
 
-const INITIAL_ITEMS = [
-  {
-    id: 1,
-    item_name: "Dokumen Kontrak Konsumen Deposit",
-    quantity: 1,
-    description: "Map coklat",
-    img_item_url: "",
-  },
-  {
-    id: 2,
-    item_name: "Laporan Penjualan",
+  return `item-${datePart}-${randomPart}`;
+}
+
+function createEmptyItem() {
+  return {
+    id: crypto.randomUUID(),
+    fieldName: generateFieldName(),
+    item_name: "",
     quantity: 1,
     description: "",
-    img_item_url: "",
-  },
-];
+    imageFile: null,
+    imagePreviewUrl: "",
+  };
+}
 
 function SoftCard({ children, className = "", style }) {
   return (
@@ -176,14 +158,23 @@ function TextArea({ style, ...props }) {
   );
 }
 
-function SearchSelect({ label, placeholder, options, value, onChange }) {
+/**
+ * SearchSelect generik yang disambungkan ke React Query.
+ * `useSearchQuery` harus berbentuk hook (keyword) => { data, isFetching }
+ * dan setiap opsi minimal punya { id, name }.
+ */
+function SearchSelect({
+  label,
+  placeholder,
+  useSearchQuery,
+  selectedOption,
+  onChange,
+  getSubtitle = (item) => item.location || item.address || "Tidak ada detail",
+}) {
   const [keyword, setKeyword] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
-  const selected = options.find((item) => item.id === value);
-  const filtered = options.filter((item) =>
-    item.name.toLowerCase().includes(keyword.toLowerCase()),
-  );
+  const { data: options = [], isFetching } = useSearchQuery(keyword);
 
   return (
     <div className="position-relative">
@@ -202,7 +193,7 @@ function SearchSelect({ label, placeholder, options, value, onChange }) {
         <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
         <input
           type="text"
-          value={isOpen ? keyword : selected?.name || ""}
+          value={isOpen ? keyword : selectedOption?.name || ""}
           onFocus={() => setIsOpen(true)}
           onChange={(event) => {
             setKeyword(event.target.value);
@@ -217,6 +208,7 @@ function SearchSelect({ label, placeholder, options, value, onChange }) {
             boxShadow: "none",
           }}
         />
+        {isFetching && <Loader2 size={15} className="spinner-border-sm" style={{ opacity: 0.5 }} />}
       </div>
 
       {isOpen && (
@@ -230,14 +222,16 @@ function SearchSelect({ label, placeholder, options, value, onChange }) {
             borderRadius: 8,
             overflow: "hidden",
             boxShadow: "0 10px 30px rgba(26,43,76,0.08)",
+            maxHeight: 260,
+            overflowY: "auto",
           }}
         >
-          {filtered.map((item) => (
+          {options.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => {
-                onChange(item.id);
+                onChange(item);
                 setKeyword("");
                 setIsOpen(false);
               }}
@@ -252,17 +246,26 @@ function SearchSelect({ label, placeholder, options, value, onChange }) {
                 {item.name}
               </div>
               <div className="body-font" style={{ fontSize: "0.76rem", opacity: 0.58 }}>
-                {item.location || item.address || "Tidak ada detail"}
+                {getSubtitle(item)}
               </div>
             </button>
           ))}
 
-          {filtered.length === 0 && (
+          {!isFetching && keyword && options.length === 0 && (
             <div
               className="body-font"
               style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.6 }}
             >
               Data tidak ditemukan
+            </div>
+          )}
+
+          {!keyword && (
+            <div
+              className="body-font"
+              style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.5 }}
+            >
+              Ketik untuk mencari...
             </div>
           )}
         </div>
@@ -271,33 +274,314 @@ function SearchSelect({ label, placeholder, options, value, onChange }) {
   );
 }
 
+function ItemModal({ initialItem, onSave, onClose }) {
+  const [itemName, setItemName] = useState(initialItem.item_name);
+  const [quantity, setQuantity] = useState(initialItem.quantity);
+  const [description, setDescription] = useState(initialItem.description);
+  const [imageFile, setImageFile] = useState(initialItem.imageFile);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState(initialItem.imagePreviewUrl);
+
+  function handleFileChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImageFile(file);
+    setImagePreviewUrl(URL.createObjectURL(file));
+  }
+
+  function handleSave() {
+    if (!itemName.trim()) return;
+
+    onSave({
+      ...initialItem,
+      item_name: itemName.trim(),
+      quantity: Number(quantity) || 1,
+      description: description.trim(),
+      imageFile,
+      imagePreviewUrl,
+    });
+  }
+
+  return (
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      style={{
+        backgroundColor: "rgba(26,43,76,0.28)",
+        zIndex: 1050,
+        padding: "1rem",
+      }}
+    >
+      <div
+        className="bg-white w-100"
+        style={{
+          maxWidth: 620,
+          borderRadius: 10,
+          border: "1px solid var(--airmail-pale)",
+          overflow: "hidden",
+        }}
+      >
+        <div className="airmail-stripe" style={{ height: 6 }} />
+
+        <div className="p-3 p-md-4">
+          <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <SectionTitle
+              icon={PackagePlus}
+              title="Tambah Barang"
+              description="Foto akan diupload saat request dikirim."
+            />
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn d-flex align-items-center justify-content-center"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 6,
+                border: "1px solid var(--airmail-pale)",
+                color: "var(--airmail-ink)",
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="row g-3">
+            <div className="col-12 col-md-8">
+              <FieldLabel>Nama Barang</FieldLabel>
+              <TextInput
+                value={itemName}
+                onChange={(event) => setItemName(event.target.value)}
+                placeholder="Contoh: Dokumen Kontrak Konsumen Deposit"
+              />
+            </div>
+
+            <div className="col-12 col-md-4">
+              <FieldLabel>Jumlah</FieldLabel>
+              <TextInput
+                type="number"
+                min="1"
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+              />
+            </div>
+
+            <div className="col-12">
+              <FieldLabel>Keterangan</FieldLabel>
+              <TextArea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Contoh: Map coklat, perlu ditandatangani, dokumen rahasia, dll."
+              />
+            </div>
+
+            <div className="col-12">
+              <FieldLabel>Foto / Upload File</FieldLabel>
+              <label
+                className="d-flex align-items-center justify-content-between gap-3"
+                style={{
+                  border: "1px dashed var(--airmail-mid)",
+                  backgroundColor: "#fff",
+                  borderRadius: 8,
+                  padding: "0.9rem",
+                  cursor: "pointer",
+                }}
+              >
+                <div className="d-flex align-items-center gap-3">
+                  <div
+                    className="d-flex align-items-center justify-content-center flex-shrink-0"
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 8,
+                      backgroundColor: "var(--airmail-pale)",
+                      color: "var(--airmail-ink)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {imagePreviewUrl ? (
+                      <img
+                        src={imagePreviewUrl}
+                        alt="Preview"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <FileImage size={19} />
+                    )}
+                  </div>
+
+                  <div>
+                    <p
+                      className="body-font fw-semibold mb-1"
+                      style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                    >
+                      {imageFile ? imageFile.name : "Upload foto barang"}
+                    </p>
+                    <p
+                      className="body-font mb-0"
+                      style={{
+                        color: "var(--airmail-ink)",
+                        opacity: 0.58,
+                        fontSize: "0.76rem",
+                      }}
+                    >
+                      JPG, PNG, atau WEBP
+                    </p>
+                  </div>
+                </div>
+
+                <Upload size={18} color="var(--airmail-mid)" />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  className="d-none"
+                  onChange={handleFileChange}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="d-flex flex-column flex-md-row gap-2 mt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn fw-semibold w-100"
+              style={{
+                border: "1px solid var(--airmail-pale)",
+                color: "var(--airmail-ink)",
+                borderRadius: 6,
+                minHeight: 46,
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!itemName.trim()}
+              className="btn fw-semibold w-100"
+              style={{
+                backgroundColor: "var(--airmail-mid)",
+                color: "var(--airmail-white)",
+                borderRadius: 6,
+                border: "none",
+                minHeight: 46,
+                opacity: !itemName.trim() ? 0.6 : 1,
+              }}
+            >
+              Simpan Barang
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CreateShipmentPage() {
+  const navigate = useNavigate();
+  const currentUser = useAuthStore((state) => state.user);
+
   const [isRoundTrip, setIsRoundTrip] = useState(true);
   const [isOriginEditable, setIsOriginEditable] = useState(false);
-  const [destinationId, setDestinationId] = useState("a603e227-cabc-4954-d55c-51326ab4fb5a");
-  const [recipientId, setRecipientId] = useState("d7871325-15a0-4f46-b642-dd03b3c9d894");
-  const [items, setItems] = useState(INITIAL_ITEMS);
-  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [overrideOrigin, setOverrideOrigin] = useState(null);
+  const [destination, setDestination] = useState(null);
+  const [recipient, setRecipient] = useState(null);
+  const [notes, setNotes] = useState("");
+  const [items, setItems] = useState([]);
+  const [editingItem, setEditingItem] = useState(null);
+  const [formError, setFormError] = useState("");
 
-  const selectedRecipient = DUMMY_RECIPIENTS.find((item) => item.id === recipientId);
-  const selectedDestination = DUMMY_LOCATIONS.find((item) => item.id === destinationId);
+  const originLocationName = overrideOrigin?.name || currentUser?.location?.name || "-";
 
-  function addDummyItem() {
-    setItems((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        item_name: "Barang Baru",
-        quantity: 1,
-        description: "",
-        img_item_url: "",
-      },
-    ]);
-    setIsItemModalOpen(false);
+  const uploadImagesMutation = useUploadImagesMutation();
+  const createShipmentMutation = useCreateShipmentMutation({
+    onSuccess: (response) => {
+      const newId = response?.data?.id || response?.id;
+      navigate(newId ? `/shipments/${newId}` : "/shipments");
+    },
+  });
+
+  const isSubmitting = uploadImagesMutation.isPending || createShipmentMutation.isPending;
+
+  const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
+
+  function openAddItemModal() {
+    setEditingItem(createEmptyItem());
+  }
+
+  function openEditItemModal(item) {
+    setEditingItem(item);
+  }
+
+  function handleSaveItem(updatedItem) {
+    setItems((current) => {
+      const exists = current.some((item) => item.id === updatedItem.id);
+      if (exists) {
+        return current.map((item) => (item.id === updatedItem.id ? updatedItem : item));
+      }
+      return [...current, updatedItem];
+    });
+    setEditingItem(null);
   }
 
   function removeItem(itemId) {
     setItems((current) => current.filter((item) => item.id !== itemId));
+  }
+
+  function validateForm() {
+    if (!destination) return "Pilih lokasi tujuan terlebih dahulu.";
+    if (!recipient) return "Pilih penerima terlebih dahulu.";
+    if (items.length === 0) return "Tambahkan minimal satu barang.";
+    return "";
+  }
+
+  async function handleSubmit() {
+    const validationError = validateForm();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    setFormError("");
+
+    try {
+      // 1. Upload semua foto item (jika ada) dalam satu request.
+      let uploadedUrls = {};
+      if (itemsWithPhoto.length > 0) {
+        const fileMap = {};
+        itemsWithPhoto.forEach((item) => {
+          fileMap[item.fieldName] = item.imageFile;
+        });
+        uploadedUrls = await uploadImagesMutation.mutateAsync(fileMap);
+      }
+
+      // 2. Susun payload shipment dengan img_item_url hasil upload.
+      const payload = {
+        sender_id: currentUser.id,
+        sender_name: currentUser.name,
+        sender_phone: currentUser.phone,
+        recipient_id: recipient.id,
+        recipient_name: recipient.name,
+        recipient_phone: recipient.phone,
+        origin_location_id: currentUser.location.id,
+        destination_location_id: destination.id,
+        is_round_trip: isRoundTrip,
+        notes: notes.trim() || null,
+        items: items.map((item) => ({
+          item_name: item.item_name,
+          quantity: item.quantity,
+          description: item.description || null,
+          img_item_url: uploadedUrls[item.fieldName] || "",
+        })),
+      };
+
+      console.log(currentUser);
+
+      await createShipmentMutation.mutateAsync(payload);
+    } catch (error) {
+      setFormError(error?.response?.data?.message || "Gagal mengirim request. Silakan coba lagi.");
+    }
   }
 
   return (
@@ -328,6 +612,8 @@ export default function CreateShipmentPage() {
 
             <button
               type="button"
+              onClick={handleSubmit}
+              disabled={isSubmitting}
               className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
               style={{
                 backgroundColor: "var(--airmail-mid)",
@@ -336,12 +622,29 @@ export default function CreateShipmentPage() {
                 border: "none",
                 padding: "0.7rem 1.15rem",
                 fontSize: "0.86rem",
+                opacity: isSubmitting ? 0.7 : 1,
               }}
             >
-              <Send size={16} />
-              Kirim Request
+              {isSubmitting ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+              {isSubmitting ? "Mengirim..." : "Kirim Request"}
             </button>
           </div>
+
+          {formError && (
+            <div
+              className="body-font mb-4"
+              style={{
+                color: "#c8482a",
+                backgroundColor: "rgba(200, 72, 42, 0.08)",
+                border: "1px solid rgba(200, 72, 42, 0.25)",
+                borderRadius: 8,
+                padding: "0.75rem 1rem",
+                fontSize: "0.84rem",
+              }}
+            >
+              {formError}
+            </div>
+          )}
 
           <SoftCard className="mb-4">
             <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
@@ -365,13 +668,15 @@ export default function CreateShipmentPage() {
                     className="header-font fw-bold mb-1"
                     style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
                   >
-                    {DUMMY_CURRENT_USER.origin_location_name}
+                    {originLocationName}
                   </h2>
                   <p
                     className="body-font mb-0"
                     style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.8rem" }}
                   >
-                    Default dari akun yang sedang login
+                    {overrideOrigin
+                      ? "Lokasi asal diganti manual"
+                      : "Default dari akun yang sedang login"}
                   </p>
                 </div>
               </div>
@@ -398,9 +703,13 @@ export default function CreateShipmentPage() {
                 <SearchSelect
                   label="Pilih Lokasi Asal Baru"
                   placeholder="Cari lokasi asal..."
-                  options={DUMMY_LOCATIONS}
-                  value=""
-                  onChange={() => {}}
+                  useSearchQuery={useLocationSearchQuery}
+                  selectedOption={overrideOrigin}
+                  getSubtitle={(item) => item.address || "Tidak ada detail"}
+                  onChange={(item) => {
+                    setOverrideOrigin(item);
+                    setIsOriginEditable(false);
+                  }}
                 />
               </div>
             )}
@@ -419,9 +728,10 @@ export default function CreateShipmentPage() {
                   <SearchSelect
                     label="Lokasi Tujuan"
                     placeholder="Cari lokasi tujuan..."
-                    options={DUMMY_LOCATIONS}
-                    value={destinationId}
-                    onChange={setDestinationId}
+                    useSearchQuery={useLocationSearchQuery}
+                    selectedOption={destination}
+                    getSubtitle={(item) => item.address || "Tidak ada detail"}
+                    onChange={setDestination}
                   />
 
                   <button
@@ -468,20 +778,23 @@ export default function CreateShipmentPage() {
                       <SearchSelect
                         label="Nama Penerima"
                         placeholder="Cari penerima..."
-                        options={DUMMY_RECIPIENTS}
-                        value={recipientId}
-                        onChange={setRecipientId}
+                        useSearchQuery={useRecipientSearchQuery}
+                        selectedOption={recipient}
+                        getSubtitle={(item) =>
+                          item.defaultLocation?.name || item.location || "Tidak ada lokasi"
+                        }
+                        onChange={setRecipient}
                       />
                     </div>
 
                     <div className="col-12 col-md-6">
                       <FieldLabel>Pengirim</FieldLabel>
-                      <TextInput value={DUMMY_CURRENT_USER.sender_name} disabled />
+                      <TextInput value={currentUser?.name || "-"} disabled />
                     </div>
 
                     <div className="col-12 col-md-6">
                       <FieldLabel>No. HP Pengirim</FieldLabel>
-                      <TextInput value={DUMMY_CURRENT_USER.sender_phone || "-"} disabled />
+                      <TextInput value={currentUser?.phone || "-"} disabled />
                     </div>
                   </div>
                 </SoftCard>
@@ -496,7 +809,7 @@ export default function CreateShipmentPage() {
 
                     <button
                       type="button"
-                      onClick={() => setIsItemModalOpen(true)}
+                      onClick={openAddItemModal}
                       className="btn d-flex align-items-center gap-2 fw-semibold"
                       style={{
                         backgroundColor: "var(--airmail-pale)",
@@ -513,38 +826,68 @@ export default function CreateShipmentPage() {
                   </div>
 
                   <div className="d-flex flex-column gap-2">
-                    {items.map((item, index) => (
-                      <div
-                        key={item.id}
-                        className="tracking-row d-flex align-items-center justify-content-between gap-3"
+                    {items.length === 0 && (
+                      <p
+                        className="body-font mb-0 text-center py-3"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
                       >
-                        <div>
-                          <div className="tracking-code mb-1">
-                            ITEM {String(index + 1).padStart(2, "0")}
-                          </div>
-                          <div
-                            className="body-font fw-semibold"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-                          >
-                            {item.item_name}
-                          </div>
-                          <div
-                            className="body-font"
-                            style={{
-                              color: "var(--airmail-ink)",
-                              opacity: 0.58,
-                              fontSize: "0.76rem",
-                            }}
-                          >
-                            Qty {item.quantity}
-                            {item.description ? ` · ${item.description}` : ""}
+                        Belum ada barang ditambahkan.
+                      </p>
+                    )}
+
+                    {items.map((item, index) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openEditItemModal(item)}
+                        className="tracking-row d-flex align-items-center justify-content-between gap-3 border-0 text-start bg-transparent"
+                      >
+                        <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
+                          {item.imagePreviewUrl && (
+                            <img
+                              src={item.imagePreviewUrl}
+                              alt={item.item_name}
+                              style={{
+                                width: 40,
+                                height: 40,
+                                borderRadius: 6,
+                                objectFit: "cover",
+                                flexShrink: 0,
+                              }}
+                            />
+                          )}
+
+                          <div style={{ minWidth: 0 }}>
+                            <div className="tracking-code mb-1">
+                              ITEM {String(index + 1).padStart(2, "0")}
+                            </div>
+                            <div
+                              className="body-font fw-semibold text-truncate"
+                              style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                            >
+                              {item.item_name}
+                            </div>
+                            <div
+                              className="body-font"
+                              style={{
+                                color: "var(--airmail-ink)",
+                                opacity: 0.58,
+                                fontSize: "0.76rem",
+                              }}
+                            >
+                              Qty {item.quantity}
+                              {item.description ? ` · ${item.description}` : ""}
+                            </div>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.id)}
-                          className="btn d-flex align-items-center justify-content-center"
+                        <span
+                          role="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            removeItem(item.id);
+                          }}
+                          className="btn d-flex align-items-center justify-content-center flex-shrink-0"
                           style={{
                             width: 34,
                             height: 34,
@@ -554,8 +897,8 @@ export default function CreateShipmentPage() {
                           }}
                         >
                           <Trash2 size={15} />
-                        </button>
-                      </div>
+                        </span>
+                      </button>
                     ))}
                   </div>
                 </SoftCard>
@@ -568,13 +911,16 @@ export default function CreateShipmentPage() {
                   />
 
                   <TextArea
-                    defaultValue="Untuk Pabrik sentul dan di ttd"
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
                     placeholder="Catatan..."
                   />
                 </SoftCard>
 
                 <button
                   type="button"
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
                   className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                   style={{
                     backgroundColor: "var(--airmail-mid)",
@@ -583,10 +929,11 @@ export default function CreateShipmentPage() {
                     border: "none",
                     minHeight: 48,
                     fontSize: "0.9rem",
+                    opacity: isSubmitting ? 0.7 : 1,
                   }}
                 >
-                  <Send size={17} />
-                  Kirim Request
+                  {isSubmitting ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
+                  {isSubmitting ? "Mengirim..." : "Kirim Request"}
                 </button>
               </div>
             </div>
@@ -610,7 +957,7 @@ export default function CreateShipmentPage() {
                         className="body-font"
                         style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                       >
-                        {DUMMY_CURRENT_USER.origin_location_name}
+                        {originLocationName}
                       </div>
                     </div>
 
@@ -620,7 +967,7 @@ export default function CreateShipmentPage() {
                         className="body-font"
                         style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                       >
-                        {selectedDestination?.name || "Belum dipilih"}
+                        {destination?.name || "Belum dipilih"}
                       </div>
                     </div>
 
@@ -630,7 +977,7 @@ export default function CreateShipmentPage() {
                         className="body-font"
                         style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                       >
-                        {selectedRecipient?.name || "Belum dipilih"}
+                        {recipient?.name || "Belum dipilih"}
                       </div>
                     </div>
 
@@ -667,151 +1014,12 @@ export default function CreateShipmentPage() {
           </div>
         </div>
 
-        {isItemModalOpen && (
-          <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
-            style={{
-              backgroundColor: "rgba(26,43,76,0.28)",
-              zIndex: 1050,
-              padding: "1rem",
-            }}
-          >
-            <div
-              className="bg-white w-100"
-              style={{
-                maxWidth: 620,
-                borderRadius: 10,
-                border: "1px solid var(--airmail-pale)",
-                overflow: "hidden",
-              }}
-            >
-              <div className="airmail-stripe" style={{ height: 6 }} />
-
-              <div className="p-3 p-md-4">
-                <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-                  <SectionTitle
-                    icon={PackagePlus}
-                    title="Tambah Barang"
-                    description="UI modal dulu. Logic submit API nanti bisa dipasang belakangan."
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => setIsItemModalOpen(false)}
-                    className="btn d-flex align-items-center justify-content-center"
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: 6,
-                      border: "1px solid var(--airmail-pale)",
-                      color: "var(--airmail-ink)",
-                    }}
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <div className="row g-3">
-                  <div className="col-12 col-md-8">
-                    <FieldLabel>Nama Barang</FieldLabel>
-                    <TextInput placeholder="Contoh: Dokumen Kontrak Konsumen Deposit" />
-                  </div>
-
-                  <div className="col-12 col-md-4">
-                    <FieldLabel>Jumlah</FieldLabel>
-                    <TextInput type="number" min="1" defaultValue="1" />
-                  </div>
-
-                  <div className="col-12">
-                    <FieldLabel>Keterangan</FieldLabel>
-                    <TextArea placeholder="Contoh: Map coklat, perlu ditandatangani, dokumen rahasia, dll." />
-                  </div>
-
-                  <div className="col-12">
-                    <FieldLabel>Foto / Upload File</FieldLabel>
-                    <label
-                      className="d-flex align-items-center justify-content-between gap-3"
-                      style={{
-                        border: "1px dashed var(--airmail-mid)",
-                        backgroundColor: "#fff",
-                        borderRadius: 8,
-                        padding: "0.9rem",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <div className="d-flex align-items-center gap-3">
-                        <div
-                          className="d-flex align-items-center justify-content-center"
-                          style={{
-                            width: 42,
-                            height: 42,
-                            borderRadius: 8,
-                            backgroundColor: "var(--airmail-pale)",
-                            color: "var(--airmail-ink)",
-                          }}
-                        >
-                          <FileImage size={19} />
-                        </div>
-
-                        <div>
-                          <p
-                            className="body-font fw-semibold mb-1"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                          >
-                            Upload foto barang
-                          </p>
-                          <p
-                            className="body-font mb-0"
-                            style={{
-                              color: "var(--airmail-ink)",
-                              opacity: 0.58,
-                              fontSize: "0.76rem",
-                            }}
-                          >
-                            Nanti file ini bisa kamu handle sendiri
-                          </p>
-                        </div>
-                      </div>
-
-                      <Upload size={18} color="var(--airmail-mid)" />
-                      <input type="file" className="d-none" />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="d-flex flex-column flex-md-row gap-2 mt-4">
-                  <button
-                    type="button"
-                    onClick={() => setIsItemModalOpen(false)}
-                    className="btn fw-semibold w-100"
-                    style={{
-                      border: "1px solid var(--airmail-pale)",
-                      color: "var(--airmail-ink)",
-                      borderRadius: 6,
-                      minHeight: 46,
-                    }}
-                  >
-                    Batal
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={addDummyItem}
-                    className="btn fw-semibold w-100"
-                    style={{
-                      backgroundColor: "var(--airmail-mid)",
-                      color: "var(--airmail-white)",
-                      borderRadius: 6,
-                      border: "none",
-                      minHeight: 46,
-                    }}
-                  >
-                    Simpan Barang
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        {editingItem && (
+          <ItemModal
+            initialItem={editingItem}
+            onSave={handleSaveItem}
+            onClose={() => setEditingItem(null)}
+          />
         )}
       </div>
     </MainLayout>
