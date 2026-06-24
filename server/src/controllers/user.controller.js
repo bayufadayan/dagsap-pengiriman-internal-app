@@ -8,7 +8,11 @@ import {
   deleteUserByIdService,
   searchUsersService,
 } from '#services/user.service';
-import { updateProfileSchema, userQuerySchema, updateUserByAdminSchema } from '#validations/user.validation';
+import {
+  updateProfileSchema,
+  userQuerySchema,
+  updateUserByAdminSchema,
+} from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
   const userId = req.user.id;
@@ -84,18 +88,18 @@ export const deleteUserById = asyncHandler(async (req, res) => {
 });
 
 export const searchUsers = asyncHandler(async (req, res) => {
-  const { q, location_id } = req.query;
+  const { q, location_id, role } = req.query;
 
   const searchQuery = typeof q === 'string' ? q.trim() : '';
   const locationId =
-    typeof location_id === 'string' && location_id.trim()
-      ? location_id.trim()
-      : null;
+    typeof location_id === 'string' && location_id.trim() ? location_id.trim() : null;
+  const roleQuery = typeof role === 'string' ? role.trim() : null;
   const currentUserId = req.user?.id;
 
   const users = await searchUsersService({
     searchQuery,
     locationId,
+    roleQuery,
     currentUserId,
   });
 
@@ -105,4 +109,3 @@ export const searchUsers = asyncHandler(async (req, res) => {
     data: users,
   });
 });
-
