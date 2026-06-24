@@ -6,7 +6,7 @@ import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#
 import { AppError } from '#errors/app.error';
 import { sendEmail } from '#utils/sendEmail';
 
-const { User } = db;
+const { User, Location } = db;
 
 export const loginService = async ({ identifier, password }) => {
   const user = await User.findOne({
@@ -24,11 +24,18 @@ export const loginService = async ({ identifier, password }) => {
     throw new AppError('Invalid email/employee_id or password', 401);
   }
 
+  const locationDetails = await Location.findByPk(user.default_location_id, {
+    attributes: ['id', 'name', 'code'],
+  });
+
   const tokenPayload = {
     id: user.id,
     email: user.email,
     employee_id: user.employee_id,
     role: user.role,
+    phone: user.phone,
+    position: user.position,
+    location: locationDetails,
   };
 
   const accessToken = generateAccessToken(tokenPayload);
@@ -43,6 +50,9 @@ export const loginService = async ({ identifier, password }) => {
       email: user.email,
       employee_id: user.employee_id,
       role: user.role,
+      phone: user.phone,
+      position: user.position,
+      location: locationDetails,
     },
   };
 };
