@@ -19,6 +19,7 @@ import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
 import MyShipmentPage from "@/features/shipments/pages/MyShipmentPage";
+import MyShipmentIncomingPage from "@/features/shipments/pages/MyShipmentIncomingPage";
 import DetailShipmentPage from "@/features/shipments/pages/DetailShipmentPage";
 import TrackingShipmentPage from "@/features/shipments/pages/TrackingShipmentPage";
 import TrackingDetailShipmentPage from "@/features/shipments/pages/TrackingDetailShipmentPage";
@@ -79,7 +80,7 @@ export default function AppRoutes() {
             <Route path="/user/shipments/:id" element={<DetailShipmentPage />} />
             <Route path="/user/tracking" element={<TrackingShipmentPage />} />
             <Route path="/user/tracking/:id" element={<TrackingDetailShipmentPage />} />
-            <Route path="/user/incoming" element={<MyShipmentPage />} />
+            <Route path="/user/incoming" element={<MyShipmentIncomingPage />} />
             <Route path="/user/incoming/:id" element={<DetailShipmentPage />} />
             <Route path="/user/me" element={<MyProfile />} />
             <Route path="/user/complaints" element={<ComingSoonPage />} />

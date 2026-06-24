@@ -12,3 +12,9 @@ export async function searchUsersApi(query, location_id, role) {
   // return response.data;
   return response.data.data;
 }
+
+export async function getMyProfileApi() {
+  const response = await axiosInstance.get("/users/me");
+
+  return response.data;
+}

@@ -499,7 +499,7 @@ export default function CreateShipmentPage() {
   const createShipmentMutation = useCreateShipmentMutation({
     onSuccess: (response) => {
       const newId = response?.data?.id || response?.id;
-      navigate(newId ? `/shipments/${newId}` : "/shipments");
+      navigate(newId ? `user/shipments/${newId}` : "user/shipments");
     },
   });
 

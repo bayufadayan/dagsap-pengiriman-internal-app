@@ -13,27 +13,7 @@ import {
 import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
-
-const DUMMY_PROFILE = {
-  id: "99716a48-9302-4165-8855-8cf35de82f24",
-  employee_id: "DUMMY-010",
-  name: "Edo Santoso Akundummy",
-  email: "driver.satu@spid.com",
-  role: "driver",
-  phone: "",
-  position: "Driver",
-  default_location_id: "69e16ba8-6978-470c-a660-d6e5689d5ea9",
-  is_active: true,
-  created_at: "2026-06-17T07:12:37.000Z",
-  updated_at: "2026-06-17T07:12:37.000Z",
-  defaultLocation: {
-    id: "69e16ba8-6978-470c-a660-d6e5689d5ea9",
-    name: "PABRIK SENTUL",
-    code: "FAC-STL",
-    address:
-      "Leuwinutug, Jl. Olympic Raya No.Kav. H-3, Kawasan Industri, Sentul, Kec. Citeureup, Kabupaten Bogor, Jawa Barat 16810",
-  },
-};
+import { useMyProfileQuery } from "../hooks/useUserQueries";
 
 function formatDate(value) {
   if (!value) return "-";
@@ -153,7 +133,31 @@ function InfoRow({ icon: Icon, label, value }) {
 }
 
 export default function MyProfile() {
-  const profile = DUMMY_PROFILE;
+  const { data: response, isLoading, isError } = useMyProfileQuery();
+
+  if (isLoading) {
+    return (
+      <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+        <div className="min-vh-100 d-flex align-items-center justify-content-center">
+          <p className="body-font" style={{ color: "var(--airmail-ink)" }}>
+            Memuat profil...
+          </p>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (isError || !response?.data) {
+    return (
+      <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+        <div className="min-vh-100 d-flex align-items-center justify-content-center">
+          <p className="body-font text-danger">Gagal memuat data profil.</p>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  const profile = response.data;
 
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>

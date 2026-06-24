@@ -13,3 +13,17 @@ export async function myShipmentsRequest(params = {}) {
 
   return response.data;
 }
+
+export async function myShipmentsIncomingRequest(params = {}) {
+  const response = await axiosInstance.get("/shipments/incoming/my", {
+    params,
+  });
+
+  return response.data;
+}
+
+export async function getShipmentsDetailsRequest(shipmentId) {
+  const response = await axiosInstance.get(`/shipments/${shipmentId}/detail`);
+
+  return response.data;
+}

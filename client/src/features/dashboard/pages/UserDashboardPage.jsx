@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import useAuthStore from "@/stores/authStore";
 
 // CONSTANTS
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
@@ -111,6 +112,7 @@ function formatDate(value) {
 // ---------------------------------------------------------------------------
 
 function Greeting() {
+  const user = useAuthStore((state) => state.user);
   return (
     <div>
       <p
@@ -123,7 +125,7 @@ function Greeting() {
         className="header-font fw-bold mb-0"
         style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}
       >
-        Budi Santoso
+        {user?.name || ""}
       </h1>
     </div>
   );
