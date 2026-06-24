@@ -5,3 +5,11 @@ export async function createShipmentRequest(payload) {
 
   return response.data;
 }
+
+export async function myShipmentsRequest(params = {}) {
+  const response = await axiosInstance.get("/shipments/my", {
+    params,
+  });
+
+  return response.data;
+}

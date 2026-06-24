@@ -1,14 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   Clock3,
   Filter,
+  Loader2,
   MapPin,
   Package,
+  PackageSearch,
   QrCode,
-  RotateCcw,
   Search,
   Send,
   XCircle,
@@ -17,99 +19,106 @@ import {
 import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+import { useMyShipmentsQuery } from "@/features/shipments/hooks/useShipmentQueries";
 
-const DUMMY_SHIPMENTS = [
-  {
-    id: "1d197900-abf0-4d9d-b1b2-fd615820fce9",
-    code: "SHP-20260618-001",
-    sender_name: "Budi Santoso",
-    recipient_name: "Siti Wijaya",
-    originLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    destinationLocation: { name: "GRAND WIJAYA", code: "OFC-GWJ" },
-    currentLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    status: "pending",
-    is_round_trip: true,
-    notes: "Untuk Pabrik sentul dan di ttd",
-    img_qrcode_url: "http://localhost:3000/uploads/qrcode-SHP-20260618-001.png",
-    created_at: "2026-06-18T01:43:08.000Z",
-  },
-  {
-    id: "74ee6d80-192b-4829-ba70-a5a33ae6c331",
-    code: "SHP-20260617-003",
-    sender_name: "Reza",
-    recipient_name: "PIC Sentul",
-    originLocation: { name: "GRAND WIJAYA", code: "OFC-GWJ" },
-    destinationLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    currentLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    status: "completed",
-    is_round_trip: false,
-    notes: "Pengembalian laptop setelah digunakan",
-    img_qrcode_url: "http://localhost:3000/uploads/qrcode-SHP-20260617-003.png",
-    created_at: "2026-06-17T16:28:28.000Z",
-  },
-  {
-    id: "30121188-f88b-414e-9b7a-c6dce44466ed",
-    code: "SHP-20260617-002",
-    sender_name: "Budi Santoso",
-    recipient_name: "Siti Wijaya",
-    originLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    destinationLocation: { name: "GRAND WIJAYA", code: "OFC-GWJ" },
-    currentLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    status: "completed",
-    is_round_trip: true,
-    notes: "Untuk Pabrik sentul dan di ttd",
-    img_qrcode_url: "http://localhost:3000/uploads/qrcode-SHP-20260617-002.png",
-    created_at: "2026-06-17T16:27:34.000Z",
-  },
-  {
-    id: "c14f8fb6-5e24-430a-9cf3-f72345ac58d7",
-    code: "SHP-20260617-001",
-    sender_name: "Budi Santoso",
-    recipient_name: "Siti Wijaya",
-    originLocation: { name: "PABRIK SENTUL", code: "FAC-STL" },
-    destinationLocation: { name: "GRAND WIJAYA", code: "OFC-GWJ" },
-    currentLocation: { name: "GRAND WIJAYA", code: "OFC-GWJ" },
-    status: "cancelled",
-    is_round_trip: false,
-    notes: "Untuk Pabrik sentul dan di ttd",
-    img_qrcode_url: "http://localhost:3000/uploads/qrcode-SHP-20260617-001.png",
-    created_at: "2026-06-17T07:32:58.000Z",
-  },
-];
+const PAGE_LIMIT = 10;
 
 function getStatusMeta(status) {
   const map = {
     pending: {
-      label: "Menunggu Diproses",
+      label: "Menunggu",
       variant: "pending",
       icon: Clock3,
     },
-    completed: {
-      label: "Selesai",
-      variant: "done",
-      icon: CheckCircle2,
+    at_origin: {
+      label: "Di Lokasi Asal",
+      variant: "pending",
+      icon: MapPin,
     },
-    cancelled: {
-      label: "Dibatalkan",
-      variant: "urgent",
-      icon: XCircle,
+    boxed: {
+      label: "Masuk Box",
+      variant: "transit",
+      icon: Package,
+    },
+    ready_for_pickup: {
+      label: "Siap Pickup",
+      variant: "transit",
+      icon: PackageSearch,
+    },
+    picked_up: {
+      label: "Dipickup",
+      variant: "transit",
+      icon: Send,
     },
     in_transit: {
       label: "Dalam Perjalanan",
       variant: "transit",
       icon: Send,
     },
+    at_location: {
+      label: "Tiba di Lokasi",
+      variant: "transit",
+      icon: MapPin,
+    },
+    delivered: {
+      label: "Terkirim",
+      variant: "done",
+      icon: CheckCircle2,
+    },
+    confirmed: {
+      label: "Dikonfirmasi",
+      variant: "done",
+      icon: CheckCircle2,
+    },
+    completed: {
+      label: "Selesai",
+      variant: "done",
+      icon: CheckCircle2,
+    },
+    return_requested: {
+      label: "Retur Diminta",
+      variant: "urgent",
+      icon: XCircle,
+    },
+    returning: {
+      label: "Retur Berjalan",
+      variant: "transit",
+      icon: Send,
+    },
+    cancelled: {
+      label: "Dibatalkan",
+      variant: "urgent",
+      icon: XCircle,
+    },
   };
 
-  return map[status] || map.pending;
+  return (
+    map[status] || {
+      label: status || "Tidak Diketahui",
+      variant: "pending",
+      icon: Clock3,
+    }
+  );
 }
 
 function formatDate(value) {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "-";
+
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function safeText(value) {
+  return value || "-";
 }
 
 function SoftCard({ children, className = "", style }) {
@@ -129,9 +138,13 @@ function SoftCard({ children, className = "", style }) {
   );
 }
 
-function SearchBox() {
+function SearchBox({ value, onChange, onSubmit, isLoading }) {
   return (
-    <div
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
       className="d-flex align-items-center gap-2"
       style={{
         border: "1px solid var(--airmail-pale)",
@@ -142,9 +155,12 @@ function SearchBox() {
       }}
     >
       <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
+
       <input
         type="text"
-        placeholder="Cari kode shipment, penerima, lokasi..."
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Cari kode shipment, pengirim, penerima, lokasi..."
         className="border-0 body-font flex-grow-1"
         style={{
           color: "var(--airmail-ink)",
@@ -154,7 +170,19 @@ function SearchBox() {
           boxShadow: "none",
         }}
       />
-    </div>
+
+      {isLoading ? (
+        <Loader2 size={16} className="spin" color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
+      ) : (
+        <button
+          type="submit"
+          className="btn p-0 d-flex align-items-center justify-content-center"
+          style={{ color: "var(--airmail-mid)" }}
+        >
+          <ArrowRight size={17} />
+        </button>
+      )}
+    </form>
   );
 }
 
@@ -162,6 +190,9 @@ function StatusFilter({ activeFilter, onChange }) {
   const filters = [
     { key: "all", label: "Semua" },
     { key: "pending", label: "Pending" },
+    { key: "at_origin", label: "Di Asal" },
+    { key: "boxed", label: "Boxed" },
+    { key: "in_transit", label: "Berjalan" },
     { key: "completed", label: "Selesai" },
     { key: "cancelled", label: "Batal" },
   ];
@@ -194,13 +225,14 @@ function StatusFilter({ activeFilter, onChange }) {
   );
 }
 
-function ShipmentCard({ shipment }) {
+function ShipmentCard({ shipment, onClick }) {
   const statusMeta = getStatusMeta(shipment.status);
   const StatusIcon = statusMeta.icon;
 
   return (
     <button
       type="button"
+      onClick={onClick}
       className="tracking-row w-100 text-start border-0"
       style={{
         backgroundColor: "#fff",
@@ -210,30 +242,13 @@ function ShipmentCard({ shipment }) {
     >
       <div className="d-flex align-items-start justify-content-between gap-3">
         <div style={{ minWidth: 0 }}>
-          <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
-            <span className="tracking-code">{shipment.code}</span>
-            {shipment.is_round_trip && (
-              <span
-                className="d-inline-flex align-items-center gap-1 body-font fw-semibold"
-                style={{
-                  color: "var(--airmail-mid)",
-                  backgroundColor: "var(--airmail-pale)",
-                  borderRadius: 999,
-                  padding: "0.22rem 0.5rem",
-                  fontSize: "0.7rem",
-                }}
-              >
-                <RotateCcw size={12} />
-                Round Trip
-              </span>
-            )}
-          </div>
+          <div className="tracking-code mb-1">{safeText(shipment.code)}</div>
 
           <div
             className="body-font fw-semibold mb-2"
             style={{ color: "var(--airmail-ink)", fontSize: "0.92rem" }}
           >
-            {shipment.sender_name} → {shipment.recipient_name}
+            {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
           </div>
         </div>
 
@@ -244,30 +259,34 @@ function ShipmentCard({ shipment }) {
 
       <div
         className="d-flex align-items-center gap-2 mb-2 body-font"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}
+        style={{ color: "var(--airmail-ink)", fontSize: "0.8rem", minWidth: 0 }}
       >
-        <MapPin size={15} style={{ opacity: 0.65 }} />
-        <span className="text-truncate">{shipment.originLocation.name}</span>
-        <ArrowRight size={14} style={{ opacity: 0.5 }} />
-        <span className="text-truncate">{shipment.destinationLocation.name}</span>
+        <MapPin size={15} style={{ opacity: 0.65, flexShrink: 0 }} />
+        <span className="text-truncate">{safeText(shipment.origin_location)}</span>
+        <ArrowRight size={14} style={{ opacity: 0.5, flexShrink: 0 }} />
+        <span className="text-truncate">{safeText(shipment.destination_location)}</span>
       </div>
 
       <div
-        className="d-flex align-items-center justify-content-between gap-3 mt-3 pt-3"
+        className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mt-3 pt-3"
         style={{ borderTop: "1px solid var(--airmail-pale)" }}
       >
-        <div className="d-flex align-items-center gap-2">
-          <StatusIcon size={16} color="var(--airmail-ink)" style={{ opacity: 0.7 }} />
+        <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+          <StatusIcon
+            size={16}
+            color="var(--airmail-ink)"
+            style={{ opacity: 0.7, flexShrink: 0 }}
+          />
           <span
-            className="body-font"
+            className="body-font text-truncate"
             style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.78rem" }}
           >
-            Posisi: {shipment.currentLocation.name}
+            Posisi: {safeText(shipment.current_location)}
           </span>
         </div>
 
         <div
-          className="d-flex align-items-center gap-1 body-font"
+          className="d-flex align-items-center gap-1 body-font flex-shrink-0"
           style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}
         >
           <CalendarDays size={14} />
@@ -278,17 +297,107 @@ function ShipmentCard({ shipment }) {
   );
 }
 
+function EmptyState({ isFiltered }) {
+  return (
+    <SoftCard>
+      <div className="text-center py-4">
+        <div
+          className="d-inline-flex align-items-center justify-content-center mb-3"
+          style={{
+            width: 54,
+            height: 54,
+            borderRadius: 12,
+            backgroundColor: "var(--airmail-pale)",
+            color: "var(--airmail-ink)",
+          }}
+        >
+          <PackageSearch size={24} />
+        </div>
+
+        <h2
+          className="header-font fw-bold mb-1"
+          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+        >
+          {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment"}
+        </h2>
+
+        <p
+          className="body-font mb-0"
+          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+        >
+          {isFiltered
+            ? "Coba ubah kata kunci atau status filter."
+            : "Shipment yang Anda buat akan muncul di sini."}
+        </p>
+      </div>
+    </SoftCard>
+  );
+}
+
 export default function MyShipmentPage() {
+  const navigate = useNavigate();
+
+  const [page, setPage] = useState(1);
   const [activeFilter, setActiveFilter] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [searchKeyword, setSearchKeyword] = useState("");
 
-  const filteredShipments =
-    activeFilter === "all"
-      ? DUMMY_SHIPMENTS
-      : DUMMY_SHIPMENTS.filter((shipment) => shipment.status === activeFilter);
+  const queryParams = useMemo(() => {
+    return {
+      page,
+      limit: PAGE_LIMIT,
+      ...(activeFilter !== "all" ? { status: activeFilter } : {}),
+      ...(searchKeyword.trim() ? { q: searchKeyword.trim() } : {}),
+    };
+  }, [page, activeFilter, searchKeyword]);
 
-  const totalPending = DUMMY_SHIPMENTS.filter((item) => item.status === "pending").length;
-  const totalCompleted = DUMMY_SHIPMENTS.filter((item) => item.status === "completed").length;
-  const totalCancelled = DUMMY_SHIPMENTS.filter((item) => item.status === "cancelled").length;
+  const {
+    data: response,
+    isPending,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useMyShipmentsQuery(queryParams);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shipments = response?.data?.rows || [];
+  const pagination = response?.data?.pagination || {
+    page,
+    limit: PAGE_LIMIT,
+    totalData: 0,
+    totalPage: 1,
+  };
+
+  const summary = useMemo(() => {
+    return {
+      total: pagination.totalData || 0,
+      pending: shipments.filter((item) => item.status === "pending").length,
+      completed: shipments.filter((item) =>
+        ["completed", "confirmed", "delivered"].includes(item.status),
+      ).length,
+      cancelled: shipments.filter((item) => item.status === "cancelled").length,
+    };
+  }, [shipments, pagination.totalData]);
+
+  function handleChangeFilter(filter) {
+    setActiveFilter(filter);
+    setPage(1);
+  }
+
+  function handleSearchSubmit() {
+    setSearchKeyword(searchInput);
+    setPage(1);
+  }
+
+  function handleResetSearch() {
+    setSearchInput("");
+    setSearchKeyword("");
+    setActiveFilter("all");
+    setPage(1);
+  }
+
+  const isFiltered = activeFilter !== "all" || Boolean(searchKeyword.trim());
 
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
@@ -308,6 +417,7 @@ export default function MyShipmentPage() {
               >
                 Riwayat pengiriman Anda
               </p>
+
               <h1
                 className="header-font fw-bold mb-0"
                 style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
@@ -318,6 +428,7 @@ export default function MyShipmentPage() {
 
             <button
               type="button"
+              onClick={() => navigate("/user/create-shipment")}
               className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
               style={{
                 backgroundColor: "var(--airmail-mid)",
@@ -338,12 +449,18 @@ export default function MyShipmentPage() {
               <SoftCard className="mb-3">
                 <div className="row g-2 align-items-center">
                   <div className="col-12 col-md-8">
-                    <SearchBox />
+                    <SearchBox
+                      value={searchInput}
+                      onChange={setSearchInput}
+                      onSubmit={handleSearchSubmit}
+                      isLoading={isFetching}
+                    />
                   </div>
 
                   <div className="col-12 col-md-4">
                     <button
                       type="button"
+                      onClick={handleResetSearch}
                       className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                       style={{
                         border: "1px solid var(--airmail-pale)",
@@ -354,21 +471,129 @@ export default function MyShipmentPage() {
                       }}
                     >
                       <Filter size={16} />
-                      Filter Lanjutan
+                      Reset Filter
                     </button>
                   </div>
                 </div>
 
                 <div className="mt-3">
-                  <StatusFilter activeFilter={activeFilter} onChange={setActiveFilter} />
+                  <StatusFilter activeFilter={activeFilter} onChange={handleChangeFilter} />
                 </div>
               </SoftCard>
 
-              <div className="d-flex flex-column gap-2">
-                {filteredShipments.map((shipment) => (
-                  <ShipmentCard key={shipment.id} shipment={shipment} />
-                ))}
-              </div>
+              {isPending && (
+                <SoftCard>
+                  <div className="d-flex align-items-center justify-content-center gap-2 py-4">
+                    <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
+                    <span
+                      className="body-font"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
+                    >
+                      Memuat shipment...
+                    </span>
+                  </div>
+                </SoftCard>
+              )}
+
+              {isError && !isPending && (
+                <SoftCard>
+                  <div className="text-center py-4">
+                    <XCircle size={28} color="#c8482a" className="mb-2" />
+                    <h2
+                      className="header-font fw-bold mb-1"
+                      style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+                    >
+                      Gagal memuat shipment
+                    </h2>
+                    <p
+                      className="body-font mb-3"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+                    >
+                      {error?.response?.data?.message || "Silakan coba lagi."}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => refetch()}
+                      className="btn fw-semibold"
+                      style={{
+                        backgroundColor: "var(--airmail-mid)",
+                        color: "var(--airmail-white)",
+                        borderRadius: 6,
+                        border: "none",
+                        minHeight: 42,
+                        padding: "0 1rem",
+                        fontSize: "0.84rem",
+                      }}
+                    >
+                      Muat Ulang
+                    </button>
+                  </div>
+                </SoftCard>
+              )}
+
+              {!isPending && !isError && shipments.length === 0 && (
+                <EmptyState isFiltered={isFiltered} />
+              )}
+
+              {!isPending && !isError && shipments.length > 0 && (
+                <>
+                  <div className="d-flex flex-column gap-2">
+                    {shipments.map((shipment) => (
+                      <ShipmentCard
+                        key={shipment.id}
+                        shipment={shipment}
+                        onClick={() => navigate(`/user/shipments/${shipment.id}`)}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="d-flex align-items-center justify-content-between gap-3 mt-3">
+                    <button
+                      type="button"
+                      disabled={pagination.page <= 1 || isFetching}
+                      onClick={() => setPage((current) => Math.max(current - 1, 1))}
+                      className="btn fw-semibold"
+                      style={{
+                        border: "1px solid var(--airmail-pale)",
+                        color: "var(--airmail-ink)",
+                        borderRadius: 6,
+                        minHeight: 40,
+                        padding: "0 0.9rem",
+                        fontSize: "0.82rem",
+                        opacity: pagination.page <= 1 || isFetching ? 0.5 : 1,
+                      }}
+                    >
+                      Sebelumnya
+                    </button>
+
+                    <div
+                      className="body-font"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.66, fontSize: "0.8rem" }}
+                    >
+                      Page {pagination.page} / {pagination.totalPage || 1}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={pagination.page >= pagination.totalPage || isFetching}
+                      onClick={() => setPage((current) => current + 1)}
+                      className="btn fw-semibold"
+                      style={{
+                        border: "1px solid var(--airmail-pale)",
+                        color: "var(--airmail-ink)",
+                        borderRadius: 6,
+                        minHeight: 40,
+                        padding: "0 0.9rem",
+                        fontSize: "0.82rem",
+                        opacity: pagination.page >= pagination.totalPage || isFetching ? 0.5 : 1,
+                      }}
+                    >
+                      Berikutnya
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="col-12 col-lg-4">
@@ -387,23 +612,22 @@ export default function MyShipmentPage() {
                     className="body-font mb-3"
                     style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
                   >
-                    Status pengiriman yang pernah Anda buat.
+                    Total mengikuti hasil filter. Angka status kecil dihitung dari data halaman ini.
                   </p>
 
                   <div className="d-flex flex-column gap-2">
                     <div className="tracking-row d-flex align-items-center justify-content-between">
                       <div>
-                        <div className="tracking-code">TOTAL</div>
+                        <div className="tracking-code">TOTAL HASIL</div>
                         <div
                           className="body-font"
                           style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                         >
-                          Semua shipment
+                          Semua shipment sesuai filter
                         </div>
                       </div>
-                      <strong style={{ color: "var(--airmail-ink)" }}>
-                        {DUMMY_SHIPMENTS.length}
-                      </strong>
+
+                      <strong style={{ color: "var(--airmail-ink)" }}>{summary.total}</strong>
                     </div>
 
                     <div className="tracking-row d-flex align-items-center justify-content-between">
@@ -413,10 +637,11 @@ export default function MyShipmentPage() {
                           className="body-font"
                           style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                         >
-                          Menunggu proses
+                          Di halaman ini
                         </div>
                       </div>
-                      <span className="status-stamp status-stamp--pending">{totalPending}</span>
+
+                      <span className="status-stamp status-stamp--pending">{summary.pending}</span>
                     </div>
 
                     <div className="tracking-row d-flex align-items-center justify-content-between">
@@ -426,10 +651,11 @@ export default function MyShipmentPage() {
                           className="body-font"
                           style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                         >
-                          Sudah diterima
+                          Delivered / confirmed / completed
                         </div>
                       </div>
-                      <span className="status-stamp status-stamp--done">{totalCompleted}</span>
+
+                      <span className="status-stamp status-stamp--done">{summary.completed}</span>
                     </div>
 
                     <div className="tracking-row d-flex align-items-center justify-content-between">
@@ -442,7 +668,8 @@ export default function MyShipmentPage() {
                           Tidak dilanjutkan
                         </div>
                       </div>
-                      <span className="status-stamp status-stamp--urgent">{totalCancelled}</span>
+
+                      <span className="status-stamp status-stamp--urgent">{summary.cancelled}</span>
                     </div>
                   </div>
                 </SoftCard>
@@ -460,10 +687,27 @@ export default function MyShipmentPage() {
                     className="body-font mb-0"
                     style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
                   >
-                    Detail QR, tracking timeline, dan item barang bisa diarahkan ke halaman detail
-                    shipment nanti.
+                    Klik salah satu shipment untuk membuka detail, QR, item barang, dan tracking
+                    timeline.
                   </p>
                 </SoftCard>
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/user/create-shipment")}
+                  className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold mt-3"
+                  style={{
+                    backgroundColor: "var(--airmail-mid)",
+                    color: "var(--airmail-white)",
+                    borderRadius: 6,
+                    border: "none",
+                    minHeight: 48,
+                    fontSize: "0.9rem",
+                  }}
+                >
+                  <Package size={17} />
+                  Buat Shipment
+                </button>
               </div>
             </div>
           </div>
