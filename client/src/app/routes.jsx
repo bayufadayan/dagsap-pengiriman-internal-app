@@ -36,6 +36,18 @@ import PicIncomingBoxScanPage from "@/features/boxes/pages/PicIncomingBoxScanPag
 import PicIncomingBoxDetailPage from "@/features/boxes/pages/PicIncomingBoxDetailPage";
 import PicShipmentDetailPage from "@/features/shipments/pages/PicShipmentDetailPage";
 
+import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
+import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
+import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
+import AdminDriverTripsPage from "@/features/admin/pages/AdminDriverTripsPage";
+import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
+import AdminComplaintsPage from "@/features/admin/pages/AdminComplaintsPage";
+import AdminReturnsPage from "@/features/admin/pages/AdminReturnsPage";
+import AdminReportsPage from "@/features/admin/pages/AdminReportsPage";
+import AdminActivityLogsPage from "@/features/admin/pages/AdminActivityLogsPage";
+import AdminSettingsPage from "@/features/admin/pages/AdminSettingsPage";
+import PlaceHolderPage from "./pages/PlaceHolderPage";
+
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
   const isMaintenance = import.meta.env.VITE_APP_MAINTENANCE_MODE === "true";
@@ -51,7 +63,7 @@ export default function AppRoutes() {
       ) : (
         <>
           <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/loading" element={<LoadingPage />} />
+          <Route path="/placeholder" element={<PlaceHolderPage />} />
 
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<LoginPage />} />
@@ -98,7 +110,17 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            {/* Halaman detail pengiriman dan box, jadi kayak di peta di lokasi bisa keliatan ada box apa aja dan ada pengiriman apa aja, siapa driver nya */}
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/locations" element={<AdminLocationsPage />} />
+            <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
+            <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
+            <Route path="/admin/drivers" element={<Navigate to="/admin/driver-trips" replace />} />
+            <Route path="/admin/boxes" element={<AdminBoxesPage />} />
+            <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
+            <Route path="/admin/returns" element={<AdminReturnsPage />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
