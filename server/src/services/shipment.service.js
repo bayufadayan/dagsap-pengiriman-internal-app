@@ -920,3 +920,71 @@ export const getMyShipmentsService = async (userId, query) => {
     },
   };
 };
+
+export const getMyIncomingShipmentsService = async (userId, query) => {
+  const { page, limit } = query;
+  const offset = (page - 1) * limit;
+
+  const shipmentWhere = buildShipmentWhere(query);
+
+  const myShipmentWhere = {
+    recipient_id: userId,
+  };
+
+  const { rows, count } = await Shipment.findAndCountAll({
+    where: {
+      [Op.and]: [myShipmentWhere, shipmentWhere],
+    },
+    attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name', 'created_at'],
+    include: [
+      {
+        model: Location,
+        as: 'originLocation',
+        attributes: ['name'],
+        required: false,
+      },
+      {
+        model: Location,
+        as: 'destinationLocation',
+        attributes: ['name'],
+        required: false,
+      },
+      {
+        model: Location,
+        as: 'currentLocation',
+        attributes: ['name'],
+        required: false,
+      },
+    ],
+    distinct: true,
+    order: [['created_at', 'DESC']],
+    limit,
+    offset,
+  });
+
+  const mappedRows = rows.map((shipment) => {
+    const plain = shipment.get({ plain: true });
+
+    return {
+      id: plain.id,
+      code: plain.code,
+      status: plain.status,
+      sender_name: plain.sender_name,
+      recipient_name: plain.recipient_name,
+      origin_location: plain.originLocation?.name ?? null,
+      destination_location: plain.destinationLocation?.name ?? null,
+      current_location: plain.currentLocation?.name ?? null,
+      created_at: plain.created_at,
+    };
+  });
+
+  return {
+    rows: mappedRows,
+    pagination: {
+      page,
+      limit,
+      totalData: count,
+      totalPage: Math.ceil(count / limit),
+    },
+  };
+};

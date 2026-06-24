@@ -26,7 +26,7 @@ import dashboardRoutes from '#routes/dashboard.routes';
 
 const app = express();
 const PORT = process.env.PORT;
-app.use(helmet());
+app.use(helmet({crossOriginResourcePolicy: { policy: "cross-origin" }}));
 app.use(morgan('dev'));
 app.use(cors(corsOptions));
 app.use(express.json());
