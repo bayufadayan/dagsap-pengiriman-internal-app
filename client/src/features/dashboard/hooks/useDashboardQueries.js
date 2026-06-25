@@ -1,10 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { getDashboardUserApi } from "../api/dashboardApi";
+import { getDashboardUserRequest, getDashboardPicRequest } from "../api/dashboardApi";
 
-export function useDashboardUserQuery(options = {}) {
+export function useUserDashboardQuery(options = {}) {
   return useQuery({
     queryKey: ["dashboard", "user"],
-    queryFn: getDashboardUserApi,
+    queryFn: getDashboardUserRequest,
+    ...options,
+  });
+}
+
+export function usePicDashboardQuery(options = {}) {
+  return useQuery({
+    queryKey: ["dashboard", "pic"],
+    queryFn: getDashboardPicRequest,
     ...options,
   });
 }

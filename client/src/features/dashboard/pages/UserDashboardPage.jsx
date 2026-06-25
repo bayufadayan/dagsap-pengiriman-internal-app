@@ -1,4 +1,5 @@
-import MainLayout from "@/layouts/MainLayout";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,41 +16,40 @@ import {
   PackageX,
   Truck,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+
+import MainLayout from "@/layouts/MainLayout";
 import useAuthStore from "@/stores/authStore";
-
-// CONSTANTS
+import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
-
-// API / QUERY
-import { useDashboardUserQuery } from "@/features/dashboard/hooks/useDashboardQueries";
-
-// ---------------------------------------------------------------------------
-// STATIC DATA (bukan dari API — aksi cepat & info statis tetap hardcoded)
-// ---------------------------------------------------------------------------
 
 const QUICK_ACTIONS = [
   {
-    label: "Buat Kiriman Baru",
-    description: "Ajukan permintaan pengiriman",
+    label: "Buat Kiriman",
+    description: "Ajukan pengiriman baru",
     icon: PackagePlus,
     path: "/user/create-shipment",
   },
   {
-    label: "Riwayat Kiriman",
-    description: "Lihat semua kiriman Anda",
+    label: "Daftar Kiriman",
+    description: "Lihat kiriman yang Anda buat",
     icon: Clock3,
     path: "/user/shipments",
   },
   {
+    label: "Kiriman Datang",
+    description: "Kiriman yang menuju Anda",
+    icon: PackageCheck,
+    path: "/user/incoming",
+  },
+  {
     label: "Lacak Kiriman",
-    description: "Cek status & posisi kiriman",
+    description: "Cari berdasarkan kode shipment",
     icon: PackageSearch,
     path: "/user/tracking",
   },
   {
     label: "Buat Komplain",
-    description: "Laporkan masalah kiriman",
+    description: "Laporkan kendala pengiriman",
     icon: FileWarning,
     path: "/user/complaints/create",
   },
@@ -59,60 +59,82 @@ const INFO_ITEMS = [
   {
     icon: CalendarClock,
     title: "Jam Operasional Pickup",
-    description: "Senin – Jumat, 08:00 – 17:00 WIB",
+    description: "Senin – Jumat, 08:00 – 17:00 WIB.",
   },
   {
     icon: MapPin,
-    title: "Titik Pickup Terdekat",
-    description: "Lobby utama, lantai 1, setiap lokasi",
+    title: "Titik Pickup",
+    description: "Gunakan titik pickup resmi di lokasi masing-masing.",
   },
   {
     icon: Info,
-    title: "Pengajuan H-1",
-    description: "Ajukan kiriman minimal 1 hari sebelum pickup",
+    title: "Pengajuan Pengiriman",
+    description: "Pastikan data penerima dan lokasi tujuan sudah benar sebelum submit.",
   },
 ];
 
-// ---------------------------------------------------------------------------
-// STATUS MAPPING (label & warna badge berdasarkan status dari backend)
-// ---------------------------------------------------------------------------
-
 function getStatusMeta(status) {
+  const normalizedStatus = String(status || "pending").toLowerCase();
+
   const map = {
-    pending: { label: "Menunggu Diproses", variant: "pending" },
+    pending: { label: "Menunggu", variant: "pending" },
     at_origin: { label: "Di Lokasi Asal", variant: "pending" },
     boxed: { label: "Dalam Box", variant: "pending" },
-    ready_for_pickup: { label: "Siap Diambil", variant: "pending" },
-    picked_up: { label: "Diambil Driver", variant: "transit" },
+    ready_for_pickup: { label: "Siap Pickup", variant: "pending" },
+    picked_up: { label: "Dipickup", variant: "transit" },
     in_transit: { label: "Dalam Perjalanan", variant: "transit" },
-    at_location: { label: "Sudah Tiba", variant: "transit" },
+    at_location: { label: "Tiba di Lokasi", variant: "transit" },
     delivered: { label: "Terkirim", variant: "done" },
     confirmed: { label: "Dikonfirmasi", variant: "done" },
     completed: { label: "Selesai", variant: "done" },
-    return_requested: { label: "Permintaan Retur", variant: "urgent" },
-    returning: { label: "Dalam Pengembalian", variant: "urgent" },
+    return_requested: { label: "Retur Diminta", variant: "urgent" },
+    returning: { label: "Proses Retur", variant: "urgent" },
     cancelled: { label: "Dibatalkan", variant: "urgent" },
+    complaint: { label: "Komplain", variant: "urgent" },
+    issue: { label: "Bermasalah", variant: "urgent" },
   };
 
-  return map[status] || { label: status || "-", variant: "pending" };
+  return (
+    map[normalizedStatus] || {
+      label: normalizedStatus.replaceAll("_", " ") || "-",
+      variant: "pending",
+    }
+  );
 }
 
 function formatDate(value) {
   if (!value) return "-";
 
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
-// ---------------------------------------------------------------------------
-// SMALL PRESENTATIONAL HELPERS
-// ---------------------------------------------------------------------------
+function getErrorMessage(error) {
+  return (
+    error?.response?.data?.message || error?.message || "Dashboard gagal dimuat. Silakan coba lagi."
+  );
+}
+
+function getToneColors(tone) {
+  const map = {
+    info: { bg: "var(--airmail-pale)", fg: "var(--airmail-ink)" },
+    done: { bg: "rgba(46, 125, 90, 0.12)", fg: "#2e7d5a" },
+    transit: { bg: "rgba(8, 56, 138, 0.1)", fg: "var(--airmail-mid)" },
+    urgent: { bg: "rgba(200, 72, 42, 0.1)", fg: "#c8482a" },
+  };
+
+  return map[tone] || map.info;
+}
 
 function Greeting() {
   const user = useAuthStore((state) => state.user);
+
   return (
     <div>
       <p
@@ -125,7 +147,7 @@ function Greeting() {
         className="header-font fw-bold mb-0"
         style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}
       >
-        {user?.name || ""}
+        {user?.name || "User"}
       </h1>
     </div>
   );
@@ -151,7 +173,7 @@ function SoftCard({ children, className = "", style }) {
 function SectionTitle({ icon: Icon, title, description, action }) {
   return (
     <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-      <div className="d-flex align-items-start gap-2">
+      <div className="d-flex align-items-start gap-2" style={{ minWidth: 0 }}>
         <div
           className="d-flex align-items-center justify-content-center flex-shrink-0"
           style={{
@@ -165,13 +187,14 @@ function SectionTitle({ icon: Icon, title, description, action }) {
           <Icon size={17} strokeWidth={2.1} />
         </div>
 
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h2
             className="header-font fw-bold mb-1"
             style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
           >
             {title}
           </h2>
+
           {description && (
             <p
               className="body-font mb-0"
@@ -191,7 +214,7 @@ function SectionTitle({ icon: Icon, title, description, action }) {
 function EmptyState({ icon: Icon, text }) {
   return (
     <div className="text-center py-4">
-      <Icon size={36} color="var(--airmail-ink)" style={{ opacity: 0.35 }} />
+      <Icon size={34} color="var(--airmail-ink)" style={{ opacity: 0.35 }} />
       <p
         className="body-font mb-0 mt-2"
         style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
@@ -202,60 +225,47 @@ function EmptyState({ icon: Icon, text }) {
   );
 }
 
-function getToneColors(tone) {
-  const map = {
-    info: { bg: "var(--airmail-pale)", fg: "var(--airmail-ink)" },
-    done: { bg: "rgba(46, 125, 90, 0.12)", fg: "#2e7d5a" },
-    transit: { bg: "rgba(8, 56, 138, 0.1)", fg: "var(--airmail-mid)" },
-    urgent: { bg: "rgba(200, 72, 42, 0.1)", fg: "#c8482a" },
-  };
-
-  return map[tone] || map.info;
-}
-
-// ---------------------------------------------------------------------------
-// STAT TILE (4 kartu statistik, full width) — sumber: data.stats
-// ---------------------------------------------------------------------------
-
 function StatTile({ label, value, icon: Icon, tone }) {
   const colors = getToneColors(tone);
 
   return (
     <div
-      className="kpi-card d-flex flex-column gap-2"
+      className="kpi-card h-100"
       style={{
         padding: "0.95rem",
         borderRadius: 8,
         border: "1px solid var(--airmail-pale)",
         boxShadow: "none",
-        minWidth: 0,
       }}
     >
-      <div
-        className="d-flex align-items-center justify-content-center flex-shrink-0"
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 6,
-          backgroundColor: colors.bg,
-          color: colors.fg,
-        }}
-      >
-        <Icon size={16} strokeWidth={2.1} />
-      </div>
+      <div className="d-flex align-items-center justify-content-between gap-3">
+        <div style={{ minWidth: 0 }}>
+          <div
+            className="tracking-code mb-2 text-truncate"
+            style={{ color: "var(--airmail-ink)", opacity: 0.7 }}
+          >
+            {label}
+          </div>
 
-      <div>
-        <div
-          className="header-font fw-bold"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.3rem", lineHeight: 1.1 }}
-        >
-          {value}
+          <div
+            className="header-font fw-bold"
+            style={{ color: "var(--airmail-ink)", fontSize: "1.55rem", lineHeight: 1.05 }}
+          >
+            {value}
+          </div>
         </div>
+
         <div
-          className="body-font text-truncate"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.74rem" }}
+          className="d-flex align-items-center justify-content-center flex-shrink-0"
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 8,
+            backgroundColor: colors.bg,
+            color: colors.fg,
+          }}
         >
-          {label}
+          <Icon size={18} strokeWidth={2.1} />
         </div>
       </div>
     </div>
@@ -295,47 +305,34 @@ function StatsGrid({ stats }) {
   ];
 
   return (
-    <div
-      className="d-grid"
-      style={{
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-        gap: "0.65rem",
-      }}
-    >
+    <div className="row g-3">
       {tiles.map((tile) => (
-        <StatTile
-          key={tile.key}
-          label={tile.label}
-          value={tile.value}
-          icon={tile.icon}
-          tone={tile.tone}
-        />
+        <div key={tile.key} className="col-6 col-xl-3">
+          <StatTile label={tile.label} value={tile.value} icon={tile.icon} tone={tile.tone} />
+        </div>
       ))}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// SECTION A — Kiriman Datang (horizontal scroll) + Kiriman Terbaru
-// sumber: data.incoming_shipment & data.recent_shipment
-// ---------------------------------------------------------------------------
-
 function IncomingShipmentCard({ shipment }) {
-  const statusMeta = getStatusMeta(shipment.status);
+  const navigate = useNavigate();
+  const statusMeta = getStatusMeta(shipment?.status);
 
   return (
-    <div
-      className="flex-shrink-0"
+    <button
+      type="button"
+      onClick={() => navigate(`/user/incoming/${shipment.id}`)}
+      className="text-start bg-white flex-shrink-0"
       style={{
-        width: 230,
+        width: 238,
         border: "1px solid var(--airmail-pale)",
         borderRadius: 8,
         padding: "0.9rem",
-        backgroundColor: "#fff",
       }}
     >
       <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <span className="tracking-code">{shipment.code}</span>
+        <span className="tracking-code text-truncate">{shipment?.code || "-"}</span>
         <div
           className="d-flex align-items-center justify-content-center flex-shrink-0"
           style={{
@@ -354,32 +351,52 @@ function IncomingShipmentCard({ shipment }) {
         className="body-font fw-semibold mb-1 text-truncate"
         style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
       >
-        Dari {shipment.sender_name || "-"}
+        Dari {shipment?.sender_name || "-"}
       </div>
 
       <div
         className="body-font mb-2 text-truncate"
         style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.76rem" }}
       >
-        {shipment.origin_location?.name || "-"}
+        {shipment?.origin_location?.name || "Lokasi asal belum tersedia"}
       </div>
 
       <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
-    </div>
+    </button>
   );
 }
 
 function IncomingShipmentsCarousel({ shipments }) {
+  const navigate = useNavigate();
+  const visibleShipments = shipments.slice(0, 5);
+
   return (
     <SoftCard>
       <SectionTitle
         icon={PackageCheck}
         title="Kiriman Datang"
-        description="Kiriman yang sedang menuju lokasi Anda."
+        description="Kiriman yang sedang menuju Anda."
+        action={
+          <button
+            type="button"
+            onClick={() => navigate("/user/incoming")}
+            className="btn d-flex align-items-center gap-1 fw-semibold flex-shrink-0"
+            style={{
+              color: "var(--airmail-mid)",
+              border: "none",
+              background: "transparent",
+              fontSize: "0.78rem",
+              padding: "0.3rem 0.4rem",
+            }}
+          >
+            Lihat Semua
+            <ArrowRight size={14} />
+          </button>
+        }
       />
 
-      {shipments.length === 0 ? (
-        <EmptyState icon={PackageCheck} text="Belum ada data kiriman datang." />
+      {visibleShipments.length === 0 ? (
+        <EmptyState icon={PackageCheck} text="Belum ada kiriman yang menuju Anda." />
       ) : (
         <div
           className="d-flex gap-2 pb-1"
@@ -389,7 +406,7 @@ function IncomingShipmentsCarousel({ shipments }) {
             WebkitOverflowScrolling: "touch",
           }}
         >
-          {shipments.map((shipment) => (
+          {visibleShipments.map((shipment) => (
             <div key={shipment.id} style={{ scrollSnapAlign: "start" }}>
               <IncomingShipmentCard shipment={shipment} />
             </div>
@@ -402,7 +419,7 @@ function IncomingShipmentsCarousel({ shipments }) {
 
 function RecentShipmentRow({ shipment }) {
   const navigate = useNavigate();
-  const statusMeta = getStatusMeta(shipment.status);
+  const statusMeta = getStatusMeta(shipment?.status);
 
   return (
     <button
@@ -411,18 +428,18 @@ function RecentShipmentRow({ shipment }) {
       className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 bg-transparent"
     >
       <div style={{ minWidth: 0 }}>
-        <div className="tracking-code mb-1">{shipment.code}</div>
+        <div className="tracking-code mb-1">{shipment?.code || "-"}</div>
         <div
           className="body-font fw-semibold text-truncate"
           style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
         >
-          {shipment.destination_location?.name || "-"}
+          {shipment?.destination_location?.name || "Tujuan belum tersedia"}
         </div>
         <div
           className="body-font text-truncate"
           style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.74rem" }}
         >
-          {shipment.recipient_name} · {formatDate(shipment.created_at)}
+          {shipment?.recipient_name || "-"} · {formatDate(shipment?.created_at)}
         </div>
       </div>
 
@@ -435,6 +452,7 @@ function RecentShipmentRow({ shipment }) {
 
 function RecentShipments({ shipments }) {
   const navigate = useNavigate();
+  const visibleShipments = shipments.slice(0, 5);
 
   return (
     <SoftCard>
@@ -461,11 +479,11 @@ function RecentShipments({ shipments }) {
         }
       />
 
-      {shipments.length === 0 ? (
+      {visibleShipments.length === 0 ? (
         <EmptyState icon={Clock3} text="Belum ada riwayat kiriman." />
       ) : (
         <div className="d-flex flex-column gap-2">
-          {shipments.slice(0, 5).map((shipment) => (
+          {visibleShipments.map((shipment) => (
             <RecentShipmentRow key={shipment.id} shipment={shipment} />
           ))}
         </div>
@@ -473,10 +491,6 @@ function RecentShipments({ shipments }) {
     </SoftCard>
   );
 }
-
-// ---------------------------------------------------------------------------
-// SECTION B — Aksi Cepat + Informasi Penting (statis)
-// ---------------------------------------------------------------------------
 
 function QuickActionButton({ action }) {
   const navigate = useNavigate();
@@ -486,7 +500,7 @@ function QuickActionButton({ action }) {
     <button
       type="button"
       onClick={() => navigate(action.path)}
-      className="d-flex align-items-center gap-3 w-100 text-start border-0 bg-transparent"
+      className="d-flex align-items-center gap-3 w-100 text-start bg-white"
       style={{
         padding: "0.75rem",
         borderRadius: 8,
@@ -530,7 +544,7 @@ function QuickActions({ actions }) {
       <SectionTitle
         icon={PackagePlus}
         title="Aksi Cepat"
-        description="Pintasan untuk tugas yang sering dilakukan."
+        description="Pintasan utama untuk pengiriman."
       />
 
       <div className="d-flex flex-column gap-2">
@@ -583,8 +597,8 @@ function ImportantInfo({ items }) {
     <SoftCard>
       <SectionTitle
         icon={Info}
-        title="Informasi Penting"
-        description="Hal-hal yang perlu Anda ketahui sebelum mengirim."
+        title="Informasi"
+        description="Catatan singkat sebelum membuat pengiriman."
       />
 
       <div className="d-flex flex-column gap-2">
@@ -596,70 +610,93 @@ function ImportantInfo({ items }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// LOADING & ERROR STATES
-// ---------------------------------------------------------------------------
-
 function DashboardLoading() {
   return (
-    <div className="d-flex flex-column align-items-center justify-content-center py-5">
-      <Loader2 size={28} className="spin" color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
-      <p
-        className="body-font mb-0 mt-3"
-        style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.86rem" }}
-      >
-        Memuat data dashboard...
-      </p>
-    </div>
+    <SoftCard>
+      <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+        <Loader2 size={28} className="spin" color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+        <p
+          className="body-font mb-0 mt-3"
+          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.86rem" }}
+        >
+          Memuat data dashboard...
+        </p>
+      </div>
+    </SoftCard>
   );
 }
 
-function DashboardError({ onRetry }) {
+function DashboardError({ message, onRetry }) {
   return (
-    <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
-      <PackageX size={36} color="#c8482a" style={{ opacity: 0.7 }} />
-      <p
-        className="body-font fw-semibold mb-1 mt-3"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-      >
-        Gagal memuat data dashboard
-      </p>
-      <p
-        className="body-font mb-3"
-        style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}
-      >
-        Periksa koneksi Anda dan coba lagi.
-      </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="btn fw-semibold"
-        style={{
-          backgroundColor: "var(--airmail-mid)",
-          color: "var(--airmail-white)",
-          borderRadius: 6,
-          border: "none",
-          padding: "0.55rem 1.1rem",
-          fontSize: "0.84rem",
-        }}
-      >
-        Coba Lagi
-      </button>
-    </div>
+    <SoftCard>
+      <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
+        <PackageX size={36} color="#c8482a" style={{ opacity: 0.7 }} />
+        <p
+          className="body-font fw-semibold mb-1 mt-3"
+          style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
+        >
+          Gagal memuat dashboard
+        </p>
+        <p
+          className="body-font mb-3"
+          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}
+        >
+          {message}
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="btn fw-semibold"
+          style={{
+            backgroundColor: "var(--airmail-mid)",
+            color: "var(--airmail-white)",
+            borderRadius: 6,
+            border: "none",
+            padding: "0.55rem 1.1rem",
+            fontSize: "0.84rem",
+          }}
+        >
+          Coba Lagi
+        </button>
+      </div>
+    </SoftCard>
   );
 }
-
-// ---------------------------------------------------------------------------
-// PAGE
-// ---------------------------------------------------------------------------
 
 export default function UserDashboardPage() {
-  const { data, isLoading, isError, refetch } = useDashboardUserQuery();
+  const [dashboard, setDashboard] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const dashboard = data?.data;
-  const stats = dashboard?.stats;
-  const recentShipments = dashboard?.recent_shipment || [];
-  const incomingShipments = dashboard?.incoming_shipment || [];
+  const fetchDashboard = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setIsError(false);
+      setErrorMessage("");
+
+      const response = await axiosInstance.get("/dashboard/user");
+      setDashboard(response?.data?.data || null);
+    } catch (error) {
+      setIsError(true);
+      setErrorMessage(getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDashboard();
+  }, [fetchDashboard]);
+
+  const stats = dashboard?.stats || {};
+  const recentShipments = Array.isArray(dashboard?.recent_shipment)
+    ? dashboard.recent_shipment
+    : [];
+  const incomingShipments = Array.isArray(dashboard?.incoming_shipment)
+    ? dashboard.incoming_shipment
+    : [];
 
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
@@ -671,25 +708,35 @@ export default function UserDashboardPage() {
         </div>
 
         <div className="px-3 px-md-0">
-          <h1
-            className="header-font fw-bold mb-4 d-none d-md-block"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
-          >
-            Dashboard
-          </h1>
+          <div className="d-none d-md-flex align-items-end justify-content-between gap-3 mb-4">
+            <div>
+              <h1
+                className="header-font fw-bold mb-1"
+                style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
+              >
+                Dashboard
+              </h1>
+              <p
+                className="body-font mb-0"
+                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+              >
+                Ringkasan pengiriman dan aktivitas terbaru Anda.
+              </p>
+            </div>
+          </div>
 
           {isLoading && <DashboardLoading />}
 
-          {isError && !isLoading && <DashboardError onRetry={refetch} />}
+          {isError && !isLoading && (
+            <DashboardError message={errorMessage} onRetry={fetchDashboard} />
+          )}
 
           {!isLoading && !isError && (
             <>
-              {/* STAT CARDS — full width, 4 kolom di semua breakpoint */}
               <div className="mb-4">
                 <StatsGrid stats={stats} />
               </div>
 
-              {/* SECTION A / SECTION B */}
               <div className="row g-4">
                 <div className="col-12 col-lg-8">
                   <div className="d-flex flex-column gap-3">
