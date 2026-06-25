@@ -22,10 +22,11 @@ import boxShipmentRoutes from '#routes/box-shipment.routes';
 import deliveryProofRoutes from '#routes/delivery-proof.routes';
 import complaintRoutes from '#routes/complaint.routes';
 import notificationLogRoutes from '#routes/notification-log.routes';
+import dashboardRoutes from '#routes/dashboard.routes';
 
 const app = express();
 const PORT = process.env.PORT;
-app.use(helmet());
+app.use(helmet({crossOriginResourcePolicy: { policy: "cross-origin" }}));
 app.use(morgan('dev'));
 app.use(cors(corsOptions));
 app.use(express.json());
@@ -57,6 +58,7 @@ app.get('/ping', (req, res) => {
   });
 });
 app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/boxes', boxRoutes);

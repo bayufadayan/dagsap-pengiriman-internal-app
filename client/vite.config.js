@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   resolve: {
@@ -22,6 +21,7 @@ export default defineConfig({
       "vicontiel-uncomprehensive-zora.ngrok-free.dev",
       "spid-woad.vercel.app",
       "bl65c4t2-8080.asse.devtunnels.ms",
+      "localhost",
     ],
     host: true,
   },

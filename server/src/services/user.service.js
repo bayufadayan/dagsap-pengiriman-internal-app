@@ -62,6 +62,7 @@ export const updateProfileService = async (userId, data) => {
 export const searchUsersService = async ({
   searchQuery = '',
   locationId = null,
+  roleQuery = null,
   currentUserId = null,
 } = {}) => {
   const keyword = typeof searchQuery === 'string' ? searchQuery.trim() : '';
@@ -80,6 +81,10 @@ export const searchUsersService = async ({
     whereCondition.default_location_id = locationId;
   }
 
+  if (roleQuery) {
+    whereCondition.role = roleQuery;
+  }
+
   if (keyword) {
     whereCondition[Op.or] = [
       { name: { [Op.like]: `%${keyword}%` } },
@@ -90,7 +95,16 @@ export const searchUsersService = async ({
 
   const users = await User.findAll({
     where: whereCondition,
-    attributes: ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'],
+    attributes: [
+      'id',
+      'employee_id',
+      'name',
+      'email',
+      'role',
+      'phone',
+      'position',
+      'default_location_id',
+    ],
     include: [
       {
         model: Location,

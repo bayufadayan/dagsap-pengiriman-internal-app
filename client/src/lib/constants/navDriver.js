@@ -1,10 +1,9 @@
-import { History, LayoutDashboard, ScanLine } from "lucide-react";
+import { LayoutDashboard, Package, Route, ScanLine, CirclePercent } from "lucide-react";
 
-/**
- * NAV_ITEMS_DRIVER — daftar navigasi untuk role Driver.
- */
 export const NAV_ITEMS_DRIVER = [
   { label: "Dashboard", path: "/driver/dashboard", icon: LayoutDashboard },
-  { label: "Scan Box", path: "/driver/scan", icon: ScanLine },
-  { label: "Riwayat", path: "/driver/history", icon: History },
+  { label: "Scan", path: "/driver/scan", icon: ScanLine },
+  { label: "Box", path: "/driver/box", icon: Package },
+  { label: "Trip", path: "/driver/trips", icon: Route },
+  { label: "Profile", path: "/driver/me", icon: CirclePercent },
 ];

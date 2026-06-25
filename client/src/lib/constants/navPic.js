@@ -1,11 +1,9 @@
-import { AlertCircle, LayoutDashboard, Package } from "lucide-react";
+import { Inbox, LayoutDashboard, Package, ScanLine, CirclePercent } from "lucide-react";
 
-/**
- * NAV_ITEMS_PIC — daftar navigasi untuk role PIC.
- */
 export const NAV_ITEMS_PIC = [
   { label: "Dashboard", path: "/pic/dashboard", icon: LayoutDashboard },
-  { label: "Kiriman Masuk", path: "/pic/incoming", icon: Package },
-  { label: "Box", path: "/pic/boxes", icon: Package },
-  { label: "Komplain & Retur", path: "/pic/issues", icon: AlertCircle },
+  { label: "Box Lokasi", path: "/pic/boxes", icon: Package },
+  { label: "Box Masuk", path: "/pic/incoming-box", icon: Inbox },
+  { label: "Scan", path: "/pic/scan", icon: ScanLine },
+  { label: "profile", path: "/pic/me", icon: CirclePercent },
 ];

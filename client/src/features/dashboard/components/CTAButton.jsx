@@ -1,10 +1,17 @@
 import { PackagePlus, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export default function CtaButtons() {
+  const navigate = useNavigate();
+  const handleCreateShipment = () => {
+    navigate("/user/create-shipment");
+  };
+
   return (
     <div className="d-flex gap-2">
       <button
         type="button"
+        onClick={handleCreateShipment}
         className="btn d-flex align-items-center justify-content-center gap-2 flex-fill fw-medium"
         style={{
           backgroundColor: "var(--airmail-mid)",
