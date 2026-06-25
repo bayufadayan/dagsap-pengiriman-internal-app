@@ -13,6 +13,7 @@ import {
   getOpenBox,
   getBoxShipments,
   removeShipmentFromBox,
+  getIncomingBoxes,
 } from '#controllers/box.controller';
 
 const router = Router();
@@ -22,6 +23,7 @@ router.use(authenticate);
 
 // Endpoint operasional box
 router.post('/', authorize(...boxOperationalRoles), createBox);
+router.get('/incoming', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), getIncomingBoxes);
 router.get('/open', authorize(...boxOperationalRoles), getOpenBox);
 router.get('/:id/shipments', authorize(...boxOperationalRoles), getBoxShipments);
 router.post('/:id/scan-shipment', authorize(...boxOperationalRoles), scanShipmentToBox);
@@ -29,11 +31,11 @@ router.post('/:id/remove-shipment', authorize(...boxOperationalRoles), removeShi
 router.post('/:id/lock', authorize(...boxOperationalRoles), lockBox);
 
 // Base endpoint admin
-router.get('/search', authorize(ROLE.SUPER_ADMIN), searchBoxes);
-router.get('/', authorize(ROLE.SUPER_ADMIN), getAllBoxes);
-router.get('/:id', authorize(ROLE.SUPER_ADMIN), getBoxById);
-router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateBoxById);
+router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), searchBoxes);
+router.get('/', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getAllBoxes);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getBoxById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), updateBoxById);
 router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateBoxById);
-router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteBoxById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), deleteBoxById);
 
 export default router;

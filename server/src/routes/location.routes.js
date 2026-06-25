@@ -14,7 +14,7 @@ const router = express.Router();
 
 router.use(authenticate);
 
-router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.USER), searchLocations);
+router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.USER, ROLE.DRIVER), searchLocations);
 
 router.get('/', authorize(ROLE.SUPER_ADMIN), getAllLocations);
 router.post('/', authorize(ROLE.SUPER_ADMIN), createLocation);
