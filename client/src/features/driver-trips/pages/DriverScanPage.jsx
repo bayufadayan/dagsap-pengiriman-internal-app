@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
   Camera,
   CheckCircle2,
   Clock3,
+  ImagePlus,
   Loader2,
   MapPin,
   Package,
@@ -16,6 +16,7 @@ import {
   ScanLine,
   Search,
   Truck,
+  UploadCloud,
   X,
   XCircle,
 } from "lucide-react";
@@ -26,8 +27,12 @@ import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 
 const PAGE_LIMIT = 100;
-const PICKUP_STATUS = "preparing";
-const DELIVERY_STATUS = "departed";
+
+// Box yang sudah dikunci PIC = siap pickup bebas oleh driver mana pun.
+// Kalau backend kamu masih memakai status lain untuk box siap pickup,
+// ganti value ini saja.
+const PICKUP_BOX_STATUS = "locked";
+const DELIVERY_TRIP_STATUS = "departed";
 
 function Greeting() {
   return (
@@ -85,17 +90,21 @@ function formatDateTime(value) {
   }).format(date);
 }
 
+function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
+  return error?.response?.data?.message || error?.message || fallback;
+}
+
 function getStatusMeta(status) {
   const normalizedStatus = String(status || "preparing").toLowerCase();
 
   const map = {
-    preparing: { label: "Siap Pickup", variant: "pending" },
+    preparing: { label: "Menunggu Berangkat", variant: "pending" },
     departed: { label: "Dalam Perjalanan", variant: "transit" },
     arrived: { label: "Sampai Lokasi", variant: "transit" },
     completed: { label: "Selesai", variant: "done" },
     cancelled: { label: "Dibatalkan", variant: "urgent" },
     open: { label: "Open", variant: "pending" },
-    locked: { label: "Terkunci", variant: "pending" },
+    locked: { label: "Siap Pickup", variant: "pending" },
     picked_up: { label: "Dibawa", variant: "transit" },
   };
 
@@ -114,9 +123,13 @@ function resolveRows(response) {
   return [];
 }
 
+function resolveData(response) {
+  return response?.data?.data ?? response?.data ?? response;
+}
+
 function resolveTrip(response) {
-  const data = response?.data?.data ?? response?.data ?? response;
-  return data?.trip || data;
+  const data = resolveData(response);
+  return data?.trip || data?.driverTrip || data;
 }
 
 function getTripBox(trip) {
@@ -126,6 +139,10 @@ function getTripBox(trip) {
 function getLocationName(location) {
   if (!location) return "-";
   return location.name || location.code || "-";
+}
+
+function getBoxOriginLocation(box) {
+  return box?.location || box?.fromLocation || box?.from_location || null;
 }
 
 function normalizeScannedCode(value) {
@@ -145,12 +162,38 @@ function findTripByScannedCode(trips, scannedCode) {
 
   return trips.find((trip) => {
     const box = getTripBox(trip);
-    const candidates = [box?.code, trip?.code, trip?.box_code, trip?.qr_code]
+    const candidates = [
+      box?.code,
+      box?.img_qrcode_url,
+      trip?.code,
+      trip?.box_code,
+      trip?.qr_code,
+      trip?.img_qrcode_url,
+    ]
       .filter(Boolean)
       .map((item) => normalizeScannedCode(item));
 
     return candidates.includes(normalizedCode);
   });
+}
+
+function wrapBoxAsPickupTarget(box) {
+  const originLocation = getBoxOriginLocation(box);
+
+  return {
+    id: `box-${box.id}`,
+    code: box.code,
+    status: box.status || PICKUP_BOX_STATUS,
+    box_id: box.id,
+    box_code: box.code,
+    from_location_id: box.location_id || originLocation?.id,
+    to_location_id: null,
+    box,
+    fromLocation: originLocation,
+    toLocation: null,
+    departed_at: null,
+    __isBoxPool: true,
+  };
 }
 
 function SectionTitle({ icon: Icon, title, description }) {
@@ -190,7 +233,6 @@ function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-// eslint-disable-next-line no-unused-vars
 function InfoRow({ label, value }) {
   return (
     <div className="tracking-row">
@@ -420,7 +462,7 @@ function ResultModal({ type, title, message, onRetry, onClose, primaryLabel = "S
               fontSize: "0.84rem",
             }}
           >
-            Keluar
+            Tutup
           </button>
 
           <button
@@ -444,7 +486,7 @@ function ResultModal({ type, title, message, onRetry, onClose, primaryLabel = "S
   );
 }
 
-function NativeScanner({ onDetected, disabled }) {
+function NativeScanner({ onDetected, disabled, helperText }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const intervalRef = useRef(null);
@@ -536,7 +578,17 @@ function NativeScanner({ onDetected, disabled }) {
         className="position-relative d-flex align-items-center justify-content-center"
         style={{ minHeight: 260, backgroundColor: "var(--airmail-ink)" }}
       >
-        {cameraState === "ready" || cameraState === "loading" ? (
+        {disabled ? (
+          <div className="text-center p-4">
+            <Camera size={60} color="var(--airmail-white)" style={{ opacity: 0.68 }} />
+            <p
+              className="body-font mb-0 mt-3"
+              style={{ color: "var(--airmail-white)", opacity: 0.78, fontSize: "0.84rem" }}
+            >
+              {helperText || "Lengkapi data terlebih dahulu."}
+            </p>
+          </div>
+        ) : cameraState === "ready" || cameraState === "loading" ? (
           <video
             ref={videoRef}
             playsInline
@@ -555,7 +607,7 @@ function NativeScanner({ onDetected, disabled }) {
           </div>
         )}
 
-        {cameraState === "loading" && (
+        {cameraState === "loading" && !disabled && (
           <div
             className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
             style={{ backgroundColor: "rgba(26,43,76,0.38)" }}
@@ -564,7 +616,7 @@ function NativeScanner({ onDetected, disabled }) {
           </div>
         )}
 
-        {cameraState === "ready" && (
+        {cameraState === "ready" && !disabled && (
           <div
             className="position-absolute top-50 start-50 translate-middle"
             style={{
@@ -579,41 +631,111 @@ function NativeScanner({ onDetected, disabled }) {
 
       <div className="p-2 text-center">
         <span className="tracking-code">
-          {cameraState === "ready" ? "ARAHKAN QR BOX KE AREA SCAN" : "INPUT MANUAL TERSEDIA"}
+          {cameraState === "ready" && !disabled
+            ? "ARAHKAN QR BOX KE AREA SCAN"
+            : "INPUT MANUAL TERSEDIA"}
         </span>
       </div>
     </div>
   );
 }
 
-function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
+function DestinationPicker({ locations, selectedLocationId, onChange, isLoading, warning }) {
+  return (
+    <div className="mb-3">
+      <div className="tracking-code mb-2">PILIH TUJUAN PICKUP</div>
+      <div
+        className="d-flex align-items-center gap-2"
+        style={{
+          border: "1px solid var(--airmail-pale)",
+          borderRadius: 6,
+          minHeight: 46,
+          padding: "0 0.75rem",
+        }}
+      >
+        <MapPin size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+        <select
+          value={selectedLocationId}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={isLoading}
+          className="border-0 body-font flex-grow-1 bg-white"
+          style={{
+            outline: "none",
+            boxShadow: "none",
+            color: "var(--airmail-ink)",
+            fontSize: "0.86rem",
+            minWidth: 0,
+          }}
+        >
+          <option value="">Pilih lokasi tujuan...</option>
+          {locations.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name} {location.code ? `(${location.code})` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {isLoading && (
+        <p
+          className="body-font mb-0 mt-2"
+          style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
+        >
+          Memuat daftar lokasi...
+        </p>
+      )}
+
+      {warning && (
+        <p className="body-font mb-0 mt-2" style={{ color: "#c8482a", fontSize: "0.78rem" }}>
+          {warning}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ScannerModal({
+  mode,
+  trips,
+  locations,
+  selectedDestinationId,
+  setSelectedDestinationId,
+  isLocationLoading,
+  locationWarning,
+  isLoading,
+  onClose,
+  onScan,
+}) {
   const [manualCode, setManualCode] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
   const isPickup = mode === "pickup";
   const title = isPickup ? "Scan Pickup Box" : "Scan Delivery Box";
   const description = isPickup
-    ? "Scan QR box yang akan dipickup. Sistem akan mencari trip berstatus siap pickup."
-    : "Scan QR box yang sedang dibawa. Setelah cocok, kamu akan diarahkan ke detail box untuk delivery.";
+    ? "Pilih lokasi tujuan dulu, lalu scan QR box yang sudah dikunci PIC. Box belum ditugaskan ke driver, jadi siapa scan duluan dia yang membawa."
+    : "Scan QR box yang sedang kamu bawa. Setelah cocok, upload foto bukti sampai lalu sistem menandai trip arrived.";
+
+  const isPickupDestinationMissing = isPickup && !selectedDestinationId;
+  const isScannerDisabled = isLoading || hasSubmitted || isPickupDestinationMissing;
 
   const handleDetected = useCallback(
     (value) => {
-      if (hasSubmitted || isLoading) return;
+      if (hasSubmitted || isLoading || isPickupDestinationMissing) return;
       setHasSubmitted(true);
-      onScan(value);
+      onScan(value, { toLocationId: selectedDestinationId });
     },
-    [hasSubmitted, isLoading, onScan],
+    [hasSubmitted, isLoading, isPickupDestinationMissing, onScan, selectedDestinationId],
   );
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (!manualCode.trim() || isLoading) return;
+    if (!manualCode.trim() || isLoading || isPickupDestinationMissing) return;
     setHasSubmitted(true);
-    onScan(manualCode);
+    onScan(manualCode, { toLocationId: selectedDestinationId });
   }
 
   return (
-    <ModalShell maxWidth={720}>
+    <ModalShell maxWidth={760}>
       <div className="p-3 p-md-4">
         <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
           <SectionTitle icon={QrCode} title={title} description={description} />
@@ -634,7 +756,28 @@ function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
           </button>
         </div>
 
-        <NativeScanner onDetected={handleDetected} disabled={isLoading || hasSubmitted} />
+        {isPickup && (
+          <DestinationPicker
+            locations={locations}
+            selectedLocationId={selectedDestinationId}
+            onChange={(value) => {
+              setSelectedDestinationId(value);
+              setHasSubmitted(false);
+            }}
+            isLoading={isLocationLoading}
+            warning={locationWarning}
+          />
+        )}
+
+        <NativeScanner
+          onDetected={handleDetected}
+          disabled={isScannerDisabled}
+          helperText={
+            isPickupDestinationMissing
+              ? "Pilih lokasi tujuan dulu sebelum scan pickup."
+              : "Sedang memproses scan..."
+          }
+        />
 
         <form onSubmit={handleSubmit} className="mt-3">
           <div className="tracking-code mb-2">INPUT MANUAL</div>
@@ -657,7 +800,7 @@ function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
                     setManualCode(event.target.value);
                     setHasSubmitted(false);
                   }}
-                  placeholder="Contoh: BOX-FAC-STL-20260617"
+                  placeholder="Contoh: BOX-SENTUL-20260624-001"
                   className="border-0 body-font flex-grow-1"
                   style={{
                     outline: "none",
@@ -672,7 +815,7 @@ function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
             <div className="col-12 col-md-auto">
               <button
                 type="submit"
-                disabled={!manualCode.trim() || isLoading}
+                disabled={!manualCode.trim() || isLoading || isPickupDestinationMissing}
                 className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
                 style={{
                   backgroundColor: "var(--airmail-mid)",
@@ -682,7 +825,7 @@ function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
                   minHeight: 46,
                   minWidth: 130,
                   fontSize: "0.86rem",
-                  opacity: !manualCode.trim() || isLoading ? 0.55 : 1,
+                  opacity: !manualCode.trim() || isLoading || isPickupDestinationMissing ? 0.55 : 1,
                 }}
               >
                 {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
@@ -710,34 +853,210 @@ function ScannerModal({ mode, trips, isLoading, onClose, onScan }) {
               </div>
             )}
 
-            {trips.map((trip) => (
-              <button
-                key={trip.id}
-                type="button"
-                disabled={isLoading}
-                onClick={() => handleDetected(getTripBox(trip)?.code || trip.code)}
-                className="btn flex-shrink-0 text-start"
-                style={{
-                  minWidth: 230,
-                  border: "1px solid var(--airmail-pale)",
-                  borderRadius: 8,
-                  color: "var(--airmail-ink)",
-                  backgroundColor: "#fff",
-                  opacity: isLoading ? 0.55 : 1,
-                }}
-              >
-                <div className="tracking-code mb-1">{safeText(trip.code)}</div>
-                <div
-                  className="body-font fw-semibold text-truncate"
-                  style={{ fontSize: "0.82rem" }}
+            {trips.map((trip) => {
+              const box = getTripBox(trip);
+              return (
+                <button
+                  key={trip.id}
+                  type="button"
+                  disabled={isLoading || isPickupDestinationMissing}
+                  onClick={() => handleDetected(box?.code || trip.code)}
+                  className="btn flex-shrink-0 text-start"
+                  style={{
+                    minWidth: 245,
+                    border: "1px solid var(--airmail-pale)",
+                    borderRadius: 8,
+                    color: "var(--airmail-ink)",
+                    backgroundColor: "#fff",
+                    opacity: isLoading || isPickupDestinationMissing ? 0.55 : 1,
+                  }}
                 >
-                  {safeText(getTripBox(trip)?.code || trip.box_code)}
-                </div>
-              </button>
-            ))}
+                  <div className="tracking-code mb-1">{safeText(trip.code)}</div>
+                  <div
+                    className="body-font fw-semibold text-truncate mb-1"
+                    style={{ fontSize: "0.82rem" }}
+                  >
+                    {safeText(box?.code || trip.box_code)}
+                  </div>
+                  <div
+                    className="body-font text-truncate"
+                    style={{ fontSize: "0.76rem", opacity: 0.62 }}
+                  >
+                    {getLocationName(trip.fromLocation)} → {getLocationName(trip.toLocation)}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
+    </ModalShell>
+  );
+}
+
+function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
+  const [proofFile, setProofFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+
+  const box = getTripBox(trip);
+
+  useEffect(() => {
+    if (!proofFile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPreviewUrl("");
+      return undefined;
+    }
+
+    const url = URL.createObjectURL(proofFile);
+    setPreviewUrl(url);
+
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!proofFile || isLoading) return;
+    onSubmit(proofFile);
+  }
+
+  return (
+    <ModalShell maxWidth={620}>
+      <form onSubmit={handleSubmit} className="p-3 p-md-4">
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <SectionTitle
+            icon={UploadCloud}
+            title="Upload Bukti Sampai"
+            description="Foto diupload dulu, lalu sistem menandai trip arrived. Unload shipment tetap dilakukan manual nanti."
+          />
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 6,
+              border: "1px solid var(--airmail-pale)",
+              color: "var(--airmail-ink)",
+              opacity: isLoading ? 0.55 : 1,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="row g-3 mb-3">
+          <div className="col-12 col-md-6">
+            <InfoRow label="BOX" value={box?.code || trip.box_code} />
+          </div>
+          <div className="col-12 col-md-6">
+            <InfoRow label="TRIP" value={trip.code} />
+          </div>
+          <div className="col-12 col-md-6">
+            <InfoRow label="ASAL" value={getLocationName(trip.fromLocation)} />
+          </div>
+          <div className="col-12 col-md-6">
+            <InfoRow label="TUJUAN" value={getLocationName(trip.toLocation)} />
+          </div>
+        </div>
+
+        <label
+          className="d-flex flex-column align-items-center justify-content-center text-center p-4 mb-3"
+          style={{
+            border: "1px dashed var(--airmail-mid)",
+            borderRadius: 10,
+            backgroundColor: "rgba(234, 241, 251, 0.45)",
+            cursor: isLoading ? "not-allowed" : "pointer",
+          }}
+        >
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="Preview bukti sampai"
+              style={{
+                width: "100%",
+                maxHeight: 280,
+                objectFit: "cover",
+                borderRadius: 8,
+                border: "1px solid var(--airmail-pale)",
+              }}
+            />
+          ) : (
+            <>
+              <ImagePlus size={42} color="var(--airmail-ink)" style={{ opacity: 0.62 }} />
+              <p
+                className="body-font fw-semibold mb-1 mt-3"
+                style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
+              >
+                Pilih / ambil foto bukti sampai
+              </p>
+              <p
+                className="body-font mb-0"
+                style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
+              >
+                Format JPG, PNG, atau WEBP. Maksimal mengikuti limit backend upload.
+              </p>
+            </>
+          )}
+
+          <input
+            type="file"
+            accept="image/jpeg,image/jpg,image/png,image/webp"
+            capture="environment"
+            disabled={isLoading}
+            className="d-none"
+            onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+          />
+        </label>
+
+        {proofFile && (
+          <p
+            className="body-font mb-3"
+            style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}
+          >
+            File dipilih: {proofFile.name}
+          </p>
+        )}
+
+        <div className="d-flex flex-column flex-md-row gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn fw-semibold w-100"
+            style={{
+              border: "1px solid var(--airmail-pale)",
+              color: "var(--airmail-ink)",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: isLoading ? 0.55 : 1,
+            }}
+          >
+            Batal
+          </button>
+
+          <button
+            type="submit"
+            disabled={!proofFile || isLoading}
+            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: !proofFile || isLoading ? 0.55 : 1,
+            }}
+          >
+            {isLoading ? <Loader2 size={16} className="spin" /> : <CheckCircle2 size={16} />}
+            Simpan & Tandai Sampai
+          </button>
+        </div>
+      </form>
     </ModalShell>
   );
 }
@@ -797,40 +1116,64 @@ function ErrorState({ message, onRetry }) {
 }
 
 export default function DriverScanPage() {
-  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const driverId = user?.id;
 
-  const [trips, setTrips] = useState([]);
+  const [pickupPool, setPickupPool] = useState([]);
+  const [myDeliveryTrips, setMyDeliveryTrips] = useState([]);
+  const [locations, setLocations] = useState([]);
+  const [selectedDestinationId, setSelectedDestinationId] = useState("");
+
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [scannerMode, setScannerMode] = useState(null);
+  const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [isProcessingScan, setIsProcessingScan] = useState(false);
+  const [isSubmittingArrival, setIsSubmittingArrival] = useState(false);
+
+  const [errorMessage, setErrorMessage] = useState("");
+  const [locationWarning, setLocationWarning] = useState("");
+  const [scannerMode, setScannerMode] = useState(null);
+  const [pendingDeliveryTrip, setPendingDeliveryTrip] = useState(null);
   const [resultModal, setResultModal] = useState(null);
 
-  const pickupTrips = useMemo(
-    () => trips.filter((trip) => String(trip.status).toLowerCase() === PICKUP_STATUS),
-    [trips],
-  );
-
-  const deliveryTrips = useMemo(
-    () => trips.filter((trip) => String(trip.status).toLowerCase() === DELIVERY_STATUS),
-    [trips],
-  );
+  const pickupTrips = pickupPool;
+  const deliveryTrips = myDeliveryTrips;
 
   const stats = useMemo(() => {
     return {
       pickup: pickupTrips.length,
       delivery: deliveryTrips.length,
-      all: trips.length,
+      all: pickupTrips.length + deliveryTrips.length,
     };
-  }, [pickupTrips.length, deliveryTrips.length, trips.length]);
+  }, [pickupTrips.length, deliveryTrips.length]);
+
+  const fetchLocations = useCallback(async () => {
+    try {
+      setIsLocationLoading(true);
+      setLocationWarning("");
+
+      const response = await axiosInstance.get("/locations/search", {
+        params: { q: "" },
+      });
+
+      setLocations(resolveRows(response));
+    } catch (error) {
+      setLocations([]);
+      setLocationWarning(
+        error?.response?.status === 403
+          ? "Driver belum diizinkan mengakses GET /locations/search. Tambahkan ROLE.DRIVER di route backend lokasi."
+          : getErrorMessage(error, "Daftar lokasi tujuan gagal dimuat."),
+      );
+    } finally {
+      setIsLocationLoading(false);
+    }
+  }, []);
 
   const fetchTrips = useCallback(
     async ({ silent = false } = {}) => {
       if (!driverId) {
-        setTrips([]);
+        setPickupPool([]);
+        setMyDeliveryTrips([]);
         setIsLoading(false);
         setErrorMessage("Data driver tidak ditemukan pada session login.");
         return;
@@ -841,25 +1184,28 @@ export default function DriverScanPage() {
         else setIsLoading(true);
         setErrorMessage("");
 
-        const [preparingResponse, departedResponse] = await Promise.all([
-          axiosInstance.get("/driver-trips", {
-            params: { page: 1, limit: PAGE_LIMIT, driver_id: driverId, status: PICKUP_STATUS },
+        const [boxesResponse, departedResponse] = await Promise.all([
+          axiosInstance.get("/boxes", {
+            params: { page: 1, limit: PAGE_LIMIT, status: PICKUP_BOX_STATUS },
           }),
           axiosInstance.get("/driver-trips", {
-            params: { page: 1, limit: PAGE_LIMIT, driver_id: driverId, status: DELIVERY_STATUS },
+            params: {
+              page: 1,
+              limit: PAGE_LIMIT,
+              driver_id: driverId,
+              status: DELIVERY_TRIP_STATUS,
+            },
           }),
         ]);
 
-        const mergedTrips = [...resolveRows(preparingResponse), ...resolveRows(departedResponse)];
-        const uniqueTrips = Array.from(
-          new Map(mergedTrips.map((trip) => [trip.id, trip])).values(),
-        );
+        const availableBoxes = resolveRows(boxesResponse).filter((box) => {
+          return !box.driverTrip && !box.driver_trip && !box.driver_trip_id && !box.driverTripId;
+        });
 
-        setTrips(uniqueTrips);
+        setPickupPool(availableBoxes.map(wrapBoxAsPickupTarget));
+        setMyDeliveryTrips(resolveRows(departedResponse));
       } catch (error) {
-        setErrorMessage(
-          error?.response?.data?.message || error?.message || "Gagal memuat daftar trip driver.",
-        );
+        setErrorMessage(getErrorMessage(error, "Gagal memuat daftar scan driver."));
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
@@ -871,17 +1217,57 @@ export default function DriverScanPage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTrips();
-  }, [fetchTrips]);
+    fetchLocations();
+  }, [fetchTrips, fetchLocations]);
 
-  async function handlePickupScan(scannedCode) {
-    const matchedTrip = findTripByScannedCode(pickupTrips, scannedCode);
+  async function handlePickupScan(scannedCode, options = {}) {
+    const toLocationId = options.toLocationId || selectedDestinationId;
+    const matchedTarget = findTripByScannedCode(pickupTrips, scannedCode);
+    const matchedBox = getTripBox(matchedTarget);
+    const fromLocationId =
+      matchedTarget?.from_location_id || matchedBox?.location_id || matchedBox?.location?.id;
+    const destination = locations.find((location) => location.id === toLocationId) || null;
 
-    if (!matchedTrip) {
+    if (!matchedTarget || !matchedBox) {
       setScannerMode(null);
       setResultModal({
         type: "error",
         title: "Scan Pickup Gagal",
-        message: "Kode box tidak cocok dengan trip pickup yang ditugaskan ke akun driver ini.",
+        message:
+          "Kode box tidak cocok dengan box yang siap pickup. Box mungkin belum dikunci PIC, sudah dipickup driver lain, atau QR yang discan bukan QR box.",
+        mode: "pickup",
+      });
+      return;
+    }
+
+    if (!toLocationId) {
+      setResultModal({
+        type: "error",
+        title: "Tujuan Belum Dipilih",
+        message:
+          "Pilih lokasi tujuan dulu sebelum scan pickup, karena tujuan ini yang dicatat ke driver trip.",
+        mode: "pickup",
+      });
+      return;
+    }
+
+    if (!fromLocationId) {
+      setScannerMode(null);
+      setResultModal({
+        type: "error",
+        title: "Lokasi Asal Tidak Valid",
+        message:
+          "Box ini tidak punya location_id, jadi driver trip tidak bisa dibuat. Cek data box di backend.",
+        mode: "pickup",
+      });
+      return;
+    }
+
+    if (fromLocationId === toLocationId) {
+      setResultModal({
+        type: "error",
+        title: "Tujuan Sama Dengan Asal",
+        message: "Lokasi tujuan pickup tidak boleh sama dengan lokasi asal box.",
         mode: "pickup",
       });
       return;
@@ -889,29 +1275,54 @@ export default function DriverScanPage() {
 
     try {
       setIsProcessingScan(true);
-      const response = await axiosInstance.post(`/driver-trips/${matchedTrip.id}/depart`, {
-        notes: `Pickup box ${getTripBox(matchedTrip)?.code || scannedCode} melalui scan driver`,
+
+      const createResponse = await axiosInstance.post("/driver-trips", {
+        driver_id: driverId,
+        box_id: matchedBox.id,
+        from_location_id: fromLocationId,
+        to_location_id: toLocationId,
+        notes: `Pickup box ${matchedBox.code} menuju ${destination?.name || toLocationId} melalui scan driver`,
       });
 
-      const updatedTrip = resolveTrip(response) || matchedTrip;
-      await fetchTrips({ silent: true });
+      const createdTrip = resolveTrip(createResponse);
+      const createdTripId = createdTrip?.id;
 
+      if (!createdTripId) {
+        throw new Error(
+          "Trip berhasil dibuat, tetapi ID trip tidak ditemukan dari response backend.",
+        );
+      }
+
+      const departResponse = await axiosInstance.post(`/driver-trips/${createdTripId}/depart`, {
+        notes:
+          `Driver ${user?.name || ""} pickup dan berangkat membawa box ${matchedBox.code}`.trim(),
+      });
+
+      const departedTrip = resolveTrip(departResponse) || createdTrip;
+
+      await fetchTrips({ silent: true });
       setScannerMode(null);
+      setSelectedDestinationId("");
       setResultModal({
         type: "success",
         title: "Pickup Berhasil",
-        message: `Box ${getTripBox(updatedTrip)?.code || getTripBox(matchedTrip)?.code || scannedCode} berhasil dipickup dan trip diberangkatkan.`,
+        message: `Box ${matchedBox.code} berhasil dipickup. Trip ${departedTrip?.code || createdTrip?.code || "baru"} sudah diberangkatkan menuju ${destination?.name || "lokasi tujuan"}.`,
         mode: "pickup",
       });
     } catch (error) {
       setScannerMode(null);
+
+      const isConflict = [400, 409].includes(error?.response?.status);
+
       setResultModal({
         type: "error",
         title: "Pickup Gagal",
-        message:
-          error?.response?.data?.message ||
-          error?.message ||
-          "Box gagal dipickup. Coba scan ulang.",
+        message: isConflict
+          ? getErrorMessage(
+              error,
+              "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
+            )
+          : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
         mode: "pickup",
       });
     } finally {
@@ -927,28 +1338,75 @@ export default function DriverScanPage() {
       setResultModal({
         type: "error",
         title: "Scan Delivery Gagal",
-        message: "Kode box tidak cocok dengan box yang sedang dibawa driver.",
+        message:
+          "Kode box tidak cocok dengan box yang sedang kamu bawa. Pastikan scan QR box pada trip yang statusnya dalam perjalanan.",
         mode: "delivery",
       });
       return;
     }
 
     setScannerMode(null);
-    setResultModal({
-      type: "success",
-      title: "Box Delivery Ditemukan",
-      message: `Box ${getTripBox(matchedTrip)?.code || scannedCode} cocok. Lanjut ke detail box untuk proses delivery.`,
-      mode: "delivery",
-      trip: matchedTrip,
-    });
+    setPendingDeliveryTrip(matchedTrip);
   }
 
-  function handleScan(scannedCode) {
+  async function handleSubmitArrivalProof(file) {
+    if (!pendingDeliveryTrip || !file) return;
+
+    const box = getTripBox(pendingDeliveryTrip);
+    const uploadFieldName = `driver_arrival_proof_${pendingDeliveryTrip.id}_${Date.now()}`;
+
+    try {
+      setIsSubmittingArrival(true);
+
+      const formData = new FormData();
+      formData.append(uploadFieldName, file);
+
+      const uploadResponse = await axiosInstance.post("/uploads", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      const uploadedData = resolveData(uploadResponse) || {};
+      const proofUrl = Object.values(uploadedData)[0];
+
+      const arriveResponse = await axiosInstance.post(
+        `/driver-trips/${pendingDeliveryTrip.id}/arrive`,
+        {
+          notes: proofUrl
+            ? `Driver sampai membawa box ${box?.code || pendingDeliveryTrip.box_code}. Bukti foto: ${proofUrl}`
+            : `Driver sampai membawa box ${box?.code || pendingDeliveryTrip.box_code}. Bukti foto sudah diupload.`,
+        },
+      );
+
+      const arriveData = resolveData(arriveResponse);
+      const affectedShipments =
+        arriveData?.affected_shipments ?? arriveData?.affectedShipments ?? "semua";
+
+      await fetchTrips({ silent: true });
+      setPendingDeliveryTrip(null);
+      setResultModal({
+        type: "success",
+        title: "Delivery Berhasil Ditandai Sampai",
+        message: `Trip ${pendingDeliveryTrip.code} sudah arrived. Sistem menandai ${affectedShipments} shipment dalam box sebagai sampai di lokasi tujuan/transit. Unload tetap manual nanti.`,
+        mode: "delivery",
+      });
+    } catch (error) {
+      setResultModal({
+        type: "error",
+        title: "Delivery Gagal",
+        message: getErrorMessage(error, "Upload bukti atau proses arrive gagal. Coba ulangi."),
+        mode: "delivery",
+      });
+    } finally {
+      setIsSubmittingArrival(false);
+    }
+  }
+
+  function handleScan(scannedCode, options = {}) {
     const normalizedCode = normalizeScannedCode(scannedCode);
     if (!normalizedCode) return;
 
     if (scannerMode === "pickup") {
-      handlePickupScan(normalizedCode);
+      handlePickupScan(normalizedCode, options);
       return;
     }
 
@@ -964,14 +1422,6 @@ export default function DriverScanPage() {
   }
 
   function handleResultClose() {
-    if (resultModal?.type === "success" && resultModal.mode === "delivery" && resultModal.trip) {
-      const box = getTripBox(resultModal.trip);
-      navigate(
-        `/driver/box/${box?.id || resultModal.trip.box_id}?trip_id=${resultModal.trip.id}&mode=delivery`,
-      );
-      return;
-    }
-
     setResultModal(null);
   }
 
@@ -1004,7 +1454,10 @@ export default function DriverScanPage() {
 
             <button
               type="button"
-              onClick={() => fetchTrips({ silent: true })}
+              onClick={() => {
+                fetchTrips({ silent: true });
+                fetchLocations();
+              }}
               disabled={isRefreshing || isLoading}
               className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
               style={{
@@ -1033,7 +1486,7 @@ export default function DriverScanPage() {
               <div className="row g-3 mb-4">
                 <div className="col-12 col-md-4">
                   <SoftCard>
-                    <div className="tracking-code mb-1">TARGET PICKUP</div>
+                    <div className="tracking-code mb-1">POOL PICKUP</div>
                     <div
                       className="header-font fw-bold"
                       style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
@@ -1044,14 +1497,14 @@ export default function DriverScanPage() {
                       className="body-font mb-0"
                       style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
                     >
-                      Trip preparing yang siap discan.
+                      Box status locked, siap dipickup driver mana pun.
                     </p>
                   </SoftCard>
                 </div>
 
                 <div className="col-12 col-md-4">
                   <SoftCard>
-                    <div className="tracking-code mb-1">TARGET DELIVERY</div>
+                    <div className="tracking-code mb-1">SEDANG DIBAWA</div>
                     <div
                       className="header-font fw-bold"
                       style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
@@ -1062,7 +1515,7 @@ export default function DriverScanPage() {
                       className="body-font mb-0"
                       style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
                     >
-                      Trip departed yang sedang dibawa.
+                      Trip departed milik driver login.
                     </p>
                   </SoftCard>
                 </div>
@@ -1080,7 +1533,7 @@ export default function DriverScanPage() {
                       className="body-font mb-0"
                       style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
                     >
-                      Semua target scan driver.
+                      Semua target scan yang relevan untukmu.
                     </p>
                   </SoftCard>
                 </div>
@@ -1093,15 +1546,18 @@ export default function DriverScanPage() {
                       <ActionCard
                         icon={PackageCheck}
                         title="Scan Pickup"
-                        description="Gunakan mode ini ketika driver mengambil box dari lokasi asal. Scan box akan mengubah trip menjadi berangkat."
+                        description="Pilih tujuan, scan box locked, lalu sistem membuat driver trip dan langsung men-depart trip tersebut."
                         rules={[
-                          "Cocok untuk trip status siap pickup",
-                          "QR yang discan adalah QR box",
-                          "Setelah berhasil, box masuk status dibawa",
+                          "Box belum punya driver trip",
+                          "Tujuan dicatat sebagai to_location_id",
+                          "Setelah berhasil, status trip menjadi departed",
                         ]}
                         buttonLabel="Scan Pickup"
-                        disabled={pickupTrips.length === 0 || isProcessingScan}
-                        onClick={() => setScannerMode("pickup")}
+                        disabled={isProcessingScan}
+                        onClick={() => {
+                          setSelectedDestinationId("");
+                          setScannerMode("pickup");
+                        }}
                       />
                     </div>
 
@@ -1109,11 +1565,11 @@ export default function DriverScanPage() {
                       <ActionCard
                         icon={Truck}
                         title="Scan Delivery"
-                        description="Gunakan mode ini ketika driver sampai di tujuan. Setelah box cocok, sistem membuka detail box untuk konfirmasi delivery."
+                        description="Scan box yang sedang dibawa, upload foto bukti sampai, lalu sistem menandai trip arrived."
                         rules={[
-                          "Cocok untuk trip yang sedang berjalan",
-                          "QR yang discan adalah QR box yang dibawa",
-                          "Lanjut ke detail box untuk delivery",
+                          "Hanya untuk trip departed milikmu",
+                          "Foto wajib diupload sebelum arrive",
+                          "Unload shipment tetap manual nanti",
                         ]}
                         buttonLabel="Scan Delivery"
                         disabled={deliveryTrips.length === 0 || isProcessingScan}
@@ -1121,6 +1577,32 @@ export default function DriverScanPage() {
                       />
                     </div>
                   </div>
+
+                  <SoftCard
+                    className="mt-4"
+                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
+                  >
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <Clock3 size={16} color="var(--airmail-ink)" />
+                      <div className="tracking-code">ALUR YANG DIPAKAI</div>
+                    </div>
+
+                    <p
+                      className="body-font mb-0"
+                      style={{
+                        color: "var(--airmail-ink)",
+                        opacity: 0.68,
+                        fontSize: "0.8rem",
+                        lineHeight: 1.65,
+                      }}
+                    >
+                      Pickup: pilih tujuan → scan box → POST <strong>/driver-trips</strong> → POST{" "}
+                      <strong>/driver-trips/:id/depart</strong>. Delivery: scan box yang dibawa →
+                      upload foto ke <strong>/uploads</strong> → POST{" "}
+                      <strong>/driver-trips/:id/arrive</strong>. Delivery proof khusus trip belum
+                      dipakai dulu karena endpoint-nya belum ada.
+                    </p>
+                  </SoftCard>
                 </div>
 
                 <div className="col-12 col-lg-4">
@@ -1138,7 +1620,7 @@ export default function DriverScanPage() {
                       />
 
                       <div className="d-flex flex-column gap-2">
-                        {trips.length === 0 && (
+                        {pickupTrips.length === 0 && deliveryTrips.length === 0 && (
                           <div className="text-center py-4">
                             <Package
                               size={30}
@@ -1164,7 +1646,10 @@ export default function DriverScanPage() {
                             trip={trip}
                             icon={QrCode}
                             actionLabel="Pickup"
-                            onClick={() => setScannerMode("pickup")}
+                            onClick={() => {
+                              setSelectedDestinationId("");
+                              setScannerMode("pickup");
+                            }}
                           />
                         ))}
 
@@ -1174,11 +1659,7 @@ export default function DriverScanPage() {
                             trip={trip}
                             icon={ArrowRight}
                             actionLabel="Delivery"
-                            onClick={() =>
-                              navigate(
-                                `/driver/box/${getTripBox(trip)?.id || trip.box_id}?trip_id=${trip.id}&mode=delivery`,
-                              )
-                            }
+                            onClick={() => setScannerMode("delivery")}
                           />
                         ))}
                       </div>
@@ -1189,8 +1670,8 @@ export default function DriverScanPage() {
                       style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
                     >
                       <div className="d-flex align-items-center gap-2 mb-2">
-                        <Clock3 size={16} color="var(--airmail-ink)" />
-                        <div className="tracking-code">CATATAN</div>
+                        <AlertTriangle size={16} color="var(--airmail-ink)" />
+                        <div className="tracking-code">CATATAN BACKEND</div>
                       </div>
 
                       <p
@@ -1202,8 +1683,9 @@ export default function DriverScanPage() {
                           lineHeight: 1.55,
                         }}
                       >
-                        Untuk delivery, page ini hanya validasi box yang dibawa lalu mengarahkan ke
-                        detail box. Proses sampai/unload bisa dilakukan di halaman detail box.
+                        Kalau dropdown tujuan kosong atau kena 403, route{" "}
+                        <strong>/locations/search</strong> perlu mengizinkan role driver. Di file
+                        backend yang kamu lampirkan, route lokasi search belum memasukkan DRIVER.
                       </p>
                     </SoftCard>
                   </div>
@@ -1217,9 +1699,25 @@ export default function DriverScanPage() {
           <ScannerModal
             mode={scannerMode}
             trips={scannerMode === "pickup" ? pickupTrips : deliveryTrips}
+            locations={locations}
+            selectedDestinationId={selectedDestinationId}
+            setSelectedDestinationId={setSelectedDestinationId}
+            isLocationLoading={isLocationLoading}
+            locationWarning={locationWarning}
             isLoading={isProcessingScan}
             onClose={() => setScannerMode(null)}
             onScan={handleScan}
+          />
+        )}
+
+        {pendingDeliveryTrip && (
+          <DeliveryProofModal
+            trip={pendingDeliveryTrip}
+            isLoading={isSubmittingArrival}
+            onClose={() => {
+              if (!isSubmittingArrival) setPendingDeliveryTrip(null);
+            }}
+            onSubmit={handleSubmitArrivalProof}
           />
         )}
 
@@ -1228,23 +1726,9 @@ export default function DriverScanPage() {
             type={resultModal.type}
             title={resultModal.title}
             message={resultModal.message}
-            primaryLabel={
-              resultModal.mode === "delivery" && resultModal.type === "success"
-                ? "Ke Detail Box"
-                : resultModal.type === "success"
-                  ? "Scan Lainnya"
-                  : "Ulangi"
-            }
-            onRetry={
-              resultModal.mode === "delivery" && resultModal.type === "success"
-                ? handleResultClose
-                : handleResultRetry
-            }
-            onClose={
-              resultModal.mode === "delivery" && resultModal.type === "success"
-                ? () => setResultModal(null)
-                : handleResultClose
-            }
+            primaryLabel={resultModal.type === "success" ? "Scan Lainnya" : "Ulangi"}
+            onRetry={handleResultRetry}
+            onClose={handleResultClose}
           />
         )}
       </div>
