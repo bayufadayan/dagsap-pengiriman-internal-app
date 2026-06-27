@@ -4,7 +4,7 @@ import { MyButton } from "@/components/ui/MyButton";
 export default function PlaceHolderPage() {
   return (
     <MainLayout>
-      <MyButton variant="solid" color="green">Ini Button Saya</MyButton>
+      <MyButton variant="solid" color="green" disabled>Ini Button Saya</MyButton>
     </MainLayout>
   );
 }

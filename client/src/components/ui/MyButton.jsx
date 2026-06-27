@@ -7,8 +7,11 @@ import { Button } from "react-bootstrap";
  * - type: "button" | "submit" (default: "button")
  * - color: "blue" | "red" | "green" | "yellow" (default: "blue")
  * - maxWidth: custom pixels | "small" | "medium" | "large" | "full" (default: "full")
+ * - className
+ * - children
+ * - props: attributes for the button element
  */
-export function MyButton({ children, type = "button", variant = "solid", color = "blue", maxWidth = "full", className = "", ...props }) {
+export function MyButton({ type = "button", variant = "solid", color = "blue", maxWidth = "full", className = "", children, ...props }) {
   const colorMap = {
     blue: "#0142AF",
     red: "#DC2626",
