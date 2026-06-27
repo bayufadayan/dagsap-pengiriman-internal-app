@@ -11,9 +11,7 @@ import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 import { generateBoxCode } from '#utils/boxCodeGenerator';
 
 const cleanPayload = (payload = {}) => {
-  return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== undefined)
-  );
+  return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
 
 const buildSearchWhere = (q = '', fields = []) => {
@@ -40,18 +38,18 @@ const safeDestroy = async (record, message) => {
   }
 };
 
-const {
-  sequelize,
-  Box,
-  Location,
-  DriverTrip,
-  BoxShipment,
-  Shipment,
-  ShipmentTracking,
-  User,
-} = db;
+const { sequelize, Box, Location, DriverTrip, BoxShipment, Shipment, ShipmentTracking, User } = db;
 
-const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id'];
+const userSafeAttributes = [
+  'id',
+  'employee_id',
+  'name',
+  'email',
+  'role',
+  'phone',
+  'position',
+  'default_location_id',
+];
 const locationAttributes = ['id', 'name', 'code', 'type', 'address', 'phone', 'is_active'];
 const boxAttributes = [
   'id',
@@ -82,7 +80,14 @@ const shipmentAttributes = [
   'created_at',
   'updated_at',
 ];
-const driverTripAttributes = ['id', 'code', 'status', 'driver_id', 'from_location_id', 'to_location_id'];
+const driverTripAttributes = [
+  'id',
+  'code',
+  'status',
+  'driver_id',
+  'from_location_id',
+  'to_location_id',
+];
 
 const buildBoxWhere = ({ q, location_id, status, box_date } = {}) => {
   const where = {
@@ -270,28 +275,28 @@ export const createBoxService = async (payload) => {
   const result = await sequelize.transaction(async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
 
-    const existingBox = await Box.findOne({
-      where: {
-        location_id: payload.location_id,
-        box_date: payload.box_date,
-      },
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
+    // const existingBox = await Box.findOne({
+    //   where: {
+    //     location_id: payload.location_id,
+    //     box_date: payload.box_date,
+    //   },
+    //   transaction,
+    //   lock: transaction.LOCK.UPDATE,
+    // });
 
-    if (existingBox) {
-      if (existingBox.status === BOXES_STATUS.OPEN) {
-        return {
-          boxId: existingBox.id,
-          isExisting: true,
-        };
-      }
+    // if (existingBox) {
+    //   if (existingBox.status === BOXES_STATUS.OPEN) {
+    //     return {
+    //       boxId: existingBox.id,
+    //       isExisting: true,
+    //     };
+    //   }
 
-      throw new AppError(
-        `Box untuk lokasi dan tanggal ini sudah ada dengan status ${existingBox.status}`,
-        409
-      );
-    }
+    //   throw new AppError(
+    //     `Box untuk lokasi dan tanggal ini sudah ada dengan status ${existingBox.status}`,
+    //     409
+    //   );
+    // }
 
     const code = generateBoxCode(location, payload.box_date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
@@ -796,4 +801,41 @@ export const removeShipmentFromBoxService = async (boxId, userId, payload) => {
     shipment,
     box_shipment: boxShipment,
   };
+};
+
+export const getIncomingBoxesService = async (query = {}) => {
+  const { location_id } = query;
+
+  if (!location_id) {
+    throw new AppError('location_id lokasi tujuan wajib diisi', 400);
+  }
+
+  const incomingBoxInclude = boxListInclude.map((includeItem) => {
+    if (includeItem.as !== 'driverTrip') {
+      return includeItem;
+    }
+
+    return {
+      ...includeItem,
+      required: true,
+      where: {
+        to_location_id: location_id,
+      },
+    };
+  });
+
+  return Box.findAll({
+    where: buildBoxWhere({
+      q: query.q,
+      status: query.status,
+      box_date: query.box_date,
+    }),
+    include: incomingBoxInclude,
+    order: [
+      [{ model: DriverTrip, as: 'driverTrip' }, 'arrived_at', 'DESC'],
+      [{ model: DriverTrip, as: 'driverTrip' }, 'departed_at', 'DESC'],
+      ['created_at', 'DESC'],
+    ],
+    limit: 10,
+  });
 };

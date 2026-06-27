@@ -1,8 +1,14 @@
 import { Op } from 'sequelize';
 import db from '#database/models/index';
-import { COMPLAINT_STATUS, SHIPMENT_STATUS } from '#constants/enums.constants';
+import {
+  COMPLAINT_STATUS,
+  SHIPMENT_STATUS,
+  DRIVER_TRIP_STATUS,
+  BOXES_STATUS,
+} from '#constants/enums.constants';
+import { AppError } from '#errors/app.error';
 
-const { Shipment, Location, Complaint } = db;
+const { Shipment, Location, Complaint, User, DriverTrip, Box, BoxShipment } = db;
 
 const locationAttributes = ['id', 'name', 'code'];
 
@@ -195,5 +201,194 @@ export const getUserDashboardDataService = async (userId) => {
     },
     recent_shipment: recentShipmentRows.map(mapRecentShipment),
     incoming_shipment: incomingShipmentRows.map(mapIncomingShipment),
+  };
+};
+
+const mapActiveBox = (box) => {
+  const plain = box.get({ plain: true });
+  const boxShipments = plain.boxShipments || [];
+
+  return {
+    id: plain.id,
+    code: plain.code,
+    location_id: plain.location_id,
+    box_date: plain.box_date,
+    status: plain.status,
+    img_qrcode_url: plain.img_qrcode_url,
+    locked_at: plain.locked_at,
+    picked_up_at: plain.picked_up_at,
+    completed_at: plain.completed_at,
+    notes: plain.notes,
+    created_at: plain.created_at,
+    updated_at: plain.updated_at,
+    location: plain.location
+      ? {
+          id: plain.location.id,
+          name: plain.location.name,
+          code: plain.location.code,
+        }
+      : null,
+    shipment_count: boxShipments.length,
+    shipments: boxShipments.map((boxShipment) => ({
+      id: boxShipment.shipment?.id,
+      code: boxShipment.shipment?.code,
+      sender_name: boxShipment.shipment?.sender_name,
+      recipient_name: boxShipment.shipment?.recipient_name,
+      status: boxShipment.shipment?.status,
+      added_at: boxShipment.added_at,
+    })),
+  };
+};
+
+const resolvePicLocationId = async (actor) => {
+  const user = await User.findByPk(actor.id, {
+    attributes: ['id', 'name', 'role', 'default_location_id'],
+  });
+
+  if (!user) {
+    throw new AppError('User login tidak ditemukan', 404);
+  }
+
+  if (!user.default_location_id) {
+    throw new AppError('PIC belum memiliki default lokasi', 400);
+  }
+
+  return user.default_location_id;
+};
+
+export const getPicDashboardDataService = async (actor) => {
+  const locationId = await resolvePicLocationId(actor);
+
+  const [shipmentAtLocation, readyForBox, incomingTrips, activeComplaints, activeBoxRows] =
+    await Promise.all([
+      Shipment.count({
+        where: {
+          current_location_id: locationId,
+          status: {
+            [Op.in]: [
+              SHIPMENT_STATUS.PENDING,
+              SHIPMENT_STATUS.AT_ORIGIN,
+              SHIPMENT_STATUS.AT_LOCATION,
+              SHIPMENT_STATUS.RETURN_REQUESTED,
+            ],
+          },
+        },
+      }),
+
+      Shipment.count({
+        where: {
+          current_box_id: null,
+          status: {
+            [Op.in]: [
+              SHIPMENT_STATUS.PENDING,
+              SHIPMENT_STATUS.AT_ORIGIN,
+              SHIPMENT_STATUS.AT_LOCATION,
+              SHIPMENT_STATUS.RETURN_REQUESTED,
+            ],
+          },
+          [Op.or]: [{ current_location_id: locationId }, { origin_location_id: locationId }],
+        },
+      }),
+
+      DriverTrip.count({
+        where: {
+          to_location_id: locationId,
+          status: {
+            [Op.in]: [
+              DRIVER_TRIP_STATUS.PREPARING,
+              DRIVER_TRIP_STATUS.DEPARTED,
+              DRIVER_TRIP_STATUS.ARRIVED,
+            ],
+          },
+        },
+      }),
+
+      Complaint.count({
+        where: {
+          status: {
+            [Op.in]: ACTIVE_COMPLAINT_STATUSES,
+          },
+        },
+        include: [
+          {
+            model: Shipment,
+            as: 'shipment',
+            attributes: [],
+            required: true,
+            where: {
+              [Op.or]: [
+                { current_location_id: locationId },
+                { origin_location_id: locationId },
+                { destination_location_id: locationId },
+              ],
+            },
+          },
+        ],
+        distinct: true,
+      }),
+
+      Box.findAll({
+        where: {
+          location_id: locationId,
+          status: {
+            [Op.in]: [BOXES_STATUS.OPEN, BOXES_STATUS.LOCKED, BOXES_STATUS.PICKED_UP],
+          },
+        },
+        attributes: [
+          'id',
+          'code',
+          'location_id',
+          'box_date',
+          'status',
+          'img_qrcode_url',
+          'locked_at',
+          'picked_up_at',
+          'completed_at',
+          'notes',
+          'created_at',
+          'updated_at',
+        ],
+        include: [
+          {
+            model: Location,
+            as: 'location',
+            attributes: locationAttributes,
+            required: false,
+          },
+          {
+            model: BoxShipment,
+            as: 'boxShipments',
+            required: false,
+            where: {
+              removed_at: null,
+            },
+            attributes: ['id', 'shipment_id', 'added_at', 'removed_at'],
+            include: [
+              {
+                model: Shipment,
+                as: 'shipment',
+                attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+                required: false,
+              },
+            ],
+          },
+        ],
+        order: [
+          ['box_date', 'DESC'],
+          ['created_at', 'DESC'],
+        ],
+        limit: 10,
+      }),
+    ]);
+
+  return {
+    location_id: locationId,
+    stats: {
+      shipment_at_location: shipmentAtLocation,
+      ready_for_box: readyForBox,
+      incoming_trips: incomingTrips,
+      complaints: activeComplaints,
+    },
+    active_boxes: activeBoxRows.map(mapActiveBox),
   };
 };

@@ -23,6 +23,7 @@ import {
   getOpenBoxService,
   getBoxShipmentsService,
   removeShipmentFromBoxService,
+  getIncomingBoxesService,
 } from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
@@ -169,5 +170,23 @@ export const removeShipmentFromBox = asyncHandler(async (req, res) => {
     success: true,
     message: 'Shipment berhasil dikeluarkan dari box',
     data: result,
+  });
+});
+
+export const getIncomingBoxes = asyncHandler(async (req, res) => {
+  const validatedQuery = searchBoxQuerySchema.parse(req.query);
+
+  const locationId =
+    validatedQuery.location_id || req.user?.default_location_id || req.user?.location_id;
+
+  const boxes = await getIncomingBoxesService({
+    ...validatedQuery,
+    location_id: locationId,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar box incoming berhasil diambil',
+    data: boxes,
   });
 });

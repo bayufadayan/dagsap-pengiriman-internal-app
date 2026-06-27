@@ -28,7 +28,7 @@ export const searchLocationsService = async (searchQuery) => {
     },
     attributes: ['id', 'name', 'code', 'address'],
     order: [['name', 'ASC']],
-    limit: 10,
+    limit: 15,
   });
 
   return locations;

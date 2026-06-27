@@ -24,7 +24,7 @@ export const locationQuerySchema = z.object({
     .min(1, 'Limit minimal 1')
     .max(100, 'Limit maksimal 100')
     .optional()
-    .default(10),
+    .default(20),
 });
 
 export const createLocationSchema = z.object({

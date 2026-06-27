@@ -1,30 +1,51 @@
 import cn from "@/utils/cn";
 import { Button } from "react-bootstrap";
 
-export function MyButton({
-  children,
-  type = "button",
-  variant = "solid",
-  className = "",
-  style,
-  ...props
-}) {
+/**
+ * Props Chioces:
+ * - variant: "solid" | "outline" | "plain" (default: "solid")
+ * - type: "button" | "submit" (default: "button")
+ * - color: "blue" | "red" | "green" | "yellow" (default: "blue")
+ * - maxWidth: custom pixels | "small" | "medium" | "large" | "full" (default: "full")
+ * - className
+ * - children
+ * - props: attributes for the button element
+ */
+export function MyButton({ type = "button", variant = "solid", color = "blue", maxWidth = "full", className = "", children, ...props }) {
+  const colorMap = {
+    blue: "#0142AF",
+    red: "#DC2626",
+    green: "#16A34A",
+    yellow: "#FACC15",
+  };
+
+  const presets = ["full", "small", "medium", "large"];
+  let maxWidthValue = 0;
+  if (!presets.includes(maxWidth)) {
+    maxWidthValue = parseInt(maxWidth, 10);
+    maxWidth = "custom";
+  }
+  const maxWidthStyle = {
+    full: "100%",
+    small: "140px",
+    medium: "240px",
+    large: "380px",
+    custom: `${maxWidthValue}px`,
+  };
+
+  console.log(maxWidthStyle[maxWidth]);
+
   return (
     <Button
       type={type}
       className={cn(
-        "w-100 px-4 fw-semibold rounded-3 transition-all",
-        {
-          "btn-primary": variant === "solid",
-          "btn-outline-primary": variant === "outline",
-        },
+        "my-btn w-100 px-4 fw-semibold rounded-3 transition-all",
+        variant === "solid" && "btn-solid",
+        variant === "outline" && "btn-outline",
+        variant === "plain" && "btn-plain",
         className,
       )}
-      style={{
-        minHeight: "3rem",
-        maxHeight: "3rem",
-        ...style,
-      }}
+      style={{ "--btn-bg-color": colorMap[color], "--btn-max-width": maxWidthStyle[maxWidth] }}
       {...props}
     >
       {children}
