@@ -275,28 +275,28 @@ export const createBoxService = async (payload) => {
   const result = await sequelize.transaction(async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
 
-    const existingBox = await Box.findOne({
-      where: {
-        location_id: payload.location_id,
-        box_date: payload.box_date,
-      },
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
+    // const existingBox = await Box.findOne({
+    //   where: {
+    //     location_id: payload.location_id,
+    //     box_date: payload.box_date,
+    //   },
+    //   transaction,
+    //   lock: transaction.LOCK.UPDATE,
+    // });
 
-    if (existingBox) {
-      if (existingBox.status === BOXES_STATUS.OPEN) {
-        return {
-          boxId: existingBox.id,
-          isExisting: true,
-        };
-      }
+    // if (existingBox) {
+    //   if (existingBox.status === BOXES_STATUS.OPEN) {
+    //     return {
+    //       boxId: existingBox.id,
+    //       isExisting: true,
+    //     };
+    //   }
 
-      throw new AppError(
-        `Box untuk lokasi dan tanggal ini sudah ada dengan status ${existingBox.status}`,
-        409
-      );
-    }
+    //   throw new AppError(
+    //     `Box untuk lokasi dan tanggal ini sudah ada dengan status ${existingBox.status}`,
+    //     409
+    //   );
+    // }
 
     const code = generateBoxCode(location, payload.box_date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
