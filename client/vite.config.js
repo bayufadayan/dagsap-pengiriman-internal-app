@@ -47,7 +47,7 @@ export default defineConfig({
           //   type: "image/png",
           //   purpose: "maskable",
           // },
-          // {
+          // { 
           //   src: "/icons/icon-maskable-512.png",
           //   sizes: "512x512",
           //   type: "image/png",
