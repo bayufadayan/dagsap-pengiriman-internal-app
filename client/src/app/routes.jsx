@@ -40,11 +40,6 @@ import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
 import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
 import AdminDriverTripsPage from "@/features/admin/pages/AdminDriverTripsPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
-import AdminComplaintsPage from "@/features/admin/pages/AdminComplaintsPage";
-import AdminReturnsPage from "@/features/admin/pages/AdminReturnsPage";
-import AdminReportsPage from "@/features/admin/pages/AdminReportsPage";
-import AdminActivityLogsPage from "@/features/admin/pages/AdminActivityLogsPage";
-import AdminSettingsPage from "@/features/admin/pages/AdminSettingsPage";
 import PlaceHolderPage from "./pages/PlaceHolderPage";
 import PicScanPage from "@/features/boxes/pages/PicScanPage";
 import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
@@ -127,13 +122,13 @@ export default function AppRoutes() {
             <Route path="/admin/locations" element={<AdminLocationsPage />} />
             <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
             <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
-            <Route path="/admin/drivers" element={<Navigate to="/admin/driver-trips" replace />} />
             <Route path="/admin/boxes" element={<AdminBoxesPage />} />
-            <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
+            <Route path="/admin/me" element={<MyProfile />} />
+            {/* <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
             <Route path="/admin/returns" element={<AdminReturnsPage />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
-            <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            <Route path="/admin/settings" element={<AdminSettingsPage />} /> */}
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />
