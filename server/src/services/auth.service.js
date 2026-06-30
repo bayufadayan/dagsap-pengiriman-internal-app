@@ -228,3 +228,69 @@ export const resetPasswordService = async ({ token, newPassword }) => {
 export const logoutService = async () => {
   return true;
 };
+
+export const switchRoleService = async (userId, requestedRole) => {
+  if (!requestedRole || typeof requestedRole !== 'string') {
+    throw new AppError('Role wajib diisi', 400);
+  }
+
+  const role = requestedRole.trim().toLowerCase();
+
+  const user = await User.findByPk(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.is_active) {
+    throw new AppError('Akun tidak aktif', 403);
+  }
+
+  const userRoles = await UserRole.findAll({
+    where: {
+      user_id: user.id,
+    },
+    attributes: ['role'],
+    order: [['created_at', 'ASC']],
+  });
+
+  const roles = userRoles.map((item) => item.role);
+
+  if (!roles.includes(role)) {
+    throw new AppError('Role tidak tersedia untuk akun ini', 403);
+  }
+
+  const locationDetails = await Location.findByPk(user.default_location_id, {
+    attributes: ['id', 'name', 'code'],
+  });
+
+  const tokenPayload = {
+    id: user.id,
+    email: user.email,
+    employee_id: user.employee_id,
+    role,
+    roles,
+    phone: user.phone,
+    position: user.position,
+    location: locationDetails,
+  };
+
+  const accessToken = generateAccessToken(tokenPayload);
+  const refreshToken = generateRefreshToken(tokenPayload);
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      employee_id: user.employee_id,
+      role,
+      roles,
+      phone: user.phone,
+      position: user.position,
+      location: locationDetails,
+    },
+  };
+};

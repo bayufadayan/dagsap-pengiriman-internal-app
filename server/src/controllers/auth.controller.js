@@ -13,7 +13,8 @@ import {
   changePasswordService,
   forgotPasswordService,
   resetPasswordService,
-  logoutService
+  logoutService,
+  switchRoleService,
 } from '#services/auth.service';
 
 export const login = asyncHandler(async (req, res) => {
@@ -111,5 +112,28 @@ export const logout = asyncHandler(async (req, res) => {
     success: true,
     message: 'Logout berhasil',
     data: null,
+  });
+});
+
+export const switchRole = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const { role } = req.body;
+
+  const { accessToken, refreshToken, user } = await switchRoleService(userId, role);
+
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Role berhasil diubah',
+    data: {
+      accessToken,
+      user,
+    },
   });
 });
