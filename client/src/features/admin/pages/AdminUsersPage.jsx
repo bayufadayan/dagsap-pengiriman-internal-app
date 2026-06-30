@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
-import { Plus, ShieldCheck, UserCheck, Users } from "lucide-react";
+import { FileSpreadsheet, Plus, ShieldCheck, UserCheck, Users } from "lucide-react";
 
 import axiosInstance from "@/lib/api/axiosInstance";
 import AdminPageShell from "../components/AdminPageShell";
 import AdminDataGrid, {
   AdminMetricCard,
+  GhostButton,
   PrimaryButton,
   RowActions,
   StatusBadge,
   formatDateTime,
   humanize,
 } from "../components/AdminDataGrid";
+import UserImportModal from "../components/UserImportModal";
 
 const ROLE_OPTIONS = ["user", "driver", "pic", "super_admin"];
 
@@ -47,12 +49,18 @@ export default function AdminUsersPage() {
   const [modalMode, setModalMode] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const locationNameById = useMemo(() => {
     const map = new Map();
     locations.forEach((location) => map.set(location.id, `${location.code || "-"} — ${location.name}`));
     return map;
   }, [locations]);
+
+  const existingEmployeeIds = useMemo(
+    () => new Set(rows.map((row) => String(row.employee_id || "").toLowerCase()).filter(Boolean)),
+    [rows],
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -258,9 +266,14 @@ export default function AdminUsersPage() {
       title="Manajemen User"
       subtitle="Kelola user, driver, PIC, dan super admin dari endpoint users/auth backend."
       actions={
-        <PrimaryButton icon={Plus} onClick={openCreateModal}>
-          Tambah User
-        </PrimaryButton>
+        <div className="d-flex flex-wrap gap-2">
+          <GhostButton icon={FileSpreadsheet} onClick={() => setShowImportModal(true)}>
+            Import Excel
+          </GhostButton>
+          <PrimaryButton icon={Plus} onClick={openCreateModal}>
+            Tambah User
+          </PrimaryButton>
+        </div>
       }
     >
       <div className="row g-3 mb-4">
@@ -458,6 +471,13 @@ export default function AdminUsersPage() {
           </Button>
         </Modal.Footer>
       </Modal>
+      <UserImportModal
+        show={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        locations={locations}
+        existingEmployeeIds={existingEmployeeIds}
+        onImportDone={loadData}
+      />
     </AdminPageShell>
   );
 }
