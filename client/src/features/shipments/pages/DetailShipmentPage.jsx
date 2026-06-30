@@ -139,7 +139,7 @@ function getEventMeta(eventType) {
       description: "Shipment discan oleh PIC di lokasi asal.",
     },
     added_to_box: {
-      label: "Masuk box",
+      label: "Proses Packing", //Masuk Box
       icon: Box,
       description: "Shipment dimasukkan ke dalam box.",
     },
@@ -149,7 +149,7 @@ function getEventMeta(eventType) {
       description: "Shipment dimasukkan kembali ke box.",
     },
     box_locked: {
-      label: "Box dikunci",
+      label: "Menunggu Pengiriman", //Box dikunci
       icon: Box,
       description: "Box shipment sudah dikunci oleh PIC.",
     },
@@ -164,7 +164,7 @@ function getEventMeta(eventType) {
       description: "Tujuan perjalanan driver ditentukan.",
     },
     departed: {
-      label: "Driver berangkat",
+      label: "Dalam Pengiriman Driver", //Driver berangkat
       icon: Truck,
       description: "Trip driver mulai berjalan.",
     },
