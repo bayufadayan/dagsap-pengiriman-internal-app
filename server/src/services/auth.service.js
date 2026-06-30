@@ -6,7 +6,7 @@ import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#
 import { AppError } from '#errors/app.error';
 import { sendEmail } from '#utils/sendEmail';
 
-const { User, Location } = db;
+const { User, Location, UserRole } = db;
 
 export const loginService = async ({ identifier, password }) => {
   const user = await User.findOne({
@@ -28,11 +28,26 @@ export const loginService = async ({ identifier, password }) => {
     attributes: ['id', 'name', 'code'],
   });
 
+  const userRoles = await UserRole.findAll({
+    where: {
+      user_id: user.id,
+    },
+    attributes: ['role'],
+    order: [['created_at', 'ASC']],
+  });
+
+  let roles = userRoles.map((item) => item.role);
+
+  if (!roles.includes(user.role)) {
+    roles = [user.role, ...roles];
+  }
+
   const tokenPayload = {
     id: user.id,
     email: user.email,
     employee_id: user.employee_id,
     role: user.role,
+    roles,
     phone: user.phone,
     position: user.position,
     location: locationDetails,
@@ -50,6 +65,7 @@ export const loginService = async ({ identifier, password }) => {
       email: user.email,
       employee_id: user.employee_id,
       role: user.role,
+      roles,
       phone: user.phone,
       position: user.position,
       location: locationDetails,
@@ -100,6 +116,7 @@ export const registerService = async ({
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
+  const defaultRole = role || 'user';
 
   const newUser = await User.create({
     employee_id,
@@ -107,9 +124,14 @@ export const registerService = async ({
     email,
     password: hashedPassword,
     phone,
-    role: role || 'USER',
+    role: defaultRole,
     position,
     default_location_id,
+  });
+
+  await UserRole.create({
+    user_id: newUser.id,
+    role: defaultRole,
   });
 
   return {
@@ -118,6 +140,7 @@ export const registerService = async ({
     name: newUser.name,
     email: newUser.email,
     role: newUser.role,
+    roles: [defaultRole],
     phone: newUser.phone,
     position: newUser.position,
     default_location_id: newUser.default_location_id,
