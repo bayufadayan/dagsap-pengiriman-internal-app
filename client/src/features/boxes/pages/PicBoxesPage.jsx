@@ -770,7 +770,7 @@ function BoxCard({ box, onAction }) {
 
   return (
     <div
-      className="tracking-row w-100 text-start"
+      className="tracking-row w-100 text-start border shadow-sm"
       style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">

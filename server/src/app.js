@@ -5,7 +5,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import path from 'path';
 import cookieParser from 'cookie-parser';
-import { authLimiter } from '#middlewares/rateLimit.middleware';
+// import { authLimiter } from '#middlewares/rateLimit.middleware';
 import sequelize from '#config/db.config';
 import { corsOptions } from '#config/cors.config';
 import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
@@ -57,7 +57,8 @@ app.get('/ping', (req, res) => {
     },
   });
 });
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
+// app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);

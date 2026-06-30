@@ -8,6 +8,7 @@ import './index.css';
 import "@/styles/main-layout.css";
 import '@/styles/airmail-theme.css';
 import '@/styles/reusable-components.css';
+import '@/styles/ag-grid.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

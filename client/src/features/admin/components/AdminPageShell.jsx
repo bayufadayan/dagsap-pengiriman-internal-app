@@ -21,7 +21,13 @@ function AdminGreeting() {
   );
 }
 
-export default function AdminPageShell({ title, subtitle, eyebrow = "Admin Panel", actions, children }) {
+export default function AdminPageShell({
+  title,
+  subtitle,
+  eyebrow = "Admin Panel",
+  actions,
+  children,
+}) {
   const navigate = useNavigate();
   const location = useLocation();
 
