@@ -688,6 +688,7 @@ export default function CreateShipmentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdShipment, setCreatedShipment] = useState(null);
   const [recipientPrefix, setRecipientPrefix] = useState("");
+  const [recipientAlias, setRecipientAlias] = useState("");
 
   const originLocationName = getLocationName(currentUser, overrideOrigin);
   const originLocationId = getLocationId(currentUser, overrideOrigin);
@@ -783,6 +784,7 @@ export default function CreateShipmentPage() {
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
         recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
+        recipient_alias: recipientAlias || null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
@@ -1045,8 +1047,8 @@ export default function CreateShipmentPage() {
                       <div className="mt-3">
                         <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
                         <TextInput
-                          // value={recipientAlias}
-                          // onChange={(e) => setRecipientAlias(e.target.value)}
+                          value={recipientAlias}
+                          onChange={(e) => setRecipientAlias(e.target.value)}
                           placeholder="Contoh: Bapak Agus, Ibu Sari, Pak RT"
                         />
                       </div>
