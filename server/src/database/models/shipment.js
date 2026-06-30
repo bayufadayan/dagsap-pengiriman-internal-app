@@ -130,6 +130,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(150),
         allowNull: false,
       },
+      recipient_alias: {
+        type: DataTypes.STRING(150),
+        allowNull: true,
+      },
       recipient_phone: {
         type: DataTypes.STRING(30),
         allowNull: true,

@@ -303,6 +303,7 @@ export const createShipmentService = async (userId, payload) => {
         sender_phone: payload.sender_phone || null,
         recipient_id: payload.recipient_id || null,
         recipient_name: payload.recipient_name,
+        recipient_alias: payload.recipient_alias || null,
         recipient_phone: payload.recipient_phone || null,
         origin_location_id: payload.origin_location_id,
         destination_location_id: payload.destination_location_id,
