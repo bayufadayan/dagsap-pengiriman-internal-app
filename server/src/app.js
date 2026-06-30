@@ -23,6 +23,7 @@ import deliveryProofRoutes from '#routes/delivery-proof.routes';
 import complaintRoutes from '#routes/complaint.routes';
 import notificationLogRoutes from '#routes/notification-log.routes';
 import dashboardRoutes from '#routes/dashboard.routes';
+import userRoleRoutes from '#routes/user-role.routes';
 
 const app = express();
 const PORT = process.env.PORT;
@@ -62,6 +63,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/user-roles', userRoleRoutes);
 app.use('/api/boxes', boxRoutes);
 app.use('/api/driver-trips', driverTripRoutes);
 app.use('/api/shipments', shipmentRoutes);
