@@ -8,12 +8,15 @@ import {
   Clock3,
   Filter,
   Inbox,
+  ListChecks,
   Loader2,
   MapPin,
+  Package,
   RefreshCcw,
   Search,
   Truck,
   UserRound,
+  X,
   XCircle,
 } from "lucide-react";
 
@@ -100,6 +103,28 @@ function getStatusMeta(status) {
   );
 }
 
+function getShipmentStatusMeta(status) {
+  const normalized = String(status || "pending").toLowerCase();
+
+  const map = {
+    pending: { label: "Pending", variant: "pending" },
+    at_origin: { label: "Di Asal", variant: "pending" },
+    ready_for_pickup: { label: "Siap Pickup", variant: "transit" },
+    boxed: { label: "Boxed", variant: "transit" },
+    picked_up: { label: "Dipickup", variant: "transit" },
+    in_transit: { label: "Berjalan", variant: "transit" },
+    at_location: { label: "Di Lokasi", variant: "transit" },
+    delivered: { label: "Terkirim", variant: "done" },
+    confirmed: { label: "Dikonfirmasi", variant: "done" },
+    completed: { label: "Selesai", variant: "done" },
+    return_requested: { label: "Request Return", variant: "urgent" },
+    returning: { label: "Returning", variant: "transit" },
+    cancelled: { label: "Batal", variant: "urgent" },
+  };
+
+  return map[normalized] || { label: normalized.replaceAll("_", " "), variant: "pending" };
+}
+
 function getLocationId(user) {
   return (
     user?.default_location_id ||
@@ -130,6 +155,8 @@ function getTripShipmentCount(trip) {
       trip?.shipments_count ||
       trip?.box?.shipment_count ||
       trip?.box?.shipments_count ||
+      trip?.box?.box_shipments_count ||
+      trip?.box?.active_shipments_count ||
       trip?.box?.boxShipments?.filter((item) => !item.removed_at).length ||
       trip?.currentShipments?.length ||
       0,
@@ -171,6 +198,31 @@ function resolveTripsResponse(payload) {
       totalData: 0,
       totalPage: 1,
     },
+  };
+}
+
+function getBoxShipmentsFromResponse(payload) {
+  const data = payload?.data ?? payload;
+
+  if (Array.isArray(data?.box_shipments)) return data.box_shipments;
+  if (Array.isArray(data?.boxShipments)) return data.boxShipments;
+  if (Array.isArray(data?.rows)) return data.rows;
+  if (Array.isArray(data?.data?.rows)) return data.data.rows;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data)) return data;
+
+  return [];
+}
+
+function normalizeBoxShipment(entry) {
+  const shipment = entry?.shipment || entry;
+
+  return {
+    ...shipment,
+    boxShipmentId: entry?.id,
+    added_at: entry?.added_at,
+    removed_at: entry?.removed_at,
+    addedBy: entry?.addedBy,
   };
 }
 
@@ -349,17 +401,76 @@ function StatTile({ icon: Icon, label, value, description }) {
   );
 }
 
-function TripCard({ trip, onDetail }) {
+function ModalShell({ children, maxWidth = 760, onClose }) {
+  return (
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1080, padding: "1rem" }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
+      <div
+        className="bg-white w-100"
+        style={{
+          maxWidth,
+          borderRadius: 10,
+          border: "1px solid var(--airmail-pale)",
+          overflow: "hidden",
+          maxHeight: "92vh",
+        }}
+      >
+        <div className="airmail-stripe" style={{ height: 6 }} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ModalHeader({ icon: Icon, title, description, onClose }) {
+  return (
+    <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+      <SectionTitle icon={Icon} title={title} description={description} />
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 6,
+          border: "1px solid var(--airmail-pale)",
+          color: "var(--airmail-ink)",
+        }}
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }) {
+  return (
+    <div className="tracking-row">
+      <div className="tracking-code mb-1">{label}</div>
+      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+        {safeText(value)}
+      </div>
+    </div>
+  );
+}
+
+function TripCard({ trip, onDetail, onShowShipments }) {
   const statusMeta = getStatusMeta(trip?.status);
   const StatusIcon = statusMeta.icon;
   const box = trip?.box;
   const fromLocation = trip?.fromLocation;
   const toLocation = trip?.toLocation;
+  const shipmentCount = getTripShipmentCount(trip);
 
   return (
-    <button
-      type="button"
-      onClick={onDetail}
+    <div
       className="tracking-row w-100 text-start border-0"
       style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem" }}
     >
@@ -398,7 +509,7 @@ function TripCard({ trip, onDetail }) {
         <span className="text-truncate">{safeText(toLocation?.name)}</span>
       </div>
 
-      <div className="row g-2">
+      <div className="row g-2 mb-3">
         <div className="col-6 col-md-3">
           <div
             style={{
@@ -432,7 +543,7 @@ function TripCard({ trip, onDetail }) {
               className="body-font fw-bold"
               style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
             >
-              {getTripShipmentCount(trip)}
+              {shipmentCount}
             </div>
           </div>
         </div>
@@ -462,7 +573,184 @@ function TripCard({ trip, onDetail }) {
           </div>
         </div>
       </div>
-    </button>
+
+      <div className="d-flex flex-column flex-md-row gap-2">
+        <button
+          type="button"
+          onClick={onDetail}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            border: "1px solid var(--airmail-pale)",
+            color: "var(--airmail-ink)",
+            backgroundColor: "#fff",
+            borderRadius: 6,
+            minHeight: 42,
+            padding: "0 0.85rem",
+            fontSize: "0.82rem",
+            flex: 1,
+          }}
+        >
+          <Truck size={15} />
+          Detail Trip
+        </button>
+
+        <button
+          type="button"
+          onClick={onShowShipments}
+          disabled={!box?.id}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            backgroundColor: "var(--airmail-mid)",
+            color: "var(--airmail-white)",
+            borderRadius: 6,
+            border: "none",
+            minHeight: 42,
+            padding: "0 0.85rem",
+            fontSize: "0.82rem",
+            opacity: box?.id ? 1 : 0.55,
+            flex: 1,
+          }}
+        >
+          <ListChecks size={15} />
+          Lihat Shipment
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onClose, onRetry }) {
+  const statusMeta = getStatusMeta(trip?.status);
+
+  return (
+    <ModalShell maxWidth={820} onClose={onClose}>
+      <div className="p-3 p-md-4" style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}>
+        <ModalHeader
+          icon={ListChecks}
+          title="Daftar Shipment Incoming"
+          description={box?.code || trip?.code || "Shipment dalam box incoming."}
+          onClose={onClose}
+        />
+
+        <div className="row g-2 mb-3">
+          <div className="col-12 col-md-4">
+            <InfoRow label="TRIP" value={trip?.code} />
+          </div>
+          <div className="col-12 col-md-4">
+            <InfoRow label="BOX" value={box?.code} />
+          </div>
+          <div className="col-12 col-md-4">
+            <InfoRow label="STATUS TRIP" value={statusMeta.label} />
+          </div>
+        </div>
+
+        {isLoading && (
+          <div className="d-flex align-items-center justify-content-center gap-2 py-4">
+            <Loader2 size={18} className="spin" />
+            <span className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+              Memuat shipment...
+            </span>
+          </div>
+        )}
+
+        {!isLoading && errorMessage && (
+          <div className="tracking-row">
+            <div className="d-flex align-items-start gap-2">
+              <AlertCircle size={18} color="#c8482a" className="mt-1" />
+              <div>
+                <div
+                  className="body-font fw-semibold mb-1"
+                  style={{ color: "#c8482a", fontSize: "0.86rem" }}
+                >
+                  Gagal memuat shipment
+                </div>
+                <p
+                  className="body-font mb-3"
+                  style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.82rem" }}
+                >
+                  {errorMessage}
+                </p>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="btn fw-semibold"
+                  style={{
+                    backgroundColor: "var(--airmail-mid)",
+                    color: "var(--airmail-white)",
+                    borderRadius: 6,
+                    border: "none",
+                    minHeight: 38,
+                    padding: "0 0.9rem",
+                    fontSize: "0.82rem",
+                  }}
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && shipments.length === 0 && (
+          <div className="text-center py-4">
+            <Package size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
+            <h2
+              className="header-font fw-bold mt-3 mb-1"
+              style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+            >
+              Belum ada shipment
+            </h2>
+            <p
+              className="body-font mb-0"
+              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+            >
+              Box ini belum memiliki shipment aktif atau data shipment belum dikirim oleh backend.
+            </p>
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && shipments.length > 0 && (
+          <div className="d-flex flex-column gap-2">
+            {shipments.map((entry, index) => {
+              const shipment = normalizeBoxShipment(entry);
+              const shipmentStatusMeta = getShipmentStatusMeta(shipment.status);
+
+              return (
+                <div key={entry.id || shipment.id || index} className="tracking-row">
+                  <div className="d-flex align-items-start justify-content-between gap-3">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="tracking-code mb-1">
+                        {safeText(shipment.code, `SHIPMENT-${index + 1}`)}
+                      </div>
+
+                      <div
+                        className="body-font fw-semibold text-truncate"
+                        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                      >
+                        {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+                      </div>
+
+                      <div
+                        className="body-font"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                      >
+                        Ditambahkan: {formatDate(entry?.added_at || shipment?.added_at)}
+                        {" · "}
+                        {entry?.addedBy?.name || shipment?.addedBy?.name || "-"}
+                      </div>
+                    </div>
+
+                    <span className={`status-stamp status-stamp--${shipmentStatusMeta.variant}`}>
+                      {shipmentStatusMeta.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </ModalShell>
   );
 }
 
@@ -571,6 +859,12 @@ export default function PicIncomingBoxPage() {
   const [isFetching, setIsFetching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const [shipmentTrip, setShipmentTrip] = useState(null);
+  const [shipmentBox, setShipmentBox] = useState(null);
+  const [boxShipments, setBoxShipments] = useState([]);
+  const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
+  const [shipmentListError, setShipmentListError] = useState("");
+
   const queryParams = useMemo(() => {
     return {
       page,
@@ -605,6 +899,20 @@ export default function PicIncomingBoxPage() {
     }
   }, [page, queryParams]);
 
+  const loadBoxShipments = useCallback(async (box) => {
+    if (!box?.id) {
+      return [];
+    }
+
+    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+      params: {
+        active_only: true,
+      },
+    });
+
+    return getBoxShipmentsFromResponse(response.data);
+  }, []);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTrips();
@@ -625,6 +933,61 @@ export default function PicIncomingBoxPage() {
   function handleStatusChange(status) {
     setActiveStatus(status);
     setPage(1);
+  }
+
+  async function openShipmentList(trip) {
+    const box = trip?.box;
+
+    if (!box?.id) {
+      setShipmentTrip(trip);
+      setShipmentBox(null);
+      setBoxShipments([]);
+      setShipmentListError("Box belum tersedia pada trip ini.");
+      return;
+    }
+
+    setShipmentTrip(trip);
+    setShipmentBox(box);
+    setBoxShipments([]);
+    setShipmentListError("");
+    setIsShipmentListLoading(true);
+
+    try {
+      const shipments = await loadBoxShipments(box);
+      setBoxShipments(shipments);
+    } catch (error) {
+      setShipmentListError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
+      );
+    } finally {
+      setIsShipmentListLoading(false);
+    }
+  }
+
+  async function retryLoadShipmentList() {
+    if (!shipmentBox?.id) return;
+
+    setShipmentListError("");
+    setIsShipmentListLoading(true);
+
+    try {
+      const shipments = await loadBoxShipments(shipmentBox);
+      setBoxShipments(shipments);
+    } catch (error) {
+      setShipmentListError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
+      );
+    } finally {
+      setIsShipmentListLoading(false);
+    }
+  }
+
+  function closeShipmentList() {
+    setShipmentTrip(null);
+    setShipmentBox(null);
+    setBoxShipments([]);
+    setShipmentListError("");
+    setIsShipmentListLoading(false);
   }
 
   const summary = useMemo(() => {
@@ -781,6 +1144,7 @@ export default function PicIncomingBoxPage() {
                         key={trip.id}
                         trip={trip}
                         onDetail={() => navigate(`/pic/incoming-box/${trip.id}`)}
+                        onShowShipments={() => openShipmentList(trip)}
                       />
                     ))}
                   </div>
@@ -862,7 +1226,7 @@ export default function PicIncomingBoxPage() {
                         style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
                       >
                         Buka detail trip, tandai sampai lokasi, lalu scan box untuk mengeluarkan
-                        shipment.
+                        shipment. Daftar shipment bisa dilihat langsung dari tombol pada kartu trip.
                       </div>
                     </div>
                   </div>
@@ -884,7 +1248,7 @@ export default function PicIncomingBoxPage() {
                     }}
                   >
                     Kalau data belum muncul, pastikan akun PIC punya lokasi default dan backend
-                    sudah membuka akses endpoint daftar trip untuk role PIC.
+                    sudah membuka akses endpoint daftar trip dan isi box untuk role PIC.
                   </p>
                 </SoftCard>
               </div>
@@ -892,6 +1256,18 @@ export default function PicIncomingBoxPage() {
           </div>
         </div>
       </div>
+
+      {shipmentTrip && (
+        <ShipmentListModal
+          trip={shipmentTrip}
+          box={shipmentBox}
+          shipments={boxShipments}
+          isLoading={isShipmentListLoading}
+          errorMessage={shipmentListError}
+          onClose={closeShipmentList}
+          onRetry={retryLoadShipmentList}
+        />
+      )}
     </MainLayout>
   );
 }

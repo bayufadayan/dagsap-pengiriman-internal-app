@@ -12,6 +12,7 @@ import ShipmentTracking from './shipment-tracking.js';
 import DeliveryProof from './delivery-proof.js';
 import Complaint from './complaint.js';
 import NotificationLog from './notification-log.js';
+import UserRole from './userrole.js';
 
 const db = {};
 
@@ -26,6 +27,7 @@ db.ShipmentTracking = ShipmentTracking(sequelize, DataTypes);
 db.DeliveryProof = DeliveryProof(sequelize, DataTypes);
 db.Complaint = Complaint(sequelize, DataTypes);
 db.NotificationLog = NotificationLog(sequelize, DataTypes);
+db.UserRole = UserRole(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {

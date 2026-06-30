@@ -6,7 +6,7 @@ import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#
 import { AppError } from '#errors/app.error';
 import { sendEmail } from '#utils/sendEmail';
 
-const { User, Location } = db;
+const { User, Location, UserRole } = db;
 
 export const loginService = async ({ identifier, password }) => {
   const user = await User.findOne({
@@ -28,11 +28,26 @@ export const loginService = async ({ identifier, password }) => {
     attributes: ['id', 'name', 'code'],
   });
 
+  const userRoles = await UserRole.findAll({
+    where: {
+      user_id: user.id,
+    },
+    attributes: ['role'],
+    order: [['created_at', 'ASC']],
+  });
+
+  let roles = userRoles.map((item) => item.role);
+
+  if (!roles.includes(user.role)) {
+    roles = [user.role, ...roles];
+  }
+
   const tokenPayload = {
     id: user.id,
     email: user.email,
     employee_id: user.employee_id,
     role: user.role,
+    roles,
     phone: user.phone,
     position: user.position,
     location: locationDetails,
@@ -50,6 +65,7 @@ export const loginService = async ({ identifier, password }) => {
       email: user.email,
       employee_id: user.employee_id,
       role: user.role,
+      roles,
       phone: user.phone,
       position: user.position,
       location: locationDetails,
@@ -64,14 +80,65 @@ export const refreshSessionService = async (token) => {
 
   try {
     const decoded = verifyRefreshToken(token);
-    const newAccessToken = generateAccessToken({
-      id: decoded.id,
-      email: decoded.email,
-      role: decoded.role,
+    const user = await User.findByPk(decoded.id);
+
+    if (!user) {
+      throw new AppError('User tidak ditemukan', 404);
+    }
+    if (!user.is_active) {
+      throw new AppError('Akun tidak aktif', 403);
+    }
+
+    const locationDetails = await Location.findByPk(user.default_location_id, {
+      attributes: ['id', 'name', 'code'],
     });
 
-    return { accessToken: newAccessToken };
-  } catch {
+    const userRoles = await UserRole.findAll({
+      where: {
+        user_id: user.id,
+      },
+      attributes: ['role'],
+      order: [['created_at', 'ASC']],
+    });
+
+    let roles = userRoles.map((item) => item.role);
+
+    if (!roles.includes(user.role)) {
+      roles = [user.role, ...roles];
+    }
+
+    const activeRole = roles.includes(decoded.role) ? decoded.role : user.role;
+    const tokenPayload = {
+      id: user.id,
+      email: user.email,
+      employee_id: user.employee_id,
+      role: activeRole,
+      roles,
+      phone: user.phone,
+      position: user.position,
+      location: locationDetails,
+    };
+
+    const newAccessToken = generateAccessToken(tokenPayload);
+    return {
+      accessToken: newAccessToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        employee_id: user.employee_id,
+        role: activeRole,
+        roles,
+        phone: user.phone,
+        position: user.position,
+        location: locationDetails,
+      },
+    };
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
     throw new AppError(
       'Refresh token tidak valid atau sudah kedaluwarsa, silakan login ulang',
       401
@@ -100,6 +167,7 @@ export const registerService = async ({
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
+  const defaultRole = role || 'user';
 
   const newUser = await User.create({
     employee_id,
@@ -107,9 +175,14 @@ export const registerService = async ({
     email,
     password: hashedPassword,
     phone,
-    role: role || 'USER',
+    role: defaultRole,
     position,
     default_location_id,
+  });
+
+  await UserRole.create({
+    user_id: newUser.id,
+    role: defaultRole,
   });
 
   return {
@@ -118,6 +191,7 @@ export const registerService = async ({
     name: newUser.name,
     email: newUser.email,
     role: newUser.role,
+    roles: [defaultRole],
     phone: newUser.phone,
     position: newUser.position,
     default_location_id: newUser.default_location_id,
@@ -204,4 +278,70 @@ export const resetPasswordService = async ({ token, newPassword }) => {
 
 export const logoutService = async () => {
   return true;
+};
+
+export const switchRoleService = async (userId, requestedRole) => {
+  if (!requestedRole || typeof requestedRole !== 'string') {
+    throw new AppError('Role wajib diisi', 400);
+  }
+
+  const role = requestedRole.trim().toLowerCase();
+
+  const user = await User.findByPk(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.is_active) {
+    throw new AppError('Akun tidak aktif', 403);
+  }
+
+  const userRoles = await UserRole.findAll({
+    where: {
+      user_id: user.id,
+    },
+    attributes: ['role'],
+    order: [['created_at', 'ASC']],
+  });
+
+  const roles = userRoles.map((item) => item.role);
+
+  if (!roles.includes(role)) {
+    throw new AppError('Role tidak tersedia untuk akun ini', 403);
+  }
+
+  const locationDetails = await Location.findByPk(user.default_location_id, {
+    attributes: ['id', 'name', 'code'],
+  });
+
+  const tokenPayload = {
+    id: user.id,
+    email: user.email,
+    employee_id: user.employee_id,
+    role,
+    roles,
+    phone: user.phone,
+    position: user.position,
+    location: locationDetails,
+  };
+
+  const accessToken = generateAccessToken(tokenPayload);
+  const refreshToken = generateRefreshToken(tokenPayload);
+
+  return {
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      employee_id: user.employee_id,
+      role,
+      roles,
+      phone: user.phone,
+      position: user.position,
+      location: locationDetails,
+    },
+  };
 };

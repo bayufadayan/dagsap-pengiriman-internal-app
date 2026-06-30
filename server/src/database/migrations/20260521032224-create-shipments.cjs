@@ -64,6 +64,11 @@ module.exports = {
         allowNull: false,
         comment: 'Nama penerima akhir. Bisa override dari nama user',
       },
+      recipient_alias: {
+        type: Sequelize.STRING(150),
+        allowNull: true,
+        comment: 'Alias atau nama panggilan penerima',
+      },
       recipient_phone: {
         type: Sequelize.STRING(30),
         allowNull: true,

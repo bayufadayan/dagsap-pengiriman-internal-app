@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
-import useAuthStore from "@/stores/authStore";
+import Greeting from "../components/Greeting";
 import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 
@@ -130,27 +130,6 @@ function getToneColors(tone) {
   };
 
   return map[tone] || map.info;
-}
-
-function Greeting() {
-  const user = useAuthStore((state) => state.user);
-
-  return (
-    <div>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.82rem" }}
-      >
-        Selamat datang kembali,
-      </p>
-      <h1
-        className="header-font fw-bold mb-0"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}
-      >
-        {user?.name || "User"}
-      </h1>
-    </div>
-  );
 }
 
 function SoftCard({ children, className = "", style }) {

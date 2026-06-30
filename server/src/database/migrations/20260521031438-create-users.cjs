@@ -34,6 +34,7 @@ module.exports = {
         type: Sequelize.ENUM(...Object.values(ROLE)),
         allowNull: false,
         defaultValue: ROLE.USER,
+        comment: 'Default role user saat login pertama kali',
       },
       phone: {
         type: Sequelize.STRING(30),

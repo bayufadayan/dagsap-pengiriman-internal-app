@@ -10,6 +10,11 @@ export default (sequelize, DataTypes) => {
         as: 'defaultLocation',
       });
 
+      User.hasMany(models.UserRole, {
+        foreignKey: 'user_id',
+        as: 'userRoles',
+      });
+
       User.hasMany(models.Shipment, {
         foreignKey: 'created_by_id',
         as: 'createdShipments',
@@ -97,6 +102,7 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM(...Object.values(ROLE)),
         allowNull: false,
         defaultValue: ROLE.USER,
+        comment: 'Default role while first-time login',
       },
       phone: {
         type: DataTypes.STRING(30),

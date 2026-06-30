@@ -34,9 +34,7 @@ function makeId() {
 
 function generateFieldName() {
   const today = new Date();
-  const datePart = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(
-    today.getDate(),
-  ).padStart(2, "0")}`;
+  const datePart = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}`;
   const randomPart = Math.random().toString(36).slice(2, 8);
 
   return `item-${datePart}-${randomPart}`;
@@ -67,13 +65,7 @@ function getApiMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi."
 }
 
 function getUserLocation(user) {
-  return (
-    user?.location ||
-    user?.defaultLocation ||
-    user?.default_location ||
-    user?.default_location_data ||
-    null
-  );
+  return user?.location || user?.defaultLocation || user?.default_location || user?.default_location_data || null;
 }
 
 function getLocationId(user, overrideOrigin) {
@@ -87,20 +79,11 @@ function getLocationName(user, overrideOrigin) {
 }
 
 function getLocationSubtitle(item) {
-  return (
-    [item?.code, item?.address].filter(Boolean).join(" · ") || item?.type || "Tidak ada detail"
-  );
+  return [item?.code, item?.address].filter(Boolean).join(" · ") || item?.type || "Tidak ada detail";
 }
 
 function getUserSubtitle(item) {
-  return (
-    item?.defaultLocation?.name ||
-    item?.location?.name ||
-    item?.location ||
-    item?.email ||
-    item?.phone ||
-    "Tidak ada detail"
-  );
+  return item?.defaultLocation?.name || item?.location?.name || item?.location || item?.email || item?.phone || "Tidak ada detail";
 }
 
 async function searchLocations(keyword) {
@@ -153,17 +136,11 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -174,10 +151,7 @@ function SectionTitle({ icon: Icon, title, description }) {
 
 function FieldLabel({ children }) {
   return (
-    <label
-      className="body-font fw-semibold mb-1"
-      style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-    >
+    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
       {children}
     </label>
   );
@@ -368,28 +342,19 @@ function SearchSelect({
           ))}
 
           {!isFetching && keyword.trim() && options.length === 0 && !errorMessage && (
-            <div
-              className="body-font"
-              style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.6 }}
-            >
+            <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
               Data tidak ditemukan.
             </div>
           )}
 
           {!isFetching && errorMessage && (
-            <div
-              className="body-font"
-              style={{ padding: "0.8rem 0.9rem", color: "#c8482a", fontSize: "0.82rem" }}
-            >
+            <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "#c8482a", fontSize: "0.82rem" }}>
               {errorMessage}
             </div>
           )}
 
           {!keyword.trim() && (
-            <div
-              className="body-font"
-              style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.5 }}
-            >
+            <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.5 }}>
               Ketik untuk mencari.
             </div>
           )}
@@ -403,10 +368,7 @@ function ToastNotice({ message, onClose }) {
   if (!message) return null;
 
   return (
-    <div
-      className="position-fixed end-0 top-0 p-3"
-      style={{ zIndex: 1080, maxWidth: 420, width: "100%" }}
-    >
+    <div className="position-fixed end-0 top-0 p-3" style={{ zIndex: 1080, maxWidth: 420, width: "100%" }}>
       <div
         className="bg-white d-flex align-items-start gap-3"
         style={{
@@ -419,16 +381,10 @@ function ToastNotice({ message, onClose }) {
       >
         <XCircle size={18} color="#c8482a" className="flex-shrink-0 mt-1" />
         <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div
-            className="body-font fw-semibold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-          >
+          <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
             Data belum sesuai
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}>
             {message}
           </div>
         </div>
@@ -483,29 +439,17 @@ function SuccessModal({ shipment, onDetail, onDashboard }) {
             <CheckCircle2 size={27} />
           </div>
 
-          <h2
-            className="header-font fw-bold mb-2"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}
-          >
+          <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}>
             Pengiriman berhasil dibuat
           </h2>
 
-          <p
-            className="body-font mb-3"
-            style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.84rem" }}
-          >
+          <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.84rem" }}>
             Shipment sudah masuk ke sistem dan menunggu proses dari PIC.
           </p>
 
-          <div
-            className="tracking-row text-start mb-3"
-            style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-          >
+          <div className="tracking-row text-start mb-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
             <div className="tracking-code mb-1">KODE SHIPMENT</div>
-            <div
-              className="body-font fw-semibold"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-            >
+            <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
               {shipment.code || "-"}
             </div>
           </div>
@@ -625,21 +569,12 @@ function ItemModal({ initialItem, onSave, onClose }) {
           <div className="row g-3">
             <div className="col-12 col-md-8">
               <FieldLabel>Nama Barang</FieldLabel>
-              <TextInput
-                value={itemName}
-                onChange={(event) => setItemName(event.target.value)}
-                placeholder="Contoh: Dokumen kontrak"
-              />
+              <TextInput value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder="Contoh: Dokumen kontrak" />
             </div>
 
             <div className="col-12 col-md-4">
               <FieldLabel>Jumlah</FieldLabel>
-              <TextInput
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-              />
+              <TextInput type="number" min="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
             </div>
 
             <div className="col-12">
@@ -676,39 +611,24 @@ function ItemModal({ initialItem, onSave, onClose }) {
                     }}
                   >
                     {imagePreviewUrl ? (
-                      <img
-                        src={imagePreviewUrl}
-                        alt="Preview"
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
+                      <img src={imagePreviewUrl} alt="Preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     ) : (
                       <FileImage size={19} />
                     )}
                   </div>
 
                   <div style={{ minWidth: 0 }}>
-                    <p
-                      className="body-font fw-semibold mb-1 text-truncate"
-                      style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                    >
+                    <p className="body-font fw-semibold mb-1 text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                       {imageFile ? imageFile.name : "Upload foto barang"}
                     </p>
-                    <p
-                      className="body-font mb-0"
-                      style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-                    >
+                    <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
                       JPG, PNG, WEBP. Maksimal 5MB per file.
                     </p>
                   </div>
                 </div>
 
                 <Upload size={18} color="var(--airmail-mid)" />
-                <input
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  className="d-none"
-                  onChange={handleFileChange}
-                />
+                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" className="d-none" onChange={handleFileChange} />
               </label>
             </div>
           </div>
@@ -767,15 +687,14 @@ export default function CreateShipmentPage() {
   const [toastError, setToastError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdShipment, setCreatedShipment] = useState(null);
+  const [recipientPrefix, setRecipientPrefix] = useState("");
+  const [recipientAlias, setRecipientAlias] = useState("");
 
   const originLocationName = getLocationName(currentUser, overrideOrigin);
   const originLocationId = getLocationId(currentUser, overrideOrigin);
 
   const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
-  const totalQuantity = useMemo(
-    () => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0),
-    [items],
-  );
+  const totalQuantity = useMemo(() => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0), [items]);
 
   function showError(message) {
     setFormError(message);
@@ -809,8 +728,7 @@ export default function CreateShipmentPage() {
     if (!currentUser?.id) return "Data user login belum tersedia.";
     if (!originLocationId) return "Lokasi asal belum tersedia. Pilih lokasi asal secara manual.";
     if (!destination?.id) return "Pilih lokasi tujuan terlebih dahulu.";
-    if (destination.id === originLocationId)
-      return "Lokasi tujuan tidak boleh sama dengan lokasi asal.";
+    if (destination.id === originLocationId) return "Lokasi tujuan tidak boleh sama dengan lokasi asal.";
     if (!recipient?.id) return "Pilih penerima terlebih dahulu.";
     if (recipient.id === currentUser.id) return "Penerima tidak boleh sama dengan pengirim.";
     if (items.length === 0) return "Tambahkan minimal satu barang.";
@@ -821,9 +739,7 @@ export default function CreateShipmentPage() {
     const invalidQuantity = items.find((item) => Number(item.quantity) < 1);
     if (invalidQuantity) return "Jumlah barang minimal 1.";
 
-    const oversizedFile = items.find(
-      (item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024,
-    );
+    const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
     if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
 
     return "";
@@ -867,7 +783,8 @@ export default function CreateShipmentPage() {
         sender_name: currentUser.name,
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
-        recipient_name: recipient.name,
+        recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
+        recipient_alias: recipientAlias || null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
@@ -914,16 +831,10 @@ export default function CreateShipmentPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Buat permintaan baru
               </p>
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Buat Pengiriman
               </h1>
             </div>
@@ -982,19 +893,11 @@ export default function CreateShipmentPage() {
 
                 <div>
                   <div className="tracking-code mb-1">LOKASI ASAL</div>
-                  <h2
-                    className="header-font fw-bold mb-1"
-                    style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-                  >
+                  <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
                     {originLocationName}
                   </h2>
-                  <p
-                    className="body-font mb-0"
-                    style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.8rem" }}
-                  >
-                    {overrideOrigin
-                      ? "Lokasi asal diganti manual."
-                      : "Default dari akun yang sedang login."}
+                  <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.8rem" }}>
+                    {overrideOrigin ? "Lokasi asal diganti manual." : "Default dari akun yang sedang login."}
                   </p>
                 </div>
               </div>
@@ -1037,11 +940,7 @@ export default function CreateShipmentPage() {
             <div className="col-12 col-lg-8">
               <div className="d-flex flex-column gap-3">
                 <SoftCard>
-                  <SectionTitle
-                    icon={MapPin}
-                    title="Lokasi Tujuan"
-                    description="Tentukan tujuan akhir pengiriman."
-                  />
+                  <SectionTitle icon={MapPin} title="Lokasi Tujuan" description="Tentukan tujuan akhir pengiriman." />
 
                   <SearchSelect
                     label="Lokasi Tujuan"
@@ -1093,6 +992,49 @@ export default function CreateShipmentPage() {
 
                   <div className="row g-3">
                     <div className="col-12">
+                      <FieldLabel>Prefix Penerima</FieldLabel>
+
+                      <div className="d-flex flex-wrap gap-2 mb-3">
+                        <input
+                          type="radio"
+                          className="btn-check"
+                          name="recipientPrefix"
+                          id="prefix-bapak"
+                          value="Bapak"
+                          checked={recipientPrefix === "Bapak"}
+                          onChange={(e) => setRecipientPrefix(e.target.value)}
+                        />
+                        <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-bapak">
+                          Bapak
+                        </label>
+
+                        <input
+                          type="radio"
+                          className="btn-check"
+                          name="recipientPrefix"
+                          id="prefix-ibu"
+                          value="Ibu"
+                          checked={recipientPrefix === "Ibu"}
+                          onChange={(e) => setRecipientPrefix(e.target.value)}
+                        />
+                        <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-ibu">
+                          Ibu
+                        </label>
+
+                        <input
+                          type="radio"
+                          className="btn-check"
+                          name="recipientPrefix"
+                          id="prefix-none"
+                          value=""
+                          checked={recipientPrefix === ""}
+                          onChange={(e) => setRecipientPrefix(e.target.value)}
+                        />
+                        <label className="btn btn-outline-secondary btn-sm" htmlFor="prefix-none">
+                          Tidak pakai
+                        </label>
+                      </div>
+
                       <SearchSelect
                         label="Nama Penerima"
                         placeholder="Cari penerima..."
@@ -1101,6 +1043,15 @@ export default function CreateShipmentPage() {
                         getSubtitle={getUserSubtitle}
                         onChange={setRecipient}
                       />
+
+                      <div className="mt-3">
+                        <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
+                        <TextInput
+                          value={recipientAlias}
+                          onChange={(e) => setRecipientAlias(e.target.value)}
+                          placeholder="Contoh: Bapak Agus, Ibu Sari, Pak RT"
+                        />
+                      </div>
                     </div>
 
                     <div className="col-12 col-md-6">
@@ -1182,9 +1133,7 @@ export default function CreateShipmentPage() {
                           </div>
 
                           <div style={{ minWidth: 0 }}>
-                            <div className="tracking-code mb-1">
-                              ITEM {String(index + 1).padStart(2, "0")}
-                            </div>
+                            <div className="tracking-code mb-1">ITEM {String(index + 1).padStart(2, "0")}</div>
                             <div
                               className="body-font fw-semibold text-truncate"
                               style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
@@ -1228,11 +1177,7 @@ export default function CreateShipmentPage() {
                 </SoftCard>
 
                 <SoftCard>
-                  <SectionTitle
-                    icon={FileImage}
-                    title="Catatan Pengiriman"
-                    description="Instruksi tambahan untuk PIC atau driver."
-                  />
+                  <SectionTitle icon={FileImage} title="Catatan Pengiriman" description="Instruksi tambahan untuk PIC atau driver." />
 
                   <TextArea
                     value={notes}
@@ -1267,40 +1212,28 @@ export default function CreateShipmentPage() {
                 <SoftCard>
                   <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
-                  <h2
-                    className="header-font fw-bold mb-2"
-                    style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-                  >
+                  <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
                     Ringkasan Request
                   </h2>
 
                   <div className="d-flex flex-column gap-2">
                     <div className="tracking-row">
                       <div className="tracking-code">ASAL</div>
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                      >
+                      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                         {originLocationName}
                       </div>
                     </div>
 
                     <div className="tracking-row">
                       <div className="tracking-code">TUJUAN</div>
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                      >
+                      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                         {destination?.name || "Belum dipilih"}
                       </div>
                     </div>
 
                     <div className="tracking-row">
                       <div className="tracking-code">PENERIMA</div>
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                      >
+                      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                         {recipient?.name || "Belum dipilih"}
                       </div>
                     </div>
@@ -1308,10 +1241,7 @@ export default function CreateShipmentPage() {
                     <div className="tracking-row d-flex align-items-center justify-content-between">
                       <div>
                         <div className="tracking-code">TOTAL ITEM</div>
-                        <div
-                          className="body-font"
-                          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                        >
+                        <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                           {items.length} barang · {totalQuantity} qty
                         </div>
                       </div>
@@ -1321,10 +1251,7 @@ export default function CreateShipmentPage() {
                     <div className="tracking-row d-flex align-items-center justify-content-between">
                       <div>
                         <div className="tracking-code">FOTO</div>
-                        <div
-                          className="body-font"
-                          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                        >
+                        <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                           {itemsWithPhoto.length} file siap upload
                         </div>
                       </div>
@@ -1334,10 +1261,7 @@ export default function CreateShipmentPage() {
                     <div className="tracking-row d-flex align-items-center justify-content-between">
                       <div>
                         <div className="tracking-code">ROUND TRIP</div>
-                        <div
-                          className="body-font"
-                          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                        >
+                        <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                           {isRoundTrip ? "Ya, perlu kembali" : "Tidak"}
                         </div>
                       </div>
@@ -1358,8 +1282,7 @@ export default function CreateShipmentPage() {
                       lineHeight: 1.55,
                     }}
                   >
-                    Setelah request dikirim, sistem akan membuat kode shipment dan QR secara
-                    otomatis.
+                    Setelah request dikirim, sistem akan membuat kode shipment dan QR secara otomatis.
                   </p>
                 </SoftCard>
               </div>
@@ -1367,21 +1290,11 @@ export default function CreateShipmentPage() {
           </div>
         </div>
 
-        {editingItem && (
-          <ItemModal
-            initialItem={editingItem}
-            onSave={handleSaveItem}
-            onClose={() => setEditingItem(null)}
-          />
-        )}
+        {editingItem && <ItemModal initialItem={editingItem} onSave={handleSaveItem} onClose={() => setEditingItem(null)} />}
 
         <ToastNotice message={toastError} onClose={() => setToastError("")} />
 
-        <SuccessModal
-          shipment={createdShipment}
-          onDetail={goToCreatedShipmentDetail}
-          onDashboard={() => navigate("/user/dashboard")}
-        />
+        <SuccessModal shipment={createdShipment} onDetail={goToCreatedShipmentDetail} onDashboard={() => navigate("/user/dashboard")} />
       </div>
     </MainLayout>
   );
