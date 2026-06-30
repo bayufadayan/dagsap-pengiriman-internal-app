@@ -782,7 +782,7 @@ export default function CreateShipmentPage() {
         sender_name: currentUser.name,
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
-        recipient_name: recipient.name,
+        recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
