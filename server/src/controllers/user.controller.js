@@ -12,6 +12,7 @@ import {
   updateProfileSchema,
   userQuerySchema,
   updateUserByAdminSchema,
+  searchUserQuerySchema,
 } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
@@ -88,18 +89,14 @@ export const deleteUserById = asyncHandler(async (req, res) => {
 });
 
 export const searchUsers = asyncHandler(async (req, res) => {
-  const { q, location_id, role } = req.query;
-
-  const searchQuery = typeof q === 'string' ? q.trim() : '';
-  const locationId =
-    typeof location_id === 'string' && location_id.trim() ? location_id.trim() : null;
-  const roleQuery = typeof role === 'string' ? role.trim() : null;
+  const { q, location_id, role, exclude_self } = searchUserQuerySchema.parse(req.query);
   const currentUserId = req.user?.id;
 
   const users = await searchUsersService({
-    searchQuery,
-    locationId,
-    roleQuery,
+    q,
+    locationId: location_id,
+    role,
+    excludeSelf: exclude_self,
     currentUserId,
   });
 

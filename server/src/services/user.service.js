@@ -59,19 +59,14 @@ export const updateProfileService = async (userId, data) => {
   return updatedUser;
 };
 
-export const searchUsersService = async ({
-  searchQuery = '',
-  locationId = null,
-  roleQuery = null,
-  currentUserId = null,
-} = {}) => {
-  const keyword = typeof searchQuery === 'string' ? searchQuery.trim() : '';
+export const searchUsersService = async ({ q = '', locationId = null, role = null, excludeSelf = false, currentUserId = null } = {}) => {
+  const keyword = typeof q === 'string' ? q.trim() : '';
 
   const whereCondition = {
     is_active: true,
   };
 
-  if (currentUserId) {
+  if (excludeSelf && currentUserId) {
     whereCondition.id = {
       [Op.ne]: currentUserId,
     };
@@ -81,8 +76,8 @@ export const searchUsersService = async ({
     whereCondition.default_location_id = locationId;
   }
 
-  if (roleQuery) {
-    whereCondition.role = roleQuery;
+  if (role) {
+    whereCondition.role = role;
   }
 
   if (keyword) {
@@ -95,16 +90,7 @@ export const searchUsersService = async ({
 
   const users = await User.findAll({
     where: whereCondition,
-    attributes: [
-      'id',
-      'employee_id',
-      'name',
-      'email',
-      'role',
-      'phone',
-      'position',
-      'default_location_id',
-    ],
+    attributes: ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id',],
     include: [
       {
         model: Location,
@@ -113,7 +99,7 @@ export const searchUsersService = async ({
       },
     ],
     order: [['name', 'ASC']],
-    limit: 10,
+    limit: 15,
   });
 
   return users;
