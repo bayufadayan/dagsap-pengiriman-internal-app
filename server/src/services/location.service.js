@@ -20,11 +20,14 @@ const buildLocationSearchWhere = (q = '') => {
 };
 
 // SERVICE
-export const searchLocationsService = async (searchQuery) => {
+export const searchLocationsService = async (searchQuery, excludeIds = []) => {
   const locations = await Location.findAll({
     where: {
       is_active: true,
       ...buildLocationSearchWhere(searchQuery),
+      ...(excludeIds.length > 0 && {
+        id: { [Op.notIn]: excludeIds }
+      }),
     },
     attributes: ['id', 'name', 'code', 'address'],
     order: [['name', 'ASC']],
