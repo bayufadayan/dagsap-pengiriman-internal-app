@@ -1110,11 +1110,25 @@ export default function CreateShipmentPage() {
 
                       <div className="mt-3">
                         <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
-                        <TextInput
-                          value={recipientAlias}
-                          onChange={(e) => setRecipientAlias(e.target.value)}
-                          placeholder="Contoh: Bapak Agus, Ibu Sari, Pak RT"
-                        />
+                        <div className="row g-2">
+                          <div className="col-4 col-md-3">
+                            <TextInput
+                              value={recipientPrefix || "Tidak pakai"}
+                              disabled
+                              style={{
+                                backgroundColor: "rgba(234, 241, 251, 0.45)",
+                                textAlign: "center",
+                              }}
+                            />
+                          </div>
+                          <div className="col-8 col-md-9">
+                            <TextInput
+                              value={recipientAlias}
+                              onChange={(e) => setRecipientAlias(e.target.value)}
+                              placeholder="Contoh: Agus, Sari, Pak RT"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 
