@@ -15,6 +15,7 @@ import {
   searchShipmentsService,
   getAllShipmentsService,
   createShipmentStandardService,
+  createShipmentPicLessService,
   getShipmentByIdService,
   getShipmentDetailByIdService,
   getShipmentTrackingByIdService,
@@ -30,6 +31,9 @@ import {
   getMyShipmentsService,
   getMyIncomingShipmentsService,
 } from '#services/shipment.service';
+import { locationFlowTypeCheckService } from '#services/location.service';
+import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
+
 
 export const searchShipments = asyncHandler(async (req, res) => {
   const validatedQuery = searchShipmentQuerySchema.parse(req.query);
@@ -58,8 +62,16 @@ export const getAllShipments = asyncHandler(async (req, res) => {
 export const createShipment = asyncHandler(async (req, res) => {
   const validatedData = createShipmentSchema.parse(req.body);
   const userId = req.user.id;
+  const locationFlowType = await locationFlowTypeCheckService(validatedData.origin_location_id);
 
-  const shipment = await createShipmentStandardService(userId, validatedData);
+  let shipment;
+  console.log('locationFlowType', locationFlowType);
+
+  if (locationFlowType === LOCATION_FLOW_TYPE.STANDARD) {
+    shipment = await createShipmentStandardService(userId, validatedData);
+  } else if (locationFlowType === LOCATION_FLOW_TYPE.PIC_LESS) {
+    shipment = await createShipmentPicLessService(userId, validatedData);
+  }
 
   return res.status(201).json({
     success: true,

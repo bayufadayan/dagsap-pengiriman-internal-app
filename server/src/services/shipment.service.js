@@ -3,6 +3,7 @@ import { AppError } from '#errors/app.error';
 import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS, } from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
+import { createBoxService, scanShipmentToBoxService, getOpenBoxService } from '#services/box.service';
 import db from '#database/models/index';
 
 // HELPER FUNCTION
@@ -355,11 +356,53 @@ export const createShipmentStandardService = async (userId, payload) => {
   return getShipmentDetailByIdService(result.id);
 };
 
-// export const createShipmentPicLessService = async (userId, payload) => {
-//   const shipment = await createShipmentStandardService(userId, payload);
-//   const originLocation = shipment.origin_location_id;
-//   const originLocation = shipment.origin_location_id;
-// }
+export const createShipmentPicLessService = async (userId, payload) => {
+  const shipment = await createShipmentStandardService(userId, payload);
+  const shipmentOriginLocation = shipment.origin_location_id;
+  const shipmentCategory = shipment.shipment_category;
+  const date = new Date().toLocaleDateString('en-CA');
+
+  const openBoxes = await getOpenBoxService({
+    location_id: shipmentOriginLocation,
+    date: date
+  });
+
+  let targetBoxId = null;
+
+  if (openBoxes.length > 0) {
+    for (const box of openBoxes) {
+      if (box.boxShipments.length === 0) {
+        targetBoxId = box.id;
+        break;
+      } else {
+        const existingCategory = box.boxShipments[0].shipment.shipment_category;
+
+        if (existingCategory === shipmentCategory) {
+          targetBoxId = box.id;
+          break;
+        }
+
+      }
+    }
+  }
+
+  if (!targetBoxId) {
+    const newBoxResult = await createBoxService({
+      location_id: shipmentOriginLocation,
+      box_date: date,
+      notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
+    });
+
+    targetBoxId = newBoxResult.box.id;
+  }
+
+  await scanShipmentToBoxService(targetBoxId, userId, {
+    shipment_id: shipment.id,
+    notes: 'Auto-added from PIC-less flow',
+  });
+
+  return getShipmentDetailByIdService(shipment.id);
+};
 
 export const getShipmentByIdService = async (id) => {
   const shipment = await Shipment.findByPk(id, {

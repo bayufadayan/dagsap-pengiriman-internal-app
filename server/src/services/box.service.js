@@ -595,7 +595,7 @@ export const deleteBoxByIdService = async (id) => {
 };
 
 export const getOpenBoxService = async ({ location_id, date }) => {
-  return Box.findOne({
+  return Box.findAll({
     where: {
       location_id,
       box_date: date,
@@ -604,13 +604,20 @@ export const getOpenBoxService = async ({ location_id, date }) => {
     },
     include: [
       {
-        model: Location,
-        as: 'location',
-        attributes: locationAttributes,
+        model: BoxShipment,
+        as: 'boxShipments',
         required: false,
+        where: { removed_at: null },
+        include: [
+          {
+            model: Shipment,
+            as: 'shipment',
+            attributes: ['shipment_category'],
+          },
+        ],
       },
     ],
-    order: [['created_at', 'DESC']],
+    order: [['created_at', 'ASC']],
   });
 };
 
