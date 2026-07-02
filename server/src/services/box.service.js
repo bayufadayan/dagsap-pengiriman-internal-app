@@ -38,6 +38,29 @@ const safeDestroy = async (record, message) => {
   }
 };
 
+const MAX_RETRY = 5;
+
+const createBoxWithRetryService = async ({ location_id, category }, transaction) => {
+  for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
+    try {
+      const code = await generateBoxCode({ location_id, category }); // + random suffix di dalamnya
+      return await Box.create(
+        {
+          code,
+          location_id,
+          category,
+          status: BOXES_STATUS.OPEN,
+        },
+        { transaction }
+      );
+    } catch (err) {
+      const isUniqueViolation = err.name === 'SequelizeUniqueConstraintError';
+      if (!isUniqueViolation || attempt === MAX_RETRY - 1) throw err;
+      // collision di code -> retry dengan suffix baru
+    }
+  }
+};
+
 const { sequelize, Box, Location, DriverTrip, BoxShipment, Shipment, ShipmentTracking, User } = db;
 
 const userSafeAttributes = [
@@ -105,7 +128,7 @@ const boxListInclude = [
   {
     model: Location,
     as: 'location',
-    attributes: ['id', 'name', 'code', 'type', 'address'],
+    attributes: ['id', 'name', 'code', 'type', 'address', 'location_flow_type'],
   },
   {
     model: DriverTrip,
@@ -845,4 +868,31 @@ export const getIncomingBoxesService = async (query = {}) => {
     ],
     limit: 10,
   });
+};
+
+export const findOrCreateOpenBoxService = async (
+  { location_id, category, exclude_box_id },
+  transaction
+) => {
+  const whereClause = {
+    location_id,
+    category,
+    status: BOXES_STATUS.OPEN,
+  };
+
+  if (exclude_box_id) {
+    whereClause.id = { [Op.ne]: exclude_box_id };
+  }
+
+  const existingOpenBox = await Box.findOne({
+    where: whereClause,
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+
+  if (existingOpenBox) {
+    return existingOpenBox;
+  }
+
+  return createBoxWithRetryService({ location_id, category }, transaction);
 };

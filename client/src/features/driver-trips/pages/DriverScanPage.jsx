@@ -28,11 +28,14 @@ import useAuthStore from "@/stores/authStore";
 
 const PAGE_LIMIT = 100;
 
-// Box yang sudah dikunci PIC = siap pickup bebas oleh driver mana pun.
-// Kalau backend kamu masih memakai status lain untuk box siap pickup,
-// ganti value ini saja.
-const PICKUP_BOX_STATUS = "locked";
+// Status box yang dianggap "siap pickup bebas oleh driver mana pun".
+// Dibandingkan secara case-insensitive di client (lihat filter di fetchTrips),
+// jadi tidak masalah kalau backend menyimpan "locked" atau "LOCKED".
+// Kalau backend kamu punya nama status lain untuk kondisi ini, tambahkan di sini.
+const PICKUP_READY_STATUSES = ["locked"];
 const DELIVERY_TRIP_STATUS = "departed";
+
+const isDev = typeof import.meta !== "undefined" && Boolean(import.meta.env?.DEV);
 
 function Greeting() {
   return (
@@ -119,6 +122,8 @@ function resolveRows(response) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.rows)) return data.rows;
   if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.boxes)) return data.boxes;
+  if (Array.isArray(data?.items)) return data.items;
 
   return [];
 }
@@ -183,7 +188,7 @@ function wrapBoxAsPickupTarget(box) {
   return {
     id: `box-${box.id}`,
     code: box.code,
-    status: box.status || PICKUP_BOX_STATUS,
+    status: box.status || PICKUP_READY_STATUSES[0],
     box_id: box.id,
     box_code: box.code,
     from_location_id: box.location_id || originLocation?.id,
@@ -1184,9 +1189,13 @@ export default function DriverScanPage() {
         else setIsLoading(true);
         setErrorMessage("");
 
+        // Catatan: filter status TIDAK dikirim ke server di sini secara sengaja.
+        // Kita ambil semua box lalu filter di client secara case-insensitive,
+        // supaya tidak rapuh kalau enum status di backend ternyata "LOCKED"
+        // (uppercase) sementara di sini dulu diasumsikan "locked".
         const [boxesResponse, departedResponse] = await Promise.all([
           axiosInstance.get("/boxes", {
-            params: { page: 1, limit: PAGE_LIMIT, status: PICKUP_BOX_STATUS },
+            params: { page: 1, limit: PAGE_LIMIT },
           }),
           axiosInstance.get("/driver-trips", {
             params: {
@@ -1198,8 +1207,35 @@ export default function DriverScanPage() {
           }),
         ]);
 
-        const availableBoxes = resolveRows(boxesResponse).filter((box) => {
-          return !box.driverTrip && !box.driver_trip && !box.driver_trip_id && !box.driverTripId;
+        const allBoxes = resolveRows(boxesResponse);
+
+        if (isDev) {
+          // Buka console browser kalau pickup pool kosong/box yang di-scan
+          // tidak muncul: cek di sini apakah box-nya ada, dan status-nya persis apa.
+          console.debug(
+            "[DriverScanPage] boxes dari GET /boxes:",
+            allBoxes.map((box) => ({
+              id: box.id,
+              code: box.code,
+              status: box.status,
+              location_id: box.location_id,
+            })),
+          );
+        }
+
+        const availableBoxes = allBoxes.filter((box) => {
+          const normalizedStatus = String(box.status || "").toLowerCase();
+          const flowType = String(box.location?.location_flow_type || "").toLowerCase();
+
+          const isLockedAndStandard = PICKUP_READY_STATUSES.includes(normalizedStatus);
+          const isOpenPicLessBox = flowType === "pic_less" && normalizedStatus === "open";
+
+          const isReadyForPickup = isLockedAndStandard || isOpenPicLessBox;
+          const alreadyAssigned = Boolean(
+            box.driverTrip || box.driver_trip || box.driver_trip_id || box.driverTripId,
+          );
+
+          return isReadyForPickup && !alreadyAssigned;
         });
 
         setPickupPool(availableBoxes.map(wrapBoxAsPickupTarget));
@@ -1229,6 +1265,14 @@ export default function DriverScanPage() {
     const destination = locations.find((location) => location.id === toLocationId) || null;
 
     if (!matchedTarget || !matchedBox) {
+      if (isDev) {
+        console.debug("[DriverScanPage] scan pickup tidak match", {
+          scannedRaw: scannedCode,
+          scannedNormalized: normalizeScannedCode(scannedCode),
+          availableBoxCodes: pickupTrips.map((trip) => getTripBox(trip)?.code),
+        });
+      }
+
       setScannerMode(null);
       setResultModal({
         type: "error",
@@ -1319,9 +1363,9 @@ export default function DriverScanPage() {
         title: "Pickup Gagal",
         message: isConflict
           ? getErrorMessage(
-              error,
-              "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
-            )
+            error,
+            "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
+          )
           : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
         mode: "pickup",
       });
@@ -1334,6 +1378,14 @@ export default function DriverScanPage() {
     const matchedTrip = findTripByScannedCode(deliveryTrips, scannedCode);
 
     if (!matchedTrip) {
+      if (isDev) {
+        console.debug("[DriverScanPage] scan delivery tidak match", {
+          scannedRaw: scannedCode,
+          scannedNormalized: normalizeScannedCode(scannedCode),
+          availableTripCodes: deliveryTrips.map((trip) => getTripBox(trip)?.code || trip.code),
+        });
+      }
+
       setScannerMode(null);
       setResultModal({
         type: "error",
