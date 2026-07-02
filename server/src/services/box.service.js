@@ -294,8 +294,8 @@ export const getAllBoxesService = async (query) => {
   };
 };
 
-export const createBoxService = async (payload) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const createBoxService = async (payload, options = {}) => {
+  const run = async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
 
     // const existingBox = await Box.findOne({
@@ -343,18 +343,25 @@ export const createBoxService = async (payload) => {
       boxId: box.id,
       isExisting: false,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
-    box: await getBoxByIdService(result.boxId),
+    box: await getBoxByIdService(result.boxId, { transaction: currentTransaction }),
     is_existing: result.isExisting,
   };
 };
 
-export const getBoxByIdService = async (id) => {
+export const getBoxByIdService = async (id, options = {}) => {
   const box = await Box.findByPk(id, {
     include: boxDetailInclude,
     distinct: true,
+    ...options,
   });
 
   if (!box) {
@@ -364,8 +371,8 @@ export const getBoxByIdService = async (id) => {
   return box;
 };
 
-export const scanShipmentToBoxService = async (boxId, userId, payload) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const scanShipmentToBoxService = async (boxId, userId, payload, options = {}) => {
+  const run = async (transaction) => {
     const box = await Box.findByPk(boxId, {
       transaction,
       lock: transaction.LOCK.UPDATE,
@@ -493,15 +500,23 @@ export const scanShipmentToBoxService = async (boxId, userId, payload) => {
       boxShipmentId: boxShipment.id,
       isReAdded,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   const [box, shipment, boxShipment] = await Promise.all([
-    getBoxByIdService(result.boxId),
+    getBoxByIdService(result.boxId, { transaction: currentTransaction }),
     Shipment.findByPk(result.shipmentId, {
       include: shipmentScanInclude,
+      transaction: currentTransaction,
     }),
     BoxShipment.findByPk(result.boxShipmentId, {
       include: boxShipmentResultInclude,
+      transaction: currentTransaction,
     }),
   ]);
 
@@ -513,8 +528,8 @@ export const scanShipmentToBoxService = async (boxId, userId, payload) => {
   };
 };
 
-export const lockBoxService = async (boxId, userId, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const lockBoxService = async (boxId, userId, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const box = await Box.findByPk(boxId, {
       transaction,
       lock: transaction.LOCK.UPDATE,
@@ -587,7 +602,11 @@ export const lockBoxService = async (boxId, userId, payload = {}) => {
       boxId: box.id,
       activeShipmentsCount: activeBoxShipments.length,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
 
   return {
     box: await getBoxByIdService(result.boxId),
@@ -644,7 +663,7 @@ export const getOpenBoxService = async ({ location_id, date }) => {
   });
 };
 
-export const getBoxShipmentsService = async (boxId, { active_only = true } = {}) => {
+export const getBoxShipmentsService = async (boxId, { active_only = true, transaction } = {}) => {
   const box = await Box.findByPk(boxId, {
     attributes: boxAttributes,
     include: [
@@ -698,6 +717,7 @@ export const getBoxShipmentsService = async (boxId, { active_only = true } = {})
       ['added_at', 'DESC'],
       ['created_at', 'DESC'],
     ],
+    transaction,
   });
 
   return {
@@ -708,8 +728,8 @@ export const getBoxShipmentsService = async (boxId, { active_only = true } = {})
   };
 };
 
-export const removeShipmentFromBoxService = async (boxId, userId, payload) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const removeShipmentFromBoxService = async (boxId, userId, payload, options = {}) => {
+  const run = async (transaction) => {
     const box = await Box.findByPk(boxId, {
       transaction,
       lock: transaction.LOCK.UPDATE,
@@ -813,7 +833,11 @@ export const removeShipmentFromBoxService = async (boxId, userId, payload) => {
       shipmentId: shipment.id,
       boxShipmentId: boxShipment.id,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
 
   const [box, shipment, boxShipment] = await Promise.all([
     getBoxByIdService(result.boxId),

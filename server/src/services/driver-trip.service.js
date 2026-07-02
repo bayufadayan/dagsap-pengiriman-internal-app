@@ -291,8 +291,8 @@ export const getAllDriverTripsService = async (query) => {
   };
 };
 
-export const createDriverTripService = async (actor, payload) => {
-  const driverTripId = await sequelize.transaction(async (transaction) => {
+export const createDriverTripService = async (actor, payload, options = {}) => {
+  const run = async (transaction) => {
     const driver = await User.findOne({
       where: {
         id: payload.driver_id,
@@ -381,9 +381,15 @@ export const createDriverTripService = async (actor, payload) => {
     );
 
     return driverTrip.id;
-  });
+  };
 
-  return getDriverTripByIdService(driverTripId);
+  const driverTripId = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
+
+  return getDriverTripByIdService(driverTripId, { transaction: currentTransaction });
 };
 
 export const createDriverTripPicLessService = async (actor, payload) => {
@@ -413,25 +419,27 @@ export const createDriverTripPicLessService = async (actor, payload) => {
             payload.box_id,
             actor.id,
             { shipment_id: shipmentId, reason },
-            { transaction }
+            { transaction },
           )
         )
       );
+      console.log("Tahap 1 berhasil");
 
       const date = new Date().toLocaleDateString('en-CA');
-      const newBox = await createBoxService(
-        {
-          location_id: payload.from_location_id,
-          box_date: date,
-          notes: `Auto-generated for PIC-less flow`,
-        },
+      const newBox = await createBoxService({
+        location_id: payload.from_location_id,
+        box_date: date,
+        notes: `Auto-generated for PIC-less flow`,
+      },
         { transaction }
       );
+      console.log("Tahap 2 berhasil")
+      console.log("Ini box baru", newBox.box.id);
 
       await Promise.all(
         missingShipmentIds.map((shipmentId) =>
           scanShipmentToBoxService(
-            newBox.id,
+            newBox.box.id,
             actor.id,
             {
               shipment_id: shipmentId,
@@ -441,20 +449,25 @@ export const createDriverTripPicLessService = async (actor, payload) => {
           )
         )
       );
+      console.log("Tahap 3 berhasil")
     }
 
     await lockBoxService(payload.box_id, actor.id, {}, { transaction });
-
+    console.log("Tahap 4 berhasil")
     delete payload.shipments;
+    console.log("Tahap 5 berhasil")
 
-    return await createDriverTripService(actor, payload, transaction);
+    const driverTrips = await createDriverTripService(actor, payload, { transaction });
+    console.log("Tahap 6 berhasil")
+    return driverTrips;
   });
 };
 
-export const getDriverTripByIdService = async (id) => {
+export const getDriverTripByIdService = async (id, options = {}) => {
   const driverTrip = await DriverTrip.findByPk(id, {
     include: driverTripDetailInclude,
     distinct: true,
+    ...options,
   });
 
   if (!driverTrip) {
