@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SHIPMENT_STATUS } from '#constants/enums.constants';
+import { SHIPMENT_CATEGORY, SHIPMENT_STATUS } from '#constants/enums.constants';
 
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;
@@ -87,6 +87,7 @@ const shipmentItemInputSchema = z.object({
 });
 
 export const createShipmentSchema = z.object({
+  shipment_category: z.enum(Object.values(SHIPMENT_CATEGORY)),
   sender_id: nullableUuidSchema('ID pengirim tidak valid'),
   sender_name: z
     .string()
