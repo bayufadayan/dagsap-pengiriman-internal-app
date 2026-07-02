@@ -14,7 +14,7 @@ import {
 import {
   searchShipmentsService,
   getAllShipmentsService,
-  createShipmentService,
+  createShipmentStandardService,
   getShipmentByIdService,
   getShipmentDetailByIdService,
   getShipmentTrackingByIdService,
@@ -59,7 +59,7 @@ export const createShipment = asyncHandler(async (req, res) => {
   const validatedData = createShipmentSchema.parse(req.body);
   const userId = req.user.id;
 
-  const shipment = await createShipmentService(userId, validatedData);
+  const shipment = await createShipmentStandardService(userId, validatedData);
 
   return res.status(201).json({
     success: true,

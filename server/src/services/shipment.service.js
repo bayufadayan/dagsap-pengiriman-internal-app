@@ -1,16 +1,11 @@
 import { Op } from 'sequelize';
-import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import {
-  ROLE,
-  SHIPMENT_STATUS,
-  SHIPMENT_TRACKING_EVENT_TYPE,
-  BOXES_STATUS,
-  COMPLAINT_STATUS,
-} from '#constants/enums.constants';
+import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS, } from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
+import db from '#database/models/index';
 
+// HELPER FUNCTION
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
@@ -243,6 +238,7 @@ const assertCanConfirmShipment = (shipment, actor) => {
   }
 };
 
+// SERVICE
 export const searchShipmentsService = async (query) => {
   return Shipment.findAll({
     where: buildShipmentWhere(query),
@@ -277,7 +273,7 @@ export const getAllShipmentsService = async (query) => {
   };
 };
 
-export const createShipmentService = async (userId, payload) => {
+export const createShipmentStandardService = async (userId, payload) => {
   const result = await sequelize.transaction(async (transaction) => {
     await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
     await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
@@ -357,6 +353,12 @@ export const createShipmentService = async (userId, payload) => {
 
   return getShipmentDetailByIdService(result.id);
 };
+
+// export const createShipmentPicLessService = async (userId, payload) => {
+//   const shipment = await createShipmentStandardService(userId, payload);
+//   const originLocation = shipment.origin_location_id;
+//   const originLocation = shipment.origin_location_id;
+// }
 
 export const getShipmentByIdService = async (id) => {
   const shipment = await Shipment.findByPk(id, {
