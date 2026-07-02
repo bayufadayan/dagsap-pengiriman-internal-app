@@ -240,6 +240,34 @@ function getEventMeta(eventType) {
   );
 }
 
+// [BARU] Menghasilkan label seperti "Tiba di Sentul (Transit)" atau
+// "Tiba di Sentul (Sampai Tujuan)" khusus untuk event kedatangan di lokasi.
+function getArrivalLocationLabel(log, shipment) {
+  const eventType = String(log?.event_type || "").toLowerCase();
+
+  if (!["arrived_at_location", "arrived_at_destination"].includes(eventType)) {
+    return null;
+  }
+
+  const locationName = log?.location?.name;
+  if (!locationName) return null;
+
+  const destinationId =
+    shipment?.destination_location_id || shipment?.destinationLocation?.id || null;
+
+  let isFinalDestination;
+
+  if (typeof log?.metadata?.is_final_destination === "boolean") {
+    isFinalDestination = log.metadata.is_final_destination;
+  } else if (log?.location?.id && destinationId) {
+    isFinalDestination = log.location.id === destinationId;
+  } else {
+    isFinalDestination = eventType === "arrived_at_destination";
+  }
+
+  return `Tiba di ${locationName} (${isFinalDestination ? "Sampai Tujuan" : "Transit"})`;
+}
+
 function PackageSearchIcon(props) {
   return <PackageCheck {...props} />;
 }
@@ -690,12 +718,16 @@ function ItemCard({ item, index }) {
   );
 }
 
-function TrackingTimelineItem({ log, isLast }) {
+function TrackingTimelineItem({ log, isLast, shipment }) {
   const meta = getEventMeta(log?.event_type);
   const Icon = meta.icon;
   const statusMeta = getStatusMeta(log?.shipment_status);
   const locationName = getLocationName(log?.location);
   const actorName = log?.actor?.name || log?.actor_name;
+
+  // [BARU] Override label default dengan label lokasi (Transit/Sampai Tujuan) jika relevan
+  const arrivalLabel = getArrivalLocationLabel(log, shipment);
+  const displayLabel = arrivalLabel || meta.label;
 
   return (
     <div className="d-flex gap-3">
@@ -731,7 +763,7 @@ function TrackingTimelineItem({ log, isLast }) {
             className="body-font fw-semibold"
             style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
           >
-            {meta.label}
+            {displayLabel}
           </div>
 
           <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
@@ -1691,6 +1723,7 @@ export default function DetailShipmentPage() {
                           key={log.id || index}
                           log={log}
                           isLast={index === trackingLogs.length - 1}
+                          shipment={shipment}
                         />
                       ))}
                     </SoftCard>

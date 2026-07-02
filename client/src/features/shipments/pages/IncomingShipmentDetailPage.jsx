@@ -42,7 +42,7 @@ function getStatusMeta(status) {
       description: "Shipment masih berada di lokasi asal.",
     },
     boxed: {
-      label: "Masuk Box",
+      label: "Proses Packing",
       variant: "transit",
       icon: Package,
       description: "Shipment sudah dimasukkan ke dalam box.",
@@ -125,12 +125,12 @@ function getEventMeta(eventType) {
   const map = {
     created: { label: "Shipment dibuat", icon: Package },
     scanned_by_origin_pic: { label: "Dipindai PIC asal", icon: PackageCheck },
-    added_to_box: { label: "Masuk box", icon: Box },
+    added_to_box: { label: "Proses Packing", icon: Box },
     re_added_to_box: { label: "Masuk ulang ke box", icon: Box },
-    box_locked: { label: "Box dikunci", icon: Box },
+    box_locked: { label: "Menunggu Pengiriman", icon: Box },
     pickup_scanned_by_driver: { label: "Pickup driver", icon: Truck },
     driver_destination_set: { label: "Tujuan driver diset", icon: MapPin },
-    departed: { label: "Driver berangkat", icon: Truck },
+    departed: { label: "Dalam pengiriman driver", icon: Truck },
     arrived_at_location: { label: "Tiba di lokasi", icon: MapPin },
     scanned_by_pic_at_location: { label: "Dipindai PIC lokasi", icon: PackageCheck },
     sorted_at_location: { label: "Disortir di lokasi", icon: Package },
@@ -146,6 +146,34 @@ function getEventMeta(eventType) {
   };
 
   return map[normalized] || { label: normalized.replaceAll("_", " "), icon: Clock3 };
+}
+
+// [BARU] Menghasilkan label seperti "Tiba di Sentul (Transit)" atau
+// "Tiba di Sentul (Sampai Tujuan)" khusus untuk event kedatangan di lokasi.
+function getArrivalLocationLabel(log, shipment) {
+  const eventType = String(log?.event_type || "").toLowerCase();
+
+  if (!["arrived_at_location", "arrived_at_destination"].includes(eventType)) {
+    return null;
+  }
+
+  const locationName = log?.location?.name;
+  if (!locationName) return null;
+
+  const destinationId =
+    shipment?.destination_location_id || shipment?.destinationLocation?.id || null;
+
+  let isFinalDestination;
+
+  if (typeof log?.metadata?.is_final_destination === "boolean") {
+    isFinalDestination = log.metadata.is_final_destination;
+  } else if (log?.location?.id && destinationId) {
+    isFinalDestination = log.location.id === destinationId;
+  } else {
+    isFinalDestination = eventType === "arrived_at_destination";
+  }
+
+  return `Tiba di ${locationName} (${isFinalDestination ? "Sampai Tujuan" : "Transit"})`;
 }
 
 function formatDate(value) {
@@ -389,10 +417,14 @@ function ItemCard({ item, index }) {
   );
 }
 
-function TrackingItem({ log, isLast }) {
+function TrackingItem({ log, isLast, shipment }) {
   const eventMeta = getEventMeta(log?.event_type);
   const statusMeta = getStatusMeta(log?.shipment_status);
   const Icon = eventMeta.icon;
+
+  // [BARU] Override label default dengan label lokasi (Transit/Sampai Tujuan) jika relevan
+  const arrivalLabel = getArrivalLocationLabel(log, shipment);
+  const displayLabel = arrivalLabel || eventMeta.label;
 
   const locationText = [
     log?.location?.name,
@@ -439,7 +471,7 @@ function TrackingItem({ log, isLast }) {
             className="body-font fw-semibold"
             style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
           >
-            {eventMeta.label}
+            {displayLabel}
           </div>
 
           {log?.shipment_status && (
@@ -1288,6 +1320,7 @@ export default function IncomingShipmentDetailPage() {
                           key={log.id || index}
                           log={log}
                           isLast={index === tracking.length - 1}
+                          shipment={shipment}
                         />
                       ))}
                     </SoftCard>
