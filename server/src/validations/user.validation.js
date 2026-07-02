@@ -10,6 +10,13 @@ const booleanQuerySchema = z.preprocess((value) => {
 }, z.boolean().optional());
 
 // VALIDATION
+export const searchUserQuerySchema = z.object({
+  q: z.string().trim().optional().default(''),
+  location_id: z.string().trim().optional().default(''),
+  role: z.string().optional(),
+  exclude_self: booleanQuerySchema,
+});
+
 export const updateProfileSchema = z.object({
   name: z
     .string()

@@ -94,9 +94,26 @@ async function searchLocations(keyword) {
   return response.data?.data || [];
 }
 
-async function searchUsers(keyword) {
+// ✅ PERBAIKAN: Tambahkan log dan pastikan location_id dikirim
+async function searchUsers(keyword, locationId) {
+  // Debug: hapus baris ini setelah konfirmasi berjalan
+  console.log("🔍 searchUsers called with:", { keyword, locationId });
+
+  // Build params manual agar tidak di-skip oleh axios
+  const params = {
+    q: keyword,
+    exclude_self: true,
+  };
+
+  // Hanya tambahkan location_id jika ada nilainya
+  if (locationId) {
+    params.location_id = locationId;
+  }
+
+  console.log("📡 Final params:", params);
+
   const response = await axiosInstance.get("/users/search", {
-    params: { q: keyword },
+    params,
   });
 
   return response.data?.data || [];
@@ -696,6 +713,27 @@ export default function CreateShipmentPage() {
   const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
   const totalQuantity = useMemo(() => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0), [items]);
 
+  // ✅ PERBAIKAN: Gunakan useCallback agar reference berubah saat destination?.id berubah
+  const searchUsersByDestination = useMemo(() => {
+    const locationId = destination?.id;
+    console.log("🔄 Creating searchUsersByDestination with locationId:", locationId);
+
+    return async (keyword) => {
+      return searchUsers(keyword, locationId);
+    };
+  }, [destination?.id]);
+
+  // ✅ Reset recipient saat destination berubah
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRecipient(null);
+  }, [destination?.id]);
+
+  // ✅ Debug: log destination changes
+  useEffect(() => {
+    console.log("📍 Destination changed:", destination);
+  }, [destination]);
+
   function showError(message) {
     setFormError(message);
     setToastError(message);
@@ -948,7 +986,10 @@ export default function CreateShipmentPage() {
                     searchFn={searchLocations}
                     selectedOption={destination}
                     getSubtitle={getLocationSubtitle}
-                    onChange={setDestination}
+                    onChange={(item) => {
+                      console.log("🎯 Destination selected:", item);
+                      setDestination(item);
+                    }}
                   />
 
                   <button
@@ -1035,22 +1076,59 @@ export default function CreateShipmentPage() {
                         </label>
                       </div>
 
+                      {/* ✅ PERBAIKAN: Tambahkan disabled dan placeholder dinamis */}
                       <SearchSelect
                         label="Nama Penerima"
-                        placeholder="Cari penerima..."
-                        searchFn={searchUsers}
+                        placeholder={
+                          destination?.id
+                            ? "Cari penerima di lokasi tujuan..."
+                            : "Pilih lokasi tujuan terlebih dahulu"
+                        }
+                        searchFn={searchUsersByDestination}
                         selectedOption={recipient}
                         getSubtitle={getUserSubtitle}
                         onChange={setRecipient}
+                        disabled={!destination?.id}
                       />
+
+                      {/* ✅ TAMBAHAN: Info warning jika belum pilih destination */}
+                      {!destination?.id && (
+                        <div
+                          className="body-font mt-2"
+                          style={{
+                            fontSize: "0.78rem",
+                            color: "#d4840a",
+                            backgroundColor: "rgba(212, 132, 10, 0.08)",
+                            border: "1px solid rgba(212, 132, 10, 0.2)",
+                            borderRadius: 6,
+                            padding: "0.5rem 0.75rem",
+                          }}
+                        >
+                          ⚠️ Pilih lokasi tujuan terlebih dahulu untuk mencari penerima.
+                        </div>
+                      )}
 
                       <div className="mt-3">
                         <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
-                        <TextInput
-                          value={recipientAlias}
-                          onChange={(e) => setRecipientAlias(e.target.value)}
-                          placeholder="Contoh: Bapak Agus, Ibu Sari, Pak RT"
-                        />
+                        <div className="row g-2">
+                          <div className="col-4 col-md-3">
+                            <TextInput
+                              value={recipientPrefix || "Tidak pakai"}
+                              disabled
+                              style={{
+                                backgroundColor: "rgba(234, 241, 251, 0.45)",
+                                textAlign: "center",
+                              }}
+                            />
+                          </div>
+                          <div className="col-8 col-md-9">
+                            <TextInput
+                              value={recipientAlias}
+                              onChange={(e) => setRecipientAlias(e.target.value)}
+                              placeholder="Contoh: Agus, Sari, Pak RT"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 

@@ -12,6 +12,16 @@ const booleanQuerySchema = z.preprocess((value) => {
 // VALIDATION SCHEMA
 export const searchLocationQuerySchema = z.object({
   q: z.string().trim().optional().default(''),
+  exclude: z.string().trim().optional().default('')
+    .transform((val) => {
+      if (!val) {
+        return [];
+      }
+
+      return val
+        .split(',')
+        .filter((item) => item.trim() !== '');
+    }),
 });
 
 export const locationQuerySchema = z.object({

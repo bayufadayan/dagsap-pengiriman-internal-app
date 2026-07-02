@@ -1,5 +1,5 @@
 'use strict';
-const { LOCATION_TYPE } = require('#constants/enums.constants');
+const { LOCATION_TYPE, LOCATION_FLOW_TYPE } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -24,6 +24,11 @@ module.exports = {
         type: Sequelize.ENUM(...Object.values(LOCATION_TYPE)),
         allowNull: false,
         defaultValue: LOCATION_TYPE.OFFICE,
+      },
+      location_flow_type: {
+        type: Sequelize.ENUM(...Object.values(LOCATION_FLOW_TYPE)),
+        allowNull: false,
+        defaultValue: LOCATION_FLOW_TYPE.STANDARD,
       },
       address: {
         type: Sequelize.TEXT,

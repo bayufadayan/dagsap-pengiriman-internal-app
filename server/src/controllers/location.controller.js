@@ -16,9 +16,9 @@ import {
 } from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
-  const { q } = searchLocationQuerySchema.parse(req.query);
+  const { q, exclude } = searchLocationQuerySchema.parse(req.query);
 
-  const locations = await searchLocationsService(q);
+  const locations = await searchLocationsService(q, exclude);
 
   return res.status(200).json({
     success: true,

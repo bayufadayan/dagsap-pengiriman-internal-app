@@ -1,6 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
-import { LOCATION_TYPE } from '#constants/enums.constants';
+import { LOCATION_TYPE, LOCATION_FLOW_TYPE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Location extends Model {
@@ -63,6 +63,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM(...Object.values(LOCATION_TYPE)),
         allowNull: false,
         defaultValue: LOCATION_TYPE.OFFICE,
+      },
+      location_flow_type: {
+        type: DataTypes.ENUM(...Object.values(LOCATION_FLOW_TYPE)),
+        allowNull: false,
+        defaultValue: LOCATION_FLOW_TYPE.STANDARD,
       },
       address: {
         type: DataTypes.TEXT,
