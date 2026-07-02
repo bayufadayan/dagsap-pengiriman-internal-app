@@ -17,6 +17,7 @@ import {
   UserRound,
   X,
   XCircle,
+  Package,
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
@@ -729,6 +730,7 @@ export default function CreateShipmentPage() {
   const [createdShipment, setCreatedShipment] = useState(null);
   const [recipientPrefix, setRecipientPrefix] = useState("");
   const [recipientAlias, setRecipientAlias] = useState("");
+  const [shipmentCategory, setShipmentCategory] = useState("document");
 
   const originLocationName = getLocationName(currentUser, overrideOrigin);
   const originLocationId = getLocationId(currentUser, overrideOrigin);
@@ -856,6 +858,7 @@ export default function CreateShipmentPage() {
       const uploadedUrls = await uploadItemImages();
 
       const payload = {
+        shipment_category: shipmentCategory,
         sender_id: currentUser.id,
         sender_name: currentUser.name,
         sender_phone: currentUser.phone || null,
@@ -1061,6 +1064,46 @@ export default function CreateShipmentPage() {
                       {isRoundTrip ? "AKTIF" : "NONAKTIF"}
                     </span>
                   </button>
+                </SoftCard>
+
+                <SoftCard>
+                  <SectionTitle
+                    icon={Package}
+                    title="Kategori Pengiriman"
+                    description="Pilih jenis kiriman kamu."
+                  />
+
+                  <div className="col-12 mt-1">
+                    <FieldLabel>Jenis Item</FieldLabel>
+
+                    <div className="d-flex flex-wrap gap-2 mt-1">
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="shipmentCategory"
+                        id="category-document"
+                        value="document"
+                        checked={shipmentCategory === "document"}
+                        onChange={(e) => setShipmentCategory(e.target.value)}
+                      />
+                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-document">
+                        Dokumen
+                      </label>
+
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="shipmentCategory"
+                        id="category-goods"
+                        value="goods"
+                        checked={shipmentCategory === "goods"}
+                        onChange={(e) => setShipmentCategory(e.target.value)}
+                      />
+                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-goods">
+                        Barang
+                      </label>
+                    </div>
+                  </div>
                 </SoftCard>
 
                 <SoftCard>

@@ -294,6 +294,7 @@ export const createShipmentStandardService = async (userId, payload) => {
       {
         code,
         created_by_id: userId,
+        shipment_category: payload.shipment_category,
         sender_id: payload.sender_id || null,
         sender_name: payload.sender_name,
         sender_phone: payload.sender_phone || null,
