@@ -132,6 +132,17 @@ function resolveData(response) {
   return response?.data?.data ?? response?.data ?? response;
 }
 
+function resolveBoxShipments(response) {
+  const data = resolveData(response);
+
+  if (Array.isArray(data?.box_shipments)) return data.box_shipments;
+  if (Array.isArray(data?.boxShipments)) return data.boxShipments;
+  if (Array.isArray(data?.rows)) return data.rows;
+  if (Array.isArray(data)) return data;
+
+  return [];
+}
+
 function resolveTrip(response) {
   const data = resolveData(response);
   return data?.trip || data?.driverTrip || data;
@@ -899,6 +910,239 @@ function ScannerModal({
   );
 }
 
+function PickupShipmentModal({
+  box,
+  shipments,
+  selectedShipmentIds,
+  setSelectedShipmentIds,
+  destinationName,
+  sourceName,
+  isLoading,
+  errorMessage,
+  onClose,
+  onContinue,
+}) {
+  const allSelected = shipments.length > 0 && selectedShipmentIds.length === shipments.length;
+  const selectedCount = selectedShipmentIds.length;
+
+  const toggleShipment = (shipmentId) => {
+    setSelectedShipmentIds((current) =>
+      current.includes(shipmentId)
+        ? current.filter((id) => id !== shipmentId)
+        : [...current, shipmentId],
+    );
+  };
+
+  const toggleAll = () => {
+    setSelectedShipmentIds(allSelected ? [] : shipments.map((item) => item.shipment.id));
+  };
+
+  return (
+    <ModalShell maxWidth={860}>
+      <div className="p-3 p-md-4">
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <SectionTitle
+            icon={PackageCheck}
+            title="Konfirmasi Shipment Pickup"
+            description="Pilih shipment yang benar-benar dibawa driver sebelum trip dibuat. Semua shipment aktif terpilih otomatis, lalu bisa di-uncheck kalau perlu."
+          />
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 6,
+              border: "1px solid var(--airmail-pale)",
+              color: "var(--airmail-ink)",
+              opacity: isLoading ? 0.55 : 1,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="row g-2 mb-3">
+          <div className="col-12 col-md-4">
+            <SoftCard style={{ height: "100%", backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
+              <div className="tracking-code mb-1">BOX</div>
+              <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+                {safeText(box?.code)}
+              </div>
+              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+                {safeText(sourceName)} → {safeText(destinationName)}
+              </div>
+            </SoftCard>
+          </div>
+
+          <div className="col-12 col-md-4">
+            <SoftCard style={{ height: "100%" }}>
+              <div className="tracking-code mb-1">TOTAL SHIPMENT</div>
+              <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+                {shipments.length}
+              </div>
+              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+                Semua shipment aktif akan ikut trip jika dicentang.
+              </div>
+            </SoftCard>
+          </div>
+
+          <div className="col-12 col-md-4">
+            <SoftCard style={{ height: "100%" }}>
+              <div className="tracking-code mb-1">TERPILIH</div>
+              <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+                {selectedCount}
+              </div>
+              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+                Minimal 1 shipment harus tetap dipilih.
+              </div>
+            </SoftCard>
+          </div>
+        </div>
+
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <label className="d-inline-flex align-items-center gap-2 body-font mb-0" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={toggleAll}
+              disabled={isLoading || shipments.length === 0}
+            />
+            Pilih semua shipment
+          </label>
+
+          <span className="tracking-code">{selectedCount} / {shipments.length}</span>
+        </div>
+
+        <div
+          className="d-flex flex-column gap-2"
+          style={{ maxHeight: "50vh", overflowY: "auto", paddingRight: 2 }}
+        >
+          {shipments.length === 0 ? (
+            <div
+              className="text-center py-4"
+              style={{
+                border: "1px dashed var(--airmail-pale)",
+                borderRadius: 10,
+                color: "var(--airmail-ink)",
+                opacity: 0.62,
+                fontSize: "0.84rem",
+              }}
+            >
+              Tidak ada shipment aktif di box ini.
+            </div>
+          ) : (
+            shipments.map((boxShipment) => {
+              const shipment = boxShipment.shipment || boxShipment;
+              const shipmentId = shipment.id;
+              const destination = getLocationName(shipment.destinationLocation);
+              const isChecked = selectedShipmentIds.includes(shipmentId);
+
+              return (
+                <label
+                  key={shipmentId}
+                  className="d-flex align-items-start gap-3 p-3"
+                  style={{
+                    border: `1px solid ${isChecked ? "var(--airmail-mid)" : "var(--airmail-pale)"}`,
+                    borderRadius: 10,
+                    backgroundColor: isChecked ? "rgba(234, 241, 251, 0.45)" : "#fff",
+                    cursor: isLoading ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => toggleShipment(shipmentId)}
+                    disabled={isLoading}
+                    className="mt-1 flex-shrink-0"
+                  />
+
+                  <div className="flex-grow-1 min-w-0">
+                    <div className="d-flex align-items-start justify-content-between gap-2 mb-1">
+                      <div className="min-w-0">
+                        <div className="tracking-code mb-1">{safeText(shipment.code)}</div>
+                        <div
+                          className="body-font fw-semibold text-truncate"
+                          style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                        >
+                          {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+                        </div>
+                      </div>
+
+                      <span
+                        className="status-stamp status-stamp--pending"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
+                        {String(shipment.status || "").replaceAll("_", " ")}
+                      </span>
+                    </div>
+
+                    <div
+                      className="body-font d-flex flex-wrap gap-2"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
+                    >
+                      <span>Tujuan: {safeText(destination)}</span>
+                      <span>•</span>
+                      <span>Box: {safeText(box?.code)}</span>
+                    </div>
+                  </div>
+                </label>
+              );
+            })
+          )}
+        </div>
+
+        {errorMessage && (
+          <p className="body-font mb-0 mt-3" style={{ color: "#c8482a", fontSize: "0.8rem" }}>
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="d-flex flex-column flex-md-row gap-2 mt-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn fw-semibold w-100"
+            style={{
+              border: "1px solid var(--airmail-pale)",
+              color: "var(--airmail-ink)",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: isLoading ? 0.55 : 1,
+            }}
+          >
+            Batal
+          </button>
+
+          <button
+            type="button"
+            onClick={onContinue}
+            disabled={isLoading || selectedCount === 0 || shipments.length === 0}
+            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: isLoading || selectedCount === 0 || shipments.length === 0 ? 0.55 : 1,
+            }}
+          >
+            {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+            Lanjut
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
 function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
   const [proofFile, setProofFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
@@ -1123,6 +1367,7 @@ function ErrorState({ message, onRetry }) {
 export default function DriverScanPage() {
   const user = useAuthStore((state) => state.user);
   const driverId = user?.id;
+  const pickupFlowTypeCacheRef = useRef(new Map());
 
   const [pickupPool, setPickupPool] = useState([]);
   const [myDeliveryTrips, setMyDeliveryTrips] = useState([]);
@@ -1133,12 +1378,15 @@ export default function DriverScanPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLocationLoading, setIsLocationLoading] = useState(false);
   const [isProcessingScan, setIsProcessingScan] = useState(false);
+  const [isSubmittingPickupTrip, setIsSubmittingPickupTrip] = useState(false);
   const [isSubmittingArrival, setIsSubmittingArrival] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState("");
   const [locationWarning, setLocationWarning] = useState("");
   const [scannerMode, setScannerMode] = useState(null);
   const [pendingDeliveryTrip, setPendingDeliveryTrip] = useState(null);
+  const [pickupSelection, setPickupSelection] = useState(null);
+  const [pickupSelectionError, setPickupSelectionError] = useState("");
   const [resultModal, setResultModal] = useState(null);
 
   const pickupTrips = pickupPool;
@@ -1172,6 +1420,22 @@ export default function DriverScanPage() {
     } finally {
       setIsLocationLoading(false);
     }
+  }, []);
+
+  const fetchLocationFlowType = useCallback(async (locationId) => {
+    if (!locationId) return "";
+
+    const cacheKey = String(locationId);
+    const cachedFlowType = pickupFlowTypeCacheRef.current.get(cacheKey);
+
+    if (cachedFlowType) return cachedFlowType;
+
+    const response = await axiosInstance.get(`/locations/check-flow/${locationId}`);
+    const flowType = String(resolveData(response) || "").toLowerCase();
+
+    pickupFlowTypeCacheRef.current.set(cacheKey, flowType);
+
+    return flowType;
   }, []);
 
   const fetchTrips = useCallback(
@@ -1223,22 +1487,36 @@ export default function DriverScanPage() {
           );
         }
 
-        const availableBoxes = allBoxes.filter((box) => {
-          const normalizedStatus = String(box.status || "").toLowerCase();
-          const flowType = String(box.location?.location_flow_type || "").toLowerCase();
+        const availableBoxes = await Promise.all(
+          allBoxes.map(async (box) => {
+            const normalizedStatus = String(box.status || "").toLowerCase();
+            const flowType = String(
+              box.location?.location_flow_type || (await fetchLocationFlowType(box.location_id)),
+            ).toLowerCase();
+            const alreadyAssigned = Boolean(
+              box.driverTrip || box.driver_trip || box.driver_trip_id || box.driverTripId,
+            );
 
-          const isLockedAndStandard = PICKUP_READY_STATUSES.includes(normalizedStatus);
-          const isOpenPicLessBox = flowType === "pic_less" && normalizedStatus === "open";
+            const isReadyForPickup =
+              flowType === "pic_less"
+                ? ["open", "locked"].includes(normalizedStatus)
+                : normalizedStatus === "locked";
 
-          const isReadyForPickup = isLockedAndStandard || isOpenPicLessBox;
-          const alreadyAssigned = Boolean(
-            box.driverTrip || box.driver_trip || box.driver_trip_id || box.driverTripId,
-          );
+            if (!isReadyForPickup || alreadyAssigned) return null;
 
-          return isReadyForPickup && !alreadyAssigned;
-        });
+            return wrapBoxAsPickupTarget({
+              ...box,
+              location: box.location
+                ? {
+                  ...box.location,
+                  location_flow_type: flowType,
+                }
+                : box.location,
+            });
+          }),
+        );
 
-        setPickupPool(availableBoxes.map(wrapBoxAsPickupTarget));
+        setPickupPool(availableBoxes.filter(Boolean));
         setMyDeliveryTrips(resolveRows(departedResponse));
       } catch (error) {
         setErrorMessage(getErrorMessage(error, "Gagal memuat daftar scan driver."));
@@ -1247,7 +1525,7 @@ export default function DriverScanPage() {
         setIsRefreshing(false);
       }
     },
-    [driverId],
+    [driverId, fetchLocationFlowType],
   );
 
   useEffect(() => {
@@ -1255,6 +1533,16 @@ export default function DriverScanPage() {
     fetchTrips();
     fetchLocations();
   }, [fetchTrips, fetchLocations]);
+
+  const clearPickupSelection = useCallback(() => {
+    setPickupSelection(null);
+    setPickupSelectionError("");
+  }, []);
+
+  const reopenPickupScanner = useCallback(() => {
+    clearPickupSelection();
+    setScannerMode("pickup");
+  }, [clearPickupSelection]);
 
   async function handlePickupScan(scannedCode, options = {}) {
     const toLocationId = options.toLocationId || selectedDestinationId;
@@ -1278,7 +1566,7 @@ export default function DriverScanPage() {
         type: "error",
         title: "Scan Pickup Gagal",
         message:
-          "Kode box tidak cocok dengan box yang siap pickup. Box mungkin belum dikunci PIC, sudah dipickup driver lain, atau QR yang discan bukan QR box.",
+          "Kode box tidak cocok dengan box yang siap pickup. Box mungkin belum terdata aktif, sudah dipickup driver lain, atau QR yang discan bukan QR box.",
         mode: "pickup",
       });
       return;
@@ -1319,13 +1607,100 @@ export default function DriverScanPage() {
 
     try {
       setIsProcessingScan(true);
+      setScannerMode(null);
+
+      const flowType = await fetchLocationFlowType(fromLocationId);
+      const normalizedBoxStatus = String(matchedBox.status || "").toLowerCase();
+      const isPickupAllowed =
+        flowType === "pic_less"
+          ? ["open", "locked"].includes(normalizedBoxStatus)
+          : normalizedBoxStatus === "locked";
+
+      if (!isPickupAllowed) {
+        setResultModal({
+          type: "error",
+          title: "Pickup Gagal",
+          message:
+            flowType === "pic_less"
+              ? "Box di lokasi PIC-less belum siap pickup. Pastikan box valid dan masih aktif."
+              : "Lokasi standar mensyaratkan box dalam status locked sebelum pickup.",
+          mode: "pickup",
+        });
+        return;
+      }
+
+      const shipmentResponse = await axiosInstance.get(`/boxes/${matchedBox.id}/shipments`, {
+        params: { active_only: true },
+      });
+
+      const shipmentRows = resolveBoxShipments(shipmentResponse);
+
+      if (!shipmentRows.length) {
+        throw new Error("Box ini belum punya shipment aktif untuk dibawa.");
+      }
+
+      setPickupSelection({
+        matchedBox,
+        fromLocationId,
+        toLocationId,
+        sourceName: getLocationName(matchedTarget?.fromLocation || matchedBox.location),
+        destinationName: destination?.name || toLocationId,
+        shipmentRows,
+        selectedShipmentIds: shipmentRows.map((item) => item.shipment.id),
+        notes: `Pickup box ${matchedBox.code} menuju ${destination?.name || toLocationId} melalui scan driver`,
+      });
+      setPickupSelectionError("");
+    } catch (error) {
+      setScannerMode(null);
+      clearPickupSelection();
+
+      const isConflict = [400, 409].includes(error?.response?.status);
+
+      setResultModal({
+        type: "error",
+        title: "Pickup Gagal",
+        message: isConflict
+          ? getErrorMessage(
+            error,
+            "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
+          )
+          : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
+        mode: "pickup",
+      });
+    } finally {
+      setIsProcessingScan(false);
+    }
+  }
+
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const handleContinuePickup = useCallback(async () => {
+    if (!pickupSelection || isSubmittingPickupTrip) return;
+
+    const { matchedBox, fromLocationId, toLocationId, destinationName, shipmentRows, notes } =
+      pickupSelection;
+    const selectedShipmentIds = pickupSelection.selectedShipmentIds || [];
+    const selectedShipments = shipmentRows.filter((item) =>
+      selectedShipmentIds.includes(item.shipment.id),
+    );
+
+    if (selectedShipments.length === 0) {
+      setPickupSelectionError("Pilih minimal satu shipment untuk melanjutkan.");
+      return;
+    }
+
+    try {
+      setIsSubmittingPickupTrip(true);
+      setPickupSelectionError("");
 
       const createResponse = await axiosInstance.post("/driver-trips", {
         driver_id: driverId,
         box_id: matchedBox.id,
         from_location_id: fromLocationId,
         to_location_id: toLocationId,
-        notes: `Pickup box ${matchedBox.code} menuju ${destination?.name || toLocationId} melalui scan driver`,
+        notes,
+        shipments: selectedShipments.map((item) => ({
+          shipment_id: item.shipment.id,
+        })),
       });
 
       const createdTrip = resolveTrip(createResponse);
@@ -1345,34 +1720,30 @@ export default function DriverScanPage() {
       const departedTrip = resolveTrip(departResponse) || createdTrip;
 
       await fetchTrips({ silent: true });
-      setScannerMode(null);
+      clearPickupSelection();
       setSelectedDestinationId("");
+      setScannerMode(null);
       setResultModal({
         type: "success",
         title: "Pickup Berhasil",
-        message: `Box ${matchedBox.code} berhasil dipickup. Trip ${departedTrip?.code || createdTrip?.code || "baru"} sudah diberangkatkan menuju ${destination?.name || "lokasi tujuan"}.`,
+        message: `Box ${matchedBox.code} berhasil dipickup. Trip ${departedTrip?.code || createdTrip?.code || "baru"} sudah diberangkatkan menuju ${destinationName || "lokasi tujuan"}.`,
         mode: "pickup",
       });
     } catch (error) {
-      setScannerMode(null);
-
-      const isConflict = [400, 409].includes(error?.response?.status);
-
-      setResultModal({
-        type: "error",
-        title: "Pickup Gagal",
-        message: isConflict
-          ? getErrorMessage(
-            error,
-            "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
-          )
-          : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
-        mode: "pickup",
-      });
+      setPickupSelectionError(
+        getErrorMessage(error, "Pickup gagal dibuat. Silakan cek lagi shipment yang dipilih."),
+      );
     } finally {
-      setIsProcessingScan(false);
+      setIsSubmittingPickupTrip(false);
     }
-  }
+  }, [
+    clearPickupSelection,
+    driverId,
+    fetchTrips,
+    isSubmittingPickupTrip,
+    pickupSelection,
+    user?.name,
+  ]);
 
   async function handleDeliveryScan(scannedCode) {
     const matchedTrip = findTripByScannedCode(deliveryTrips, scannedCode);
@@ -1759,6 +2130,35 @@ export default function DriverScanPage() {
             isLoading={isProcessingScan}
             onClose={() => setScannerMode(null)}
             onScan={handleScan}
+          />
+        )}
+
+        {pickupSelection && (
+          <PickupShipmentModal
+            box={pickupSelection.matchedBox}
+            shipments={pickupSelection.shipmentRows}
+            selectedShipmentIds={pickupSelection.selectedShipmentIds}
+            setSelectedShipmentIds={(updater) => {
+              setPickupSelection((current) => {
+                if (!current) return current;
+
+                const nextSelectedIds =
+                  typeof updater === "function"
+                    ? updater(current.selectedShipmentIds || [])
+                    : updater;
+
+                return {
+                  ...current,
+                  selectedShipmentIds: nextSelectedIds,
+                };
+              });
+            }}
+            destinationName={pickupSelection.destinationName}
+            sourceName={pickupSelection.sourceName}
+            isLoading={isSubmittingPickupTrip}
+            errorMessage={pickupSelectionError}
+            onClose={reopenPickupScanner}
+            onContinue={handleContinuePickup}
           />
         )}
 

@@ -13,6 +13,7 @@ import {
   createLocationService,
   updateLocationService,
   deleteLocationService,
+  locationFlowTypeCheckService,
 } from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
@@ -48,6 +49,18 @@ export const getLocationById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Detail lokasi berhasil diambil',
     data: location,
+  });
+});
+
+export const getLocationFlowTypeById = asyncHandler(async (req, res) => {
+  const { id } = locationIdParamSchema.parse(req.params);
+
+  const flowType = await locationFlowTypeCheckService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Tipe alur lokasi berhasil diambil',
+    data: flowType,
   });
 });
 

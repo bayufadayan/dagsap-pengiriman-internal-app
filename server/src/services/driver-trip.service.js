@@ -9,6 +9,13 @@ import {
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
 import { generateDriverTripCode } from '#utils/driverTripCodeGenerator';
+import {
+  getBoxShipmentsService,
+  removeShipmentFromBoxService,
+  createBoxService,
+  scanShipmentToBoxService,
+  lockBoxService
+} from './box.service.js';
 // import { findOrCreateOpenBoxService } from './box.service.js';
 
 const cleanPayload = (payload = {}) => {
@@ -50,6 +57,7 @@ const {
   BoxShipment,
   Shipment,
   ShipmentTracking,
+  UserRole,
 } = db;
 
 const userSafeAttributes = [
@@ -205,17 +213,17 @@ const getActiveBoxShipments = async (boxId, transaction) => {
   });
 };
 
-const assertActorCanCreateTrip = (actor, driverId) => {
-  if (!actor) {
-    throw new AppError('User login tidak valid', 401);
-  }
+// const assertActorCanCreateTrip = (actor, driverId) => {
+//   if (!actor) {
+//     throw new AppError('User login tidak valid', 401);
+//   }
 
-  if (actor.role === ROLE.SUPER_ADMIN || actor.role === ROLE.PIC) return;
+//   if (actor.role === ROLE.SUPER_ADMIN || actor.role === ROLE.PIC) return;
 
-  if (actor.role === ROLE.DRIVER && actor.id === driverId) return;
+//   if (actor.role === ROLE.DRIVER && actor.id === driverId) return;
 
-  throw new AppError('Anda tidak berhak membuat trip untuk driver ini', 403);
-};
+//   throw new AppError('Anda tidak berhak membuat trip untuk driver ini', 403);
+// };
 
 const assertActorCanOperateTrip = (driverTrip, actor) => {
   if (!actor) {
@@ -283,16 +291,22 @@ export const getAllDriverTripsService = async (query) => {
   };
 };
 
-export const createDriverTripService = async (actor, payload) => {
-  assertActorCanCreateTrip(actor, payload.driver_id);
-
-  const driverTripId = await sequelize.transaction(async (transaction) => {
+export const createDriverTripService = async (actor, payload, options = {}) => {
+  const run = async (transaction) => {
     const driver = await User.findOne({
       where: {
         id: payload.driver_id,
         is_active: true,
-        role: ROLE.DRIVER,
       },
+      include: [
+        {
+          model: UserRole,
+          as: 'userRoles',
+          where: {
+            role: ROLE.DRIVER,
+          },
+        },
+      ],
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
@@ -367,19 +381,93 @@ export const createDriverTripService = async (actor, payload) => {
     );
 
     return driverTrip.id;
-  });
+  };
 
-  return getDriverTripByIdService(driverTripId);
+  const driverTripId = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
+
+  return getDriverTripByIdService(driverTripId, { transaction: currentTransaction });
 };
 
 export const createDriverTripPicLessService = async (actor, payload) => {
-  console.log(actor, payload);
+  return await sequelize.transaction(async (transaction) => {
+    const boxShipmentList = await getBoxShipmentsService(payload.box_id, { transaction });
+    const shipmentIds = boxShipmentList.box_shipments.map(
+      (item) => item.shipment_id
+    );
+    const shipmentDriver = payload.shipments.map(
+      (item) => item.shipment_id
+    );
+
+    const missingShipmentIds = shipmentIds.filter(
+      (id) => !shipmentDriver.includes(id)
+    );
+
+    const isIdentik =
+      shipmentIds.length === shipmentDriver.length &&
+      missingShipmentIds.length === 0;
+
+    if (!isIdentik && missingShipmentIds.length > 0) {
+      const reason = "Shipment dipindahkan oleh sistem";
+
+      await Promise.all(
+        missingShipmentIds.map((shipmentId) =>
+          removeShipmentFromBoxService(
+            payload.box_id,
+            actor.id,
+            { shipment_id: shipmentId, reason },
+            { transaction },
+          )
+        )
+      );
+      console.log("Tahap 1 berhasil");
+
+      const date = new Date().toLocaleDateString('en-CA');
+      const newBox = await createBoxService({
+        location_id: payload.from_location_id,
+        box_date: date,
+        notes: `Auto-generated for PIC-less flow`,
+      },
+        { transaction }
+      );
+      console.log("Tahap 2 berhasil")
+      console.log("Ini box baru", newBox.box.id);
+
+      await Promise.all(
+        missingShipmentIds.map((shipmentId) =>
+          scanShipmentToBoxService(
+            newBox.box.id,
+            actor.id,
+            {
+              shipment_id: shipmentId,
+              notes: 'Auto-added from PIC-less flow',
+            },
+            { transaction }
+          )
+        )
+      );
+      console.log("Tahap 3 berhasil")
+    }
+
+    await lockBoxService(payload.box_id, actor.id, {}, { transaction });
+    console.log("Tahap 4 berhasil")
+    delete payload.shipments;
+    console.log("Tahap 5 berhasil")
+
+    const driverTrips = await createDriverTripService(actor, payload, { transaction });
+    console.log("Tahap 6 berhasil")
+    return driverTrips;
+  });
 };
 
-export const getDriverTripByIdService = async (id) => {
+export const getDriverTripByIdService = async (id, options = {}) => {
   const driverTrip = await DriverTrip.findByPk(id, {
     include: driverTripDetailInclude,
     distinct: true,
+    ...options,
   });
 
   if (!driverTrip) {
@@ -483,8 +571,8 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
   };
 };
 
-export const arriveDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const arriveDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -557,16 +645,39 @@ export const arriveDriverTripService = async (id, actor, payload = {}) => {
       driver_trip_id: driverTrip.id,
       affected_shipments: activeBoxShipments.length,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 
-export const unloadDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const arriveDriverTripPicLessService = async (id, actor, payload = {}) => {
+  return await sequelize.transaction(async (transaction) => {
+    await arriveDriverTripService(id, actor, payload, { transaction });
+    console.log("Arrive berhasil");
+
+    const unloadPayload = {
+      ...payload,
+      unload_all: true
+    };
+
+    const result = await unloadDriverTripService(id, actor, unloadPayload, { transaction });
+    console.log("Unload berhasil");
+
+    return result;
+  });
+};
+
+export const unloadDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -677,11 +788,17 @@ export const unloadDriverTripService = async (id, actor, payload = {}) => {
       remaining_active_count: remainingActiveCount,
       unloaded_shipments: unloadedShipments,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 

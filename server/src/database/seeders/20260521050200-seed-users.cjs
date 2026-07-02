@@ -247,7 +247,7 @@ module.exports = {
         role: 'pic',
         phone: '',
         position: 'Staff',
-        default_location_id: locMap['FAC-STL'],
+        default_location_id: locMap['OFC-GWJ'],
         is_active: true,
         reset_password_token: null,
         reset_password_expires: null,

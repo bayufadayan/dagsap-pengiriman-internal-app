@@ -17,7 +17,7 @@ import {
 } from '#controllers/box.controller';
 
 const router = Router();
-const boxOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER];
+const boxOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER, ROLE.DRIVER];
 
 router.use(authenticate);
 

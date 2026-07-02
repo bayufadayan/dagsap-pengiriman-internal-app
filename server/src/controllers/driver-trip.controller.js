@@ -18,6 +18,7 @@ import {
   getDriverTripByIdService,
   departDriverTripService,
   arriveDriverTripService,
+  arriveDriverTripPicLessService,
   unloadDriverTripService,
   completeDriverTripService,
   updateDriverTripByIdService,
@@ -56,10 +57,16 @@ export const createDriverTrip = asyncHandler(async (req, res) => {
   const validatedData = createDriverTripSchema.parse(req.body);
   const flowType = await locationFlowTypeCheckService(validatedData.from_location_id);
 
+  const cleanValidatedData = { ...validatedData };
+
+  if (flowType !== LOCATION_FLOW_TYPE.PIC_LESS) {
+    delete cleanValidatedData.shipments;
+  }
+
   const driverTrip =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS
-      ? await createDriverTripPicLessService(req.user, validatedData)
-      : await createDriverTripService(req.user, validatedData);
+      ? await createDriverTripPicLessService(req.user, cleanValidatedData)
+      : await createDriverTripService(req.user, cleanValidatedData);
 
   return res.status(201).json({
     success: true,
@@ -97,7 +104,14 @@ export const arriveDriverTrip = asyncHandler(async (req, res) => {
   const { id } = driverTripIdParamSchema.parse(req.params);
   const validatedData = arriveDriverTripSchema.parse(req.body ?? {});
 
-  const result = await arriveDriverTripService(id, req.user, validatedData);
+  const driverTripsData = await getDriverTripByIdService(id);
+  const destiationLocationId = driverTripsData.to_location_id;
+  const flowType = await locationFlowTypeCheckService(destiationLocationId);
+
+  const result =
+    flowType === LOCATION_FLOW_TYPE.PIC_LESS
+      ? await arriveDriverTripPicLessService(id, req.user, validatedData)
+      : await arriveDriverTripService(id, req.user, validatedData)
 
   return res.status(200).json({
     success: true,

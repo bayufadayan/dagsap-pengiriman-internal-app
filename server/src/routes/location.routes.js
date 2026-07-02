@@ -6,6 +6,7 @@ import {
   createLocation,
   updateLocation,
   deleteLocation,
+  getLocationFlowTypeById,
 } from '#controllers/location.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
 import { ROLE } from '#constants/enums.constants';
@@ -18,6 +19,7 @@ router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.USER, ROLE.DRIVER), searc
 
 router.get('/', authorize(ROLE.SUPER_ADMIN), getAllLocations);
 router.post('/', authorize(ROLE.SUPER_ADMIN), createLocation);
+router.get('/check-flow/:id', authorize(ROLE.SUPER_ADMIN, ROLE.USER, ROLE.DRIVER, ROLE.PIC), getLocationFlowTypeById);
 router.get('/:id', authorize(ROLE.SUPER_ADMIN), getLocationById);
 router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateLocation);
 router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteLocation);
