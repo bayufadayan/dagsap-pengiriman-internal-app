@@ -9,6 +9,13 @@ import {
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
 import { generateDriverTripCode } from '#utils/driverTripCodeGenerator';
+import {
+  getBoxShipmentsService,
+  removeShipmentFromBoxService,
+  createBoxService,
+  scanShipmentToBoxService,
+  lockBoxService
+} from './box.service.js';
 // import { findOrCreateOpenBoxService } from './box.service.js';
 
 const cleanPayload = (payload = {}) => {
@@ -50,6 +57,7 @@ const {
   BoxShipment,
   Shipment,
   ShipmentTracking,
+  UserRole,
 } = db;
 
 const userSafeAttributes = [
@@ -205,17 +213,17 @@ const getActiveBoxShipments = async (boxId, transaction) => {
   });
 };
 
-const assertActorCanCreateTrip = (actor, driverId) => {
-  if (!actor) {
-    throw new AppError('User login tidak valid', 401);
-  }
+// const assertActorCanCreateTrip = (actor, driverId) => {
+//   if (!actor) {
+//     throw new AppError('User login tidak valid', 401);
+//   }
 
-  if (actor.role === ROLE.SUPER_ADMIN || actor.role === ROLE.PIC) return;
+//   if (actor.role === ROLE.SUPER_ADMIN || actor.role === ROLE.PIC) return;
 
-  if (actor.role === ROLE.DRIVER && actor.id === driverId) return;
+//   if (actor.role === ROLE.DRIVER && actor.id === driverId) return;
 
-  throw new AppError('Anda tidak berhak membuat trip untuk driver ini', 403);
-};
+//   throw new AppError('Anda tidak berhak membuat trip untuk driver ini', 403);
+// };
 
 const assertActorCanOperateTrip = (driverTrip, actor) => {
   if (!actor) {
@@ -284,15 +292,21 @@ export const getAllDriverTripsService = async (query) => {
 };
 
 export const createDriverTripService = async (actor, payload) => {
-  assertActorCanCreateTrip(actor, payload.driver_id);
-
   const driverTripId = await sequelize.transaction(async (transaction) => {
     const driver = await User.findOne({
       where: {
         id: payload.driver_id,
         is_active: true,
-        role: ROLE.DRIVER,
       },
+      include: [
+        {
+          model: UserRole,
+          as: 'userRoles',
+          where: {
+            role: ROLE.DRIVER,
+          },
+        },
+      ],
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
@@ -373,7 +387,68 @@ export const createDriverTripService = async (actor, payload) => {
 };
 
 export const createDriverTripPicLessService = async (actor, payload) => {
-  console.log(actor, payload);
+  return await sequelize.transaction(async (transaction) => {
+    const boxShipmentList = await getBoxShipmentsService(payload.box_id, { transaction });
+    const shipmentIds = boxShipmentList.box_shipments.map(
+      (item) => item.shipment_id
+    );
+    const shipmentDriver = payload.shipments.map(
+      (item) => item.shipment_id
+    );
+
+    const missingShipmentIds = shipmentIds.filter(
+      (id) => !shipmentDriver.includes(id)
+    );
+
+    const isIdentik =
+      shipmentIds.length === shipmentDriver.length &&
+      missingShipmentIds.length === 0;
+
+    if (!isIdentik && missingShipmentIds.length > 0) {
+      const reason = "Shipment dipindahkan oleh sistem";
+
+      await Promise.all(
+        missingShipmentIds.map((shipmentId) =>
+          removeShipmentFromBoxService(
+            payload.box_id,
+            actor.id,
+            { shipment_id: shipmentId, reason },
+            { transaction }
+          )
+        )
+      );
+
+      const date = new Date().toLocaleDateString('en-CA');
+      const newBox = await createBoxService(
+        {
+          location_id: payload.from_location_id,
+          box_date: date,
+          notes: `Auto-generated for PIC-less flow`,
+        },
+        { transaction }
+      );
+
+      await Promise.all(
+        missingShipmentIds.map((shipmentId) =>
+          scanShipmentToBoxService(
+            newBox.id,
+            actor.id,
+            {
+              shipment_id: shipmentId,
+              notes: 'Auto-added from PIC-less flow',
+            },
+            { transaction }
+          )
+        )
+      );
+    }
+
+    await lockBoxService(payload.box_id, actor.id, {}, { transaction });
+
+    delete payload.shipments;
+
+    return await createDriverTripService(actor, payload, transaction);
+  });
 };
 
 export const getDriverTripByIdService = async (id) => {

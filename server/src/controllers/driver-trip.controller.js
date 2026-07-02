@@ -56,10 +56,16 @@ export const createDriverTrip = asyncHandler(async (req, res) => {
   const validatedData = createDriverTripSchema.parse(req.body);
   const flowType = await locationFlowTypeCheckService(validatedData.from_location_id);
 
+  const cleanValidatedData = { ...validatedData };
+
+  if (flowType !== LOCATION_FLOW_TYPE.PIC_LESS) {
+    delete cleanValidatedData.shipments;
+  }
+
   const driverTrip =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS
-      ? await createDriverTripPicLessService(req.user, validatedData)
-      : await createDriverTripService(req.user, validatedData);
+      ? await createDriverTripPicLessService(req.user, cleanValidatedData)
+      : await createDriverTripService(req.user, cleanValidatedData);
 
   return res.status(201).json({
     success: true,
