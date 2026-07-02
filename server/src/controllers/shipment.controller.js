@@ -62,16 +62,12 @@ export const getAllShipments = asyncHandler(async (req, res) => {
 export const createShipment = asyncHandler(async (req, res) => {
   const validatedData = createShipmentSchema.parse(req.body);
   const userId = req.user.id;
-  const locationFlowType = await locationFlowTypeCheckService(validatedData.origin_location_id);
+  const flowType = await locationFlowTypeCheckService(validatedData.origin_location_id);
 
-  let shipment;
-  console.log('locationFlowType', locationFlowType);
-
-  if (locationFlowType === LOCATION_FLOW_TYPE.STANDARD) {
-    shipment = await createShipmentStandardService(userId, validatedData);
-  } else if (locationFlowType === LOCATION_FLOW_TYPE.PIC_LESS) {
-    shipment = await createShipmentPicLessService(userId, validatedData);
-  }
+  const shipment =
+    flowType === LOCATION_FLOW_TYPE.PIC_LESS
+      ? await createShipmentPicLessService(userId, validatedData)
+      : await createShipmentStandardService(userId, validatedData)
 
   return res.status(201).json({
     success: true,

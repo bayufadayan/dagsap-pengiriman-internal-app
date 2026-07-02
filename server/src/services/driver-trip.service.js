@@ -373,31 +373,7 @@ export const createDriverTripService = async (actor, payload) => {
 };
 
 export const createDriverTripPicLessService = async (actor, payload) => {
-  assertActorCanCreateTrip(actor, payload.driver_id);
-
-  await sequelize.transaction(async (transaction) => {
-    const box = await findBoxForUpdate(payload.box_id, transaction);
-
-    if ([BOXES_STATUS.COMPLETED, BOXES_STATUS.CANCELLED].includes(box.status)) {
-      throw new AppError('Box sudah completed/cancelled dan tidak bisa dibuatkan trip', 409);
-    }
-
-    if (payload.from_location_id !== box.location_id) {
-      throw new AppError('Lokasi asal trip harus sama dengan lokasi box', 400);
-    }
-
-    if (box.status === BOXES_STATUS.OPEN) {
-      const activeBoxShipments = await getActiveBoxShipments(box.id, transaction);
-
-      if (!activeBoxShipments.length) {
-        throw new AppError('Box belum memiliki shipment aktif', 400);
-      }
-
-      await box.update({ status: BOXES_STATUS.LOCKED }, { transaction });
-    }
-  });
-
-  return createDriverTripService(actor, payload);
+  console.log(actor, payload);
 };
 
 export const getDriverTripByIdService = async (id) => {
