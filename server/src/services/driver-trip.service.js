@@ -571,8 +571,8 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
   };
 };
 
-export const arriveDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const arriveDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -645,16 +645,39 @@ export const arriveDriverTripService = async (id, actor, payload = {}) => {
       driver_trip_id: driverTrip.id,
       affected_shipments: activeBoxShipments.length,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 
-export const unloadDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const arriveDriverTripPicLessService = async (id, actor, payload = {}) => {
+  return await sequelize.transaction(async (transaction) => {
+    await arriveDriverTripService(id, actor, payload, { transaction });
+    console.log("Arrive berhasil");
+
+    const unloadPayload = {
+      ...payload,
+      unload_all: true
+    };
+
+    const result = await unloadDriverTripService(id, actor, unloadPayload, { transaction });
+    console.log("Unload berhasil");
+
+    return result;
+  });
+};
+
+export const unloadDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -765,11 +788,17 @@ export const unloadDriverTripService = async (id, actor, payload = {}) => {
       remaining_active_count: remainingActiveCount,
       unloaded_shipments: unloadedShipments,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 
