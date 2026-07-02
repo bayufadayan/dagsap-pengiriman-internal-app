@@ -15,61 +15,35 @@ export const loginService = async ({ identifier, password }) => {
     },
   });
 
-  if (!user) {
-    throw new AppError('Invalid email/employee_id or password', 401);
-  }
-
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-  if (!isPasswordValid) {
-    throw new AppError('Invalid email/employee_id or password', 401);
-  }
+  if (!user) throw new AppError('Invalid email/employee_id or password', 401);
+  if (!(await bcrypt.compare(password, user.password))) throw new AppError('Invalid email/employee_id or password', 401);
 
   const locationDetails = await Location.findByPk(user.default_location_id, {
     attributes: ['id', 'name', 'code'],
   });
 
-  const userRoles = await UserRole.findAll({
-    where: {
-      user_id: user.id,
-    },
+  const userRolesData = await UserRole.findAll({
+    where: { user_id: user.id },
     attributes: ['role'],
     order: [['created_at', 'ASC']],
   });
 
-  let roles = userRoles.map((item) => item.role);
-
-  if (!roles.includes(user.role)) {
-    roles = [user.role, ...roles];
-  }
-
-  const tokenPayload = {
+  const userInfo = {
     id: user.id,
+    name: user.name,
     email: user.email,
     employee_id: user.employee_id,
     role: user.role,
-    roles,
+    roles: [...new Set([user.role, ...userRolesData.map((item) => item.role)])],
     phone: user.phone,
     position: user.position,
     location: locationDetails,
   };
 
-  const accessToken = generateAccessToken(tokenPayload);
-  const refreshToken = generateRefreshToken(tokenPayload);
-
   return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      employee_id: user.employee_id,
-      role: user.role,
-      roles,
-      phone: user.phone,
-      position: user.position,
-      location: locationDetails,
-    },
+    accessToken: generateAccessToken(userInfo),
+    refreshToken: generateRefreshToken(userInfo),
+    user: userInfo,
   };
 };
 
@@ -82,62 +56,39 @@ export const refreshSessionService = async (token) => {
     const decoded = verifyRefreshToken(token);
     const user = await User.findByPk(decoded.id);
 
-    if (!user) {
-      throw new AppError('User tidak ditemukan', 404);
-    }
-    if (!user.is_active) {
-      throw new AppError('Akun tidak aktif', 403);
-    }
+    if (!user) throw new AppError('User tidak ditemukan', 404);
+    if (!user.is_active) throw new AppError('Akun tidak aktif', 403);
 
     const locationDetails = await Location.findByPk(user.default_location_id, {
       attributes: ['id', 'name', 'code'],
     });
 
-    const userRoles = await UserRole.findAll({
-      where: {
-        user_id: user.id,
-      },
+    const userRolesData = await UserRole.findAll({
+      where: { user_id: user.id },
       attributes: ['role'],
       order: [['created_at', 'ASC']],
     });
 
-    let roles = userRoles.map((item) => item.role);
+    const roles = [...new Set([user.role, ...userRolesData.map((item) => item.role)])];
 
-    if (!roles.includes(user.role)) {
-      roles = [user.role, ...roles];
-    }
-
-    const activeRole = roles.includes(decoded.role) ? decoded.role : user.role;
-    const tokenPayload = {
+    const userInfo = {
       id: user.id,
+      name: user.name,
       email: user.email,
       employee_id: user.employee_id,
-      role: activeRole,
+      role: roles.includes(decoded.role) ? decoded.role : user.role,
       roles,
       phone: user.phone,
       position: user.position,
       location: locationDetails,
     };
 
-    const newAccessToken = generateAccessToken(tokenPayload);
     return {
-      accessToken: newAccessToken,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        employee_id: user.employee_id,
-        role: activeRole,
-        roles,
-        phone: user.phone,
-        position: user.position,
-        location: locationDetails,
-      },
+      accessToken: generateAccessToken(userInfo),
+      user: userInfo,
     };
   } catch (error) {
-    if (error instanceof AppError) {
-      throw error;
-    }
+    if (error instanceof AppError) throw error;
 
     throw new AppError(
       'Refresh token tidak valid atau sudah kedaluwarsa, silakan login ulang',
