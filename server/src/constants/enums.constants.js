@@ -48,6 +48,11 @@ export const SHIPMENT_STATUS = Object.freeze({
   CANCELLED: 'cancelled',
 });
 
+export const SHIPMENT_CATEGORY = Object.freeze({
+  DOCUMENT: 'document',
+  GOODS: 'goods'
+})
+
 export const BOX_SHIPMENT_STATUS = Object.freeze({
   PIC_SCAN: 'pic_scan',
   DRIVER_MANUAL: 'driver_manual',

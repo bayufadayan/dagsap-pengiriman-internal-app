@@ -1,5 +1,5 @@
 'use strict';
-const { SHIPMENT_STATUS } = require('#constants/enums.constants');
+const { SHIPMENT_STATUS, SHIPMENT_CATEGORY } = require('#constants/enums.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -27,6 +27,11 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
         comment: 'User aplikasi yang membuat data. Bisa sender, driver, PIC, atau admin',
+      },
+      shipment_category: {
+        type: Sequelize.ENUM(...Object.values(SHIPMENT_CATEGORY)),
+        allowNull: false,
+        defaultValue: SHIPMENT_CATEGORY.DOCUMENT,
       },
       sender_id: {
         type: Sequelize.UUID,

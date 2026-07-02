@@ -1,16 +1,12 @@
 import { Op } from 'sequelize';
-import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import {
-  ROLE,
-  SHIPMENT_STATUS,
-  SHIPMENT_TRACKING_EVENT_TYPE,
-  BOXES_STATUS,
-  COMPLAINT_STATUS,
-} from '#constants/enums.constants';
+import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS, } from '#constants/enums.constants';
 import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
+import { createBoxService, scanShipmentToBoxService, getOpenBoxService } from '#services/box.service';
+import db from '#database/models/index';
 
+// HELPER FUNCTION
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
@@ -243,6 +239,7 @@ const assertCanConfirmShipment = (shipment, actor) => {
   }
 };
 
+// SERVICE
 export const searchShipmentsService = async (query) => {
   return Shipment.findAll({
     where: buildShipmentWhere(query),
@@ -277,7 +274,7 @@ export const getAllShipmentsService = async (query) => {
   };
 };
 
-export const createShipmentService = async (userId, payload) => {
+export const createShipmentStandardService = async (userId, payload) => {
   const result = await sequelize.transaction(async (transaction) => {
     await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
     await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
@@ -298,6 +295,7 @@ export const createShipmentService = async (userId, payload) => {
       {
         code,
         created_by_id: userId,
+        shipment_category: payload.shipment_category,
         sender_id: payload.sender_id || null,
         sender_name: payload.sender_name,
         sender_phone: payload.sender_phone || null,
@@ -356,6 +354,54 @@ export const createShipmentService = async (userId, payload) => {
   });
 
   return getShipmentDetailByIdService(result.id);
+};
+
+export const createShipmentPicLessService = async (userId, payload) => {
+  const shipment = await createShipmentStandardService(userId, payload);
+  const shipmentOriginLocation = shipment.origin_location_id;
+  const shipmentCategory = shipment.shipment_category;
+  const date = new Date().toLocaleDateString('en-CA');
+
+  const openBoxes = await getOpenBoxService({
+    location_id: shipmentOriginLocation,
+    date: date
+  });
+
+  let targetBoxId = null;
+
+  if (openBoxes.length > 0) {
+    for (const box of openBoxes) {
+      if (box.boxShipments.length === 0) {
+        targetBoxId = box.id;
+        break;
+      } else {
+        const existingCategory = box.boxShipments[0].shipment.shipment_category;
+
+        if (existingCategory === shipmentCategory) {
+          targetBoxId = box.id;
+          break;
+        }
+
+      }
+    }
+  }
+
+  if (!targetBoxId) {
+    const newBoxResult = await createBoxService({
+      location_id: shipmentOriginLocation,
+      box_date: date,
+      notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
+    });
+
+    targetBoxId = newBoxResult.box.id;
+  }
+
+  await scanShipmentToBoxService(targetBoxId, userId, {
+    shipment_id: shipment.id,
+    notes: 'Auto-added from PIC-less flow',
+  });
+
+  return getShipmentDetailByIdService(shipment.id);
 };
 
 export const getShipmentByIdService = async (id) => {

@@ -163,25 +163,12 @@ export const deleteLocationService = async (id) => {
   return null;
 };
 
-/**
- * DELETE PERMANENTLY SERVICE
- * (Belum dibuat / Rencana Jangka Panjang)
- * * Rencana Alur Kerja & Algoritma:
- * 1. Fitur ini membutuhkan 2 tahapan API (Endpoint Terpisah) demi menjaga integritas data operasional:
- * - API Tahap 1: GET /locations/:id/check-dependencies (Untuk menghitung dampak/korban)
- * - API Tahap 2: DELETE /locations/:id (Untuk eksekusi hapus permanen)
- * * 2. Alur UX di Frontend (Skenario Warning):
- * - Ketika Admin klik 'Hapus Permanen', panggil API Tahap 1 untuk menghitung jumlah user terikat.
- * - Tampilkan Modal/Pop-up Peringatan ke Admin:
- * "[X] user terhubung dengan lokasi ini. Jika Anda yakin untuk hapus permanen lokasi ini,
- * lokasi bekerja [X] user akan dikosongkan (menjadi NULL)."
- * * 3. Pilihan Aksi pada Pop-up:
- * - [Batal] -> Tutup modal, batalkan aksi.
- * - [Ubah Lokasi Dulu] -> Redirect admin ke halaman manajemen user untuk update manual.
- * - [Ya, Hapus Permanen] -> Eksekusi API Tahap 2.
- * * 4. Catatan Database & Sequelize:
- * - Karena relasi `default_location_id` di tabel users menggunakan `onDelete: 'SET NULL'`,
- * kita CUKUP memanggil `Location.destroy()` saja pada API Tahap 2.
- * - Database engine (MySQL/PostgreSQL) otomatis mengubah semua foreign key user yang terdampak
- * menjadi NULL di latar belakang secara aman tanpa perlu looping manual di core system backend.
- */
+export const locationFlowTypeCheckService = async (id) => {
+  const location = await Location.findByPk(id);
+
+  if (!location) {
+    throw new AppError('Lokasi tidak ditemukan', 404);
+  }
+
+  return location.location_flow_type;
+}

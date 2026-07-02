@@ -6,6 +6,7 @@ import {
   Edit3,
   FileImage,
   Loader2,
+  Lock,
   MapPin,
   PackagePlus,
   Plus,
@@ -16,6 +17,7 @@ import {
   UserRound,
   X,
   XCircle,
+  Package,
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
@@ -208,6 +210,28 @@ function TextArea({ style, ...props }) {
         ...style,
       }}
     />
+  );
+}
+
+function DisabledNotice({ message }) {
+  if (!message) return null;
+
+  return (
+    <div
+      className="body-font d-flex align-items-center gap-2"
+      style={{
+        fontSize: "0.78rem",
+        color: "#d4840a",
+        backgroundColor: "rgba(212, 132, 10, 0.08)",
+        border: "1px solid rgba(212, 132, 10, 0.2)",
+        borderRadius: 6,
+        padding: "0.5rem 0.75rem",
+        marginTop: "0.75rem",
+      }}
+    >
+      <Lock size={13} style={{ flexShrink: 0 }} />
+      <span>{message}</span>
+    </div>
   );
 }
 
@@ -706,12 +730,18 @@ export default function CreateShipmentPage() {
   const [createdShipment, setCreatedShipment] = useState(null);
   const [recipientPrefix, setRecipientPrefix] = useState("");
   const [recipientAlias, setRecipientAlias] = useState("");
+  const [shipmentCategory, setShipmentCategory] = useState("document");
 
   const originLocationName = getLocationName(currentUser, overrideOrigin);
   const originLocationId = getLocationId(currentUser, overrideOrigin);
 
   const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
   const totalQuantity = useMemo(() => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0), [items]);
+
+  // Gate: Penerima cuma bisa diisi setelah Lokasi Tujuan dipilih.
+  const canManageRecipient = Boolean(destination?.id);
+  // Gate: Barang cuma bisa diisi setelah Lokasi Tujuan DAN Penerima dipilih.
+  const canManageItems = Boolean(destination?.id && recipient?.id);
 
   // ✅ PERBAIKAN: Gunakan useCallback agar reference berubah saat destination?.id berubah
   const searchUsersByDestination = useMemo(() => {
@@ -729,6 +759,15 @@ export default function CreateShipmentPage() {
     setRecipient(null);
   }, [destination?.id]);
 
+  // ✅ Reset barang saat penerima berubah/hilang, supaya urutan pengisian tetap konsisten.
+  useEffect(() => {
+    if (!recipient?.id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setItems([]);
+      setEditingItem(null);
+    }
+  }, [recipient?.id]);
+
   // ✅ Debug: log destination changes
   useEffect(() => {
     console.log("📍 Destination changed:", destination);
@@ -740,10 +779,12 @@ export default function CreateShipmentPage() {
   }
 
   function openAddItemModal() {
+    if (!canManageItems) return;
     setEditingItem(createEmptyItem());
   }
 
   function openEditItemModal(item) {
+    if (!canManageItems) return;
     setEditingItem(item);
   }
 
@@ -817,6 +858,7 @@ export default function CreateShipmentPage() {
       const uploadedUrls = await uploadItemImages();
 
       const payload = {
+        shipment_category: shipmentCategory,
         sender_id: currentUser.id,
         sender_name: currentUser.name,
         sender_phone: currentUser.phone || null,
@@ -1026,122 +1068,164 @@ export default function CreateShipmentPage() {
 
                 <SoftCard>
                   <SectionTitle
-                    icon={UserRound}
-                    title="Penerima"
-                    description="Pilih user penerima yang akan menerima barang atau dokumen."
+                    icon={Package}
+                    title="Kategori Pengiriman"
+                    description="Pilih jenis kiriman kamu."
                   />
 
-                  <div className="row g-3">
-                    <div className="col-12">
-                      <FieldLabel>Prefix Penerima</FieldLabel>
+                  <div className="col-12 mt-1">
+                    <FieldLabel>Jenis Item</FieldLabel>
 
-                      <div className="d-flex flex-wrap gap-2 mb-3">
-                        <input
-                          type="radio"
-                          className="btn-check"
-                          name="recipientPrefix"
-                          id="prefix-bapak"
-                          value="Bapak"
-                          checked={recipientPrefix === "Bapak"}
-                          onChange={(e) => setRecipientPrefix(e.target.value)}
-                        />
-                        <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-bapak">
-                          Bapak
-                        </label>
-
-                        <input
-                          type="radio"
-                          className="btn-check"
-                          name="recipientPrefix"
-                          id="prefix-ibu"
-                          value="Ibu"
-                          checked={recipientPrefix === "Ibu"}
-                          onChange={(e) => setRecipientPrefix(e.target.value)}
-                        />
-                        <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-ibu">
-                          Ibu
-                        </label>
-
-                        <input
-                          type="radio"
-                          className="btn-check"
-                          name="recipientPrefix"
-                          id="prefix-none"
-                          value=""
-                          checked={recipientPrefix === ""}
-                          onChange={(e) => setRecipientPrefix(e.target.value)}
-                        />
-                        <label className="btn btn-outline-secondary btn-sm" htmlFor="prefix-none">
-                          Tidak pakai
-                        </label>
-                      </div>
-
-                      {/* ✅ PERBAIKAN: Tambahkan disabled dan placeholder dinamis */}
-                      <SearchSelect
-                        label="Nama Penerima"
-                        placeholder={
-                          destination?.id
-                            ? "Cari penerima di lokasi tujuan..."
-                            : "Pilih lokasi tujuan terlebih dahulu"
-                        }
-                        searchFn={searchUsersByDestination}
-                        selectedOption={recipient}
-                        getSubtitle={getUserSubtitle}
-                        onChange={setRecipient}
-                        disabled={!destination?.id}
+                    <div className="d-flex flex-wrap gap-2 mt-1">
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="shipmentCategory"
+                        id="category-document"
+                        value="document"
+                        checked={shipmentCategory === "document"}
+                        onChange={(e) => setShipmentCategory(e.target.value)}
                       />
+                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-document">
+                        Dokumen
+                      </label>
 
-                      {/* ✅ TAMBAHAN: Info warning jika belum pilih destination */}
-                      {!destination?.id && (
-                        <div
-                          className="body-font mt-2"
-                          style={{
-                            fontSize: "0.78rem",
-                            color: "#d4840a",
-                            backgroundColor: "rgba(212, 132, 10, 0.08)",
-                            border: "1px solid rgba(212, 132, 10, 0.2)",
-                            borderRadius: 6,
-                            padding: "0.5rem 0.75rem",
-                          }}
-                        >
-                          ⚠️ Pilih lokasi tujuan terlebih dahulu untuk mencari penerima.
-                        </div>
-                      )}
-
-                      <div className="mt-3">
-                        <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
-                        <div className="row g-2">
-                          <div className="col-4 col-md-3">
-                            <TextInput
-                              value={recipientPrefix || "Tidak pakai"}
-                              disabled
-                              style={{
-                                backgroundColor: "rgba(234, 241, 251, 0.45)",
-                                textAlign: "center",
-                              }}
-                            />
-                          </div>
-                          <div className="col-8 col-md-9">
-                            <TextInput
-                              value={recipientAlias}
-                              onChange={(e) => setRecipientAlias(e.target.value)}
-                              placeholder="Contoh: Agus, Sari, Pak RT"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="col-12 col-md-6">
-                      <FieldLabel>Pengirim</FieldLabel>
-                      <TextInput value={currentUser?.name || "-"} disabled />
-                    </div>
-
-                    <div className="col-12 col-md-6">
-                      <FieldLabel>No. HP Pengirim</FieldLabel>
-                      <TextInput value={currentUser?.phone || "-"} disabled />
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="shipmentCategory"
+                        id="category-goods"
+                        value="goods"
+                        checked={shipmentCategory === "goods"}
+                        onChange={(e) => setShipmentCategory(e.target.value)}
+                      />
+                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-goods">
+                        Barang
+                      </label>
                     </div>
                   </div>
+                </SoftCard>
+
+                <SoftCard>
+                  <SectionTitle
+                    icon={UserRound}
+                    title="Penerima"
+                    description={
+                      canManageRecipient
+                        ? "Pilih user penerima yang akan menerima barang atau dokumen."
+                        : "Kunci sampai lokasi tujuan dipilih."
+                    }
+                  />
+
+                  <div
+                    style={{
+                      opacity: canManageRecipient ? 1 : 0.5,
+                      pointerEvents: canManageRecipient ? "auto" : "none",
+                      transition: "opacity 0.15s ease",
+                    }}
+                  >
+                    <div className="row g-3">
+                      <div className="col-12">
+                        <FieldLabel>Prefix Penerima</FieldLabel>
+
+                        <div className="d-flex flex-wrap gap-2 mb-3">
+                          <input
+                            type="radio"
+                            className="btn-check"
+                            name="recipientPrefix"
+                            id="prefix-bapak"
+                            value="Bapak"
+                            checked={recipientPrefix === "Bapak"}
+                            disabled={!canManageRecipient}
+                            onChange={(e) => setRecipientPrefix(e.target.value)}
+                          />
+                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-bapak">
+                            Bapak
+                          </label>
+
+                          <input
+                            type="radio"
+                            className="btn-check"
+                            name="recipientPrefix"
+                            id="prefix-ibu"
+                            value="Ibu"
+                            checked={recipientPrefix === "Ibu"}
+                            disabled={!canManageRecipient}
+                            onChange={(e) => setRecipientPrefix(e.target.value)}
+                          />
+                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-ibu">
+                            Ibu
+                          </label>
+
+                          <input
+                            type="radio"
+                            className="btn-check"
+                            name="recipientPrefix"
+                            id="prefix-none"
+                            value=""
+                            checked={recipientPrefix === ""}
+                            disabled={!canManageRecipient}
+                            onChange={(e) => setRecipientPrefix(e.target.value)}
+                          />
+                          <label className="btn btn-outline-secondary btn-sm" htmlFor="prefix-none">
+                            Tidak pakai
+                          </label>
+                        </div>
+
+                        <SearchSelect
+                          label="Nama Penerima"
+                          placeholder={
+                            canManageRecipient
+                              ? "Cari penerima di lokasi tujuan..."
+                              : "Pilih lokasi tujuan terlebih dahulu"
+                          }
+                          searchFn={searchUsersByDestination}
+                          selectedOption={recipient}
+                          getSubtitle={getUserSubtitle}
+                          onChange={setRecipient}
+                          disabled={!canManageRecipient}
+                        />
+
+                        <div className="mt-3">
+                          <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
+                          <div className="row g-2">
+                            <div className="col-4 col-md-3">
+                              <TextInput
+                                value={recipientPrefix || "Tidak pakai"}
+                                disabled
+                                style={{
+                                  backgroundColor: "rgba(234, 241, 251, 0.45)",
+                                  textAlign: "center",
+                                }}
+                              />
+                            </div>
+                            <div className="col-8 col-md-9">
+                              <TextInput
+                                value={recipientAlias}
+                                disabled={!canManageRecipient}
+                                onChange={(e) => setRecipientAlias(e.target.value)}
+                                placeholder="Contoh: Agus, Sari, Pak RT"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="col-12 col-md-6">
+                        <FieldLabel>Pengirim</FieldLabel>
+                        <TextInput value={currentUser?.name || "-"} disabled />
+                      </div>
+
+                      <div className="col-12 col-md-6">
+                        <FieldLabel>No. HP Pengirim</FieldLabel>
+                        <TextInput value={currentUser?.phone || "-"} disabled />
+                      </div>
+                    </div>
+                  </div>
+
+                  {!canManageRecipient && (
+                    <DisabledNotice message="Pilih lokasi tujuan terlebih dahulu untuk mencari penerima." />
+                  )}
                 </SoftCard>
 
                 <SoftCard>
@@ -1149,12 +1233,17 @@ export default function CreateShipmentPage() {
                     <SectionTitle
                       icon={PackagePlus}
                       title="Daftar Barang"
-                      description="Tambah barang satu per satu, termasuk foto bila diperlukan."
+                      description={
+                        canManageItems
+                          ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
+                          : "Kunci sampai tujuan dan penerima dipilih."
+                      }
                     />
 
                     <button
                       type="button"
                       onClick={openAddItemModal}
+                      disabled={!canManageItems}
                       className="btn d-flex align-items-center gap-2 fw-semibold"
                       style={{
                         backgroundColor: "var(--airmail-pale)",
@@ -1163,6 +1252,8 @@ export default function CreateShipmentPage() {
                         borderRadius: 6,
                         padding: "0.55rem 0.85rem",
                         fontSize: "0.8rem",
+                        opacity: canManageItems ? 1 : 0.5,
+                        cursor: canManageItems ? "pointer" : "not-allowed",
                       }}
                     >
                       <Plus size={15} />
@@ -1170,88 +1261,106 @@ export default function CreateShipmentPage() {
                     </button>
                   </div>
 
-                  <div className="d-flex flex-column gap-2">
-                    {items.length === 0 && (
-                      <p
-                        className="body-font mb-0 text-center py-3"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
-                      >
-                        Belum ada barang ditambahkan.
-                      </p>
-                    )}
+                  <div
+                    style={{
+                      opacity: canManageItems ? 1 : 0.5,
+                      pointerEvents: canManageItems ? "auto" : "none",
+                      transition: "opacity 0.15s ease",
+                    }}
+                  >
+                    <div className="d-flex flex-column gap-2">
+                      {items.length === 0 && (
+                        <p
+                          className="body-font mb-0 text-center py-3"
+                          style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
+                        >
+                          Belum ada barang ditambahkan.
+                        </p>
+                      )}
 
-                    {items.map((item, index) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => openEditItemModal(item)}
-                        className="tracking-row d-flex align-items-center justify-content-between gap-3 border-0 text-start bg-transparent"
-                      >
-                        <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
-                          <div
-                            className="d-flex align-items-center justify-content-center flex-shrink-0"
-                            style={{
-                              width: 42,
-                              height: 42,
-                              borderRadius: 8,
-                              backgroundColor: "var(--airmail-pale)",
-                              color: "var(--airmail-ink)",
-                              overflow: "hidden",
-                            }}
-                          >
-                            {item.imagePreviewUrl ? (
-                              <img
-                                src={item.imagePreviewUrl}
-                                alt={item.item_name}
-                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                              />
-                            ) : (
-                              <FileImage size={18} />
-                            )}
-                          </div>
-
-                          <div style={{ minWidth: 0 }}>
-                            <div className="tracking-code mb-1">ITEM {String(index + 1).padStart(2, "0")}</div>
+                      {items.map((item, index) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => openEditItemModal(item)}
+                          className="tracking-row d-flex align-items-center justify-content-between gap-3 border-0 text-start bg-transparent"
+                        >
+                          <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
                             <div
-                              className="body-font fw-semibold text-truncate"
-                              style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-                            >
-                              {item.item_name}
-                            </div>
-                            <div
-                              className="body-font text-truncate"
+                              className="d-flex align-items-center justify-content-center flex-shrink-0"
                               style={{
+                                width: 42,
+                                height: 42,
+                                borderRadius: 8,
+                                backgroundColor: "var(--airmail-pale)",
                                 color: "var(--airmail-ink)",
-                                opacity: 0.58,
-                                fontSize: "0.76rem",
+                                overflow: "hidden",
                               }}
                             >
-                              Qty {item.quantity}
-                              {item.description ? ` · ${item.description}` : ""}
+                              {item.imagePreviewUrl ? (
+                                <img
+                                  src={item.imagePreviewUrl}
+                                  alt={item.item_name}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                              ) : (
+                                <FileImage size={18} />
+                              )}
+                            </div>
+
+                            <div style={{ minWidth: 0 }}>
+                              <div className="tracking-code mb-1">ITEM {String(index + 1).padStart(2, "0")}</div>
+                              <div
+                                className="body-font fw-semibold text-truncate"
+                                style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                              >
+                                {item.item_name}
+                              </div>
+                              <div
+                                className="body-font text-truncate"
+                                style={{
+                                  color: "var(--airmail-ink)",
+                                  opacity: 0.58,
+                                  fontSize: "0.76rem",
+                                }}
+                              >
+                                Qty {item.quantity}
+                                {item.description ? ` · ${item.description}` : ""}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <span
-                          role="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            removeItem(item.id);
-                          }}
-                          className="btn d-flex align-items-center justify-content-center flex-shrink-0"
-                          style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 6,
-                            border: "1px solid var(--airmail-pale)",
-                            color: "var(--airmail-ink)",
-                          }}
-                        >
-                          <Trash2 size={15} />
-                        </span>
-                      </button>
-                    ))}
+                          <span
+                            role="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              removeItem(item.id);
+                            }}
+                            className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{
+                              width: 34,
+                              height: 34,
+                              borderRadius: 6,
+                              border: "1px solid var(--airmail-pale)",
+                              color: "var(--airmail-ink)",
+                            }}
+                          >
+                            <Trash2 size={15} />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
+
+                  {!canManageItems && (
+                    <DisabledNotice
+                      message={
+                        !destination?.id
+                          ? "Pilih lokasi tujuan terlebih dahulu sebelum menambah barang."
+                          : "Pilih penerima terlebih dahulu sebelum menambah barang."
+                      }
+                    />
+                  )}
                 </SoftCard>
 
                 <SoftCard>

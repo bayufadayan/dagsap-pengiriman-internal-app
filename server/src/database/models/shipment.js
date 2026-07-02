@@ -1,6 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
-import { SHIPMENT_STATUS } from '#constants/enums.constants';
+import { SHIPMENT_STATUS, SHIPMENT_CATEGORY } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {
@@ -109,6 +109,11 @@ export default (sequelize, DataTypes) => {
       created_by_id: {
         type: DataTypes.UUID,
         allowNull: true,
+      },
+      shipment_category: {
+        type: DataTypes.ENUM(...Object.values(SHIPMENT_CATEGORY)),
+        allowNull: false,
+        defaultValue: SHIPMENT_CATEGORY.DOCUMENT,
       },
       sender_id: {
         type: DataTypes.UUID,

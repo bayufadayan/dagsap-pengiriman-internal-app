@@ -14,6 +14,7 @@ import {
   searchDriverTripsService,
   getAllDriverTripsService,
   createDriverTripService,
+  createDriverTripPicLessService,
   getDriverTripByIdService,
   departDriverTripService,
   arriveDriverTripService,
@@ -23,6 +24,9 @@ import {
   deleteDriverTripByIdService,
   getDriverTripShipmentsService,
 } from '#services/driver-trip.service';
+
+import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
+import { locationFlowTypeCheckService } from '#services/location.service';
 
 export const searchDriverTrips = asyncHandler(async (req, res) => {
   const validatedQuery = searchDriverTripQuerySchema.parse(req.query);
@@ -50,8 +54,12 @@ export const getAllDriverTrips = asyncHandler(async (req, res) => {
 
 export const createDriverTrip = asyncHandler(async (req, res) => {
   const validatedData = createDriverTripSchema.parse(req.body);
+  const flowType = await locationFlowTypeCheckService(validatedData.from_location_id);
 
-  const driverTrip = await createDriverTripService(req.user, validatedData);
+  const driverTrip =
+    flowType === LOCATION_FLOW_TYPE.PIC_LESS
+      ? await createDriverTripPicLessService(req.user, validatedData)
+      : await createDriverTripService(req.user, validatedData);
 
   return res.status(201).json({
     success: true,

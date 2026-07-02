@@ -9,6 +9,7 @@ import {
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
 import { generateDriverTripCode } from '#utils/driverTripCodeGenerator';
+// import { findOrCreateOpenBoxService } from './box.service.js';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(
@@ -369,6 +370,10 @@ export const createDriverTripService = async (actor, payload) => {
   });
 
   return getDriverTripByIdService(driverTripId);
+};
+
+export const createDriverTripPicLessService = async (actor, payload) => {
+  console.log(actor, payload);
 };
 
 export const getDriverTripByIdService = async (id) => {

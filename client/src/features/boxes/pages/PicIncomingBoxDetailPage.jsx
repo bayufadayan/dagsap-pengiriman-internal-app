@@ -19,6 +19,8 @@ import {
   Truck,
   UserRound,
   XCircle,
+  ListChecks,
+  X,
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
@@ -124,6 +126,28 @@ function getStatusMeta(status) {
   );
 }
 
+function getShipmentStatusMeta(status) {
+  const normalized = String(status || "pending").toLowerCase();
+
+  const map = {
+    pending: { label: "Pending", variant: "pending" },
+    at_origin: { label: "Di Asal", variant: "pending" },
+    ready_for_pickup: { label: "Siap Pickup", variant: "transit" },
+    boxed: { label: "Boxed", variant: "transit" },
+    picked_up: { label: "Dipickup", variant: "transit" },
+    in_transit: { label: "Berjalan", variant: "transit" },
+    at_location: { label: "Di Lokasi", variant: "transit" },
+    delivered: { label: "Terkirim", variant: "done" },
+    confirmed: { label: "Dikonfirmasi", variant: "done" },
+    completed: { label: "Selesai", variant: "done" },
+    return_requested: { label: "Request Return", variant: "urgent" },
+    returning: { label: "Returning", variant: "transit" },
+    cancelled: { label: "Batal", variant: "urgent" },
+  };
+
+  return map[normalized] || { label: normalized.replaceAll("_", " "), variant: "pending" };
+}
+
 function resolveDetailResponse(payload) {
   return payload?.data || payload || null;
 }
@@ -172,6 +196,18 @@ function resolveAssetUrl(url) {
   } catch {
     return url;
   }
+}
+
+function normalizeBoxShipment(entry) {
+  const shipment = entry?.shipment || entry;
+
+  return {
+    ...shipment,
+    boxShipmentId: entry?.id,
+    added_at: entry?.added_at,
+    removed_at: entry?.removed_at,
+    addedBy: entry?.addedBy,
+  };
 }
 
 function SoftCard({ children, className = "", style }) {
@@ -228,21 +264,46 @@ function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-function InfoRow({ icon: Icon, label, value }) {
+function ModalHeader({ icon: Icon, title, description, onClose }) {
   return (
-    <div className="tracking-row d-flex align-items-start gap-3">
-      <div
-        className="d-flex align-items-center justify-content-center flex-shrink-0"
+    <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+      <SectionTitle icon={Icon} title={title} description={description} />
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="btn d-flex align-items-center justify-content-center flex-shrink-0"
         style={{
           width: 34,
           height: 34,
           borderRadius: 6,
-          backgroundColor: "var(--airmail-pale)",
+          border: "1px solid var(--airmail-pale)",
           color: "var(--airmail-ink)",
         }}
       >
-        <Icon size={16} />
-      </div>
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
+
+function InfoRow({ icon: Icon, label, value }) {
+  return (
+    <div className="tracking-row d-flex align-items-start gap-3">
+      {Icon && (
+        <div
+          className="d-flex align-items-center justify-content-center flex-shrink-0"
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 6,
+            backgroundColor: "var(--airmail-pale)",
+            color: "var(--airmail-ink)",
+          }}
+        >
+          <Icon size={16} />
+        </div>
+      )}
 
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{label}</div>
@@ -257,11 +318,14 @@ function InfoRow({ icon: Icon, label, value }) {
   );
 }
 
-function ModalShell({ children, maxWidth = 500 }) {
+function ModalShell({ children, maxWidth = 500, onClose }) {
   return (
     <div
       className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
       style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
     >
       <div
         className="bg-white w-100"
@@ -712,7 +776,7 @@ function ScanSuccessModal({ boxCode, onClose, onScanAgain }) {
   );
 }
 
-function BoxCard({ box, shipments, onScan }) {
+function BoxCard({ box, shipments, onScan, onShowShipments }) {
   const boxStatusMeta = getStatusMeta(box?.status);
   const BoxIcon = boxStatusMeta.icon;
   const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
@@ -801,22 +865,44 @@ function BoxCard({ box, shipments, onScan }) {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onScan}
-        className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold mt-3"
-        style={{
-          backgroundColor: "var(--airmail-mid)",
-          color: "var(--airmail-white)",
-          borderRadius: 6,
-          border: "none",
-          minHeight: 46,
-          fontSize: "0.86rem",
-        }}
-      >
-        <ScanLine size={16} />
-        Scan Box
-      </button>
+      <div className="d-flex flex-column flex-md-row gap-2 mt-3">
+        <button
+          type="button"
+          onClick={onScan}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            backgroundColor: "var(--airmail-mid)",
+            color: "var(--airmail-white)",
+            borderRadius: 6,
+            border: "none",
+            minHeight: 46,
+            fontSize: "0.86rem",
+            flex: 1,
+          }}
+        >
+          <ScanLine size={16} />
+          Scan Box
+        </button>
+
+        <button
+          type="button"
+          onClick={onShowShipments}
+          disabled={!box?.id}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            border: "1px solid var(--airmail-pale)",
+            color: "var(--airmail-ink)",
+            borderRadius: 6,
+            minHeight: 46,
+            fontSize: "0.86rem",
+            opacity: box?.id ? 1 : 0.55,
+            flex: 1,
+          }}
+        >
+          <ListChecks size={16} />
+          Daftar Shipment
+        </button>
+      </div>
     </SoftCard>
   );
 }
@@ -855,6 +941,141 @@ function ShipmentRow({ shipment, onClick }) {
         </span>
       </div>
     </button>
+  );
+}
+
+function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onClose, onRetry }) {
+  const statusMeta = getStatusMeta(trip?.status);
+
+  return (
+    <ModalShell maxWidth={820} onClose={onClose}>
+      <div className="p-3 p-md-4" style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}>
+        <ModalHeader
+          icon={ListChecks}
+          title="Daftar Shipment Incoming"
+          description={box?.code || trip?.code || "Shipment dalam box incoming."}
+          onClose={onClose}
+        />
+
+        <div className="row g-2 mb-3">
+          <div className="col-12 col-md-4">
+            <InfoRow label="TRIP" value={trip?.code} />
+          </div>
+          <div className="col-12 col-md-4">
+            <InfoRow label="BOX" value={box?.code} />
+          </div>
+          <div className="col-12 col-md-4">
+            <InfoRow label="STATUS TRIP" value={statusMeta.label} />
+          </div>
+        </div>
+
+        {isLoading && (
+          <div className="d-flex align-items-center justify-content-center gap-2 py-4">
+            <Loader2 size={18} className="spin" />
+            <span className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+              Memuat shipment...
+            </span>
+          </div>
+        )}
+
+        {!isLoading && errorMessage && (
+          <div className="tracking-row">
+            <div className="d-flex align-items-start gap-2">
+              <AlertCircle size={18} color="#c8482a" className="mt-1" />
+              <div>
+                <div
+                  className="body-font fw-semibold mb-1"
+                  style={{ color: "#c8482a", fontSize: "0.86rem" }}
+                >
+                  Gagal memuat shipment
+                </div>
+                <p
+                  className="body-font mb-3"
+                  style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.82rem" }}
+                >
+                  {errorMessage}
+                </p>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="btn fw-semibold"
+                  style={{
+                    backgroundColor: "var(--airmail-mid)",
+                    color: "var(--airmail-white)",
+                    borderRadius: 6,
+                    border: "none",
+                    minHeight: 38,
+                    padding: "0 0.9rem",
+                    fontSize: "0.82rem",
+                  }}
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && shipments.length === 0 && (
+          <div className="text-center py-4">
+            <Package size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
+            <h2
+              className="header-font fw-bold mt-3 mb-1"
+              style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+            >
+              Belum ada shipment
+            </h2>
+            <p
+              className="body-font mb-0"
+              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+            >
+              Box ini belum memiliki shipment aktif atau data shipment belum dikirim oleh backend.
+            </p>
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && shipments.length > 0 && (
+          <div className="d-flex flex-column gap-2">
+            {shipments.map((entry, index) => {
+              const shipment = normalizeBoxShipment(entry);
+              const shipmentStatusMeta = getShipmentStatusMeta(shipment.status);
+
+              return (
+                <div key={entry.id || shipment.id || index} className="tracking-row">
+                  <div className="d-flex align-items-start justify-content-between gap-3">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="tracking-code mb-1">
+                        {safeText(shipment.code, `SHIPMENT-${index + 1}`)}
+                      </div>
+
+                      <div
+                        className="body-font fw-semibold text-truncate"
+                        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                      >
+                        {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+                      </div>
+
+                      <div
+                        className="body-font"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                      >
+                        Ditambahkan: {formatDate(entry?.added_at || shipment?.added_at)}
+                        {" · "}
+                        {entry?.addedBy?.name || shipment?.addedBy?.name || "-"}
+                      </div>
+                    </div>
+
+                    <span className={`status-stamp status-stamp--${shipmentStatusMeta.variant}`}>
+                      {shipmentStatusMeta.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </ModalShell>
   );
 }
 
@@ -926,6 +1147,14 @@ export default function PicIncomingBoxDetailPage() {
   const [scanSuccess, setScanSuccess] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
+
+  // State khusus modal "Daftar Shipment" yang mengambil data langsung
+  // dari endpoint box (GET /boxes/:boxId/shipments), pakai box.id asli -
+  // BUKAN id trip driver yang ada di URL.
+  const [shipmentModalOpen, setShipmentModalOpen] = useState(false);
+  const [boxShipments, setBoxShipments] = useState([]);
+  const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
+  const [shipmentListError, setShipmentListError] = useState("");
 
   const showToast = useCallback((nextToast) => {
     setToast(nextToast);
@@ -1016,6 +1245,48 @@ export default function PicIncomingBoxDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  // Ambil daftar shipment langsung dari box (bukan dari driver-trip),
+  // sesuai endpoint GET /boxes/:boxId/shipments.
+  const loadBoxShipments = useCallback(async () => {
+    const boxId = trip?.box?.id;
+
+    if (!boxId) {
+      setShipmentListError("Box belum tersedia pada trip ini.");
+      setBoxShipments([]);
+      return;
+    }
+
+    setShipmentListError("");
+    setIsShipmentListLoading(true);
+
+    try {
+      const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
+        params: { active_only: true },
+      });
+
+      const data = response.data?.data ?? response.data;
+      const rows = Array.isArray(data?.box_shipments) ? data.box_shipments : [];
+
+      setBoxShipments(rows);
+    } catch (error) {
+      setShipmentListError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
+      );
+      setBoxShipments([]);
+    } finally {
+      setIsShipmentListLoading(false);
+    }
+  }, [trip]);
+
+  function openShipmentList() {
+    setShipmentModalOpen(true);
+    loadBoxShipments();
+  }
+
+  function closeShipmentList() {
+    setShipmentModalOpen(false);
   }
 
   const statusMeta = getStatusMeta(trip?.status);
@@ -1162,6 +1433,25 @@ export default function PicIncomingBoxDetailPage() {
                       <ScanLine size={15} />
                       Scan Box
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={openShipmentList}
+                      disabled={!box?.id}
+                      className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+                      style={{
+                        border: "1px solid var(--airmail-pale)",
+                        color: "var(--airmail-ink)",
+                        borderRadius: 6,
+                        minHeight: 42,
+                        padding: "0 1rem",
+                        fontSize: "0.84rem",
+                        opacity: !box?.id ? 0.55 : 1,
+                      }}
+                    >
+                      <ListChecks size={15} />
+                      Daftar Shipment
+                    </button>
                   </div>
                 </div>
               </SoftCard>
@@ -1201,7 +1491,12 @@ export default function PicIncomingBoxDetailPage() {
                       </div>
                     </SoftCard>
 
-                    <BoxCard box={box} shipments={shipments} onScan={() => setScanOpen(true)} />
+                    <BoxCard
+                      box={box}
+                      shipments={shipments}
+                      onScan={() => setScanOpen(true)}
+                      onShowShipments={openShipmentList}
+                    />
 
                     <SoftCard>
                       <SectionTitle
@@ -1347,7 +1642,20 @@ export default function PicIncomingBoxDetailPage() {
             }}
           />
         )}
+
+        {shipmentModalOpen && (
+          <ShipmentListModal
+            trip={trip}
+            box={box}
+            shipments={boxShipments}
+            isLoading={isShipmentListLoading}
+            errorMessage={shipmentListError}
+            onClose={closeShipmentList}
+            onRetry={loadBoxShipments}
+          />
+        )}
       </div>
+
     </MainLayout>
   );
 }

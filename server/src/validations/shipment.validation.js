@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SHIPMENT_STATUS } from '#constants/enums.constants';
+import { SHIPMENT_CATEGORY, SHIPMENT_STATUS } from '#constants/enums.constants';
 
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;
@@ -87,6 +87,7 @@ const shipmentItemInputSchema = z.object({
 });
 
 export const createShipmentSchema = z.object({
+  shipment_category: z.enum(Object.values(SHIPMENT_CATEGORY)),
   sender_id: nullableUuidSchema('ID pengirim tidak valid'),
   sender_name: z
     .string()
@@ -105,7 +106,8 @@ export const createShipmentSchema = z.object({
     .trim()
     .min(2, 'Alias penerima minimal 2 karakter')
     .max(150, 'Alias penerima maksimal 150 karakter')
-    .optional(),
+    .nullish()
+    .transform(val => val ?? ''),
   recipient_phone: optionalNullableStringSchema,
   origin_location_id: z.string().uuid('ID lokasi asal tidak valid'),
   destination_location_id: z.string().uuid('ID lokasi tujuan tidak valid'),
