@@ -2,7 +2,7 @@ import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
-import { MyInputField } from "@/components/ui/MyInputField";
+import TextField from "@/components/ui/TextField";
 import MyTextLink from "@/components/ui/MyTextLink";
 import { MyButton } from "@/components/ui/MyButton";
 
@@ -69,7 +69,7 @@ export default function LoginForm() {
           name="identifier"
           control={control}
           render={({ field }) => (
-            <MyInputField
+            <TextField
               id="identifier"
               name={field.name}
               label="Email atau ID Karyawan"
@@ -96,7 +96,7 @@ export default function LoginForm() {
           name="password"
           control={control}
           render={({ field }) => (
-            <MyInputField
+            <TextField
               id="password"
               name={field.name}
               label="Kata sandi"

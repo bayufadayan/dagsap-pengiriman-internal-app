@@ -1,7 +1,7 @@
 import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 
-import { MyInputField } from "@/components/ui/MyInputField";
+import TextField from "@/components/ui/TextField";
 import { MyButton } from "@/components/ui/MyButton";
 
 import applyZodErrors from "@/utils/applyZodError";
@@ -72,7 +72,7 @@ export default function ForgotPasswordForm() {
           name="email"
           control={control}
           render={({ field }) => (
-            <MyInputField
+            <TextField
               id="forgot-email"
               name={field.name}
               label="Email"

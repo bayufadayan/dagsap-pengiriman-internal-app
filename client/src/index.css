@@ -132,8 +132,38 @@ body,
     overflow: hidden;
 }
 
+/* --- Font Size Utilities --- */
+
+.font-xsmall {
+    font-size: 0.75rem;
+}
+
 .font-small {
-    font-size: 12px;
+    font-size: 0.875rem;
+}
+
+.font-normal {
+    font-size: 1rem;
+}
+
+.font-large {
+    font-size: 1.125rem;
+}
+
+.font-xlarge {
+    font-size: 1.25rem;
+}
+
+.font-2xlarge {
+    font-size: 1.5rem;
+}
+
+.font-3xlarge {
+    font-size: 1.875rem;
+}
+
+.font-4xlarge {
+    font-size: 2.25rem;
 }
 
 input::-ms-reveal,

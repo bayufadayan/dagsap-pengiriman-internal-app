@@ -2,7 +2,7 @@ import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 
-import { MyInputField } from "@/components/ui/MyInputField";
+import TextField from "@/components/ui/TextField";
 import { MyButton } from "@/components/ui/MyButton";
 
 import applyZodErrors from "@/utils/applyZodError";
@@ -65,9 +65,9 @@ export default function ResetPasswordForm() {
 
   const successMessage = resetPasswordMutation.data
     ? getApiSuccessMessage(
-        resetPasswordMutation.data,
-        "Password berhasil direset. Silakan login kembali.",
-      )
+      resetPasswordMutation.data,
+      "Password berhasil direset. Silakan login kembali.",
+    )
     : null;
 
   return (
@@ -95,7 +95,7 @@ export default function ResetPasswordForm() {
           name="newPassword"
           control={control}
           render={({ field }) => (
-            <MyInputField
+            <TextField
               id="new-password"
               name={field.name}
               label="Kata sandi baru"
@@ -122,7 +122,7 @@ export default function ResetPasswordForm() {
           name="confirmPassword"
           control={control}
           render={({ field }) => (
-            <MyInputField
+            <TextField
               id="confirm-password"
               name={field.name}
               label="Ulangi kata sandi"

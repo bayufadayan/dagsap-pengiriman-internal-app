@@ -1,30 +1,23 @@
+// THIRD-PARTY LIBRARIES
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeftRight,
-  CheckCircle2,
-  Edit3,
-  FileImage,
-  Loader2,
-  Lock,
-  MapPin,
-  PackagePlus,
-  Plus,
-  Search,
-  Send,
-  Trash2,
-  Upload,
-  UserRound,
-  X,
-  XCircle,
-  Package,
+  ArrowLeftRight, CheckCircle2, Edit3, FileImage, Loader2,
+  Lock, MapPin, PackagePlus, Plus, Search, Send, Trash2,
+  Upload, UserRound, X, XCircle, Package,
 } from "lucide-react";
 
+// LOCAL COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
 import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import useAuthStore from "@/stores/authStore";
+
+import SoftContainer from "@/components/ui/SoftContainer";
+import FieldLabel from "@/components/ui/FieldLabel";
+import TextField from "@/components/ui/TextField";
+import TextAreaField from "@/components/ui/TextAreaField";
 
 function makeId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -121,23 +114,6 @@ async function searchUsers(keyword, locationId) {
   return response.data?.data || [];
 }
 
-function SoftCard({ children, className = "", style }) {
-  return (
-    <div
-      className={`kpi-card ${className}`}
-      style={{
-        padding: "1.15rem",
-        borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
-        boxShadow: "none",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 function SectionTitle({ icon: Icon, title, description }) {
   return (
     <div className="d-flex align-items-start gap-2 mb-3">
@@ -165,32 +141,6 @@ function SectionTitle({ icon: Icon, title, description }) {
         )}
       </div>
     </div>
-  );
-}
-
-function FieldLabel({ children }) {
-  return (
-    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
-      {children}
-    </label>
-  );
-}
-
-function TextInput({ style, ...props }) {
-  return (
-    <input
-      {...props}
-      className="form-control body-font"
-      style={{
-        minHeight: 44,
-        borderRadius: 6,
-        borderColor: "var(--airmail-pale)",
-        color: "var(--airmail-ink)",
-        fontSize: "0.86rem",
-        boxShadow: "none",
-        ...style,
-      }}
-    />
   );
 }
 
@@ -609,18 +559,30 @@ function ItemModal({ initialItem, onSave, onClose }) {
 
           <div className="row g-3">
             <div className="col-12 col-md-8">
-              <FieldLabel>Nama Barang</FieldLabel>
-              <TextInput value={itemName} onChange={(event) => setItemName(event.target.value)} placeholder="Contoh: Dokumen kontrak" />
+              <TextField
+                id="nama-barang"
+                label="Nama Barang"
+                value={itemName}
+                onChange={(event) => setItemName(event.target.value)}
+                placeholder="Contoh: Dokumen kontrak"
+              />
             </div>
 
             <div className="col-12 col-md-4">
-              <FieldLabel>Jumlah</FieldLabel>
-              <TextInput type="number" min="1" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+              <TextField
+                id="jumlah-barang"
+                label="Jumlah"
+                type="number"
+                min="1"
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+              />
             </div>
 
             <div className="col-12">
-              <FieldLabel>Keterangan</FieldLabel>
-              <TextArea
+              <TextAreaField
+                id="keterangan-barang"
+                label="Keterangan"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Contoh: Map coklat, dokumen rahasia, perlu tanda tangan."
@@ -955,7 +917,7 @@ export default function CreateShipmentPage() {
             </div>
           )}
 
-          <SoftCard className="mb-4">
+          <SoftContainer className="mb-4">
             <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
               <div className="d-flex align-items-start gap-2">
                 <div
@@ -1014,12 +976,12 @@ export default function CreateShipmentPage() {
                 />
               </div>
             )}
-          </SoftCard>
+          </SoftContainer>
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
               <div className="d-flex flex-column gap-3">
-                <SoftCard>
+                <SoftContainer>
                   <SectionTitle icon={MapPin} title="Lokasi Tujuan" description="Tentukan tujuan akhir pengiriman." />
 
                   <SearchSelect
@@ -1064,9 +1026,9 @@ export default function CreateShipmentPage() {
                       {isRoundTrip ? "AKTIF" : "NONAKTIF"}
                     </span>
                   </button>
-                </SoftCard>
+                </SoftContainer>
 
-                <SoftCard>
+                <SoftContainer>
                   <SectionTitle
                     icon={Package}
                     title="Kategori Pengiriman"
@@ -1104,9 +1066,9 @@ export default function CreateShipmentPage() {
                       </label>
                     </div>
                   </div>
-                </SoftCard>
+                </SoftContainer>
 
-                <SoftCard>
+                <SoftContainer>
                   <SectionTitle
                     icon={UserRound}
                     title="Penerima"
@@ -1190,7 +1152,7 @@ export default function CreateShipmentPage() {
                           <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
                           <div className="row g-2">
                             <div className="col-4 col-md-3">
-                              <TextInput
+                              <TextField
                                 value={recipientPrefix || "Tidak pakai"}
                                 disabled
                                 style={{
@@ -1200,11 +1162,11 @@ export default function CreateShipmentPage() {
                               />
                             </div>
                             <div className="col-8 col-md-9">
-                              <TextInput
+                              <TextField
                                 value={recipientAlias}
                                 disabled={!canManageRecipient}
                                 onChange={(e) => setRecipientAlias(e.target.value)}
-                                placeholder="Contoh: Agus, Sari, Pak RT"
+                                placeholder="Contoh: Agus, Sari, Pak Budi Manager"
                               />
                             </div>
                           </div>
@@ -1212,13 +1174,21 @@ export default function CreateShipmentPage() {
                       </div>
 
                       <div className="col-12 col-md-6">
-                        <FieldLabel>Pengirim</FieldLabel>
-                        <TextInput value={currentUser?.name || "-"} disabled />
+                        <TextField
+                          id="pengirim-nama"
+                          label="Pengirim"
+                          value={currentUser?.name || "-"}
+                          disabled
+                        />
                       </div>
 
                       <div className="col-12 col-md-6">
-                        <FieldLabel>No. HP Pengirim</FieldLabel>
-                        <TextInput value={currentUser?.phone || "-"} disabled />
+                        <TextField
+                          id="pengirim-hp"
+                          label="No. HP Pengirim"
+                          value={currentUser?.phone || "-"}
+                          disabled
+                        />
                       </div>
                     </div>
                   </div>
@@ -1226,9 +1196,9 @@ export default function CreateShipmentPage() {
                   {!canManageRecipient && (
                     <DisabledNotice message="Pilih lokasi tujuan terlebih dahulu untuk mencari penerima." />
                   )}
-                </SoftCard>
+                </SoftContainer>
 
-                <SoftCard>
+                <SoftContainer>
                   <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
                       icon={PackagePlus}
@@ -1361,9 +1331,9 @@ export default function CreateShipmentPage() {
                       }
                     />
                   )}
-                </SoftCard>
+                </SoftContainer>
 
-                <SoftCard>
+                <SoftContainer>
                   <SectionTitle icon={FileImage} title="Catatan Pengiriman" description="Instruksi tambahan untuk PIC atau driver." />
 
                   <TextArea
@@ -1371,7 +1341,7 @@ export default function CreateShipmentPage() {
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Contoh: Mohon diprioritaskan, dokumen perlu diterima hari ini."
                   />
-                </SoftCard>
+                </SoftContainer>
 
                 <button
                   type="button"
@@ -1396,7 +1366,7 @@ export default function CreateShipmentPage() {
 
             <div className="col-12 col-lg-4">
               <div className="position-sticky" style={{ top: 24 }}>
-                <SoftCard>
+                <SoftContainer>
                   <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
                   <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
@@ -1456,9 +1426,9 @@ export default function CreateShipmentPage() {
                       {isRoundTrip && <CheckCircle2 size={18} color="var(--airmail-mid)" />}
                     </div>
                   </div>
-                </SoftCard>
+                </SoftContainer>
 
-                <SoftCard className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
+                <SoftContainer className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                   <div className="tracking-code mb-2">CATATAN</div>
                   <p
                     className="body-font mb-0"
@@ -1471,7 +1441,7 @@ export default function CreateShipmentPage() {
                   >
                     Setelah request dikirim, sistem akan membuat kode shipment dan QR secara otomatis.
                   </p>
-                </SoftCard>
+                </SoftContainer>
               </div>
             </div>
           </div>
