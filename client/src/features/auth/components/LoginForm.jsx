@@ -120,7 +120,7 @@ export default function LoginForm() {
 
       <MyTextLink
         to="/forgot-password"
-        className="text-decoration-underline align-self-end"
+        className="text-decoration-underline align-self-end d-none"
         style={{ textUnderlineOffset: "3px" }}
       >
         Lupa kata sandi

@@ -124,13 +124,9 @@ export default function AppRoutes() {
             <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
             <Route path="/admin/boxes" element={<AdminBoxesPage />} />
             <Route path="/admin/me" element={<MyProfile />} />
-            {/* <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
-            <Route path="/admin/returns" element={<AdminReturnsPage />} />
-            <Route path="/admin/reports" element={<AdminReportsPage />} />
-            <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
-            <Route path="/admin/settings" element={<AdminSettingsPage />} /> */}
           </Route>
 
+          <Route path="/coming-soon" element={<ComingSoonPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </>
       )}
