@@ -3,7 +3,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 
 import TextField from "@/components/ui/TextField";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 
 import applyZodErrors from "@/utils/applyZodError";
 import { useResetPasswordMutation } from "../hooks/useAuthMutations";

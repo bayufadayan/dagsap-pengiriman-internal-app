@@ -1,5 +1,5 @@
 import { Container } from "react-bootstrap";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 
 /**
  * InfoLayout — kerangka untuk halaman status non-error (Coming Soon, Maintenance).

@@ -18,6 +18,7 @@ import SoftContainer from "@/components/ui/SoftContainer";
 import FieldLabel from "@/components/ui/FieldLabel";
 import TextField from "@/components/ui/TextField";
 import TextAreaField from "@/components/ui/TextAreaField";
+import MyButton from "@/components/ui/MyButton";
 
 function makeId() {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
@@ -881,24 +882,19 @@ export default function CreateShipmentPage() {
               </h1>
             </div>
 
-            <button
+            <MyButton
               type="button"
+              maxWidth="medium"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
+              className="font-normal"
               style={{
-                backgroundColor: "var(--airmail-mid)",
-                color: "var(--airmail-white)",
-                borderRadius: 6,
-                border: "none",
-                padding: "0.7rem 1.15rem",
-                fontSize: "0.86rem",
                 opacity: isSubmitting ? 0.7 : 1,
               }}
             >
-              {isSubmitting ? <Loader2 size={16} className="spin" /> : <Send size={16} />}
+              {isSubmitting ? <Loader2 size={16} /> : <Send size={16} />}
               {isSubmitting ? "Mengirim..." : "Kirim Request"}
-            </button>
+            </MyButton>
           </div>
 
           {formError && (

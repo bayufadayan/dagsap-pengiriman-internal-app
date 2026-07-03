@@ -1,5 +1,5 @@
 import MainLayout from "@/layouts/MainLayout";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 
 export default function PlaceHolderPage() {
   return (

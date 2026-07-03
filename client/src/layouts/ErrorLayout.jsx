@@ -1,5 +1,5 @@
 import { Container } from "react-bootstrap";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 // import "@/styles/airmail.css";
 
 /**

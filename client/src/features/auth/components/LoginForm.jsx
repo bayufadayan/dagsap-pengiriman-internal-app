@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import TextField from "@/components/ui/TextField";
 import MyTextLink from "@/components/ui/MyTextLink";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 
 import { getRedirectPathByRole } from "@/utils/roleRedirectPath";
 import { getApiErrorMessage } from "@/utils/apiErrorMessage";

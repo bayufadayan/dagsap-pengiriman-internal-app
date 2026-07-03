@@ -2,7 +2,7 @@ import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 
 import TextField from "@/components/ui/TextField";
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 
 import applyZodErrors from "@/utils/applyZodError";
 import { useForgotPasswordMutation } from "../hooks/useAuthMutations";
@@ -48,9 +48,9 @@ export default function ForgotPasswordForm() {
 
   const successMessage = forgotPasswordMutation.data
     ? getApiSuccessMessage(
-        forgotPasswordMutation.data,
-        "Instruksi reset password telah dikirim ke email Anda.",
-      )
+      forgotPasswordMutation.data,
+      "Instruksi reset password telah dikirim ke email Anda.",
+    )
     : null;
 
   return (
