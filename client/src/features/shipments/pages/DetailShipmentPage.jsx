@@ -1,28 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Box,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Download,
-  FileImage,
-  Loader2,
-  MapPin,
-  MessageSquareWarning,
-  Package,
-  PackageCheck,
-  Printer,
-  QrCode,
-  RotateCcw,
-  Send,
-  Truck,
-  UserRound,
-  X,
-  XCircle,
+  AlertCircle, ArrowLeft, ArrowRight, Box, CalendarDays,
+  CheckCircle2, Clock3, Download, FileImage, Loader2, MapPin,
+  MessageSquareWarning, Package, PackageCheck, Printer, QrCode,
+  RotateCcw, Send, Truck, UserRound, X, XCircle
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
@@ -502,20 +484,19 @@ function buildPrintHtml(shipment, qrUrl) {
 
             <div class="items">
               <div class="label">Daftar Barang</div>
-              ${
-                items.length
-                  ? items
-                      .map(
-                        (item, index) => `
+              ${items.length
+      ? items
+        .map(
+          (item, index) => `
                           <div class="item">
                             <strong>${String(index + 1).padStart(2, "0")}. ${escapeHtml(item?.item_name)}</strong>
                             <div class="muted">Qty ${escapeHtml(item?.quantity || 0)}${item?.description ? ` · ${escapeHtml(item.description)}` : ""}</div>
                           </div>
                         `,
-                      )
-                      .join("")
-                  : `<div class="item muted">Tidak ada item.</div>`
-              }
+        )
+        .join("")
+      : `<div class="item muted">Tidak ada item.</div>`
+    }
             </div>
           </div>
         </div>

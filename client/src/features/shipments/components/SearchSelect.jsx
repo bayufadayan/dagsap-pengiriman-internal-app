@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState } from "react";
+import { getApiErrorMessage } from "@/utils/apiErrorMessage";
+import FieldLabel from "@/components/ui/FieldLabel";
+import { Search, Loader2 } from "lucide-react";
+
+export default function SearchSelect({
+    label,
+    placeholder,
+    selectedOption,
+    onChange,
+    searchFn,
+    getSubtitle = () => "Tidak ada detail",
+    disabled = false,
+}) {
+    const wrapperRef = useRef(null);
+    const [keyword, setKeyword] = useState("");
+    const [options, setOptions] = useState([]);
+    const [isOpen, setIsOpen] = useState(false);
+    const [isFetching, setIsFetching] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (!wrapperRef.current?.contains(event.target)) {
+                setIsOpen(false);
+                setKeyword("");
+                setErrorMessage("");
+            }
+        }
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+
+        const trimmedKeyword = keyword.trim();
+        if (!trimmedKeyword) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setOptions([]);
+            setIsFetching(false);
+            setErrorMessage("");
+            return undefined;
+        }
+
+        let isCancelled = false;
+        const timer = window.setTimeout(async () => {
+            try {
+                setIsFetching(true);
+                setErrorMessage("");
+                const result = await searchFn(trimmedKeyword);
+
+                if (!isCancelled) {
+                    setOptions(Array.isArray(result) ? result : []);
+                }
+            } catch (error) {
+                if (!isCancelled) {
+                    setOptions([]);
+                    setErrorMessage(getApiErrorMessage(error, "Gagal mencari data."));
+                }
+            } finally {
+                if (!isCancelled) setIsFetching(false);
+            }
+        }, 350);
+
+        return () => {
+            isCancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [isOpen, keyword, searchFn]);
+
+    return (
+        <div ref={wrapperRef} className="position-relative">
+            <FieldLabel>{label}</FieldLabel>
+
+            <div
+                className="d-flex align-items-center gap-2"
+                style={{
+                    border: "1px solid var(--airmail-pale)",
+                    borderRadius: 6,
+                    minHeight: 44,
+                    padding: "0 0.75rem",
+                    backgroundColor: disabled ? "rgba(234, 241, 251, 0.45)" : "#fff",
+                }}
+            >
+                <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
+                <input
+                    type="text"
+                    value={isOpen ? keyword : selectedOption?.name || ""}
+                    disabled={disabled}
+                    onFocus={() => {
+                        if (!disabled) setIsOpen(true);
+                    }}
+                    onChange={(event) => {
+                        setKeyword(event.target.value);
+                        setIsOpen(true);
+                    }}
+                    placeholder={placeholder}
+                    className="border-0 outline-0 body-font flex-grow-1"
+                    style={{
+                        color: "var(--airmail-ink)",
+                        fontSize: "0.86rem",
+                        minWidth: 0,
+                        boxShadow: "none",
+                        backgroundColor: "transparent",
+                    }}
+                />
+                {isFetching && <Loader2 size={15} className="spin" style={{ opacity: 0.55 }} />}
+            </div>
+
+            {isOpen && !disabled && (
+                <div
+                    className="position-absolute w-100 bg-white"
+                    style={{
+                        top: "calc(100% + 6px)",
+                        left: 0,
+                        zIndex: 20,
+                        border: "1px solid var(--airmail-pale)",
+                        borderRadius: 8,
+                        overflow: "hidden",
+                        boxShadow: "0 10px 30px rgba(26,43,76,0.08)",
+                        maxHeight: 260,
+                        overflowY: "auto",
+                    }}
+                >
+                    {options.map((item) => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                                onChange(item);
+                                setKeyword("");
+                                setIsOpen(false);
+                                setErrorMessage("");
+                            }}
+                            className="w-100 border-0 bg-white text-start"
+                            style={{
+                                padding: "0.75rem 0.9rem",
+                                color: "var(--airmail-ink)",
+                                borderBottom: "1px solid var(--airmail-pale)",
+                            }}
+                        >
+                            <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
+                                {item.name || "-"}
+                            </div>
+                            <div className="body-font" style={{ fontSize: "0.76rem", opacity: 0.58 }}>
+                                {getSubtitle(item)}
+                            </div>
+                        </button>
+                    ))}
+
+                    {!isFetching && keyword.trim() && options.length === 0 && !errorMessage && (
+                        <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+                            Data tidak ditemukan.
+                        </div>
+                    )}
+
+                    {!isFetching && errorMessage && (
+                        <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "#c8482a", fontSize: "0.82rem" }}>
+                            {errorMessage}
+                        </div>
+                    )}
+
+                    {!keyword.trim() && (
+                        <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.5 }}>
+                            Ketik untuk mencari.
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
