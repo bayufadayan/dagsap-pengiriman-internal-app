@@ -1,3 +1,5 @@
+import { Lock } from "lucide-react";
+
 export default function DisabledNotice({ message }) {
     if (!message) return null;
 

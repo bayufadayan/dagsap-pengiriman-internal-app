@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 import FieldLabel from "@/components/ui/FieldLabel";
 import { Search, Loader2 } from "lucide-react";
+import useDebounce from "@/hooks/useDebounce";
 
 export default function SearchSelect({
     label,
@@ -18,6 +19,7 @@ export default function SearchSelect({
     const [isOpen, setIsOpen] = useState(false);
     const [isFetching, setIsFetching] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const debouncedKeyword = useDebounce(keyword, 350);
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -35,17 +37,12 @@ export default function SearchSelect({
     useEffect(() => {
         if (!isOpen) return undefined;
 
-        const trimmedKeyword = keyword.trim();
-        if (!trimmedKeyword) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setOptions([]);
-            setIsFetching(false);
-            setErrorMessage("");
-            return undefined;
-        }
+        const trimmedKeyword = debouncedKeyword.trim();
+        if (!trimmedKeyword) return undefined;
 
         let isCancelled = false;
-        const timer = window.setTimeout(async () => {
+
+        (async () => {
             try {
                 setIsFetching(true);
                 setErrorMessage("");
@@ -62,13 +59,12 @@ export default function SearchSelect({
             } finally {
                 if (!isCancelled) setIsFetching(false);
             }
-        }, 350);
+        })();
 
         return () => {
             isCancelled = true;
-            window.clearTimeout(timer);
         };
-    }, [isOpen, keyword, searchFn]);
+    }, [isOpen, debouncedKeyword, searchFn]);
 
     return (
         <div ref={wrapperRef} className="position-relative">
@@ -93,8 +89,15 @@ export default function SearchSelect({
                         if (!disabled) setIsOpen(true);
                     }}
                     onChange={(event) => {
-                        setKeyword(event.target.value);
+                        const value = event.target.value;
+                        setKeyword(value);
                         setIsOpen(true);
+
+                        if (!value.trim()) {
+                            setOptions([]);
+                            setIsFetching(false);
+                            setErrorMessage("");
+                        }
                     }}
                     placeholder={placeholder}
                     className="border-0 outline-0 body-font flex-grow-1"
@@ -104,6 +107,7 @@ export default function SearchSelect({
                         minWidth: 0,
                         boxShadow: "none",
                         backgroundColor: "transparent",
+                        outline: "none"
                     }}
                 />
                 {isFetching && <Loader2 size={15} className="spin" style={{ opacity: 0.55 }} />}
