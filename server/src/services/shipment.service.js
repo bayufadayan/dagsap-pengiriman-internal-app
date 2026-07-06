@@ -274,8 +274,8 @@ export const getAllShipmentsService = async (query) => {
   };
 };
 
-export const createShipmentStandardService = async (userId, payload) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const createShipmentStandardService = async (userId, payload, options = {}) => {
+  const run = async (transaction) => {
     await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
     await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
     await validateActiveUser(payload.sender_id, 'Pengirim', transaction);
@@ -351,57 +351,62 @@ export const createShipmentStandardService = async (userId, payload) => {
     );
 
     return shipment;
-  });
+  };
 
-  return getShipmentDetailByIdService(result.id);
+  const shipment = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  return options.transaction ? shipment : getShipmentDetailByIdService(shipment.id);
 };
 
 export const createShipmentPicLessService = async (userId, payload) => {
-  const shipment = await createShipmentStandardService(userId, payload);
-  const shipmentOriginLocation = shipment.origin_location_id;
-  const shipmentCategory = shipment.shipment_category;
-  const date = new Date().toLocaleDateString('en-CA');
+  return await sequelize.transaction(async (transaction) => {
+    const shipment = await createShipmentStandardService(userId, payload, { transaction });
+    const shipmentOriginLocation = shipment.origin_location_id;
+    const shipmentCategory = shipment.shipment_category;
+    const date = new Date().toLocaleDateString('en-CA');
 
-  const openBoxes = await getOpenBoxService({
-    location_id: shipmentOriginLocation,
-    date: date
-  });
+    const openBoxes = await getOpenBoxService({
+      location_id: shipmentOriginLocation,
+      date: date,
+    }, { transaction });
 
-  let targetBoxId = null;
+    let targetBoxId = null;
 
-  if (openBoxes.length > 0) {
-    for (const box of openBoxes) {
-      if (box.boxShipments.length === 0) {
-        targetBoxId = box.id;
-        break;
-      } else {
-        const existingCategory = box.boxShipments[0].shipment.shipment_category;
-
-        if (existingCategory === shipmentCategory) {
+    if (openBoxes.length > 0) {
+      for (const box of openBoxes) {
+        if (box.boxShipments.length === 0) {
           targetBoxId = box.id;
           break;
-        }
+        } else {
+          const existingCategory = box.boxShipments[0].shipment.shipment_category;
 
+          if (existingCategory === shipmentCategory) {
+            targetBoxId = box.id;
+            break;
+          }
+        }
       }
     }
-  }
 
-  if (!targetBoxId) {
-    const newBoxResult = await createBoxService({
-      location_id: shipmentOriginLocation,
-      box_date: date,
-      notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
-    });
+    if (!targetBoxId) {
+      const newBoxResult = await createBoxService({
+        location_id: shipmentOriginLocation,
+        box_date: date,
+        notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
+      }, { transaction });
 
-    targetBoxId = newBoxResult.box.id;
-  }
+      targetBoxId = newBoxResult.box.id;
+    }
 
-  await scanShipmentToBoxService(targetBoxId, userId, {
-    shipment_id: shipment.id,
-    notes: 'Auto-added from PIC-less flow',
-  });
+    await scanShipmentToBoxService(targetBoxId, userId, {
+      shipment_id: shipment.id,
+      notes: 'Auto-added from PIC-less flow',
+    }, { transaction });
 
-  return getShipmentDetailByIdService(shipment.id);
+    return shipment.id;
+  }).then((shipmentId) => getShipmentDetailByIdService(shipmentId));
 };
 
 export const getShipmentByIdService = async (id) => {

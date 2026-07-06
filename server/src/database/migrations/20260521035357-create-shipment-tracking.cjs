@@ -102,12 +102,12 @@ module.exports = {
         allowNull: true,
       },
       created_at: {
-        type: Sequelize.DATE,
+        type: Sequelize.DATE(3),
         allowNull: false,
         defaultValue: Sequelize.NOW,
       },
       updated_at: {
-        type: Sequelize.DATE,
+        type: Sequelize.DATE(3),
         allowNull: false,
         defaultValue: Sequelize.NOW,
       },

@@ -298,29 +298,6 @@ export const createBoxService = async (payload, options = {}) => {
   const run = async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
 
-    // const existingBox = await Box.findOne({
-    //   where: {
-    //     location_id: payload.location_id,
-    //     box_date: payload.box_date,
-    //   },
-    //   transaction,
-    //   lock: transaction.LOCK.UPDATE,
-    // });
-
-    // if (existingBox) {
-    //   if (existingBox.status === BOXES_STATUS.OPEN) {
-    //     return {
-    //       boxId: existingBox.id,
-    //       isExisting: true,
-    //     };
-    //   }
-
-    //   throw new AppError(
-    //     `Box untuk lokasi dan tanggal ini sudah ada dengan status ${existingBox.status}`,
-    //     409
-    //   );
-    // }
-
     const code = generateBoxCode(location, payload.box_date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
@@ -636,7 +613,7 @@ export const deleteBoxByIdService = async (id) => {
   return safeDestroy(box, 'Box tidak dapat dihapus karena masih digunakan oleh data lain');
 };
 
-export const getOpenBoxService = async ({ location_id, date }) => {
+export const getOpenBoxService = async ({ location_id, date, options = {} }) => {
   return Box.findAll({
     where: {
       location_id,
@@ -660,6 +637,8 @@ export const getOpenBoxService = async ({ location_id, date }) => {
       },
     ],
     order: [['created_at', 'ASC']],
+    transaction: options.transaction,
+    lock: options.transaction ? options.transaction.LOCK.UPDATE : undefined,
   });
 };
 
