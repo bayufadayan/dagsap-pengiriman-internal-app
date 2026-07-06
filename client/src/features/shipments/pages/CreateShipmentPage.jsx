@@ -54,7 +54,7 @@ export default function CreateShipmentPage() {
   const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
 
-  const [isRoundTrip, setIsRoundTrip] = useState(true);
+  const [isRoundTrip, setIsRoundTrip] = useState(false);
   const [isOriginEditable, setIsOriginEditable] = useState(false);
   const [overrideOrigin, setOverrideOrigin] = useState(null);
   const [destination, setDestination] = useState(null);
@@ -80,7 +80,7 @@ export default function CreateShipmentPage() {
 
   const searchUsersByDestination = useMemo(() => {
     const locationId = destination?.id;
-    console.log("🔄 Creating searchUsersByDestination with locationId:", locationId);
+    console.log("Creating searchUsersByDestination with locationId:", locationId);
 
     return async (keyword) => {
       return searchUsers(keyword, locationId);
@@ -341,8 +341,9 @@ export default function CreateShipmentPage() {
                     searchFn={searchLocations}
                     selectedOption={destination}
                     getSubtitle={getLocationSubtitle}
+                    disabledOptionId={originLocationId}
+                    disabledLabel="Lokasi Anda"
                     onChange={(item) => {
-                      console.log("Destination selected:", item);
                       setDestination(item);
                       setRecipient(null);
                       setItems([]);
@@ -353,7 +354,7 @@ export default function CreateShipmentPage() {
                   <button
                     type="button"
                     onClick={() => setIsRoundTrip((current) => !current)}
-                    className="w-100 d-flex align-items-center justify-content-between text-start mt-3"
+                    className="w-100 d-none align-items-center justify-content-between text-start mt-3"
                     style={{
                       backgroundColor: isRoundTrip ? "var(--airmail-pale)" : "#fff",
                       border: "1px solid var(--airmail-pale)",
@@ -442,7 +443,7 @@ export default function CreateShipmentPage() {
                   >
                     <div className="row g-3">
                       <div className="col-12">
-                        <FieldLabel>Prefix Penerima</FieldLabel>
+                        <FieldLabel>To:</FieldLabel>
 
                         <div className="d-flex flex-wrap gap-2 mb-3">
                           <input
@@ -509,7 +510,7 @@ export default function CreateShipmentPage() {
                         />
 
                         <div className="mt-3">
-                          <FieldLabel>Alias Penerima (Opsional)</FieldLabel>
+                          <FieldLabel>Nama Panggilan (Opsional)</FieldLabel>
                           <div className="row g-2">
                             <div className="col-4 col-md-3">
                               <TextField
@@ -774,7 +775,7 @@ export default function CreateShipmentPage() {
                       <FileImage size={18} color="var(--airmail-ink)" style={{ opacity: 0.65 }} />
                     </div>
 
-                    <div className="tracking-row d-flex align-items-center justify-content-between">
+                    <div className="tracking-row d-flex align-items-center justify-content-between d-none">
                       <div>
                         <div className="tracking-code">ROUND TRIP</div>
                         <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>

@@ -12,6 +12,8 @@ export default function SearchSelect({
     searchFn,
     getSubtitle = () => "Tidak ada detail",
     disabled = false,
+    disabledOptionId = null,
+    disabledLabel = "Tidak tersedia",
 }) {
     const wrapperRef = useRef(null);
     const [keyword, setKeyword] = useState("");
@@ -128,31 +130,58 @@ export default function SearchSelect({
                         overflowY: "auto",
                     }}
                 >
-                    {options.map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                                onChange(item);
-                                setKeyword("");
-                                setIsOpen(false);
-                                setErrorMessage("");
-                            }}
-                            className="w-100 border-0 bg-white text-start"
-                            style={{
-                                padding: "0.75rem 0.9rem",
-                                color: "var(--airmail-ink)",
-                                borderBottom: "1px solid var(--airmail-pale)",
-                            }}
-                        >
-                            <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
-                                {item.name || "-"}
-                            </div>
-                            <div className="body-font" style={{ fontSize: "0.76rem", opacity: 0.58 }}>
-                                {getSubtitle(item)}
-                            </div>
-                        </button>
-                    ))}
+                    {options.map((item) => {
+                        const isItemDisabled = disabledOptionId != null && item.id === disabledOptionId;
+
+                        return (
+                            <button
+                                key={item.id}
+                                type="button"
+                                disabled={isItemDisabled}
+                                onClick={() => {
+                                    if (isItemDisabled) return;
+                                    onChange(item);
+                                    setKeyword("");
+                                    setIsOpen(false);
+                                    setErrorMessage("");
+                                }}
+                                className="w-100 border-0 bg-white text-start"
+                                style={{
+                                    padding: "0.75rem 0.9rem",
+                                    color: "var(--airmail-ink)",
+                                    borderBottom: "1px solid var(--airmail-pale)",
+                                    opacity: isItemDisabled ? 0.5 : 1,
+                                    cursor: isItemDisabled ? "not-allowed" : "pointer",
+                                }}
+                            >
+                                <div className="d-flex align-items-center justify-content-between gap-2">
+                                    <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
+                                        {item.name || "-"}
+                                    </div>
+
+                                    {isItemDisabled && (
+                                        <span
+                                            className="body-font fw-semibold"
+                                            style={{
+                                                fontSize: "0.68rem",
+                                                color: "var(--airmail-mid)",
+                                                backgroundColor: "var(--airmail-pale)",
+                                                padding: "2px 8px",
+                                                borderRadius: 999,
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            {disabledLabel}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="body-font" style={{ fontSize: "0.76rem", opacity: 0.58 }}>
+                                    {getSubtitle(item)}
+                                </div>
+                            </button>
+                        );
+                    })}
 
                     {!isFetching && keyword.trim() && options.length === 0 && !errorMessage && (
                         <div className="body-font" style={{ padding: "0.8rem 0.9rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
