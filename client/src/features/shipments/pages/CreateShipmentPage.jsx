@@ -31,7 +31,7 @@ import {
   getUserSubtitle
 } from "@/features/shipments/utils/shipmentFormatters";
 import { searchLocations } from "@/features/shipments/api/locationApi";
-import { searchUsers } from "@/features/users/api/userApi";
+import { searchUsers } from "../api/userApi";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
