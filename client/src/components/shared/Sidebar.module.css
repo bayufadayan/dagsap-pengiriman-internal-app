@@ -46,8 +46,9 @@
     align-items: center;
     justify-content: center;
     background-color: white;
-    margin-inline: auto;
+    /* margin-inline: auto; */
     margin-bottom: 20px;
+    margin-top: 10px;
 }
 
 .mainNavItem {

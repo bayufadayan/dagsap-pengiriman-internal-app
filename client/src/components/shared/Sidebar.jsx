@@ -4,6 +4,7 @@ import LogoutButton from "./LogoutButton";
 import useSidebarStore from "@/stores/sidebarStore";
 import styles from "./Sidebar.module.css";
 import { Button } from "react-bootstrap";
+import appLogo from "@/assets/app-logo.svg";
 
 export default function Sidebar({ greeting, navItems = [] }) {
   const navigate = useNavigate();
@@ -19,30 +20,37 @@ export default function Sidebar({ greeting, navItems = [] }) {
   const mainItem = navItems.find((item) => item.isMain);
   const regularItems = navItems.filter((item) => !item.isMain);
 
-  const asideClassName = [
-    styles.sidebar,
-    isCollapsed ? styles.sidebarCollapsed : "",
-    "d-none d-md-block",
-  ].join(" ");
+  const asideClassName = [styles.sidebar, isCollapsed ? styles.sidebarCollapsed : "", "d-none d-md-block"].join(" ");
 
   return (
     <aside className={asideClassName}>
       <div className={styles.sidebarInner}>
-        <button
-          type="button"
-          className={`btn btn-sm btn-outline-secondary rounded-circle ${isCollapsed ? "mx-auto" : "me-1"} ${styles.toggleButton}`}
-          onClick={toggleSidebar}
-          title={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+        <div
+          className={`d-flex align-items-center w-100 mb-3 ${isCollapsed ? "justify-content-center" : "justify-content-between"}`}
         >
-          {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-        </button>
+          {!isCollapsed && (
+            <div className="logo-container">
+              <img src={appLogo} alt="App Logo" style={{ height: "32px", width: "auto", objectFit: "contain" }} />
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`btn btn-sm btn-outline-secondary rounded-circle ${styles.toggleButton}`}
+            onClick={toggleSidebar}
+            title={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+          >
+            {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+        </div>
 
         {mainItem && (
           <Button
             type="button"
             onClick={() => navigate(mainItem.path)}
-            className={`btn-solid w-100 d-flex align-items-center gap-2 rounded-3 font-small ${styles.mainNavItem
-              } ${isCollapsed ? "justify-content-center" : "justify-content-start"}`}
+            className={`btn-solid w-100 d-flex align-items-center gap-2 rounded-3 font-small ${
+              styles.mainNavItem
+            } ${isCollapsed ? "justify-content-center" : "justify-content-start"}`}
             title={mainItem.label}
             style={{ "--btn-bg-color": "#0142AF" }}
           >

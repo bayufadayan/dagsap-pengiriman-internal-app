@@ -125,9 +125,7 @@ export default function Greeting() {
                     <button
                       key={role}
                       type="button"
-                      className={`btn text-start ${
-                        selectedRole === role ? "btn-primary" : "btn-outline-secondary"
-                      }`}
+                      className={`btn text-start ${selectedRole === role ? "btn-primary" : "btn-outline-secondary"}`}
                       onClick={() => setSelectedRole(role)}
                       disabled={isSubmitting}
                     >
