@@ -31,6 +31,14 @@ router.post('/', authorize(...operationalRoles), createShipment);
 router.get('/my', authorize(...operationalRoles), getMyShipments);
 router.get('/incoming/my', authorize(...operationalRoles), getMyIncomingShipments);
 
+// Base endpoint admin
+router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);
+router.get('/', authorize(ROLE.SUPER_ADMIN), getAllShipments);
+router.get('/:id', authorize(ROLE.SUPER_ADMIN), getShipmentById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
+router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteShipmentById);
+
 router.get('/:id/detail', authorize(...operationalRoles), getShipmentDetailById);
 router.get('/:id/tracking', authorize(...operationalRoles), getShipmentTrackingById);
 router.get('/:id/returns', authorize(...operationalRoles), getReturnShipments);
@@ -40,13 +48,4 @@ router.post('/:id/cancel', authorize(...operationalRoles), cancelShipment);
 router.post('/:id/create-return', authorize(...operationalRoles), createReturnShipment);
 router.post('/:id/complaints', authorize(...operationalRoles), createComplaint);
 router.post('/:id/delivery-proofs', authorize(...operationalRoles), createDeliveryProof);
-
-// Base endpoint admin
-router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);
-router.get('/', authorize(ROLE.SUPER_ADMIN), getAllShipments);
-router.get('/:id', authorize(ROLE.SUPER_ADMIN), getShipmentById);
-router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
-router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateShipmentById);
-router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteShipmentById);
-
 export default router;

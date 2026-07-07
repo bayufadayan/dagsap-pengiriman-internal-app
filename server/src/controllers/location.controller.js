@@ -14,6 +14,7 @@ import {
   updateLocationService,
   deleteLocationService,
   locationFlowTypeCheckService,
+  getShipmentUnboxedByLocationIdService,
 } from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
@@ -61,6 +62,18 @@ export const getLocationFlowTypeById = asyncHandler(async (req, res) => {
     success: true,
     message: 'Tipe alur lokasi berhasil diambil',
     data: flowType,
+  });
+});
+
+export const getShipmentUnboxedByLocationId = asyncHandler(async (req, res) => {
+  const { id } = locationIdParamSchema.parse(req.params);
+
+  const shipments = await getShipmentUnboxedByLocationIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar Shipment unbox berdasarkan lokasi berhasil',
+    data: shipments,
   });
 });
 

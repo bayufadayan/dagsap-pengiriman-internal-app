@@ -2,7 +2,7 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { Location } = db;
+const { Location, Shipment } = db;
 
 // HELPER FUNCTION
 const buildLocationSearchWhere = (q = '') => {
@@ -125,6 +125,23 @@ export const getLocationByIdService = async (id) => {
 
   return location;
 };
+
+export const getShipmentUnboxedByLocationIdService = async (id) => {
+  const location = await Location.findByPk(id);
+
+  if (!location) {
+    throw new AppError('Lokasi tidak ditemukan', 404);
+  }
+
+  const shipments = await Shipment.findAll({
+    where: {
+      current_location_id: location.id,
+      current_box_id: null
+    }
+  });
+
+  return shipments;
+}
 
 export const updateLocationService = async (id, payload) => {
   const location = await Location.findByPk(id);
