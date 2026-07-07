@@ -77,11 +77,7 @@ export function getLocationSubtitle(item) {
  */
 export function getUserSubtitle(item) {
     return (
-        item?.defaultLocation?.name ||
-        item?.location?.name ||
-        item?.location ||
-        item?.email ||
-        item?.phone ||
+        item?.position + " - " + item?.defaultLocation?.name ||
         "Tidak ada detail"
     );
 }
