@@ -35,6 +35,10 @@ const PAGE_LIMIT = 100;
 const PICKUP_READY_STATUSES = ["locked"];
 const DELIVERY_TRIP_STATUS = "departed";
 
+// Prefix kode box, dipakai untuk merakit kode secara manual (tanpa scan QR).
+// Harus sama persis dengan CODE_PREFIX yang dipakai backend saat generate kode box.
+const BOX_PREFIX = "BOX";
+
 const isDev = typeof import.meta !== "undefined" && Boolean(import.meta.env?.DEV);
 
 function Greeting() {
@@ -210,6 +214,35 @@ function wrapBoxAsPickupTarget(box) {
     departed_at: null,
     __isBoxPool: true,
   };
+}
+
+// --- Helper untuk rakitan kode box manual (tanpa scan QR) ---
+
+function sanitizeLocationCode(code = "") {
+  return String(code)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function formatDateStampFromInputValue(dateValue) {
+  // dateValue dari <input type="date"> sudah berformat YYYY-MM-DD
+  return String(dateValue || "").replace(/-/g, "");
+}
+
+function getTodayDateInputValue() {
+  return new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+}
+
+function buildManualBoxCode({ sourceLocation, dateValue, suffix }) {
+  if (!sourceLocation || !dateValue || !suffix || suffix.length < 2) return "";
+
+  const locationCode = sanitizeLocationCode(sourceLocation.code);
+  const dateStamp = formatDateStampFromInputValue(dateValue);
+
+  return `${BOX_PREFIX}-${locationCode}-${dateStamp}-${suffix.toUpperCase()}`;
 }
 
 function SectionTitle({ icon: Icon, title, description }) {
@@ -710,6 +743,196 @@ function DestinationPicker({ locations, selectedLocationId, onChange, isLoading,
   );
 }
 
+// Form untuk merakit kode box secara manual: pilih lokasi asal box + tanggal box,
+// lalu driver tinggal ketik 2 digit suffix (sisa kode dibuat otomatis & disabled).
+function ManualBoxCodeEntry({
+  locations,
+  sourceLocationId,
+  setSourceLocationId,
+  dateValue,
+  setDateValue,
+  suffix,
+  setSuffix,
+  isLoading,
+  onSubmit,
+}) {
+  const sourceLocation = locations.find((location) => location.id === sourceLocationId) || null;
+  const previewCode = buildManualBoxCode({ sourceLocation, dateValue, suffix });
+  const canSubmit = Boolean(previewCode) && !isLoading;
+
+  function handleSuffixChange(event) {
+    const rawValue = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    setSuffix(rawValue.slice(0, 2));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!canSubmit) return;
+    onSubmit(previewCode);
+  }
+
+  const disabledPrefixLabel =
+    sourceLocationId && dateValue
+      ? `${BOX_PREFIX}-${sanitizeLocationCode(sourceLocation?.code || "")}-${formatDateStampFromInputValue(
+        dateValue,
+      )}-`
+      : "Pilih lokasi & tanggal dulu";
+
+  return (
+    <form onSubmit={handleSubmit} className="mb-3">
+      <div className="tracking-code mb-2">KETIK KODE BOX</div>
+
+      <div className="row g-2 mb-2">
+        <div className="col-12 col-md-6">
+          <div
+            className="d-flex align-items-center gap-2"
+            style={{
+              border: "1px solid var(--airmail-pale)",
+              borderRadius: 6,
+              minHeight: 46,
+              padding: "0 0.75rem",
+            }}
+          >
+            <MapPin size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+            <select
+              value={sourceLocationId}
+              onChange={(event) => setSourceLocationId(event.target.value)}
+              disabled={isLoading}
+              className="border-0 body-font flex-grow-1 bg-white"
+              style={{
+                outline: "none",
+                boxShadow: "none",
+                color: "var(--airmail-ink)",
+                fontSize: "0.86rem",
+                minWidth: 0,
+              }}
+            >
+              <option value="">Ambil box di lokasi mana?</option>
+              {locations.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name} {location.code ? `(${location.code})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="col-12 col-md-6">
+          <div
+            className="d-flex align-items-center gap-2"
+            style={{
+              border: "1px solid var(--airmail-pale)",
+              borderRadius: 6,
+              minHeight: 46,
+              padding: "0 0.75rem",
+            }}
+          >
+            <Clock3 size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+            <input
+              type="date"
+              value={dateValue}
+              onChange={(event) => setDateValue(event.target.value)}
+              disabled={isLoading}
+              className="border-0 body-font flex-grow-1 bg-white"
+              style={{
+                outline: "none",
+                boxShadow: "none",
+                color: "var(--airmail-ink)",
+                fontSize: "0.86rem",
+                minWidth: 0,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <p
+        className="body-font mb-2"
+        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+      >
+        Default hari ini. Ganti tanggal kalau box belum diangkut dari hari sebelumnya.
+      </p>
+
+      <div className="row g-2">
+        <div className="col-12 col-md">
+          <div
+            className="d-flex align-items-center gap-2"
+            style={{
+              border: "1px solid var(--airmail-pale)",
+              borderRadius: 6,
+              minHeight: 46,
+              padding: "0 0.75rem",
+              backgroundColor:
+                !sourceLocationId || !dateValue ? "rgba(234, 241, 251, 0.45)" : "#fff",
+            }}
+          >
+            <span
+              className="body-font fw-semibold text-truncate"
+              style={{
+                color: "var(--airmail-ink)",
+                opacity: 0.55,
+                fontSize: "0.86rem",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {disabledPrefixLabel}
+            </span>
+
+            <input
+              type="text"
+              value={suffix}
+              onChange={handleSuffixChange}
+              disabled={isLoading || !sourceLocationId || !dateValue}
+              placeholder="XX"
+              maxLength={2}
+              className="border-0 body-font fw-bold"
+              style={{
+                outline: "none",
+                boxShadow: "none",
+                color: "var(--airmail-ink)",
+                fontSize: "0.9rem",
+                width: 46,
+                textAlign: "center",
+                letterSpacing: "0.08em",
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="col-12 col-md-auto">
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 46,
+              minWidth: 130,
+              fontSize: "0.86rem",
+              opacity: canSubmit ? 1 : 0.55,
+            }}
+          >
+            {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
+            Proses
+          </button>
+        </div>
+      </div>
+
+      {previewCode && (
+        <p
+          className="body-font mb-0 mt-2"
+          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
+        >
+          Kode lengkap: <strong>{previewCode}</strong>
+        </p>
+      )}
+    </form>
+  );
+}
+
 function ScannerModal({
   mode,
   trips,
@@ -725,23 +948,42 @@ function ScannerModal({
   const [manualCode, setManualCode] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
+  // "scan" = pakai kamera, "type" = ketik kode box (lokasi asal + tanggal + 2 digit suffix)
+  const [entryMethod, setEntryMethod] = useState("scan");
+  const [manualSourceLocationId, setManualSourceLocationId] = useState("");
+  const [manualDateValue, setManualDateValue] = useState(getTodayDateInputValue());
+  const [manualSuffix, setManualSuffix] = useState("");
+
   const isPickup = mode === "pickup";
   const title = isPickup ? "Scan Pickup Box" : "Scan Delivery Box";
   const description = isPickup
-    ? "Pilih lokasi tujuan dulu, lalu scan QR box yang sudah dikunci PIC. Box belum ditugaskan ke driver, jadi siapa scan duluan dia yang membawa."
+    ? "Pilih lokasi tujuan dulu, lalu scan QR box atau ketik kode box yang sudah dikunci PIC."
     : "Scan QR box yang sedang kamu bawa. Setelah cocok, upload foto bukti sampai lalu sistem menandai trip arrived.";
 
   const isPickupDestinationMissing = isPickup && !selectedDestinationId;
-  const isScannerDisabled = isLoading || hasSubmitted || isPickupDestinationMissing;
+  const isScannerDisabled =
+    isLoading || hasSubmitted || isPickupDestinationMissing || (isPickup && entryMethod !== "scan");
 
   const handleDetected = useCallback(
     (value) => {
-      if (hasSubmitted || isLoading || isPickupDestinationMissing) return;
+      if (
+        hasSubmitted ||
+        isLoading ||
+        isPickupDestinationMissing ||
+        (isPickup && entryMethod !== "scan")
+      )
+        return;
       setHasSubmitted(true);
       onScan(value, { toLocationId: selectedDestinationId });
     },
-    [hasSubmitted, isLoading, isPickupDestinationMissing, onScan, selectedDestinationId],
+    [hasSubmitted, isLoading, isPickupDestinationMissing, onScan, selectedDestinationId, isPickup, entryMethod],
   );
+
+  function handleManualBoxCodeSubmit(fullCode) {
+    if (hasSubmitted || isLoading) return;
+    setHasSubmitted(true);
+    onScan(fullCode, { toLocationId: selectedDestinationId });
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -749,6 +991,9 @@ function ScannerModal({
     setHasSubmitted(true);
     onScan(manualCode, { toLocationId: selectedDestinationId });
   }
+
+  const showScannerAndFullCodeInput = !isPickup || entryMethod === "scan";
+  const showManualBoxCodeEntry = isPickup && entryMethod === "type";
 
   return (
     <ModalShell maxWidth={760}>
@@ -785,71 +1030,124 @@ function ScannerModal({
           />
         )}
 
-        <NativeScanner
-          onDetected={handleDetected}
-          disabled={isScannerDisabled}
-          helperText={
-            isPickupDestinationMissing
-              ? "Pilih lokasi tujuan dulu sebelum scan pickup."
-              : "Sedang memproses scan..."
-          }
-        />
+        {isPickup && (
+          <div className="d-flex gap-2 mb-3">
+            <button
+              type="button"
+              onClick={() => setEntryMethod("scan")}
+              className="btn fw-semibold flex-grow-1"
+              style={{
+                backgroundColor: entryMethod === "scan" ? "var(--airmail-mid)" : "#fff",
+                color: entryMethod === "scan" ? "var(--airmail-white)" : "var(--airmail-ink)",
+                border: "1px solid var(--airmail-pale)",
+                borderRadius: 6,
+                minHeight: 42,
+                fontSize: "0.84rem",
+              }}
+            >
+              Scan QR
+            </button>
+            <button
+              type="button"
+              onClick={() => setEntryMethod("type")}
+              className="btn fw-semibold flex-grow-1"
+              style={{
+                backgroundColor: entryMethod === "type" ? "var(--airmail-mid)" : "#fff",
+                color: entryMethod === "type" ? "var(--airmail-white)" : "var(--airmail-ink)",
+                border: "1px solid var(--airmail-pale)",
+                borderRadius: 6,
+                minHeight: 42,
+                fontSize: "0.84rem",
+              }}
+            >
+              Ketik Kode Box
+            </button>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="mt-3">
-          <div className="tracking-code mb-2">INPUT MANUAL</div>
-          <div className="row g-2">
-            <div className="col-12 col-md">
-              <div
-                className="d-flex align-items-center gap-2"
-                style={{
-                  border: "1px solid var(--airmail-pale)",
-                  borderRadius: 6,
-                  minHeight: 46,
-                  padding: "0 0.75rem",
-                }}
-              >
-                <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
-                <input
-                  type="text"
-                  value={manualCode}
-                  onChange={(event) => {
-                    setManualCode(event.target.value);
-                    setHasSubmitted(false);
-                  }}
-                  placeholder="Contoh: BOX-SENTUL-20260624-001"
-                  className="border-0 body-font flex-grow-1"
+        {showScannerAndFullCodeInput && (
+          <NativeScanner
+            onDetected={handleDetected}
+            disabled={isScannerDisabled}
+            helperText={
+              isPickupDestinationMissing
+                ? "Pilih lokasi tujuan dulu sebelum scan pickup."
+                : "Sedang memproses scan..."
+            }
+          />
+        )}
+
+        {showManualBoxCodeEntry && (
+          <ManualBoxCodeEntry
+            locations={locations}
+            sourceLocationId={manualSourceLocationId}
+            setSourceLocationId={setManualSourceLocationId}
+            dateValue={manualDateValue}
+            setDateValue={setManualDateValue}
+            suffix={manualSuffix}
+            setSuffix={setManualSuffix}
+            isLoading={isLoading || isPickupDestinationMissing}
+            onSubmit={handleManualBoxCodeSubmit}
+          />
+        )}
+
+        {showScannerAndFullCodeInput && (
+          <form onSubmit={handleSubmit} className="mt-3">
+            <div className="tracking-code mb-2">INPUT MANUAL (KODE LENGKAP)</div>
+            <div className="row g-2">
+              <div className="col-12 col-md">
+                <div
+                  className="d-flex align-items-center gap-2"
                   style={{
-                    outline: "none",
-                    boxShadow: "none",
-                    color: "var(--airmail-ink)",
-                    fontSize: "0.86rem",
-                    minWidth: 0,
+                    border: "1px solid var(--airmail-pale)",
+                    borderRadius: 6,
+                    minHeight: 46,
+                    padding: "0 0.75rem",
                   }}
-                />
+                >
+                  <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+                  <input
+                    type="text"
+                    value={manualCode}
+                    onChange={(event) => {
+                      setManualCode(event.target.value);
+                      setHasSubmitted(false);
+                    }}
+                    placeholder="Contoh: BOX-GWJ-20260707-CA"
+                    className="border-0 body-font flex-grow-1"
+                    style={{
+                      outline: "none",
+                      boxShadow: "none",
+                      color: "var(--airmail-ink)",
+                      fontSize: "0.86rem",
+                      minWidth: 0,
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="col-12 col-md-auto">
+                <button
+                  type="submit"
+                  disabled={!manualCode.trim() || isLoading || isPickupDestinationMissing}
+                  className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+                  style={{
+                    backgroundColor: "var(--airmail-mid)",
+                    color: "var(--airmail-white)",
+                    borderRadius: 6,
+                    border: "none",
+                    minHeight: 46,
+                    minWidth: 130,
+                    fontSize: "0.86rem",
+                    opacity: !manualCode.trim() || isLoading || isPickupDestinationMissing ? 0.55 : 1,
+                  }}
+                >
+                  {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
+                  Proses
+                </button>
               </div>
             </div>
-            <div className="col-12 col-md-auto">
-              <button
-                type="submit"
-                disabled={!manualCode.trim() || isLoading || isPickupDestinationMissing}
-                className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
-                style={{
-                  backgroundColor: "var(--airmail-mid)",
-                  color: "var(--airmail-white)",
-                  borderRadius: 6,
-                  border: "none",
-                  minHeight: 46,
-                  minWidth: 130,
-                  fontSize: "0.86rem",
-                  opacity: !manualCode.trim() || isLoading || isPickupDestinationMissing ? 0.55 : 1,
-                }}
-              >
-                {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
-                Proses
-              </button>
-            </div>
-          </div>
-        </form>
+          </form>
+        )}
 
         <div className="mt-3">
           <div className="tracking-code mb-2">TARGET YANG TERSEDIA</div>
@@ -1566,7 +1864,7 @@ export default function DriverScanPage() {
         type: "error",
         title: "Scan Pickup Gagal",
         message:
-          "Kode box tidak cocok dengan box yang siap pickup. Box mungkin belum terdata aktif, sudah dipickup driver lain, atau QR yang discan bukan QR box.",
+          "Kode box tidak cocok dengan box yang siap pickup. Box mungkin belum terdata aktif, sudah dipickup driver lain, atau kode yang dimasukkan salah.",
         mode: "pickup",
       });
       return;
@@ -2019,7 +2317,8 @@ export default function DriverScanPage() {
                         lineHeight: 1.65,
                       }}
                     >
-                      Pickup: pilih tujuan → scan box → POST <strong>/driver-trips</strong> → POST{" "}
+                      Pickup: pilih tujuan → scan box atau ketik kode box → POST{" "}
+                      <strong>/driver-trips</strong> → POST{" "}
                       <strong>/driver-trips/:id/depart</strong>. Delivery: scan box yang dibawa →
                       upload foto ke <strong>/uploads</strong> → POST{" "}
                       <strong>/driver-trips/:id/arrive</strong>. Delivery proof khusus trip belum
