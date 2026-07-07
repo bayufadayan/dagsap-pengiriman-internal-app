@@ -1,45 +1,91 @@
-import LogoutButton from "./LogoutButton";
 import { useNavigate, useLocation } from "react-router-dom";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import LogoutButton from "./LogoutButton";
+import useSidebarStore from "@/stores/sidebarStore";
+import styles from "./Sidebar.module.css";
+import { Button } from "react-bootstrap";
 
 export default function Sidebar({ greeting, navItems = [] }) {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const isCollapsed = useSidebarStore((state) => state.isCollapsed);
+  const toggleSidebar = useSidebarStore((state) => state.toggleSidebar);
+
   function isActive(path) {
     return location.pathname.startsWith(path);
   }
 
+  const mainItem = navItems.find((item) => item.isMain);
+  const regularItems = navItems.filter((item) => !item.isMain);
+
+  const asideClassName = [
+    styles.sidebar,
+    isCollapsed ? styles.sidebarCollapsed : "",
+    "d-none d-md-block",
+  ].join(" ");
+
   return (
-    <aside className="main-layout__sidebar d-none d-md-flex flex-column justify-content-between">
-      <div>
-        {greeting && <div className="mb-4">{greeting}</div>}
-        <nav>
-          {navItems.map((item) => {
+    <aside className={asideClassName}>
+      <div className={styles.sidebarInner}>
+        <button
+          type="button"
+          className={`btn btn-sm btn-outline-secondary rounded-circle ${isCollapsed ? "mx-auto" : "me-1"} ${styles.toggleButton}`}
+          onClick={toggleSidebar}
+          title={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+        >
+          {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
+
+        {mainItem && (
+          <Button
+            type="button"
+            onClick={() => navigate(mainItem.path)}
+            className={`btn-solid w-100 d-flex align-items-center gap-2 rounded-3 font-small ${styles.mainNavItem
+              } ${isCollapsed ? "justify-content-center" : "justify-content-start"}`}
+            title={mainItem.label}
+            style={{ "--btn-bg-color": "#0142AF" }}
+          >
+            {mainItem.icon && <mainItem.icon size={20} />}
+            {!isCollapsed && <span>{mainItem.label}</span>}
+          </Button>
+        )}
+
+        <nav className={styles.navList}>
+          {regularItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+
+            const itemClassName = [
+              styles.navItem,
+              active ? styles.navItemActive : "",
+              isCollapsed ? styles.navItemCollapsed : "",
+            ].join(" ");
+
             return (
               <button
                 key={item.path}
                 type="button"
                 onClick={() => navigate(item.path)}
                 className="border-0 bg-transparent p-0 w-100 text-start"
+                title={item.label}
               >
-                <div
-                  className={`main-layout__nav-item ${
-                    active ? "main-layout__nav-item--active" : ""
-                  }`}
-                >
-                  {Icon && <Icon size={16} />}
-                  {item.label}
+                <div className={itemClassName}>
+                  {Icon && <Icon size={18} />}
+                  {!isCollapsed && item.label}
                 </div>
               </button>
             );
           })}
         </nav>
-      </div>
 
-      <div style={{ borderTop: "1px solid var(--airmail-pale)" }} className="pt-2">
-        <LogoutButton variant="sidebar" />
+        {/* Tombol keluar, selalu di bawah karena sidebar fixed */}
+        <div className={styles.footer}>
+          <div className={styles.sidebarHeader}>
+            {greeting && !isCollapsed && <div className={styles.greetingSlot}>{greeting}</div>}
+          </div>
+          <LogoutButton variant="sidebar" collapsed={isCollapsed} />
+        </div>
       </div>
     </aside>
   );

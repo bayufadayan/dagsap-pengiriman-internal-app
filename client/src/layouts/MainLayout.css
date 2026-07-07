@@ -1,0 +1,18 @@
+/* Animasi dasar */
+.main-layout__content {
+    transition: margin-left 0.2s ease;
+}
+
+/* Terapkan margin khusus di layar besar (Desktop/Tablet) */
+@media (min-width: 768px) {
+    .main-layout__content.has-sidebar {
+        margin-left: var(--sidebar-width);
+    }
+}
+
+/* Paksa margin hilang di layar kecil (Mobile) */
+@media (max-width: 767px) {
+    .main-layout__content.has-sidebar {
+        margin-left: 0;
+    }
+}

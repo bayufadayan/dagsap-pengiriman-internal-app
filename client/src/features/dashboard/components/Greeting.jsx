@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import useAuthStore from "@/stores/authStore";
-import styles from "../dashboard.module.css";
-import cn from "@/utils/cn";
+import styles from "./Greeting.module.css";
 
 const ROLE_LABELS = {
   user: "User",
@@ -15,50 +14,31 @@ export default function Greeting() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const setAuth = useAuthStore((state) => state.setAuth);
 
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const dropdownRef = useRef(null);
-
   const roles = user?.roles || [];
   const currentRole = user?.role;
+  const hasMultiRole = roles.length > 1;
 
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handlePickRole = (role) => {
-    if (role === currentRole) {
-      setIsDropdownOpen(false);
-      return;
-    }
-
-    setSelectedRole(role);
+  function handleOpenModal() {
+    setSelectedRole(currentRole);
     setErrorMessage("");
-    setIsDropdownOpen(false);
     setIsModalOpen(true);
-  };
+  }
 
-  const handleCloseModal = () => {
+  function handleCloseModal() {
     if (isSubmitting) return;
 
     setIsModalOpen(false);
     setSelectedRole(null);
     setErrorMessage("");
-  };
+  }
 
-  const handleConfirmSwitch = async () => {
-    if (!selectedRole) return;
+  async function handleConfirmSwitch() {
+    if (!selectedRole || selectedRole === currentRole) return;
 
     setIsSubmitting(true);
     setErrorMessage("");
@@ -91,64 +71,71 @@ export default function Greeting() {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }
 
   if (!user) return null;
 
   return (
     <>
-      <div>
-        <p className={cn(styles.greetingSmallText, "body-font mb-0")}>Halo,</p>
+      <section className={styles.card}>
+        <div className={styles.topRow}>
+          <div className={styles.info}>
+            <p className={styles.position}>{user.position || "Staff"}</p>
+            <h1 className={styles.name} title={user.name}>
+              {user.name}
+            </h1>
+            {user.location?.name && <p className={styles.location}>{user.location.name}</p>}
+          </div>
+        </div>
 
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <h1 className={cn(styles.greetingUsername, "header-font fw-bold mb-0")}>{user.name}</h1>
-
-          {roles.length > 1 ? (
-            <div className="dropdown" ref={dropdownRef}>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary dropdown-toggle"
-                onClick={() => setIsDropdownOpen((prev) => !prev)}
-              >
-                {ROLE_LABELS[currentRole] || currentRole}
-              </button>
-
-              <ul className={cn("dropdown-menu", isDropdownOpen && "show")}>
-                {roles.map((role) => (
-                  <li key={role}>
-                    <button
-                      type="button"
-                      className={cn("dropdown-item", role === currentRole && "active")}
-                      onClick={() => handlePickRole(role)}
-                    >
-                      {ROLE_LABELS[role] || role}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <div className={styles.roleRow}>
+          {hasMultiRole ? (
+            <button
+              type="button"
+              className={`btn btn-sm btn-outline-primary ${styles.roleDropdownToggle}`}
+              onClick={handleOpenModal}
+            >
+              {ROLE_LABELS[currentRole] || currentRole}
+            </button>
           ) : (
-            currentRole && <span className="badge text-bg-secondary">{ROLE_LABELS[currentRole] || currentRole}</span>
+            currentRole && <span className={styles.roleBadge}>{ROLE_LABELS[currentRole] || currentRole}</span>
           )}
         </div>
-      </div>
+      </section>
 
       {isModalOpen && (
-        <div className="modal fade show d-block" tabIndex="-1" style={{ backgroundColor: "rgba(0, 0, 0, 0.4)" }} onClick={handleCloseModal}>
+        <div
+          className="modal fade show d-block"
+          tabIndex="-1"
+          style={{ backgroundColor: "rgba(0, 0, 0, 0.4)" }}
+          onClick={handleCloseModal}
+        >
           <div className="modal-dialog modal-dialog-centered" onClick={(event) => event.stopPropagation()}>
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title">Ganti Role</h5>
+                <h5 className="modal-title">Pilih Role</h5>
                 <button type="button" className="btn-close" onClick={handleCloseModal} disabled={isSubmitting} />
               </div>
 
               <div className="modal-body">
-                <p className="mb-2">
-                  Ganti role dari <strong>{ROLE_LABELS[currentRole] || currentRole}</strong> ke{" "}
-                  <strong>{ROLE_LABELS[selectedRole] || selectedRole}</strong>?
-                </p>
+                <p className="mb-3">Silakan pilih role yang ingin digunakan:</p>
 
-                <p className="text-muted small mb-0">Setelah role diganti, halaman akan dimuat ulang.</p>
+                <div className="d-flex flex-column gap-2">
+                  {roles.map((role) => (
+                    <button
+                      key={role}
+                      type="button"
+                      className={`btn text-start ${
+                        selectedRole === role ? "btn-primary" : "btn-outline-secondary"
+                      }`}
+                      onClick={() => setSelectedRole(role)}
+                      disabled={isSubmitting}
+                    >
+                      {ROLE_LABELS[role] || role}
+                      {role === currentRole && " (Saat ini)"}
+                    </button>
+                  ))}
+                </div>
 
                 {errorMessage && <div className="alert alert-danger mt-3 mb-0 py-2">{errorMessage}</div>}
               </div>
@@ -158,7 +145,12 @@ export default function Greeting() {
                   Batal
                 </button>
 
-                <button type="button" className="btn btn-primary" onClick={handleConfirmSwitch} disabled={isSubmitting}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleConfirmSwitch}
+                  disabled={isSubmitting || selectedRole === currentRole}
+                >
                   {isSubmitting ? "Memproses..." : "Ganti Role"}
                 </button>
               </div>
