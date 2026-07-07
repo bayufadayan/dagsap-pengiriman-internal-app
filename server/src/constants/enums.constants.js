@@ -96,3 +96,12 @@ export const NOTIFICATION_LOG_TYPE = Object.freeze({
   ROUND_TRIP: 'round_trip',
   SYSTEM: 'system',
 });
+
+// ---
+
+export const CODE_PREFIX = Object.freeze({
+  BOX: 'BOX',
+  SHIPMENT: 'SPID',
+  COMPLAINT: 'CMP',
+  TRIP: 'TRIP',
+});
