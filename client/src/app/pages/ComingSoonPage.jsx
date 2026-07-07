@@ -9,7 +9,7 @@ export default function ComingSoonPage() {
       stampLabel={
         <span className="d-flex flex-column align-items-center gap-1">
           <Truck size={16} strokeWidth={2.25} />
-          DALAM PERJALANAN
+          COMING <br /> SOON
         </span>
       }
     />

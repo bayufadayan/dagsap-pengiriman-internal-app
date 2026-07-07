@@ -94,6 +94,14 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: true,
       },
+      created_at: {
+        type: DataTypes.DATE(3),
+        allowNull: false,
+      },
+      updated_at: {
+        type: DataTypes.DATE(3),
+        allowNull: false,
+      },
     },
     {
       sequelize,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { Modal } from "react-bootstrap";
 
-import { MyButton } from "@/components/ui/MyButton";
+import MyButton from "@/components/ui/MyButton";
 import { useLogoutMutation } from "@/features/auth/hooks/useAuthMutations";
 
 export default function LogoutButton({ variant = "sidebar", labelColor = "#c8482a" }) {

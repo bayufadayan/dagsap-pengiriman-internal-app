@@ -46,3 +46,13 @@
     border-color: #e4e5e6;
     color: #1F2937;
 }
+
+/* My Field Style */
+.text-field {
+    min-height: 44px;
+    border-radius: 6px;
+    border-color: var(--airmail-pale);
+    color: var(--airmail-ink);
+    font-size: 0.86rem;
+    box-shadow: none;
+}

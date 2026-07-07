@@ -11,7 +11,16 @@ import { Button } from "react-bootstrap";
  * - children
  * - props: attributes for the button element
  */
-export function MyButton({ type = "button", variant = "solid", color = "blue", maxWidth = "full", className = "", children, ...props }) {
+export default function MyButton({
+  type = "button",
+  variant = "solid",
+  color = "blue",
+  maxWidth = "full",
+  className = "",
+  style,
+  children,
+  ...props
+}) {
   const colorMap = {
     blue: "#0142AF",
     red: "#DC2626",
@@ -33,19 +42,17 @@ export function MyButton({ type = "button", variant = "solid", color = "blue", m
     custom: `${maxWidthValue}px`,
   };
 
-  console.log(maxWidthStyle[maxWidth]);
-
   return (
     <Button
       type={type}
       className={cn(
-        "my-btn w-100 px-4 fw-semibold rounded-3 transition-all",
+        "my-btn w-100 px-4 fw-semibold rounded-3 transition-all d-flex align-items-center justify-content-center gap-2",
         variant === "solid" && "btn-solid",
         variant === "outline" && "btn-outline",
         variant === "plain" && "btn-plain",
         className,
       )}
-      style={{ "--btn-bg-color": colorMap[color], "--btn-max-width": maxWidthStyle[maxWidth] }}
+      style={{ "--btn-bg-color": colorMap[color], "--btn-max-width": maxWidthStyle[maxWidth], ...style }}
       {...props}
     >
       {children}
