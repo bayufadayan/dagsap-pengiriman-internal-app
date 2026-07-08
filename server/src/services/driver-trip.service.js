@@ -686,6 +686,9 @@ export const arriveDriverTripPicLessService = async (id, actor, payload = {}) =>
     const result = await unloadDriverTripService(id, actor, unloadPayload, { transaction });
     console.log('Unload berhasil');
 
+    await completeDriverTripService(id, actor, payload, { transaction });
+    console.log('Complete berhasil');
+
     return result;
   });
 };
@@ -696,7 +699,10 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
 
     assertActorCanOperateTrip(driverTrip, actor);
 
-    if (driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED && driverTrip.status !== DRIVER_TRIP_STATUS.COMPLETED) {
+    if (
+      driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED &&
+      driverTrip.status !== DRIVER_TRIP_STATUS.COMPLETED
+    ) {
       throw new AppError('Trip driver harus sudah sampai sebelum unload', 409);
     }
 
@@ -816,8 +822,8 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
   };
 };
 
-export const completeDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const completeDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -868,11 +874,17 @@ export const completeDriverTripService = async (id, actor, payload = {}) => {
       driver_trip_id: driverTrip.id,
       remaining_active_count: remainingActiveCount,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 
