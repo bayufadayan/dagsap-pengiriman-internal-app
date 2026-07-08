@@ -25,6 +25,7 @@ import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import Greeting from "@/features/dashboard/components/Greeting";
 
 const PAGE_LIMIT = 100;
 
@@ -41,33 +42,14 @@ const BOX_PREFIX = "BOX";
 
 const isDev = typeof import.meta !== "undefined" && Boolean(import.meta.env?.DEV);
 
-function Greeting() {
-  return (
-    <div>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.85rem" }}
-      >
-        Mode Driver
-      </p>
-      <h1
-        className="header-font fw-bold mb-0"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
-      >
-        Scan Box
-      </h1>
-    </div>
-  );
-}
-
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}

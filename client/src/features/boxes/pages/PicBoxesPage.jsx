@@ -179,6 +179,9 @@ function isTodayBox(box) {
   return String(box?.box_date || "").slice(0, 10) === getTodayDate();
 }
 
+// Fallback only — used when a real count hasn't been fetched yet from
+// /boxes/:id/shipments. The list endpoint (/boxes) does NOT return any of
+// these fields, so this will almost always resolve to 0 for that response.
 function getActiveShipmentCount(box) {
   return Number(
     box?.active_shipments_count ??
@@ -189,6 +192,14 @@ function getActiveShipmentCount(box) {
       box?.boxShipments?.filter?.((item) => !item?.removed_at)?.length ??
       0,
   );
+}
+
+// Resolves the "real" active shipment count for a box: prefer the value
+// fetched from /boxes/:id/shipments (stored in the shipmentCounts map),
+// fall back to whatever might be embedded in the box object itself.
+function resolveActiveCount(box, shipmentCounts) {
+  const fetched = shipmentCounts?.[box?.id];
+  return typeof fetched === "number" ? fetched : getActiveShipmentCount(box);
 }
 
 function resolveRows(payload) {
@@ -297,11 +308,11 @@ function printQrBox(box, shipments = []) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -327,17 +338,11 @@ function SectionTitle({ icon: Icon, title, description }) {
         <Icon size={17} />
       </div>
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -348,10 +353,7 @@ function SectionTitle({ icon: Icon, title, description }) {
 
 function FieldLabel({ children }) {
   return (
-    <label
-      className="body-font fw-semibold mb-1"
-      style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-    >
+    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
       {children}
     </label>
   );
@@ -426,7 +428,7 @@ function GhostButton({ children, onClick, disabled, type = "button", style }) {
       disabled={disabled}
       className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         color: "var(--airmail-ink)",
         backgroundColor: "#fff",
         borderRadius: 6,
@@ -451,7 +453,7 @@ function SearchBox({ value, onChange, onSubmit, isLoading }) {
       }}
       className="d-flex align-items-center gap-2"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 6,
         minHeight: 44,
         padding: "0 0.75rem",
@@ -500,7 +502,7 @@ function StatusFilter({ value, onChange }) {
             className="btn body-font fw-semibold flex-shrink-0"
             style={{
               borderRadius: 999,
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               backgroundColor: active ? "var(--airmail-mid)" : "#fff",
               color: active ? "var(--airmail-white)" : "var(--airmail-ink)",
               fontSize: "0.78rem",
@@ -520,7 +522,7 @@ function StatPill({ label, value, icon: Icon }) {
     <div
       className="flex-shrink-0"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.8rem 0.9rem",
         minWidth: 146,
@@ -552,7 +554,7 @@ function ModalShell({ children, maxWidth = 520, onClose }) {
         style={{
           maxWidth,
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           overflow: "hidden",
           maxHeight: "92vh",
         }}
@@ -576,7 +578,7 @@ function ModalHeader({ icon: Icon, title, description, onClose }) {
           width: 34,
           height: 34,
           borderRadius: 6,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           color: "var(--airmail-ink)",
         }}
       >
@@ -602,16 +604,10 @@ function EmptyState({ title = "Data kosong", description = "Belum ada data untuk
     <SoftCard>
       <div className="text-center py-4">
         <Boxes size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2
-          className="header-font fw-bold mt-3 mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           {title}
         </h2>
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {description}
         </p>
       </div>
@@ -624,10 +620,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat data box...
         </span>
       </div>
@@ -705,7 +698,7 @@ function MoreMenu({ box, onAction }) {
           width: 34,
           height: 34,
           borderRadius: 6,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           color: "var(--airmail-ink)",
           backgroundColor: "#fff",
         }}
@@ -721,7 +714,7 @@ function MoreMenu({ box, onAction }) {
             top: "calc(100% + 6px)",
             width: 230,
             zIndex: 40,
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             borderRadius: 8,
             overflow: "hidden",
             boxShadow: "0 12px 32px rgba(26,43,76,0.12)",
@@ -762,11 +755,11 @@ function MoreMenu({ box, onAction }) {
   );
 }
 
-function BoxCard({ box, onAction }) {
+function BoxCard({ box, onAction, shipmentCounts }) {
   const navigate = useNavigate();
   const statusMeta = getStatusMeta(box.status);
   const StatusIcon = statusMeta.icon;
-  const activeCount = getActiveShipmentCount(box);
+  const activeCount = resolveActiveCount(box, shipmentCounts);
 
   return (
     <div
@@ -801,10 +794,7 @@ function BoxCard({ box, onAction }) {
               >
                 {box.code}
               </h3>
-              <p
-                className="body-font mb-0"
-                style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-              >
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
                 {box.location?.name || "-"} · {formatDate(box.box_date)}
               </p>
             </div>
@@ -812,9 +802,7 @@ function BoxCard({ box, onAction }) {
         </button>
 
         <div className="d-flex align-items-start gap-2 flex-shrink-0">
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-            {statusMeta.label}
-          </span>
+          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
           <MoreMenu box={box} onAction={onAction} />
         </div>
       </div>
@@ -843,11 +831,7 @@ function BoxCard({ box, onAction }) {
           <ListChecks size={15} />
           Daftar Shipment
         </GhostButton>
-        <PrimaryButton
-          onClick={() => onAction("scan", box)}
-          disabled={box.status !== "open"}
-          style={{ flex: 1 }}
-        >
+        <PrimaryButton onClick={() => onAction("scan", box)} disabled={box.status !== "open"} style={{ flex: 1 }}>
           <ScanLine size={15} />
           Tambah Shipment
         </PrimaryButton>
@@ -860,7 +844,7 @@ function InfoTile({ label, value }) {
   return (
     <div
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.7rem",
         backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -868,17 +852,14 @@ function InfoTile({ label, value }) {
       }}
     >
       <div className="tracking-code mb-1">{label}</div>
-      <div
-        className="body-font fw-bold text-truncate"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-      >
+      <div className="body-font fw-bold text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
         {safeText(value, 0)}
       </div>
     </div>
   );
 }
 
-function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, onAction }) {
+function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, onAction, shipmentCounts }) {
   return (
     <SoftCard>
       <SectionTitle icon={Boxes} title={title} description={description} />
@@ -887,7 +868,7 @@ function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, o
       ) : (
         <div className="d-flex flex-column gap-2">
           {boxes.map((box) => (
-            <BoxCard key={box.id} box={box} onAction={onAction} />
+            <BoxCard key={box.id} box={box} onAction={onAction} shipmentCounts={shipmentCounts} />
           ))}
         </div>
       )}
@@ -993,11 +974,7 @@ function ConfirmDeleteModal({ box, isSubmitting, onClose, onConfirm }) {
           <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
             Batal
           </GhostButton>
-          <PrimaryButton
-            onClick={onConfirm}
-            disabled={isSubmitting}
-            style={{ flex: 1, backgroundColor: "#c8482a" }}
-          >
+          <PrimaryButton onClick={onConfirm} disabled={isSubmitting} style={{ flex: 1, backgroundColor: "#c8482a" }}>
             {isSubmitting ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />}
             Hapus Box
           </PrimaryButton>
@@ -1029,8 +1006,7 @@ function CannotDeleteModal({ box, activeCount, isSubmitting, onClose, onEmpty })
             fontSize: "0.84rem",
           }}
         >
-          {box?.code} masih memiliki {activeCount} shipment aktif. Shipment harus dikeluarkan dulu
-          dari box open.
+          {box?.code} masih memiliki {activeCount} shipment aktif. Shipment harus dikeluarkan dulu dari box open.
         </div>
 
         <div className="d-flex flex-column flex-md-row gap-2">
@@ -1133,9 +1109,7 @@ function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) 
                     </div>
 
                     <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                      <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-                        {statusMeta.label}
-                      </span>
+                      <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
                       {isActive && box?.status === "open" && (
                         <button
                           type="button"
@@ -1145,7 +1119,7 @@ function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) 
                             width: 34,
                             height: 34,
                             borderRadius: 6,
-                            border: "1px solid var(--airmail-pale)",
+                            border: "1px solid #c3c6d6",
                             color: "#c8482a",
                           }}
                         >
@@ -1281,7 +1255,13 @@ function ConfirmStatusModal({ box, isSubmitting, onClose, onConfirm }) {
             Batal
           </GhostButton>
           <PrimaryButton onClick={onConfirm} disabled={isSubmitting} style={{ flex: 1 }}>
-            {isSubmitting ? <Loader2 size={16} className="spin" /> : isLocked ? <Unlock size={16} /> : <LockKeyhole size={16} />}
+            {isSubmitting ? (
+              <Loader2 size={16} className="spin" />
+            ) : isLocked ? (
+              <Unlock size={16} />
+            ) : (
+              <LockKeyhole size={16} />
+            )}
             {isLocked ? "Buka Box" : "Kunci Box"}
           </PrimaryButton>
         </div>
@@ -1304,6 +1284,11 @@ export default function PicBoxesPage() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState("all");
 
+  // Map of boxId -> active shipment count, populated from
+  // GET /boxes/:id/shipments since the /boxes list endpoint doesn't
+  // return any count field on the box object itself.
+  const [shipmentCounts, setShipmentCounts] = useState({});
+
   const [qrBox, setQrBox] = useState(null);
   const [deleteBox, setDeleteBox] = useState(null);
   const [cannotDeleteBox, setCannotDeleteBox] = useState(null);
@@ -1320,6 +1305,36 @@ export default function PicBoxesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const locationName = resolveLocationName(user, boxes);
+
+  async function loadBoxShipments(box, activeOnly = true) {
+    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+      params: { active_only: activeOnly },
+    });
+    return getBoxShipmentsFromResponse(response.data);
+  }
+
+  // Fetches the active shipment count for each box in the given list and
+  // merges the results into shipmentCounts. Fire-and-forget: it doesn't
+  // block the main list from rendering, counts just pop in as they land.
+  const fetchShipmentCounts = useCallback(async (boxList) => {
+    if (!boxList?.length) return;
+
+    const entries = await Promise.all(
+      boxList.map(async (box) => {
+        try {
+          const shipments = await loadBoxShipments(box, true);
+          return [box.id, shipments.length];
+        } catch {
+          return [box.id, getActiveShipmentCount(box)];
+        }
+      }),
+    );
+
+    setShipmentCounts((previous) => ({
+      ...previous,
+      ...Object.fromEntries(entries),
+    }));
+  }, []);
 
   const fetchBoxes = useCallback(
     async ({ silent = false } = {}) => {
@@ -1348,7 +1363,7 @@ export default function PicBoxesPage() {
 
         try {
           response = await axiosInstance.get("/boxes", { params });
-        // eslint-disable-next-line no-unused-vars
+          // eslint-disable-next-line no-unused-vars
         } catch (adminError) {
           response = await axiosInstance.get("/boxes/search", {
             params: {
@@ -1359,7 +1374,11 @@ export default function PicBoxesPage() {
           });
         }
 
-        setBoxes(resolveRows(response.data?.data));
+        const rows = resolveRows(response.data?.data);
+        setBoxes(rows);
+        // Don't await this — let counts stream in progressively instead of
+        // delaying the box list itself.
+        fetchShipmentCounts(rows);
       } catch (error) {
         setIsError(true);
         setErrorMessage(getErrorMessage(error, "Gagal mengambil data box."));
@@ -1368,7 +1387,7 @@ export default function PicBoxesPage() {
         setIsFetching(false);
       }
     },
-    [keyword, locationId, status],
+    [fetchShipmentCounts, keyword, locationId, status],
   );
 
   useEffect(() => {
@@ -1382,13 +1401,6 @@ export default function PicBoxesPage() {
     showToast.timeoutId = window.setTimeout(() => setToast(null), 3800);
   }
 
-  async function loadBoxShipments(box, activeOnly = true) {
-    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
-      params: { active_only: activeOnly },
-    });
-    return getBoxShipmentsFromResponse(response.data);
-  }
-
   async function openShipmentList(box) {
     setShipmentsBox(box);
     setIsShipmentListLoading(true);
@@ -1397,6 +1409,7 @@ export default function PicBoxesPage() {
     try {
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
+      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal mengambil daftar shipment."));
       setShipmentsBox(null);
@@ -1421,6 +1434,9 @@ export default function PicBoxesPage() {
 
       const createdBox = response.data?.data;
       showToast(response.data?.message || "Box berhasil disiapkan.", "success");
+      if (createdBox?.id) {
+        setShipmentCounts((previous) => ({ ...previous, [createdBox.id]: 0 }));
+      }
       await fetchBoxes({ silent: true });
       if (createdBox) setQrBox(createdBox);
     } catch (error) {
@@ -1434,15 +1450,16 @@ export default function PicBoxesPage() {
     setIsSubmitting(true);
     try {
       const shipments = await loadBoxShipments(box, true);
+      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
       if (shipments.length > 0) {
         setCannotDeleteBox(box);
         setCannotDeleteCount(shipments.length);
         return;
       }
       setDeleteBox(box);
-    // eslint-disable-next-line no-unused-vars
+      // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      const count = getActiveShipmentCount(box);
+      const count = resolveActiveCount(box, shipmentCounts);
       if (count > 0) {
         setCannotDeleteBox(box);
         setCannotDeleteCount(count);
@@ -1462,6 +1479,11 @@ export default function PicBoxesPage() {
       await axiosInstance.delete(`/boxes/${deleteBox.id}`);
       showToast("Box berhasil dihapus.", "success");
       setDeleteBox(null);
+      setShipmentCounts((previous) => {
+        const next = { ...previous };
+        delete next[deleteBox.id];
+        return next;
+      });
       await fetchBoxes({ silent: true });
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal menghapus box."));
@@ -1478,6 +1500,7 @@ export default function PicBoxesPage() {
     try {
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
+      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
     } catch {
       setBoxShipments([]);
     }
@@ -1506,6 +1529,7 @@ export default function PicBoxesPage() {
       }
 
       showToast("Isi box berhasil dikosongkan.", "success");
+      setShipmentCounts((previous) => ({ ...previous, [emptyBox.id]: 0 }));
       setEmptyBox(null);
       setCannotDeleteBox(null);
       setShipmentsBox(null);
@@ -1528,6 +1552,7 @@ export default function PicBoxesPage() {
       showToast("Shipment berhasil dikeluarkan dari box.", "success");
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
+      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
       await fetchBoxes({ silent: true });
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal mengeluarkan shipment."));
@@ -1548,6 +1573,12 @@ export default function PicBoxesPage() {
 
       setScanSuccess(response.data?.data || response.data);
       setScanCode("");
+      // Optimistic bump; fetchBoxes -> fetchShipmentCounts below will
+      // reconcile with the real number shortly after.
+      setShipmentCounts((previous) => ({
+        ...previous,
+        [scanBox.id]: (previous[scanBox.id] ?? getActiveShipmentCount(scanBox)) + 1,
+      }));
       await fetchBoxes({ silent: true });
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal menambahkan shipment ke box."));
@@ -1626,9 +1657,7 @@ export default function PicBoxesPage() {
 
   const activeTodayBoxes = useMemo(
     () =>
-      filteredBoxes.filter(
-        (box) => isTodayBox(box) && ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase()),
-      ),
+      filteredBoxes.filter((box) => isTodayBox(box) && ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase())),
     [filteredBoxes],
   );
 
@@ -1645,12 +1674,12 @@ export default function PicBoxesPage() {
       today: activeTodayBoxes.length,
       open: filteredBoxes.filter((box) => box.status === "open").length,
       locked: filteredBoxes.filter((box) => box.status === "locked").length,
-      shipments: filteredBoxes.reduce((total, box) => total + getActiveShipmentCount(box), 0),
+      shipments: filteredBoxes.reduce((total, box) => total + resolveActiveCount(box, shipmentCounts), 0),
     }),
-    [activeTodayBoxes.length, filteredBoxes],
+    [activeTodayBoxes.length, filteredBoxes, shipmentCounts],
   );
 
-  const activeShipmentCountForEmpty = boxShipments.length || getActiveShipmentCount(emptyBox);
+  const activeShipmentCountForEmpty = boxShipments.length || resolveActiveCount(emptyBox || {}, shipmentCounts);
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
@@ -1666,24 +1695,15 @@ export default function PicBoxesPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Kelola box operasional {isFetching ? "· memperbarui..." : ""}
               </p>
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Kelola Box
               </h1>
               <div className="d-flex align-items-center gap-2">
                 <MapPin size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                >
+                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
                   {locationName}
                 </span>
               </div>
@@ -1750,7 +1770,10 @@ export default function PicBoxesPage() {
                 <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
                   Gagal memuat box
                 </h2>
-                <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
+                <p
+                  className="body-font mb-3"
+                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+                >
                   {errorMessage}
                 </p>
                 <PrimaryButton onClick={() => fetchBoxes()} style={{ margin: "0 auto" }}>
@@ -1770,6 +1793,7 @@ export default function PicBoxesPage() {
                 emptyTitle="Belum ada box aktif hari ini"
                 emptyDescription="Buat box baru untuk memulai proses scan shipment hari ini."
                 onAction={handleAction}
+                shipmentCounts={shipmentCounts}
               />
 
               <BoxSection
@@ -1779,6 +1803,7 @@ export default function PicBoxesPage() {
                 emptyTitle="Belum ada riwayat box"
                 emptyDescription="Riwayat box akan muncul setelah box selesai, batal, atau melewati hari berjalan."
                 onAction={handleAction}
+                shipmentCounts={shipmentCounts}
               />
             </div>
           )}

@@ -105,11 +105,11 @@ function getTripStatusMeta(status) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -188,7 +188,7 @@ function GhostButton({ children, disabled, onClick, type = "button", style }) {
       className="btn d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
       style={{
         color: "var(--airmail-ink)",
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         backgroundColor: "#fff",
         borderRadius: 6,
         minHeight: 44,
@@ -217,7 +217,7 @@ function ModalShell({ children, onClose, maxWidth = 560 }) {
         style={{
           maxWidth,
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           overflow: "hidden",
         }}
       >
@@ -240,7 +240,7 @@ function ModalHeader({ icon: Icon, title, description, onClose }) {
           width: 34,
           height: 34,
           borderRadius: 6,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           color: "var(--airmail-ink)",
         }}
       >
@@ -294,7 +294,7 @@ function ActionCard({ icon: Icon, title, description, badge, onClick, tone = "no
       onClick={onClick}
       className="btn w-100 text-start"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 10,
         padding: "1.1rem",
         color: "var(--airmail-ink)",
@@ -622,7 +622,7 @@ function Toast({ toast, onClose }) {
         className="kpi-card d-flex align-items-start gap-3"
         style={{
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           padding: "0.95rem",
           boxShadow: "0 14px 34px rgba(26,43,76,0.12)",
         }}

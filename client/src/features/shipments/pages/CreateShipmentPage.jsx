@@ -174,6 +174,7 @@ export default function CreateShipmentPage() {
 
     try {
       const uploadedUrls = await uploadItemImages();
+      console.log("TESTI", uploadedUrls);
 
       const payload = {
         shipment_category: shipmentCategory,
@@ -182,18 +183,22 @@ export default function CreateShipmentPage() {
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
         recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
-        recipient_alias: recipientAlias || null,
+        recipient_alias: recipientPrefix ? `${recipientPrefix} ${recipientAlias}` : recipientAlias || null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
         is_round_trip: isRoundTrip,
         notes: notes.trim() || null,
-        items: items.map((item) => ({
-          item_name: item.item_name.trim(),
-          quantity: Number(item.quantity) || 1,
-          description: item.description?.trim() || null,
-          img_item_url: uploadedUrls[item.fieldName] || null,
-        })),
+        items: items.map((item) => {
+          console.log("ini 1", uploadedUrls[item.fieldName.trim()]);
+          console.log("ini 2", uploadedUrls[item.fieldName]);
+          return {
+            item_name: item.item_name.trim(),
+            quantity: Number(item.quantity) || 1,
+            description: item.description?.trim() || null,
+            img_item_url: uploadedUrls[item.fieldName.trim()] || null,
+          };
+        }),
       };
 
       const response = await axiosInstance.post("/shipments", payload);

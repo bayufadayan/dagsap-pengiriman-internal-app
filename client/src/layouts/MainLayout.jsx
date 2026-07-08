@@ -19,7 +19,7 @@ export default function MainLayout({ navItems = [], greeting, children }) {
     : {};
 
   return (
-    <div className="d-flex min-vh-100 bg-white">
+    <div className="d-flex min-vh-100" style={{ backgroundColor: "var(--bg-color)" }}>
       {hasSidebar && <Sidebar greeting={greeting} navItems={navItems} />}
       <div className="flex-grow-1 min-vw-0">
         <div

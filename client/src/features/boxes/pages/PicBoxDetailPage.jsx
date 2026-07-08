@@ -288,11 +288,11 @@ function printQrBox(box, shipments = []) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -1463,9 +1463,9 @@ export default function PicBoxDetailPage() {
               <button
                 type="button"
                 onClick={() => navigate(-1)}
-                className="btn d-inline-flex align-items-center gap-2 fw-semibold mb-2"
+                className="btn d-inline-flex align-items-center gap-2 fw-semibold mb-2 bg-white"
                 style={{
-                  border: "1px solid var(--airmail-pale)",
+                  border: "1px solid #c3c6d6",
                   color: "var(--airmail-ink)",
                   borderRadius: 6,
                   minHeight: 38,
@@ -1649,7 +1649,7 @@ export default function PicBoxDetailPage() {
                             value={formatDate(box.box_date)}
                           />
                         </div>
-                        <div className="col-12">
+                        <div className="col-12 d-none">
                           <InfoRow
                             icon={FileText}
                             label="CATATAN"
@@ -1762,21 +1762,21 @@ export default function PicBoxDetailPage() {
                       />
 
                       <div className="row g-2">
-                        <div className="col-12 col-md-4">
+                        <div className="col-12 col-md-6">
                           <StatPill
                             icon={Package}
                             label="SHIPMENT AKTIF"
                             value={`${activeShipmentCount} kiriman`}
                           />
                         </div>
-                        <div className="col-12 col-md-4">
+                        <div className="col-12 col-md-4 d-none">
                           <StatPill
                             icon={Clock3}
                             label="RIWAYAT KELUAR"
                             value={`${removedShipments.length} kiriman`}
                           />
                         </div>
-                        <div className="col-12 col-md-4">
+                        <div className="col-12 col-md-6">
                           <StatPill icon={MapPin} label="TUJUAN" value={destinationSummary} />
                         </div>
                       </div>

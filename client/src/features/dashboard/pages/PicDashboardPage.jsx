@@ -192,11 +192,11 @@ function getBoxShipments(box) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -223,18 +223,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -243,29 +237,42 @@ function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, description }) {
+// tone: "default" | "attention" | "urgent" — purely visual accent so the
+// PIC's eye is drawn to numbers that actually need action, without adding
+// any new data or logic.
+function StatCard({ icon: Icon, label, value, description, tone = "default" }) {
+  const toneStyles = {
+    default: {
+      iconBg: "var(--airmail-pale)",
+      iconColor: "var(--airmail-ink)",
+      borderLeft: undefined,
+    },
+    attention: {
+      iconBg: "rgba(37, 99, 235, 0.12)",
+      iconColor: "var(--airmail-mid)",
+      borderLeft: "3px solid var(--airmail-mid)",
+    },
+    urgent: {
+      iconBg: "rgba(200, 72, 42, 0.12)",
+      iconColor: "#c8482a",
+      borderLeft: "3px solid #c8482a",
+    },
+  };
+  const active = toneStyles[tone] || toneStyles.default;
+
   return (
-    <SoftCard>
+    <SoftCard style={active.borderLeft ? { borderLeft: active.borderLeft } : undefined}>
       <div className="d-flex align-items-start justify-content-between gap-3">
         <div style={{ minWidth: 0 }}>
-          <p
-            className="body-font mb-1"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {label}
           </p>
 
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}>
             {value ?? 0}
           </h2>
 
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.76rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.76rem" }}>
             {description}
           </p>
         </div>
@@ -276,8 +283,8 @@ function StatCard({ icon: Icon, label, value, description }) {
             width: 42,
             height: 42,
             borderRadius: 8,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
+            backgroundColor: active.iconBg,
+            color: active.iconColor,
           }}
         >
           <Icon size={20} />
@@ -292,40 +299,59 @@ function InfoRow({ label, value, badgeVariant }) {
     <div className="tracking-row d-flex align-items-center justify-content-between gap-3">
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{label}</div>
-        <div
-          className="body-font text-truncate"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-        >
+        <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
           {safeText(value)}
         </div>
       </div>
 
-      {badgeVariant && (
-        <span className={`status-stamp status-stamp--${badgeVariant}`}>{safeText(value, 0)}</span>
-      )}
+      {badgeVariant && <span className={`status-stamp status-stamp--${badgeVariant}`}>{safeText(value, 0)}</span>}
     </div>
+  );
+}
+
+// Small pill used for compact box metadata (shipment count, locked/picked
+// timestamps). Replaces the old duplicated status/shipment grid tiles.
+function MetaChip({ icon: Icon, children }) {
+  return (
+    <span
+      className="d-inline-flex align-items-center gap-1 body-font fw-semibold"
+      style={{
+        backgroundColor: "rgba(234, 241, 251, 0.6)",
+        border: "1px solid var(--airmail-pale)",
+        borderRadius: 999,
+        padding: "0.3rem 0.7rem",
+        fontSize: "0.76rem",
+        color: "var(--airmail-ink)",
+      }}
+    >
+      <Icon size={13} />
+      {children}
+    </span>
   );
 }
 
 function BoxCard({ box, onClick }) {
   const statusMeta = getStatusMeta(box?.status);
-  const StatusIcon = statusMeta.icon;
   const location = getBoxLocation(box);
   const shipments = getBoxShipments(box);
   const shipmentCount = getBoxShipmentCount(box);
+  const previewShipments = shipments.slice(0, 2);
+  const remainingShipments = shipments.length - previewShipments.length;
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="tracking-row w-100 border-0 text-start"
+      className="tracking-row w-100 text-start"
       style={{
-        backgroundColor: "#fff",
+        backgroundColor: "#F8F9FA",
         borderRadius: 8,
         padding: "1rem",
+        border: "1px solid #c3c6d6",
       }}
     >
-      <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+      {/* Header: identitas box + status (satu-satunya tempat status ditampilkan) */}
+      <div className="d-flex align-items-start justify-content-between gap-3 mb-2">
         <div style={{ minWidth: 0 }}>
           <div className="tracking-code mb-1">
             {safeText(location?.code || box?.location_code || box?.location_id, "BOX")}
@@ -342,113 +368,66 @@ function BoxCard({ box, onClick }) {
             className="body-font mb-0 text-truncate"
             style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
           >
-            {safeText(location?.name || box?.location_name, "Lokasi PIC")} ·{" "}
-            {formatDate(box?.box_date)}
+            {safeText(location?.name || box?.location_name, "Lokasi PIC")} · {formatDate(box?.box_date)}
           </p>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
 
-      <div className="row g-2 mb-3">
-        <div className="col-6">
-          <div
-            style={{
-              border: "1px solid var(--airmail-pale)",
-              borderRadius: 8,
-              padding: "0.75rem",
-              backgroundColor: "rgba(234, 241, 251, 0.35)",
-            }}
-          >
-            <div className="tracking-code mb-1">SHIPMENT</div>
-            <div
-              className="body-font fw-bold"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-            >
-              {shipmentCount}
-            </div>
-          </div>
-        </div>
+      {/* Meta ringkas: hanya tampil kalau datanya memang ada */}
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <MetaChip icon={PackageCheck}>{shipmentCount} shipment</MetaChip>
 
-        <div className="col-6">
-          <div
-            style={{
-              border: "1px solid var(--airmail-pale)",
-              borderRadius: 8,
-              padding: "0.75rem",
-              backgroundColor: "rgba(234, 241, 251, 0.35)",
-            }}
-          >
-            <div className="tracking-code mb-1">STATUS</div>
-            <div
-              className="d-flex align-items-center gap-1 body-font fw-bold text-truncate"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-            >
-              <StatusIcon size={14} />
-              {statusMeta.label}
-            </div>
-          </div>
-        </div>
-      </div>
+        {box?.locked_at && <MetaChip icon={CheckCircle2}>Locked {formatDateTime(box.locked_at)}</MetaChip>}
 
-      <div className="d-flex flex-column gap-2">
-        <InfoRow label="LOCKED AT" value={formatDateTime(box?.locked_at)} />
-        {box?.picked_up_at && (
-          <InfoRow label="PICKED UP" value={formatDateTime(box.picked_up_at)} />
-        )}
+        {box?.picked_up_at && <MetaChip icon={Truck}>Picked up {formatDateTime(box.picked_up_at)}</MetaChip>}
       </div>
 
       {box?.notes && (
-        <p
-          className="body-font mb-0 mt-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-        >
+        <p className="body-font mb-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
           {box.notes}
         </p>
       )}
 
-      {shipments.length > 0 && (
-        <div className="d-flex flex-column gap-2 mt-3">
-          {shipments.slice(0, 3).map((shipment) => {
+      {previewShipments.length > 0 && (
+        <div className="d-flex flex-column gap-2 mt-2 pt-2" style={{ borderTop: "1px solid var(--airmail-pale)" }}>
+          <div className="tracking-code">ISI BOX</div>
+
+          {previewShipments.map((shipment) => {
             const shipmentStatus = getStatusMeta(shipment?.status);
 
             return (
               <div
                 key={shipment?.id || shipment?.code}
                 className="d-flex align-items-center justify-content-between gap-2"
-                style={{
-                  borderTop: "1px solid var(--airmail-pale)",
-                  paddingTop: "0.65rem",
-                }}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
+                  <div
+                    className="body-font fw-semibold text-truncate"
+                    style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}
+                  >
+                    {safeText(shipment?.code)}
+                  </div>
                   <div
                     className="body-font text-truncate"
-                    style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}
+                    style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.76rem" }}
                   >
                     {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
                   </div>
                 </div>
 
-                <span className={`status-stamp status-stamp--${shipmentStatus.variant}`}>
-                  {shipmentStatus.label}
-                </span>
+                <span className={`status-stamp status-stamp--${shipmentStatus.variant}`}>{shipmentStatus.label}</span>
               </div>
             );
           })}
-        </div>
-      )}
 
-      {shipments.length > 3 && (
-        <p
-          className="body-font mb-0 mt-2"
-          style={{ color: "var(--airmail-mid)", fontSize: "0.78rem" }}
-        >
-          +{shipments.length - 3} shipment lainnya
-        </p>
+          {remainingShipments > 0 && (
+            <p className="body-font mb-0" style={{ color: "var(--airmail-mid)", fontSize: "0.76rem" }}>
+              +{remainingShipments} shipment lainnya
+            </p>
+          )}
+        </div>
       )}
 
       <div
@@ -459,25 +438,29 @@ function BoxCard({ box, onClick }) {
           borderTop: "1px solid var(--airmail-pale)",
         }}
       >
-        Detail Box
+        Lihat Detail Box
         <ArrowRight size={15} />
       </div>
     </button>
   );
 }
 
-function QuickAction({ icon: Icon, label, description, onClick }) {
+// variant "primary" dipakai untuk aksi utama (Scan Cepat) supaya menonjol
+// dan tidak perlu ada tombol duplikat lain di halaman.
+function QuickAction({ icon: Icon, label, description, onClick, variant = "default" }) {
+  const isPrimary = variant === "primary";
+
   return (
     <button
       type="button"
       onClick={onClick}
       className="btn w-100 text-start d-flex align-items-center gap-3"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: isPrimary ? "none" : "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.85rem",
-        color: "var(--airmail-ink)",
-        backgroundColor: "#fff",
+        color: isPrimary ? "var(--airmail-white)" : "var(--airmail-ink)",
+        backgroundColor: isPrimary ? "var(--airmail-mid)" : "#fff",
       }}
     >
       <div
@@ -486,7 +469,8 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
           width: 38,
           height: 38,
           borderRadius: 8,
-          backgroundColor: "var(--airmail-pale)",
+          backgroundColor: isPrimary ? "rgba(255,255,255,0.18)" : "var(--airmail-pale)",
+          color: isPrimary ? "var(--airmail-white)" : "var(--airmail-ink)",
         }}
       >
         <Icon size={18} />
@@ -496,7 +480,7 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
         <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
           {label}
         </div>
-        <div className="body-font" style={{ opacity: 0.58, fontSize: "0.75rem" }}>
+        <div className="body-font" style={{ opacity: isPrimary ? 0.85 : 0.58, fontSize: "0.75rem" }}>
           {description}
         </div>
       </div>
@@ -509,10 +493,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat dashboard PIC...
         </span>
       </div>
@@ -526,17 +507,11 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat dashboard
         </h2>
 
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
 
@@ -566,17 +541,11 @@ function EmptyBoxState() {
     <div className="text-center py-4">
       <Box size={30} color="var(--airmail-ink)" className="mb-2" />
 
-      <h2
-        className="header-font fw-bold mb-1"
-        style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-      >
+      <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
         Belum ada box aktif
       </h2>
 
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-      >
+      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
         Box open, locked, atau picked up di lokasi PIC akan muncul di sini.
       </p>
     </div>
@@ -645,6 +614,9 @@ export default function PicDashboardPage() {
   }, [activeBoxes]);
 
   const incomingBoxTotal = stats.incoming_boxes ?? stats.incoming_trips ?? stats.incomingBoxes ?? 0;
+  const readyForBoxTotal = stats.ready_for_box ?? stats.readyForBox ?? 0;
+  const shipmentAtLocationTotal = stats.shipment_at_location ?? stats.shipmentAtLocation ?? 0;
+  const complaintsTotal = stats.complaints ?? stats.active_complaints ?? 0;
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
@@ -658,26 +630,17 @@ export default function PicDashboardPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Operasional PIC {isRefreshing ? "· memperbarui..." : ""}
               </p>
 
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Dashboard PIC
               </h1>
 
               <div className="d-flex align-items-center gap-2">
                 <MapPin size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                >
+                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
                   {locationName}
                 </span>
               </div>
@@ -690,7 +653,7 @@ export default function PicDashboardPage() {
                 disabled={isRefreshing || isLoading}
                 className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
                 style={{
-                  border: "1px solid var(--airmail-pale)",
+                  border: "1px solid #c3c6d6",
                   color: "var(--airmail-ink)",
                   borderRadius: 6,
                   padding: "0.7rem 1rem",
@@ -723,29 +686,97 @@ export default function PicDashboardPage() {
 
           {isLoading && <LoadingState />}
 
-          {isError && !isLoading && (
-            <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />
-          )}
+          {isError && !isLoading && <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />}
 
           {!isLoading && !isError && dashboard && (
             <div className="row g-4">
-              <div className="col-12 col-lg-8">
+              {/* Di mobile, section ini (Aksi Cepat) muncul lebih dulu supaya
+                  PIC tidak perlu scroll melewati daftar box untuk aksi utama.
+                  Di desktop tetap jadi sidebar kanan seperti biasa. */}
+              <div className="col-12 col-lg-4 order-first order-lg-1">
+                <div className="position-sticky" style={{ top: 24 }}>
+                  <SoftCard>
+                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
+
+                    <SectionTitle icon={QrCode} title="Aksi Cepat" description="Shortcut kerja utama PIC di lokasi." />
+
+                    <div className="d-flex flex-column gap-2">
+                      <QuickAction
+                        icon={ScanLine}
+                        label="Scan Cepat"
+                        description="Scan shipment untuk proses masuk / keluar lokasi."
+                        onClick={() => navigate("/pic/scan")}
+                        variant="primary"
+                      />
+
+                      <QuickAction
+                        icon={Box}
+                        label="Kelola Box"
+                        description="Lihat, isi, dan kunci box aktif."
+                        onClick={() => navigate("/pic/boxes")}
+                      />
+                    </div>
+                  </SoftCard>
+
+                  {/* Hide dulu */}
+                  <SoftCard className="mt-3 d-none">
+                    <SectionTitle
+                      icon={Clock3}
+                      title="Ringkasan Hari Ini"
+                      description="Gambaran cepat kondisi operasional."
+                    />
+
+                    <div className="d-flex flex-column gap-2">
+                      <InfoRow label="TOTAL BOX AKTIF" value={activeBoxes.length} badgeVariant="transit" />
+                      <InfoRow label="BOX OPEN" value={openBoxCount} badgeVariant="pending" />
+                      <InfoRow label="BOX LOCKED" value={lockedBoxCount} badgeVariant="transit" />
+                      <InfoRow label="SHIPMENT DALAM BOX" value={totalShipmentInBox} badgeVariant="pending" />
+                    </div>
+                  </SoftCard>
+
+                  {/* hide dulu */}
+                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <RefreshCcw size={16} color="var(--airmail-ink)" />
+                      <div className="tracking-code">INFO OPERASIONAL</div>
+                    </div>
+
+                    <p
+                      className="body-font mb-0"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
+                    >
+                      Prioritaskan shipment yang belum masuk box, lalu kunci box jika sudah siap untuk pickup driver.
+                    </p>
+                  </SoftCard>
+                </div>
+              </div>
+
+              <div className="col-12 col-lg-8 order-lg-0">
+                <div className="mb-3">
+                  <SectionTitle
+                    icon={Clock3}
+                    title="Ringkasan"
+                    description="Kondisi operasional lokasi kamu hari ini."
+                  />
+                </div>
+
                 <div className="row g-3 mb-4">
                   <div className="col-12 col-md-6">
                     <StatCard
-                      icon={Inbox}
-                      label="Shipment di Lokasi"
-                      value={stats.shipment_at_location ?? stats.shipmentAtLocation ?? 0}
-                      description="Total shipment yang sedang berada di lokasi PIC."
+                      icon={PackageCheck}
+                      label="Belum Masuk Box"
+                      value={readyForBoxTotal}
+                      description="Shipment yang perlu discan dan dimasukkan ke box."
+                      tone={Number(readyForBoxTotal) > 0 ? "attention" : "default"}
                     />
                   </div>
 
                   <div className="col-12 col-md-6">
                     <StatCard
-                      icon={PackageCheck}
-                      label="Belum Masuk Box"
-                      value={stats.ready_for_box ?? stats.readyForBox ?? 0}
-                      description="Shipment yang perlu discan dan dimasukkan ke box."
+                      icon={Inbox}
+                      label="Shipment di Lokasi"
+                      value={shipmentAtLocationTotal}
+                      description="Total shipment yang sedang berada di lokasi PIC."
                     />
                   </div>
 
@@ -762,8 +793,9 @@ export default function PicDashboardPage() {
                     <StatCard
                       icon={MessageSquareWarning}
                       label="Komplain"
-                      value={stats.complaints ?? stats.active_complaints ?? 0}
+                      value={complaintsTotal}
                       description="Komplain aktif yang perlu dicek PIC."
+                      tone={Number(complaintsTotal) > 0 ? "urgent" : "default"}
                     />
                   </div>
                 </div>
@@ -771,7 +803,7 @@ export default function PicDashboardPage() {
                 <SoftCard>
                   <SectionTitle
                     icon={Boxes}
-                    title="Box Aktif di Lokasi"
+                    title={`Box Aktif di Lokasi${activeBoxes.length ? ` (${activeBoxes.length})` : ""}`}
                     description="Daftar box aktif beserta jumlah shipment di dalamnya."
                   />
 
@@ -780,117 +812,11 @@ export default function PicDashboardPage() {
                   {activeBoxes.length > 0 && (
                     <div className="d-flex flex-column gap-2">
                       {activeBoxes.map((box) => (
-                        <BoxCard
-                          key={box.id || box.code}
-                          box={box}
-                          onClick={() => navigate(`/pic/boxes/${box.id}`)}
-                        />
+                        <BoxCard key={box.id || box.code} box={box} onClick={() => navigate(`/pic/boxes/${box.id}`)} />
                       ))}
                     </div>
                   )}
                 </SoftCard>
-              </div>
-
-              <div className="col-12 col-lg-4">
-                <div className="position-sticky" style={{ top: 24 }}>
-                  <SoftCard>
-                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
-
-                    <SectionTitle
-                      icon={QrCode}
-                      title="Aksi Cepat"
-                      description="Shortcut kerja utama PIC di lokasi."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <QuickAction
-                        icon={ScanLine}
-                        label="Scan Cepat"
-                        description="Scan shipment untuk proses masuk / keluar lokasi."
-                        onClick={() => navigate("/pic/scan")}
-                      />
-
-                      <QuickAction
-                        icon={Box}
-                        label="Kelola Box"
-                        description="Lihat, isi, dan kunci box aktif."
-                        onClick={() => navigate("/pic/boxes")}
-                      />
-
-                      <QuickAction
-                        icon={Truck}
-                        label="Daftar Trips Aktif"
-                        description="Cek trip driver yang sedang menuju lokasi."
-                        onClick={() => navigate("/pic/trips")}
-                      />
-
-                      <QuickAction
-                        icon={MessageSquareWarning}
-                        label="Daftar Komplain"
-                        description="Tangani komplain yang masuk ke PIC."
-                        onClick={() => navigate("/pic/complaints")}
-                      />
-                    </div>
-                  </SoftCard>
-
-                  <SoftCard className="mt-3">
-                    <SectionTitle
-                      icon={Clock3}
-                      title="Ringkasan Hari Ini"
-                      description="Gambaran cepat kondisi operasional."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <InfoRow
-                        label="TOTAL BOX AKTIF"
-                        value={activeBoxes.length}
-                        badgeVariant="transit"
-                      />
-                      <InfoRow label="BOX OPEN" value={openBoxCount} badgeVariant="pending" />
-                      <InfoRow label="BOX LOCKED" value={lockedBoxCount} badgeVariant="transit" />
-                      <InfoRow
-                        label="SHIPMENT DALAM BOX"
-                        value={totalShipmentInBox}
-                        badgeVariant="pending"
-                      />
-                    </div>
-                  </SoftCard>
-
-                  <SoftCard
-                    className="mt-3 d-none d-lg-block"
-                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                  >
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <RefreshCcw size={16} color="var(--airmail-ink)" />
-                      <div className="tracking-code">INFO OPERASIONAL</div>
-                    </div>
-
-                    <p
-                      className="body-font mb-0"
-                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-                    >
-                      Prioritaskan shipment yang belum masuk box, lalu kunci box jika sudah siap
-                      untuk pickup driver.
-                    </p>
-                  </SoftCard>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/pic/scan")}
-                    className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold mt-3"
-                    style={{
-                      backgroundColor: "var(--airmail-mid)",
-                      color: "var(--airmail-white)",
-                      borderRadius: 6,
-                      border: "none",
-                      minHeight: 48,
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    <ScanLine size={17} />
-                    Scan Cepat
-                  </button>
-                </div>
               </div>
             </div>
           )}
