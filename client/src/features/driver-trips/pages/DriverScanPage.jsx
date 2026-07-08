@@ -2015,8 +2015,6 @@ export default function DriverScanPage() {
       const arriveResponse = await axiosInstance.post(`/driver-trips/${pendingDeliveryTrip.id}/arrive`, {
         notes: proofUrl,
       });
-      const completeTrips = await axiosInstance.post(`/driver-trips/${pendingDeliveryTrip.id}/complete`);
-      console.log(completeTrips);
       
       const arriveData = resolveData(arriveResponse);
       const affectedShipments = arriveData?.affected_shipments ?? arriveData?.affectedShipments ?? "semua";

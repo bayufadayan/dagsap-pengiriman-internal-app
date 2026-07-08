@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Edit3,
   FileImage,
+  FileText,
   MapPin,
   Package,
   PackagePlus,
@@ -50,6 +51,7 @@ import SearchSelect from "../components/SearchSelect";
 import SuccessModal from "../components/SuccessModal";
 import ToastNotice from "../components/ToastNotice";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import CategoryOption from "../components/CategoryOption";
 
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
@@ -415,31 +417,25 @@ export default function CreateShipmentPage() {
                     <FieldLabel>Jenis Item</FieldLabel>
 
                     <div className="d-flex flex-wrap gap-2 mt-1">
-                      <input
-                        type="radio"
-                        className="btn-check"
+                      <CategoryOption
+                        icon={FileText}
+                        label="Dokumen"
+                        description="Surat, berkas, invoice"
                         name="shipmentCategory"
-                        id="category-document"
                         value="document"
                         checked={shipmentCategory === "document"}
                         onChange={(e) => setShipmentCategory(e.target.value)}
                       />
-                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-document">
-                        Dokumen
-                      </label>
 
-                      <input
-                        type="radio"
-                        className="btn-check"
+                      <CategoryOption
+                        icon={Package}
+                        label="Barang"
+                        description="Paket, produk fisik"
                         name="shipmentCategory"
-                        id="category-goods"
                         value="goods"
                         checked={shipmentCategory === "goods"}
                         onChange={(e) => setShipmentCategory(e.target.value)}
                       />
-                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-goods">
-                        Barang
-                      </label>
                     </div>
                   </div>
                 </SoftContainer>
@@ -467,47 +463,44 @@ export default function CreateShipmentPage() {
                         <FieldLabel>To:</FieldLabel>
 
                         <div className="d-flex flex-wrap gap-2 mb-3">
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-bapak"
-                            value="Bapak"
-                            checked={recipientPrefix === "Bapak"}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-bapak">
-                            Bapak
-                          </label>
+                          {[
+                            { value: "Bapak", label: "Bapak" },
+                            { value: "Ibu", label: "Ibu" },
+                            { value: "", label: "Tidak pakai" },
+                          ].map((option) => {
+                            const isChecked = recipientPrefix === option.value;
 
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-ibu"
-                            value="Ibu"
-                            checked={recipientPrefix === "Ibu"}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-ibu">
-                            Ibu
-                          </label>
-
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-none"
-                            value=""
-                            checked={recipientPrefix === ""}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-secondary btn-sm" htmlFor="prefix-none">
-                            Tidak pakai
-                          </label>
+                            return (
+                              <label
+                                key={option.label}
+                                htmlFor={`prefix-${option.label.toLowerCase().replace(/\s+/g, "-")}`}
+                                className="body-font fw-semibold"
+                                style={{
+                                  border: `1px solid ${isChecked ? "var(--airmail-mid)" : "#c3c6d6"}`,
+                                  backgroundColor: isChecked ? "var(--airmail-mid)" : "#fff",
+                                  color: isChecked ? "var(--airmail-white)" : "var(--airmail-ink)",
+                                  borderRadius: 999,
+                                  padding: "0.45rem 0.95rem",
+                                  fontSize: "0.82rem",
+                                  cursor: canManageRecipient ? "pointer" : "not-allowed",
+                                  opacity: canManageRecipient ? 1 : 0.5,
+                                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease",
+                                }}
+                              >
+                                <input
+                                  type="radio"
+                                  name="recipientPrefix"
+                                  id={`prefix-${option.label.toLowerCase().replace(/\s+/g, "-")}`}
+                                  value={option.value}
+                                  checked={isChecked}
+                                  disabled={!canManageRecipient}
+                                  onChange={(e) => setRecipientPrefix(e.target.value)}
+                                  className="visually-hidden"
+                                />
+                                {option.label}
+                              </label>
+                            );
+                          })}
                         </div>
 
                         <SearchSelect

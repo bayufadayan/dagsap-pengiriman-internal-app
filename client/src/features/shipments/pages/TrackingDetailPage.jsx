@@ -597,11 +597,11 @@ function TimelineEvent({ item, isLast, shipment }) {
               />
             </div>
 
-            {item.actor?.position && (
+            {/* {item.actor?.position && (
               <div className="col-12 col-md-6">
                 <MiniInfo label="POSISI AKTOR" value={item.actor.position} />
               </div>
-            )}
+            )} */}
 
             {item.box?.code && (
               <div className="col-12 col-md-6">

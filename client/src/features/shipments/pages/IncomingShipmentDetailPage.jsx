@@ -7,7 +7,9 @@ import {
   Box,
   CheckCircle2,
   Clock3,
+  ExternalLink,
   FileImage,
+  Image as ImageIcon,
   Loader2,
   MapPin,
   Package,
@@ -390,6 +392,93 @@ function ItemCard({ item, index }) {
         }}
       >
         <FileImage size={15} />
+      </button>
+    </div>
+  );
+}
+
+// Kartu bukti terima — sama seperti DeliveryProofCard di DetailShipmentPage,
+// dipindahkan ke halaman ini supaya penerima (incoming) juga bisa lihat
+// foto/bukti pengiriman yang sudah diupload PIC/driver.
+function DeliveryProofCard({ proof, index }) {
+  const imageUrl = resolveAssetUrl(
+    proof?.img_proof_url || proof?.proof_image_url || proof?.image_url || proof?.file_url,
+  );
+
+  return (
+    <div
+      className="tracking-row p-3 mb-3 d-flex align-items-sm-center flex-column flex-sm-row gap-3"
+      style={{
+        border: "1px solid var(--airmail-pale)",
+        borderRadius: 8,
+        backgroundColor: "#fff",
+        boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+      }}
+    >
+      {/* Thumbnail foto */}
+      <div
+        className="flex-shrink-0 position-relative overflow-hidden"
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 6,
+          backgroundColor: "#f8f9fa",
+          border: "1px solid var(--airmail-pale)",
+        }}
+      >
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={`Bukti ${index + 1}`}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <div className="w-100 h-100 d-flex align-items-center justify-content-center" style={{ opacity: 0.3 }}>
+            <ImageIcon size={24} color="var(--airmail-ink)" />
+          </div>
+        )}
+      </div>
+
+      {/* Detail teks */}
+      <div className="flex-grow-1" style={{ minWidth: 0 }}>
+        <div
+          className="body-font fw-semibold text-truncate"
+          style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+        >
+          {safeText(proof?.receiver_name || proof?.uploadedBy?.name || proof?.createdBy?.name, "Bukti diterima")}
+        </div>
+
+        <div
+          className="body-font text-truncate mt-1"
+          style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}
+        >
+          {safeText(proof?.notes || proof?.description, "Tidak ada catatan")}
+        </div>
+
+        <div className="body-font mt-1" style={{ color: "var(--airmail-ink)", opacity: 0.45, fontSize: "0.72rem" }}>
+          {formatDate(proof?.created_at)}
+        </div>
+      </div>
+
+      {/* Tombol lihat bukti */}
+      <button
+        type="button"
+        disabled={!imageUrl}
+        onClick={() => imageUrl && window.open(imageUrl, "_blank", "noopener,noreferrer")}
+        className="btn d-flex align-items-center justify-content-center gap-2 flex-shrink-0"
+        style={{
+          borderRadius: 6,
+          border: "1px solid var(--airmail-pale)",
+          backgroundColor: imageUrl ? "#fff" : "#f8f9fa",
+          color: imageUrl ? "var(--airmail-ink)" : "#adb5bd",
+          fontSize: "0.82rem",
+          fontWeight: 500,
+          padding: "0.5rem 0.85rem",
+          cursor: imageUrl ? "pointer" : "not-allowed",
+        }}
+      >
+        <ExternalLink size={14} />
+        Lihat Bukti
       </button>
     </div>
   );
@@ -867,6 +956,7 @@ export default function IncomingShipmentDetailPage() {
   const statusMeta = getStatusMeta(shipment?.status);
   const StatusIcon = statusMeta.icon;
   const items = Array.isArray(shipment?.items) ? shipment.items : [];
+  const deliveryProofs = Array.isArray(shipment?.deliveryProofs) ? shipment.deliveryProofs : [];
 
   const tracking = useMemo(() => {
     if (trackingLogs.length > 0) return trackingLogs;
@@ -1032,7 +1122,7 @@ export default function IncomingShipmentDetailPage() {
                 }}
               >
                 <CheckCircle2 size={16} />
-                Konfirmasi Sampai
+                {isConfirmDisabled ? "Sudah Di konfirmasi" : "Konfirmasi Sampai"}
               </button>
             </div>
           </div>
@@ -1181,6 +1271,33 @@ export default function IncomingShipmentDetailPage() {
 
                     <SoftCard>
                       <SectionTitle
+                        icon={PackageCheck}
+                        title="Bukti Terima"
+                        description={`${deliveryProofs.length} bukti penerimaan pada shipment ini.`}
+                      />
+
+                      <div className="d-flex flex-column gap-2">
+                        {deliveryProofs.length === 0 && (
+                          <p
+                            className="body-font mb-0 text-center py-3"
+                            style={{
+                              color: "var(--airmail-ink)",
+                              opacity: 0.55,
+                              fontSize: "0.84rem",
+                            }}
+                          >
+                            Belum ada bukti penerimaan.
+                          </p>
+                        )}
+
+                        {deliveryProofs.map((proof, index) => (
+                          <DeliveryProofCard key={proof.id || index} proof={proof} index={index} />
+                        ))}
+                      </div>
+                    </SoftCard>
+
+                    <SoftCard>
+                      <SectionTitle
                         icon={Clock3}
                         title="Tracking Shipment"
                         description="Riwayat aktivitas dan aktor yang terlibat dalam shipment ini."
@@ -1252,6 +1369,7 @@ export default function IncomingShipmentDetailPage() {
                         <InfoRow label="DIBUAT" value={formatDate(shipment.created_at)} />
                         <InfoRow label="DIPERBARUI" value={formatDate(shipment.updated_at)} />
                         <InfoRow label="CATATAN" value={shipment.notes || "Tidak ada catatan."} />
+                        <InfoRow label="BUKTI TERIMA" value={`${deliveryProofs.length} bukti`} />
                       </div>
                     </SoftCard>
 
@@ -1290,7 +1408,7 @@ export default function IncomingShipmentDetailPage() {
                         }}
                       >
                         <CheckCircle2 size={16} />
-                        Konfirmasi Sampai
+                        {isConfirmDisabled ? "Sudah Di konfirmasi" : "Konfirmasi Sampai"}
                       </button>
 
                       {shipment.is_round_trip && (

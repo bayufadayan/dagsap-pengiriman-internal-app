@@ -179,9 +179,6 @@ function isTodayBox(box) {
   return String(box?.box_date || "").slice(0, 10) === getTodayDate();
 }
 
-// Fallback only — used when a real count hasn't been fetched yet from
-// /boxes/:id/shipments. The list endpoint (/boxes) does NOT return any of
-// these fields, so this will almost always resolve to 0 for that response.
 function getActiveShipmentCount(box) {
   return Number(
     box?.active_shipments_count ??
@@ -194,9 +191,6 @@ function getActiveShipmentCount(box) {
   );
 }
 
-// Resolves the "real" active shipment count for a box: prefer the value
-// fetched from /boxes/:id/shipments (stored in the shipmentCounts map),
-// fall back to whatever might be embedded in the box object itself.
 function resolveActiveCount(box, shipmentCounts) {
   const fetched = shipmentCounts?.[box?.id];
   return typeof fetched === "number" ? fetched : getActiveShipmentCount(box);
@@ -1138,14 +1132,18 @@ function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) 
   );
 }
 
-function ScanShipmentModal({ box, code, setCode, isSubmitting, onClose, onSubmit }) {
+function ScanShipmentModal({ box, suffixCode, setSuffixCode, scanDate, setScanDate, isSubmitting, onClose, onSubmit }) {
+  const locationCode = box?.location?.code || "LOK";
+  const formattedDate = scanDate.replace(/-/g, ""); // menghilangkan tanda hubung dari YYYY-MM-DD
+  const prefix = `SPID-${locationCode}-${formattedDate}-`;
+
   return (
     <ModalShell onClose={onClose}>
       <div className="p-3 p-md-4">
         <ModalHeader
           icon={ScanLine}
           title="Scan Tambah Shipment"
-          description="Tempel hasil scan QR atau ketik kode shipment secara manual."
+          description="Pilih tanggal dan masukkan sisa kode shipment (2 digit)."
           onClose={onClose}
         />
 
@@ -1156,22 +1154,53 @@ function ScanShipmentModal({ box, code, setCode, isSubmitting, onClose, onSubmit
           </div>
         </div>
 
-        <FieldLabel>Kode Shipment</FieldLabel>
-        <TextInput
-          autoFocus
-          value={code}
-          onChange={(event) => setCode(event.target.value.toUpperCase())}
-          placeholder="Contoh: SHP-20260624-001"
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onSubmit();
-          }}
-        />
+        <div className="mb-3">
+          <FieldLabel>Tanggal</FieldLabel>
+          <TextInput
+            type="date"
+            value={scanDate}
+            onChange={(event) => setScanDate(event.target.value)}
+            disabled={isSubmitting}
+          />
+        </div>
+
+        <div className="mb-3">
+          <FieldLabel>Kode Shipment (2 Digit)</FieldLabel>
+          <div className="d-flex align-items-stretch">
+            <div
+              className="d-flex align-items-center px-3"
+              style={{
+                backgroundColor: "var(--airmail-pale)",
+                border: "1px solid #c3c6d6",
+                borderRight: "none",
+                borderRadius: "6px 0 0 6px",
+                color: "var(--airmail-ink)",
+                fontWeight: "600",
+                fontSize: "0.86rem",
+              }}
+            >
+              {prefix}
+            </div>
+            <TextInput
+              autoFocus
+              maxLength={2}
+              value={suffixCode}
+              onChange={(event) => setSuffixCode(event.target.value.toUpperCase())}
+              placeholder="XX"
+              style={{ borderRadius: "0 6px 6px 0", flexGrow: 1 }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") onSubmit();
+              }}
+              disabled={isSubmitting}
+            />
+          </div>
+        </div>
 
         <div className="d-flex flex-column flex-md-row gap-2 mt-3">
           <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
             Batal
           </GhostButton>
-          <PrimaryButton onClick={onSubmit} disabled={isSubmitting || code.trim().length < 2} style={{ flex: 1 }}>
+          <PrimaryButton onClick={onSubmit} disabled={isSubmitting || suffixCode.trim().length !== 2} style={{ flex: 1 }}>
             {isSubmitting ? <Loader2 size={16} className="spin" /> : <ScanLine size={16} />}
             Tambah ke Box
           </PrimaryButton>
@@ -1284,9 +1313,6 @@ export default function PicBoxesPage() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState("all");
 
-  // Map of boxId -> active shipment count, populated from
-  // GET /boxes/:id/shipments since the /boxes list endpoint doesn't
-  // return any count field on the box object itself.
   const [shipmentCounts, setShipmentCounts] = useState({});
 
   const [qrBox, setQrBox] = useState(null);
@@ -1299,7 +1325,11 @@ export default function PicBoxesPage() {
   const [boxShipments, setBoxShipments] = useState([]);
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
   const [scanBox, setScanBox] = useState(null);
-  const [scanCode, setScanCode] = useState("");
+  
+  // State untuk input modal scan
+  const [scanCodeSuffix, setScanCodeSuffix] = useState("");
+  const [scanDate, setScanDate] = useState(getTodayDate());
+  
   const [scanSuccess, setScanSuccess] = useState(null);
   const [statusBox, setStatusBox] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1313,9 +1343,6 @@ export default function PicBoxesPage() {
     return getBoxShipmentsFromResponse(response.data);
   }
 
-  // Fetches the active shipment count for each box in the given list and
-  // merges the results into shipmentCounts. Fire-and-forget: it doesn't
-  // block the main list from rendering, counts just pop in as they land.
   const fetchShipmentCounts = useCallback(async (boxList) => {
     if (!boxList?.length) return;
 
@@ -1376,8 +1403,6 @@ export default function PicBoxesPage() {
 
         const rows = resolveRows(response.data?.data);
         setBoxes(rows);
-        // Don't await this — let counts stream in progressively instead of
-        // delaying the box list itself.
         fetchShipmentCounts(rows);
       } catch (error) {
         setIsError(true);
@@ -1562,19 +1587,21 @@ export default function PicBoxesPage() {
   }
 
   async function submitScanShipment() {
-    if (!scanBox || scanCode.trim().length < 2) return;
+    if (!scanBox || scanCodeSuffix.trim().length !== 2) return;
+
+    const locationCode = scanBox?.location?.code || "LOK";
+    const formattedDate = scanDate.replace(/-/g, ""); // 2026-07-08 jadi 20260708
+    const fullShipmentCode = `SPID-${locationCode}-${formattedDate}-${scanCodeSuffix.trim()}`;
 
     setIsSubmitting(true);
     try {
       const response = await axiosInstance.post(`/boxes/${scanBox.id}/scan-shipment`, {
-        shipment_code: scanCode.trim(),
+        shipment_code: fullShipmentCode,
         notes: "Shipment ditambahkan melalui halaman Kelola Box PIC.",
       });
 
       setScanSuccess(response.data?.data || response.data);
-      setScanCode("");
-      // Optimistic bump; fetchBoxes -> fetchShipmentCounts below will
-      // reconcile with the real number shortly after.
+      setScanCodeSuffix("");
       setShipmentCounts((previous) => ({
         ...previous,
         [scanBox.id]: (previous[scanBox.id] ?? getActiveShipmentCount(scanBox)) + 1,
@@ -1633,7 +1660,8 @@ export default function PicBoxesPage() {
     if (action === "shipments") openShipmentList(box);
     if (action === "scan") {
       setScanBox(box);
-      setScanCode("");
+      setScanCodeSuffix("");
+      setScanDate(getTodayDate());
     }
     if (action === "empty") openEmptyModal(box);
     if (action === "lockToggle") setStatusBox(box);
@@ -1863,8 +1891,10 @@ export default function PicBoxesPage() {
       {scanBox && !scanSuccess && (
         <ScanShipmentModal
           box={scanBox}
-          code={scanCode}
-          setCode={setScanCode}
+          suffixCode={scanCodeSuffix}
+          setSuffixCode={setScanCodeSuffix}
+          scanDate={scanDate}
+          setScanDate={setScanDate}
           isSubmitting={isSubmitting}
           onClose={() => setScanBox(null)}
           onSubmit={submitScanShipment}
@@ -1876,7 +1906,7 @@ export default function PicBoxesPage() {
           result={scanSuccess}
           onScanAgain={() => {
             setScanSuccess(null);
-            setScanCode("");
+            setScanCodeSuffix("");
           }}
           onClose={() => {
             setScanSuccess(null);

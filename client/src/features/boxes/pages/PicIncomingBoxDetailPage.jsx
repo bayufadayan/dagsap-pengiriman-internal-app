@@ -1175,6 +1175,9 @@ export default function PicIncomingBoxDetailPage() {
         notes: `Box ${boxCode} discan PIC di lokasi tujuan. Semua shipment dikeluarkan dari box.`,
       });
 
+      const completeTrips = await axiosInstance.post(`/driver-trips/${id}/complete`);
+      console.log(completeTrips);
+
       setScanOpen(false);
       setScanSuccess(boxCode);
       await fetchDetail();
@@ -1239,8 +1242,8 @@ export default function PicIncomingBoxDetailPage() {
     [shipments],
   );
 
-  const canArrive = trip && !["arrived", "completed", "cancelled"].includes(trip.status);
-  // const canScanBox = trip && !["completed", "cancelled"].includes(trip.status) && box;
+  // const canArrive = trip && !["arrived", "completed", "cancelled"].includes(trip.status);
+  const canScanBox = trip && !["completed", "cancelled"].includes(trip.status) && box;
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
@@ -1323,7 +1326,7 @@ export default function PicIncomingBoxDetailPage() {
                   </div>
 
                   <div className="d-flex gap-2 flex-wrap align-self-start align-self-md-center">
-                    <button
+                    {/* <button
                       type="button"
                       onClick={() => setConfirmArriveOpen(true)}
                       disabled={!canArrive || isSubmitting}
@@ -1341,21 +1344,22 @@ export default function PicIncomingBoxDetailPage() {
                     >
                       <MapPin size={15} />
                       Sampai Lokasi
-                    </button>
+                    </button> */}
 
                     <button
                       type="button"
                       onClick={() => setScanOpen(true)}
-                      disabled={isSubmitting}
+                      disabled={!canScanBox || isSubmitting}
                       className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
                       style={{
                         border: "1px solid #c3c6d6",
-                        color: "var(--airmail-ink)",
+                        color: !canScanBox ? "var(--airmail-mid)" : "var(--airmail-pale)",
                         borderRadius: 6,
                         minHeight: 42,
                         padding: "0 1rem",
                         fontSize: "0.84rem",
                         opacity: isSubmitting ? 0.55 : 1,
+                        backgroundColor: !canScanBox ? "var(--airmail-pale)" : "var(--airmail-mid)",
                       }}
                     >
                       <ScanLine size={15} />
