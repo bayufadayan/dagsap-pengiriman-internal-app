@@ -282,6 +282,7 @@ function BoxTripCard({ trip, onDetail, compact = false }) {
   return (
     <button
       type="button"
+      
       onClick={onDetail}
       className="tracking-row w-100 text-start"
       style={{ backgroundColor: "#F8F9FA", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6",}}

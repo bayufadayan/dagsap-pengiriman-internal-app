@@ -117,12 +117,12 @@ export default function SearchSelect({
 
             {isOpen && !disabled && (
                 <div
-                    className="position-absolute w-100 bg-white"
+                    className="position-absolute w-100 bg-white scrollbar-thin-y"
                     style={{
                         top: "calc(100% + 6px)",
                         left: 0,
                         zIndex: 20,
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         borderRadius: 8,
                         overflow: "hidden",
                         boxShadow: "0 10px 30px rgba(26,43,76,0.08)",
@@ -145,11 +145,10 @@ export default function SearchSelect({
                                     setIsOpen(false);
                                     setErrorMessage("");
                                 }}
-                                className="w-100 border-0 bg-white text-start"
+                                className="w-100 text-start search-select-item"
                                 style={{
                                     padding: "0.75rem 0.9rem",
                                     color: "var(--airmail-ink)",
-                                    borderBottom: "1px solid var(--airmail-pale)",
                                     opacity: isItemDisabled ? 0.5 : 1,
                                     cursor: isItemDisabled ? "not-allowed" : "pointer",
                                 }}

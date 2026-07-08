@@ -836,24 +836,6 @@ function BoxCard({ box, shipments, onScan, onShowShipments }) {
       <div className="d-flex flex-column flex-md-row gap-2 mt-3">
         <button
           type="button"
-          onClick={onScan}
-          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
-          style={{
-            backgroundColor: "var(--airmail-mid)",
-            color: "var(--airmail-white)",
-            borderRadius: 6,
-            border: "none",
-            minHeight: 46,
-            fontSize: "0.86rem",
-            flex: 1,
-          }}
-        >
-          <ScanLine size={16} />
-          Scan Box
-        </button>
-
-        <button
-          type="button"
           onClick={onShowShipments}
           disabled={!box?.id}
           className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
@@ -869,6 +851,24 @@ function BoxCard({ box, shipments, onScan, onShowShipments }) {
         >
           <ListChecks size={16} />
           Daftar Shipment
+        </button>
+
+        <button
+          type="button"
+          onClick={onScan}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            backgroundColor: "var(--airmail-mid)",
+            color: "var(--airmail-white)",
+            borderRadius: 6,
+            border: "none",
+            minHeight: 46,
+            fontSize: "0.86rem",
+            flex: 1,
+          }}
+        >
+          <ScanLine size={16} />
+          Scan Box
         </button>
       </div>
     </SoftCard>
@@ -1240,7 +1240,7 @@ export default function PicIncomingBoxDetailPage() {
   );
 
   const canArrive = trip && !["arrived", "completed", "cancelled"].includes(trip.status);
-  const canScanBox = trip && !["completed", "cancelled"].includes(trip.status) && box;
+  // const canScanBox = trip && !["completed", "cancelled"].includes(trip.status) && box;
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
@@ -1346,7 +1346,7 @@ export default function PicIncomingBoxDetailPage() {
                     <button
                       type="button"
                       onClick={() => setScanOpen(true)}
-                      disabled={!canScanBox || isSubmitting}
+                      disabled={isSubmitting}
                       className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
                       style={{
                         border: "1px solid #c3c6d6",
@@ -1355,7 +1355,7 @@ export default function PicIncomingBoxDetailPage() {
                         minHeight: 42,
                         padding: "0 1rem",
                         fontSize: "0.84rem",
-                        opacity: !canScanBox || isSubmitting ? 0.55 : 1,
+                        opacity: isSubmitting ? 0.55 : 1,
                       }}
                     >
                       <ScanLine size={15} />

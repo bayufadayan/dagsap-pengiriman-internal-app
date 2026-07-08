@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
+import imageCompression from "browser-image-compression";
 import {
   ArrowLeftRight,
   CheckCircle2,
   Edit3,
   FileImage,
-  Loader2,
   MapPin,
   Package,
   PackagePlus,
@@ -49,6 +49,7 @@ import ItemModal from "../components/ItemModal";
 import SearchSelect from "../components/SearchSelect";
 import SuccessModal from "../components/SuccessModal";
 import ToastNotice from "../components/ToastNotice";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
@@ -136,8 +137,8 @@ export default function CreateShipmentPage() {
     const invalidQuantity = items.find((item) => Number(item.quantity) < 1);
     if (invalidQuantity) return "Jumlah barang minimal 1.";
 
-    const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
-    if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
+    // const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
+    // if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
 
     return "";
   }
@@ -146,9 +147,23 @@ export default function CreateShipmentPage() {
     if (itemsWithPhoto.length === 0) return {};
 
     const formData = new FormData();
-    itemsWithPhoto.forEach((item) => {
-      formData.append(item.fieldName, item.imageFile);
-    });
+    const options = {
+      maxSizeMB: 1, // Target ukuran maksimal
+      maxWidthOrHeight: 1920, // Resolusi maksimal
+      useWebWorker: true,
+    };
+
+    await Promise.all(
+      itemsWithPhoto.map(async (item) => {
+        try {
+          const compressedFile = await imageCompression(item.imageFile, options);
+          formData.append(item.fieldName, compressedFile);
+        } catch (error) {
+          console.error(`Gagal kompres foto ${item.item_name}:`, error);
+          formData.append(item.fieldName, item.imageFile);
+        }
+      }),
+    );
 
     const response = await axiosInstance.post("/uploads/", formData, {
       headers: {
@@ -252,7 +267,7 @@ export default function CreateShipmentPage() {
                 opacity: isSubmitting ? 0.7 : 1,
               }}
             >
-              {isSubmitting ? <Loader2 size={16} /> : <Send size={16} />}
+              {isSubmitting ? <LoadingSpinner color="#FFFFFF" height={16} width={16} /> : <Send size={16} />}
               {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
             </MyButton>
           </div>
@@ -564,7 +579,7 @@ export default function CreateShipmentPage() {
                   <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
                       icon={PackagePlus}
-                      title="Daftar Barang"
+                      title={`Daftar Barang`}
                       description={
                         canManageItems
                           ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
@@ -610,7 +625,7 @@ export default function CreateShipmentPage() {
                         </p>
                       )}
 
-                      {items.map((item, index) => (
+                      {items.map((item) => (
                         <button
                           key={item.id}
                           type="button"
@@ -641,10 +656,9 @@ export default function CreateShipmentPage() {
                             </div>
 
                             <div style={{ minWidth: 0 }}>
-                              <div className="tracking-code mb-1">ITEM {String(index + 1).padStart(2, "0")}</div>
                               <div
-                                className="body-font fw-semibold text-truncate"
-                                style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                                className="body-font fw-semibold text-truncate font-normal"
+                                style={{ color: "var(--airmail-ink)" }}
                               >
                                 {item.item_name}
                               </div>
@@ -718,7 +732,7 @@ export default function CreateShipmentPage() {
                     opacity: isSubmitting ? 0.7 : 1,
                   }}
                 >
-                  {isSubmitting ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
+                  {isSubmitting ? <LoadingSpinner color="#FFFFFF" height={16} width={16} /> : <Send size={17} />}
                   {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
                 </MyButton>
               </div>

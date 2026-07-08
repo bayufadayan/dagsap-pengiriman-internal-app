@@ -464,11 +464,11 @@ function TrackingItem({ log, isLast, shipment }) {
 
         <div className="tracking-code mt-1">{formatDate(log?.created_at)}</div>
 
-        {log?.actor?.name && (
+        {/* {log?.actor?.name && (
           <div className="body-font mt-1" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.74rem" }}>
             Aktor: {log.actor.name}
           </div>
-        )}
+        )} */}
       </div>
     </div>
   );
