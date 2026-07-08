@@ -253,7 +253,7 @@ export default function CreateShipmentPage() {
               }}
             >
               {isSubmitting ? <Loader2 size={16} /> : <Send size={16} />}
-              {isSubmitting ? "Mengirim..." : "Kirim Request"}
+              {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
             </MyButton>
           </div>
 
@@ -708,24 +708,19 @@ export default function CreateShipmentPage() {
                   />
                 </SoftContainer>
 
-                <button
+                <MyButton
                   type="button"
+                  maxWidth="full"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
+                  className="font-normal"
                   style={{
-                    backgroundColor: "var(--airmail-mid)",
-                    color: "var(--airmail-white)",
-                    borderRadius: 6,
-                    border: "none",
-                    minHeight: 48,
-                    fontSize: "0.9rem",
                     opacity: isSubmitting ? 0.7 : 1,
                   }}
                 >
                   {isSubmitting ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
-                  {isSubmitting ? "Mengirim..." : "Kirim Request"}
-                </button>
+                  {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
+                </MyButton>
               </div>
             </div>
 

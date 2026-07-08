@@ -87,12 +87,9 @@ export default function LogoutButton({
             </MyButton>
 
             <MyButton
+              color="red"
               onClick={handleConfirmLogout}
               disabled={logoutMutation.isPending}
-              style={{
-                backgroundColor: "#c8482a",
-                borderColor: "#c8482a",
-              }}
             >
               {logoutMutation.isPending ? "Memproses..." : "Keluar"}
             </MyButton>
