@@ -8,7 +8,8 @@ import {
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { generateBoxCode } from '#utils/boxCodeGenerator';
+import { generateCode } from '#utils/codeGenerator';
+import { CODE_PREFIX } from '#constants/enums.constants';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
@@ -40,10 +41,11 @@ const safeDestroy = async (record, message) => {
 
 const MAX_RETRY = 5;
 
+// Ini fungsi ngga di pakai (kalau mau pake di cek dlu, soalnya paramnya berubah)
 const createBoxWithRetryService = async ({ location_id, category }, transaction) => {
   for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
     try {
-      const code = await generateBoxCode({ location_id, category }); // + random suffix di dalamnya
+      const code = await generateCode({ location_id, category });
       return await Box.create(
         {
           code,
@@ -195,7 +197,7 @@ const boxShipmentResultInclude = [
   { model: User, as: 'addedBy', attributes: userSafeAttributes, required: false },
 ];
 
-const validateActiveLocation = async (id, transaction) => {
+export const validateActiveLocation = async (id, transaction) => {
   const location = await Location.findOne({
     where: { id, is_active: true },
     transaction,
@@ -298,7 +300,7 @@ export const createBoxService = async (payload, options = {}) => {
   const run = async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
 
-    const code = generateBoxCode(location, payload.box_date);
+    const code = generateCode(CODE_PREFIX.BOX, location, payload.box_date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const box = await Box.create(

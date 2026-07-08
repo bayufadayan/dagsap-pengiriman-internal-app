@@ -894,7 +894,8 @@ export default function TrackingShipmentPage() {
                 )}
               </div>
 
-              <div className="col-12 col-lg-4">
+                {/* di hide dulu */}
+              <div className="col-12 col-lg-4 d-none">
                 <div className="position-sticky" style={{ top: 24 }}>
                   <SoftCard style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                     <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />

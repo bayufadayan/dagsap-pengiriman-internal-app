@@ -29,27 +29,9 @@ import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import Greeting from "@/features/dashboard/components/Greeting";
 
 const PAGE_LIMIT = 100;
-
-function Greeting() {
-  return (
-    <div>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.85rem" }}
-      >
-        Detail
-      </p>
-      <h1
-        className="header-font fw-bold mb-0"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
-      >
-        Box Driver
-      </h1>
-    </div>
-  );
-}
 
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
@@ -176,11 +158,11 @@ function extractFileUrl(uploadPayload) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -208,18 +190,12 @@ function SectionTitle({ icon: Icon, title, description, action }) {
         </div>
 
         <div>
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
             {title}
           </h2>
 
           {description && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {description}
             </p>
           )}
@@ -262,10 +238,7 @@ function InfoRow({ icon: Icon, label, value }) {
 
 function FieldLabel({ children }) {
   return (
-    <label
-      className="tracking-code mb-2 d-block"
-      style={{ color: "var(--airmail-ink)", opacity: 0.72 }}
-    >
+    <label className="tracking-code mb-2 d-block" style={{ color: "var(--airmail-ink)", opacity: 0.72 }}>
       {children}
     </label>
   );
@@ -282,7 +255,7 @@ function TextInput({ value, onChange, placeholder, as = "input", rows = 3 }) {
       placeholder={placeholder}
       className="form-control body-font"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 6,
         minHeight: as === "textarea" ? 92 : 44,
         color: "var(--airmail-ink)",
@@ -300,50 +273,31 @@ function Toast({ toast, onClose }) {
   const isError = toast.type === "error";
 
   return (
-    <div
-      className="position-fixed top-0 end-0 p-3"
-      style={{ zIndex: 1080, marginTop: 12 }}
-      aria-live="polite"
-    >
+    <div className="position-fixed top-0 end-0 p-3" style={{ zIndex: 1080, marginTop: 12 }} aria-live="polite">
       <div
         className="d-flex align-items-start gap-2 bg-white"
         style={{
           width: 320,
           maxWidth: "calc(100vw - 2rem)",
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           borderLeft: `4px solid ${isError ? "#c8482a" : "var(--airmail-mid)"}`,
           borderRadius: 8,
           padding: "0.9rem",
           boxShadow: "0 14px 32px rgba(26, 43, 76, 0.12)",
         }}
       >
-        {isError ? (
-          <AlertCircle size={18} color="#c8482a" />
-        ) : (
-          <CheckCircle2 size={18} color="var(--airmail-mid)" />
-        )}
+        {isError ? <AlertCircle size={18} color="#c8482a" /> : <CheckCircle2 size={18} color="var(--airmail-mid)" />}
 
         <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div
-            className="body-font fw-semibold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
+          <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
             {toast.title}
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}>
             {toast.message}
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn p-0"
-          style={{ color: "var(--airmail-ink)" }}
-        >
+        <button type="button" onClick={onClose} className="btn p-0" style={{ color: "var(--airmail-ink)" }}>
           <X size={16} />
         </button>
       </div>
@@ -365,7 +319,7 @@ function ModalShell({ children, maxWidth = 520, onClose }) {
         style={{
           maxWidth,
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           overflow: "hidden",
           maxHeight: "92vh",
           overflowY: "auto",
@@ -378,15 +332,7 @@ function ModalShell({ children, maxWidth = 520, onClose }) {
   );
 }
 
-function ConfirmationModal({
-  title,
-  description,
-  confirmLabel,
-  isLoading,
-  onConfirm,
-  onClose,
-  tone = "primary",
-}) {
+function ConfirmationModal({ title, description, confirmLabel, isLoading, onConfirm, onClose, tone = "primary" }) {
   const isDanger = tone === "danger";
 
   return (
@@ -394,16 +340,10 @@ function ConfirmationModal({
       <div className="p-3 p-md-4">
         <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
           <div>
-            <h2
-              className="header-font fw-bold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
-            >
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}>
               {title}
             </h2>
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
               {description}
             </p>
           </div>
@@ -417,7 +357,7 @@ function ConfirmationModal({
               width: 34,
               height: 34,
               borderRadius: 6,
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
             }}
           >
@@ -432,7 +372,7 @@ function ConfirmationModal({
             disabled={isLoading}
             className="btn fw-semibold"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 42,
@@ -468,16 +408,7 @@ function ConfirmationModal({
   );
 }
 
-function ScanModal({
-  box,
-  scanValue,
-  setScanValue,
-  scanNotes,
-  setScanNotes,
-  isLoading,
-  onSubmit,
-  onClose,
-}) {
+function ScanModal({ box, scanValue, setScanValue, scanNotes, setScanNotes, isLoading, onSubmit, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [cameraError, setCameraError] = useState("");
@@ -542,7 +473,7 @@ function ScanModal({
               width: 34,
               height: 34,
               borderRadius: 6,
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
             }}
           >
@@ -554,17 +485,12 @@ function ScanModal({
           className="position-relative overflow-hidden mb-3"
           style={{
             borderRadius: 10,
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             backgroundColor: "#0f1d34",
             minHeight: 260,
           }}
         >
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            style={{ width: "100%", height: 260, objectFit: "cover" }}
-          />
+          <video ref={videoRef} muted playsInline style={{ width: "100%", height: 260, objectFit: "cover" }} />
 
           <div
             className="position-absolute top-50 start-50 translate-middle"
@@ -581,8 +507,7 @@ function ScanModal({
             className="position-absolute bottom-0 start-0 end-0 p-2 body-font text-center"
             style={{ color: "#fff", backgroundColor: "rgba(0,0,0,0.28)", fontSize: "0.76rem" }}
           >
-            {cameraError ||
-              "Arahkan kamera ke QR box, lalu isi hasil scan manual jika belum otomatis."}
+            {cameraError || "Arahkan kamera ke QR box, lalu isi hasil scan manual jika belum otomatis."}
           </div>
         </div>
 
@@ -601,17 +526,14 @@ function ScanModal({
             <div
               className="d-flex align-items-center gap-2"
               style={{
-                border: "1px solid var(--airmail-pale)",
+                border: "1px solid #c3c6d6",
                 borderRadius: 6,
                 minHeight: 44,
                 padding: "0 0.75rem",
               }}
             >
               <QrCode size={15} color="var(--airmail-ink)" />
-              <span
-                className="body-font text-truncate"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-              >
+              <span className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                 {qrUrl ? box?.code : safeText(box?.code)}
               </span>
             </div>
@@ -636,7 +558,7 @@ function ScanModal({
             disabled={isLoading}
             className="btn fw-semibold"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 42,
@@ -703,7 +625,7 @@ function UploadProofModal({
               width: 34,
               height: 34,
               borderRadius: 6,
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
             }}
           >
@@ -718,7 +640,7 @@ function UploadProofModal({
             onChange={(event) => setSelectedShipmentId(event.target.value)}
             className="form-select body-font"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 6,
               minHeight: 44,
               color: "var(--airmail-ink)",
@@ -730,8 +652,7 @@ function UploadProofModal({
             <option value="all">Semua shipment dalam box</option>
             {shipments.map((shipment) => (
               <option key={shipment.id} value={shipment.id}>
-                {shipment.code} · {shipment.sender_name || "Pengirim"} →{" "}
-                {shipment.recipient_name || "Penerima"}
+                {shipment.code} · {shipment.sender_name || "Pengirim"} → {shipment.recipient_name || "Penerima"}
               </option>
             ))}
           </select>
@@ -745,7 +666,7 @@ function UploadProofModal({
             onChange={(event) => setProofFile(event.target.files?.[0] || null)}
             className="form-control body-font"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 6,
               minHeight: 44,
               color: "var(--airmail-ink)",
@@ -782,7 +703,7 @@ function UploadProofModal({
             disabled={isLoading}
             className="btn fw-semibold"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 42,
@@ -837,17 +758,11 @@ function ScanResultModal({ type, title, message, onRetry, onClose }) {
           {isError ? <XCircle size={28} /> : <CheckCircle2 size={28} />}
         </div>
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}>
           {title}
         </h2>
 
-        <p
-          className="body-font mb-4"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-4" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message}
         </p>
 
@@ -895,7 +810,7 @@ function ScanResultModal({ type, title, message, onRetry, onClose }) {
             onClick={onClose}
             className="btn fw-semibold"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 42,
@@ -923,10 +838,7 @@ function ShipmentRow({ shipment, onClick }) {
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
-        <div
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-        >
+        <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
           {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
         </div>
         <div
@@ -948,10 +860,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat detail box...
         </span>
       </div>
@@ -965,17 +874,11 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat detail box
         </h2>
 
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
 
@@ -1103,9 +1006,7 @@ export default function DriverBoxDetailPage() {
       setBox(nextBox || null);
       setShipments(nextShipments);
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.message || error?.message || "Gagal memuat detail box.",
-      );
+      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail box.");
     } finally {
       setIsLoading(false);
       setIsFetching(false);
@@ -1124,10 +1025,8 @@ export default function DriverBoxDetailPage() {
   const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
 
   const canArrive =
-    trip?.id &&
-    ["departed", "in_transit", "picked_up"].includes(String(trip?.status || "").toLowerCase());
-  const canComplete =
-    trip?.id && !["completed", "cancelled"].includes(String(trip?.status || "").toLowerCase());
+    trip?.id && ["departed", "in_transit", "picked_up"].includes(String(trip?.status || "").toLowerCase());
+  const canComplete = trip?.id && !["completed", "cancelled"].includes(String(trip?.status || "").toLowerCase());
   const canScan = Boolean(trip?.id && box?.code);
 
   const targetShipmentList = useMemo(() => {
@@ -1207,8 +1106,7 @@ export default function DriverBoxDetailPage() {
       return;
     }
 
-    const scanMatches =
-      normalizedScan === normalizedBoxCode || normalizedScan.includes(normalizedBoxCode);
+    const scanMatches = normalizedScan === normalizedBoxCode || normalizedScan.includes(normalizedBoxCode);
 
     if (!scanMatches) {
       setScanResult({
@@ -1320,7 +1218,7 @@ export default function DriverBoxDetailPage() {
                 onClick={() => navigate(-1)}
                 className="btn d-inline-flex align-items-center gap-2 fw-semibold mb-2"
                 style={{
-                  border: "1px solid var(--airmail-pale)",
+                  border: "1px solid #c3c6d6",
                   color: "var(--airmail-ink)",
                   borderRadius: 6,
                   minHeight: 38,
@@ -1331,26 +1229,16 @@ export default function DriverBoxDetailPage() {
                 Kembali
               </button>
 
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Detail box delivery {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h1
-                  className="header-font fw-bold mb-0"
-                  style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-                >
+                <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                   {safeText(box?.code, "Detail Box")}
                 </h1>
 
-                {trip && (
-                  <span className={`status-stamp status-stamp--${tripMeta.variant}`}>
-                    {tripMeta.label}
-                  </span>
-                )}
+                {trip && <span className={`status-stamp status-stamp--${tripMeta.variant}`}>{tripMeta.label}</span>}
               </div>
             </div>
 
@@ -1376,9 +1264,7 @@ export default function DriverBoxDetailPage() {
 
           {isLoading && <LoadingState />}
 
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={fetchDetail} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchDetail} />}
 
           {!isLoading && !errorMessage && (
             <div className="row g-4">
@@ -1435,7 +1321,7 @@ export default function DriverBoxDetailPage() {
                     <div className="col-12 col-md-5">
                       <div
                         style={{
-                          border: "1px solid var(--airmail-pale)",
+                          border: "1px solid #c3c6d6",
                           borderRadius: 8,
                           padding: "0.95rem",
                           backgroundColor: "#fff",
@@ -1447,9 +1333,7 @@ export default function DriverBoxDetailPage() {
                           className="header-font fw-bold mb-1"
                           style={{ color: "var(--airmail-ink)", fontSize: "0.96rem" }}
                         >
-                          {getLocationName(
-                            trip?.fromLocation || trip?.from_location || box?.location,
-                          )}
+                          {getLocationName(trip?.fromLocation || trip?.from_location || box?.location)}
                         </h3>
                         <p
                           className="body-font mb-0"
@@ -1459,9 +1343,7 @@ export default function DriverBoxDetailPage() {
                             fontSize: "0.76rem",
                           }}
                         >
-                          {safeText(
-                            (trip?.fromLocation || trip?.from_location || box?.location)?.code,
-                          )}
+                          {safeText((trip?.fromLocation || trip?.from_location || box?.location)?.code)}
                         </p>
                       </div>
                     </div>
@@ -1473,7 +1355,7 @@ export default function DriverBoxDetailPage() {
                     <div className="col-12 col-md-5">
                       <div
                         style={{
-                          border: "1px solid var(--airmail-pale)",
+                          border: "1px solid #c3c6d6",
                           borderRadius: 8,
                           padding: "0.95rem",
                           backgroundColor: "rgba(234, 241, 251, 0.45)",
@@ -1538,7 +1420,7 @@ export default function DriverBoxDetailPage() {
                         onClick={() => setIsArriveOpen(true)}
                         className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                         style={{
-                          border: "1px solid var(--airmail-pale)",
+                          border: "1px solid #c3c6d6",
                           color: "var(--airmail-ink)",
                           borderRadius: 6,
                           minHeight: 44,
@@ -1558,7 +1440,7 @@ export default function DriverBoxDetailPage() {
                         onClick={() => setIsUploadOpen(true)}
                         className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                         style={{
-                          border: "1px solid var(--airmail-pale)",
+                          border: "1px solid #c3c6d6",
                           color: "var(--airmail-ink)",
                           borderRadius: 6,
                           minHeight: 44,
@@ -1578,7 +1460,7 @@ export default function DriverBoxDetailPage() {
                         onClick={() => setIsCompleteOpen(true)}
                         className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                         style={{
-                          border: "1px solid var(--airmail-pale)",
+                          border: "1px solid #c3c6d6",
                           color: "var(--airmail-ink)",
                           borderRadius: 6,
                           minHeight: 44,
@@ -1593,7 +1475,7 @@ export default function DriverBoxDetailPage() {
                   </div>
                 </SoftCard>
 
-                <SoftCard>
+                <SoftCard className="d-none">
                   <SectionTitle
                     icon={Package}
                     title="Daftar Shipment Dalam Box"
@@ -1602,12 +1484,7 @@ export default function DriverBoxDetailPage() {
 
                   {shipments.length === 0 && (
                     <div className="text-center py-4">
-                      <Package
-                        size={30}
-                        color="var(--airmail-ink)"
-                        style={{ opacity: 0.45 }}
-                        className="mb-2"
-                      />
+                      <Package size={30} color="var(--airmail-ink)" style={{ opacity: 0.45 }} className="mb-2" />
                       <h3
                         className="header-font fw-bold mb-1"
                         style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
@@ -1674,50 +1551,23 @@ export default function DriverBoxDetailPage() {
                     <div className="d-flex flex-column gap-2">
                       <InfoRow icon={QrCode} label="KODE BOX" value={box?.code} />
                       <InfoRow icon={Box} label="STATUS BOX" value={boxMeta.label} />
-                      <InfoRow
-                        icon={Package}
-                        label="TOTAL SHIPMENT"
-                        value={`${shipmentCount} shipment`}
-                      />
-                      <InfoRow
-                        icon={CalendarDays}
-                        label="TANGGAL BOX"
-                        value={formatDate(box?.box_date)}
-                      />
-                      <InfoRow
-                        icon={UserRound}
-                        label="DRIVER"
-                        value={trip?.driver?.name || user?.name || "Driver"}
-                      />
+                      <InfoRow icon={Package} label="TOTAL SHIPMENT" value={`${shipmentCount} shipment`} />
+                      <InfoRow icon={CalendarDays} label="TANGGAL BOX" value={formatDate(box?.box_date)} />
+                      <InfoRow icon={UserRound} label="DRIVER" value={trip?.driver?.name || user?.name || "Driver"} />
                     </div>
                   </SoftCard>
 
                   <SoftCard className="mt-3">
-                    <SectionTitle
-                      icon={Clock3}
-                      title="Timeline Trip"
-                      description="Timestamp utama perjalanan box."
-                    />
+                    <SectionTitle icon={Clock3} title="Timeline Trip" description="Timestamp utama perjalanan box." />
 
                     <div className="d-flex flex-column gap-2">
-                      <InfoRow
-                        icon={Send}
-                        label="BERANGKAT"
-                        value={formatDate(trip?.departed_at)}
-                      />
+                      <InfoRow icon={Send} label="BERANGKAT" value={formatDate(trip?.departed_at)} />
                       <InfoRow icon={MapPin} label="SAMPAI" value={formatDate(trip?.arrived_at)} />
-                      <InfoRow
-                        icon={CheckCircle2}
-                        label="SELESAI"
-                        value={formatDate(trip?.completed_at)}
-                      />
+                      <InfoRow icon={CheckCircle2} label="SELESAI" value={formatDate(trip?.completed_at)} />
                     </div>
                   </SoftCard>
 
-                  <SoftCard
-                    className="mt-3"
-                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                  >
+                  <SoftCard className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                     <div className="tracking-code mb-2">CATATAN</div>
                     <p
                       className="body-font mb-0"
@@ -1728,8 +1578,8 @@ export default function DriverBoxDetailPage() {
                         lineHeight: 1.55,
                       }}
                     >
-                      Upload bukti dibuat per shipment. Jika memilih semua shipment, foto yang sama
-                      akan dicatat ke seluruh shipment dalam box ini.
+                      Upload bukti dibuat per shipment. Jika memilih semua shipment, foto yang sama akan dicatat ke
+                      seluruh shipment dalam box ini.
                     </p>
                   </SoftCard>
                 </div>

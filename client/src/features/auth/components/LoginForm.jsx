@@ -1,10 +1,13 @@
 import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { TriangleAlert, Lock, User } from "lucide-react";
 
 import TextField from "@/components/ui/TextField";
+// eslint-disable-next-line no-unused-vars
 import MyTextLink from "@/components/ui/MyTextLink";
 import MyButton from "@/components/ui/MyButton";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 import { getRedirectPathByRole } from "@/utils/roleRedirectPath";
 import { getApiErrorMessage } from "@/utils/apiErrorMessage";
@@ -59,8 +62,9 @@ export default function LoginForm() {
   return (
     <Form className="d-flex flex-column gap-3" onSubmit={handleSubmit(onSubmit)}>
       {apiErrorMessage && (
-        <Alert variant="danger" className="small rounded-3 mb-0">
-          {apiErrorMessage}
+        <Alert variant="danger" className="small rounded-3 mb-0 d-flex align-items-center gap-2">
+          <TriangleAlert size={16} />
+          <span>{apiErrorMessage}</span>
         </Alert>
       )}
 
@@ -72,9 +76,11 @@ export default function LoginForm() {
             <TextField
               id="identifier"
               name={field.name}
-              label="Email atau ID Karyawan"
-              placeholder="Email atau ID Karyawan"
+              label="ID Karyawan"
+              placeholder="Masukan ID Karyawan Anda"
               type="text"
+              className={`${errors.identifier?.message || apiErrorMessage ? "is-invalid" : ""}`}
+              icon={<User size={16} className="me-1 flex-shrink-0" />}
               value={field.value}
               onChange={(event) => {
                 field.onChange(event);
@@ -87,7 +93,9 @@ export default function LoginForm() {
         />
 
         {errors.identifier?.message && (
-          <div className="small text-danger mt-1">{errors.identifier.message}</div>
+          <div className="small text-danger mt-1 d-flex align-items-center gap-1">
+            {errors.identifier.message}
+          </div>
         )}
       </div>
 
@@ -102,6 +110,8 @@ export default function LoginForm() {
               label="Kata sandi"
               placeholder="Kata sandi"
               type="password"
+              className={`${errors.password?.message || apiErrorMessage ? "is-invalid" : ""}`}
+              icon={<Lock size={16} className="me-1 flex-shrink-0" />}
               value={field.value}
               onChange={(event) => {
                 field.onChange(event);
@@ -118,16 +128,23 @@ export default function LoginForm() {
         )}
       </div>
 
-      <MyTextLink
+      {/* <MyTextLink
         to="/forgot-password"
-        className="text-decoration-underline align-self-end d-none"
+        className="text-decoration-underline align-self-end"
         style={{ textUnderlineOffset: "3px" }}
       >
         Lupa kata sandi
-      </MyTextLink>
+      </MyTextLink> */}
 
       <MyButton type="submit" disabled={loginMutation.isPending}>
-        {loginMutation.isPending ? "Memproses..." : "Masuk"}
+        {loginMutation.isPending ? (
+          <span className="d-flex align-items-center gap-2">
+            <LoadingSpinner height={20} width={20} color="#F8F9FA" strokeWidth={3} />
+            Sedang masuk...
+          </span>
+        ) : (
+          <span>Masuk</span>
+        )}
       </MyButton>
     </Form>
   );

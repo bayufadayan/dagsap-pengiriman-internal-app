@@ -19,6 +19,7 @@ import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import Greeting from "@/features/dashboard/components/Greeting";
 
 const PAGE_LIMIT = 10;
 
@@ -30,25 +31,6 @@ const STATUS_FILTERS = [
   { key: "completed", label: "Selesai" },
   { key: "cancelled", label: "Batal" },
 ];
-
-function Greeting() {
-  return (
-    <div>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.85rem" }}
-      >
-        Driver Area
-      </p>
-      <h1
-        className="header-font fw-bold mb-0"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
-      >
-        Riwayat Trip
-      </h1>
-    </div>
-  );
-}
 
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
@@ -188,11 +170,11 @@ function getShipmentCount(trip) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -248,7 +230,7 @@ function SearchBox({ value, onChange, onSubmit, isLoading }) {
       }}
       className="d-flex align-items-center gap-2"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 6,
         minHeight: 44,
         padding: "0 0.75rem",
@@ -302,7 +284,7 @@ function StatusFilter({ activeFilter, onChange }) {
             style={{
               backgroundColor: isActive ? "var(--airmail-mid)" : "#fff",
               color: isActive ? "var(--airmail-white)" : "var(--airmail-ink)",
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 999,
               padding: "0.45rem 0.85rem",
               fontSize: "0.78rem",
@@ -360,8 +342,8 @@ function TripCard({ trip, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="tracking-row w-100 text-start border-0"
-      style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem" }}
+      className="tracking-row w-100 text-start"
+      style={{ backgroundColor: "#FFFFFF", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
         <div style={{ minWidth: 0 }}>
@@ -401,7 +383,7 @@ function TripCard({ trip, onClick }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -420,7 +402,7 @@ function TripCard({ trip, onClick }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -439,7 +421,7 @@ function TripCard({ trip, onClick }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -458,7 +440,7 @@ function TripCard({ trip, onClick }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -727,7 +709,7 @@ export default function DriverTripsPage() {
                       onClick={handleResetFilter}
                       className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 44,
@@ -774,7 +756,7 @@ export default function DriverTripsPage() {
                       onClick={() => setPage((current) => Math.max(current - 1, 1))}
                       className="btn fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 40,
@@ -799,7 +781,7 @@ export default function DriverTripsPage() {
                       onClick={() => setPage((current) => current + 1)}
                       className="btn fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 40,
@@ -854,7 +836,7 @@ export default function DriverTripsPage() {
                 </SoftCard>
 
                 <SoftCard
-                  className="mt-3 d-none d-lg-block"
+                  className="mt-3 d-none"
                   style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
                 >
                   <div className="d-flex align-items-center gap-2 mb-2">

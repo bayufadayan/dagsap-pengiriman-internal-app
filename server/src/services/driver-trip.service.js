@@ -8,13 +8,15 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
-import { generateDriverTripCode } from '#utils/driverTripCodeGenerator';
+import { generateCode } from '#utils/codeGenerator';
+import { CODE_PREFIX } from '#constants/enums.constants';
 import {
   getBoxShipmentsService,
   removeShipmentFromBoxService,
   createBoxService,
   scanShipmentToBoxService,
-  lockBoxService
+  lockBoxService,
+  validateActiveLocation
 } from './box.service.js';
 // import { findOrCreateOpenBoxService } from './box.service.js';
 
@@ -362,7 +364,10 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
       throw new AppError('Box berisi shipment yang sudah completed/cancelled', 409);
     }
 
-    const code = await generateDriverTripCode(DriverTrip, { transaction });
+    // const code = await generateDriverTripCode(DriverTrip, { transaction });
+    const fromLocation = await validateActiveLocation(payload.from_location_id, transaction);
+    const date = new Date().toLocaleDateString('en-CA');
+    const code = generateCode(CODE_PREFIX.TRIP, fromLocation, date);
 
     const driverTrip = await DriverTrip.create(
       {

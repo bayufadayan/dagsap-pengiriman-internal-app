@@ -14,6 +14,7 @@ export default function TextField({
     style,
     isError,
     showPasswordToggle = true,
+    icon,
     ...props
 }) {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -23,7 +24,9 @@ export default function TextField({
 
     return (
         <Form.Group className="my-input-group">
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel htmlFor={id} className="d-flex align-items-center">
+                {icon}{label}
+            </FieldLabel>
 
             <div className="position-relative">
                 <Form.Control
@@ -31,8 +34,8 @@ export default function TextField({
                     type={inputType}
                     placeholder={placeholder}
                     className={cn(
-                        "form-control body-font",
-                        "text-field",
+                        "form-control",
+                        "text-field border-2",
                         isError && "is-invalid",
                         isPassword && showPasswordToggle && "pe-5",
                         className,

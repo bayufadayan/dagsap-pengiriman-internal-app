@@ -268,13 +268,22 @@ module.exports = {
 
     const multiRoleUser = users.find((user) => user.email === 'multi.pic.user@spid.com');
 
-    userRoles.push({
-      id: uuidv4(),
-      user_id: multiRoleUser.id,
-      role: 'user',
-      created_at: now,
-      updated_at: now,
-    });
+    userRoles.push(
+      {
+        id: uuidv4(),
+        user_id: multiRoleUser.id,
+        role: 'user',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: uuidv4(),
+        user_id: multiRoleUser.id,
+        role: 'driver',
+        created_at: now,
+        updated_at: now,
+      },
+    );
 
     await queryInterface.bulkInsert('user_roles', userRoles);
   },

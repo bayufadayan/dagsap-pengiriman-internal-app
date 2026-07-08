@@ -126,22 +126,11 @@ function getShipmentStatusMeta(status) {
 }
 
 function getLocationId(user) {
-  return (
-    user?.default_location_id ||
-    user?.location_id ||
-    user?.location?.id ||
-    user?.defaultLocation?.id ||
-    ""
-  );
+  return user?.default_location_id || user?.location_id || user?.location?.id || user?.defaultLocation?.id || "";
 }
 
 function getLocationName(user) {
-  return (
-    user?.location?.name ||
-    user?.defaultLocation?.name ||
-    user?.default_location?.name ||
-    "Lokasi PIC"
-  );
+  return user?.location?.name || user?.defaultLocation?.name || user?.default_location?.name || "Lokasi PIC";
 }
 
 function getTripBoxCount(trip) {
@@ -229,11 +218,11 @@ function normalizeBoxShipment(entry) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -260,18 +249,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -289,7 +272,7 @@ function SearchBox({ value, onChange, onSubmit, isLoading }) {
       }}
       className="d-flex align-items-center gap-2"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 6,
         minHeight: 44,
         padding: "0 0.75rem",
@@ -343,7 +326,7 @@ function StatusFilter({ activeStatus, onChange }) {
             style={{
               backgroundColor: isActive ? "var(--airmail-mid)" : "#fff",
               color: isActive ? "var(--airmail-white)" : "var(--airmail-ink)",
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 999,
               padding: "0.45rem 0.85rem",
               fontSize: "0.78rem",
@@ -362,24 +345,15 @@ function StatTile({ icon: Icon, label, value, description }) {
     <SoftCard>
       <div className="d-flex align-items-start justify-content-between gap-3">
         <div>
-          <div
-            className="body-font mb-1"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <div className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {label}
           </div>
 
-          <div
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-          >
+          <div className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
             {value || 0}
           </div>
 
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.75rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.75rem" }}>
             {description}
           </div>
         </div>
@@ -415,7 +389,7 @@ function ModalShell({ children, maxWidth = 760, onClose }) {
         style={{
           maxWidth,
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           overflow: "hidden",
           maxHeight: "92vh",
         }}
@@ -440,7 +414,7 @@ function ModalHeader({ icon: Icon, title, description, onClose }) {
           width: 34,
           height: 34,
           borderRadius: 6,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           color: "var(--airmail-ink)",
         }}
       >
@@ -471,8 +445,8 @@ function TripCard({ trip, onDetail, onShowShipments }) {
 
   return (
     <div
-      className="tracking-row w-100 text-start border-0"
-      style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem" }}
+      className="tracking-row w-100 text-start"
+      style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
         <div style={{ minWidth: 0 }}>
@@ -494,9 +468,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           </div>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
 
       <div
@@ -513,17 +485,14 @@ function TripCard({ trip, onDetail, onShowShipments }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
             }}
           >
             <div className="tracking-code mb-1">BOX</div>
-            <div
-              className="body-font fw-bold"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-            >
+            <div className="body-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
               {getTripBoxCount(trip)}
             </div>
           </div>
@@ -532,17 +501,14 @@ function TripCard({ trip, onDetail, onShowShipments }) {
         <div className="col-6 col-md-3">
           <div
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
             }}
           >
             <div className="tracking-code mb-1">SHIPMENT</div>
-            <div
-              className="body-font fw-bold"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-            >
+            <div className="body-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
               {shipmentCount}
             </div>
           </div>
@@ -552,7 +518,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           <div
             className="d-flex align-items-center justify-content-between gap-2"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
               backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -580,7 +546,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           onClick={onDetail}
           className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
           style={{
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             color: "var(--airmail-ink)",
             backgroundColor: "#fff",
             borderRadius: 6,
@@ -591,7 +557,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           }}
         >
           <Truck size={15} />
-          Detail Trip
+          Detail Box Masuk
         </button>
 
         <button
@@ -658,10 +624,7 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
             <div className="d-flex align-items-start gap-2">
               <AlertCircle size={18} color="#c8482a" className="mt-1" />
               <div>
-                <div
-                  className="body-font fw-semibold mb-1"
-                  style={{ color: "#c8482a", fontSize: "0.86rem" }}
-                >
+                <div className="body-font fw-semibold mb-1" style={{ color: "#c8482a", fontSize: "0.86rem" }}>
                   Gagal memuat shipment
                 </div>
                 <p
@@ -694,16 +657,10 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
         {!isLoading && !errorMessage && shipments.length === 0 && (
           <div className="text-center py-4">
             <Package size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-            <h2
-              className="header-font fw-bold mt-3 mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-            >
+            <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
               Belum ada shipment
             </h2>
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
               Box ini belum memiliki shipment aktif atau data shipment belum dikirim oleh backend.
             </p>
           </div>
@@ -719,9 +676,7 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
                 <div key={entry.id || shipment.id || index} className="tracking-row">
                   <div className="d-flex align-items-start justify-content-between gap-3">
                     <div style={{ minWidth: 0 }}>
-                      <div className="tracking-code mb-1">
-                        {safeText(shipment.code, `SHIPMENT-${index + 1}`)}
-                      </div>
+                      <div className="tracking-code mb-1">{safeText(shipment.code, `SHIPMENT-${index + 1}`)}</div>
 
                       <div
                         className="body-font fw-semibold text-truncate"
@@ -759,10 +714,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat incoming trip...
         </span>
       </div>
@@ -776,17 +728,11 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat incoming trip
         </h2>
 
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang halaman."}
         </p>
 
@@ -817,20 +763,12 @@ function EmptyState({ isFiltered }) {
       <div className="text-center py-5">
         <Inbox size={34} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
 
-        <h2
-          className="header-font fw-bold mt-3 mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
-          {isFiltered ? "Incoming trip tidak ditemukan" : "Belum ada incoming trip"}
+        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+          {isFiltered ? "Box masuk tidak di temukan" : "Belum ada box masuk"}
         </h2>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
-          {isFiltered
-            ? "Coba ubah kode pencarian atau filter status."
-            : "Trip driver yang menuju lokasi PIC akan muncul di sini."}
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
+          {isFiltered ? "Coba ubah kode pencarian atau filter status." : "Box yang di bawa driver akan muncul di sini."}
         </p>
       </div>
     </SoftCard>
@@ -956,9 +894,7 @@ export default function PicIncomingBoxPage() {
       const shipments = await loadBoxShipments(box);
       setBoxShipments(shipments);
     } catch (error) {
-      setShipmentListError(
-        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
-      );
+      setShipmentListError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.");
     } finally {
       setIsShipmentListLoading(false);
     }
@@ -974,9 +910,7 @@ export default function PicIncomingBoxPage() {
       const shipments = await loadBoxShipments(shipmentBox);
       setBoxShipments(shipments);
     } catch (error) {
-      setShipmentListError(
-        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
-      );
+      setShipmentListError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.");
     } finally {
       setIsShipmentListLoading(false);
     }
@@ -1013,26 +947,17 @@ export default function PicIncomingBoxPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Box masuk menuju lokasi PIC {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Incoming Trips / Box
               </h1>
 
               <div className="d-flex align-items-center gap-2">
                 <MapPin size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                >
+                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
                   {locationName}
                 </span>
               </div>
@@ -1058,20 +983,10 @@ export default function PicIncomingBoxPage() {
 
           <div className="row g-3 mb-4">
             <div className="col-6 col-lg-3">
-              <StatTile
-                icon={Inbox}
-                label="Total Incoming"
-                value={summary.total}
-                description="Sesuai filter aktif"
-              />
+              <StatTile icon={Inbox} label="Total Incoming" value={summary.total} description="Sesuai filter aktif" />
             </div>
             <div className="col-6 col-lg-3">
-              <StatTile
-                icon={Truck}
-                label="Menuju Lokasi"
-                value={summary.departed}
-                description="Di halaman ini"
-              />
+              <StatTile icon={Truck} label="Menuju Lokasi" value={summary.departed} description="Di halaman ini" />
             </div>
             <div className="col-6 col-lg-3">
               <StatTile
@@ -1082,12 +997,7 @@ export default function PicIncomingBoxPage() {
               />
             </div>
             <div className="col-6 col-lg-3">
-              <StatTile
-                icon={CheckCircle2}
-                label="Selesai"
-                value={summary.completed}
-                description="Trip selesai"
-              />
+              <StatTile icon={CheckCircle2} label="Selesai" value={summary.completed} description="Trip selesai" />
             </div>
           </div>
 
@@ -1110,7 +1020,7 @@ export default function PicIncomingBoxPage() {
                       onClick={handleResetFilter}
                       className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 44,
@@ -1128,13 +1038,9 @@ export default function PicIncomingBoxPage() {
 
               {isLoading && <LoadingState />}
 
-              {!isLoading && errorMessage && (
-                <ErrorState message={errorMessage} onRetry={fetchTrips} />
-              )}
+              {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchTrips} />}
 
-              {!isLoading && !errorMessage && trips.length === 0 && (
-                <EmptyState isFiltered={isFiltered} />
-              )}
+              {!isLoading && !errorMessage && trips.length === 0 && <EmptyState isFiltered={isFiltered} />}
 
               {!isLoading && !errorMessage && trips.length > 0 && (
                 <>
@@ -1156,7 +1062,7 @@ export default function PicIncomingBoxPage() {
                       onClick={() => setPage((current) => Math.max(current - 1, 1))}
                       className="btn fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 40,
@@ -1181,7 +1087,7 @@ export default function PicIncomingBoxPage() {
                       onClick={() => setPage((current) => current + 1)}
                       className="btn fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 40,
@@ -1211,22 +1117,16 @@ export default function PicIncomingBoxPage() {
                   <div className="d-flex flex-column gap-2">
                     <div className="tracking-row">
                       <div className="tracking-code mb-1">LOKASI TUJUAN</div>
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                      >
+                      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                         {locationName}
                       </div>
                     </div>
 
                     <div className="tracking-row">
                       <div className="tracking-code mb-1">AKSI SELANJUTNYA</div>
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                      >
-                        Buka detail trip, tandai sampai lokasi, lalu scan box untuk mengeluarkan
-                        shipment. Daftar shipment bisa dilihat langsung dari tombol pada kartu trip.
+                      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+                        Buka detail trip, tandai sampai lokasi, lalu scan box untuk mengeluarkan shipment. Daftar
+                        shipment bisa dilihat langsung dari tombol pada kartu trip.
                       </div>
                     </div>
                   </div>
@@ -1247,8 +1147,8 @@ export default function PicIncomingBoxPage() {
                       lineHeight: 1.55,
                     }}
                   >
-                    Kalau data belum muncul, pastikan akun PIC punya lokasi default dan backend
-                    sudah membuka akses endpoint daftar trip dan isi box untuk role PIC.
+                    Kalau data belum muncul, pastikan akun PIC punya lokasi default dan backend sudah membuka akses
+                    endpoint daftar trip dan isi box untuk role PIC.
                   </p>
                 </SoftCard>
               </div>

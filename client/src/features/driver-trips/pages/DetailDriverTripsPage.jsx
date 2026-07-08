@@ -22,25 +22,7 @@ import {
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
-
-function Greeting() {
-  return (
-    <div>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.85rem" }}
-      >
-        Detail
-      </p>
-      <h1
-        className="header-font fw-bold mb-0"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}
-      >
-        Trip Driver
-      </h1>
-    </div>
-  );
-}
+import Greeting from "@/features/dashboard/components/Greeting";
 
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
@@ -167,11 +149,11 @@ function getShipmentCount(trip, shipments) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -198,18 +180,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -251,7 +227,7 @@ function RoutePoint({ title, location, icon: Icon = MapPin }) {
   return (
     <div
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.9rem",
         backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -263,17 +239,11 @@ function RoutePoint({ title, location, icon: Icon = MapPin }) {
         <span className="tracking-code">{title}</span>
       </div>
 
-      <h3
-        className="header-font fw-bold mb-1"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}
-      >
+      <h3 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}>
         {getLocationName(location)}
       </h3>
 
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-      >
+      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
         {getLocationSubtitle(location)}
       </p>
     </div>
@@ -290,11 +260,7 @@ function TimelineItem({ icon: Icon, title, description, time, active, danger, is
             width: 30,
             height: 30,
             borderRadius: "50%",
-            backgroundColor: danger
-              ? "rgba(200, 72, 42, 0.12)"
-              : active
-                ? "var(--airmail-mid)"
-                : "#fff",
+            backgroundColor: danger ? "rgba(200, 72, 42, 0.12)" : active ? "var(--airmail-mid)" : "#fff",
             color: danger ? "#c8482a" : active ? "var(--airmail-white)" : "var(--airmail-ink)",
             border: active || danger ? "none" : "1px solid var(--airmail-pale)",
             opacity: active || danger ? 1 : 0.55,
@@ -324,10 +290,7 @@ function TimelineItem({ icon: Icon, title, description, time, active, danger, is
         >
           {title}
         </div>
-        <div
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}
-        >
+        <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}>
           {description}
         </div>
         <div className="tracking-code mt-1">{formatDate(time)}</div>
@@ -348,10 +311,7 @@ function ShipmentRow({ shipment, onClick }) {
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{safeText(shipment.code)}</div>
-        <div
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-        >
+        <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
           {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
         </div>
         <div
@@ -373,10 +333,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat detail trip...
         </span>
       </div>
@@ -389,16 +346,10 @@ function ErrorState({ message, onRetry }) {
     <SoftCard>
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat detail trip
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
         <button
@@ -427,16 +378,10 @@ function EmptyState() {
     <SoftCard>
       <div className="text-center py-5">
         <Route size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2
-          className="header-font fw-bold mt-3 mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Detail trip tidak ditemukan
         </h2>
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           Data trip kosong atau sudah tidak tersedia.
         </p>
       </div>
@@ -475,9 +420,7 @@ export default function DetailDriverTripPage() {
     } catch (error) {
       setTrip(null);
       setShipments([]);
-      setErrorMessage(
-        error?.response?.data?.message || error?.message || "Gagal memuat detail trip.",
-      );
+      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail trip.");
     } finally {
       setIsLoading(false);
       setIsFetching(false);
@@ -562,7 +505,7 @@ export default function DetailDriverTripPage() {
                 onClick={() => navigate(-1)}
                 className="btn d-inline-flex align-items-center gap-2 fw-semibold mb-2"
                 style={{
-                  border: "1px solid var(--airmail-pale)",
+                  border: "1px solid #c3c6d6",
                   color: "var(--airmail-ink)",
                   borderRadius: 6,
                   minHeight: 38,
@@ -573,26 +516,16 @@ export default function DetailDriverTripPage() {
                 Kembali
               </button>
 
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Detail trip / {id} {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h1
-                  className="header-font fw-bold mb-0"
-                  style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-                >
+                <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                   {safeText(trip?.code, "Detail Trip")}
                 </h1>
 
-                {trip && (
-                  <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-                    {statusMeta.label}
-                  </span>
-                )}
+                {trip && <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>}
               </div>
             </div>
 
@@ -602,7 +535,7 @@ export default function DetailDriverTripPage() {
               disabled={isFetching}
               className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
               style={{
-                border: "1px solid var(--airmail-pale)",
+                border: "1px solid #c3c6d6",
                 color: "var(--airmail-ink)",
                 borderRadius: 6,
                 padding: "0.7rem 1.15rem",
@@ -616,9 +549,7 @@ export default function DetailDriverTripPage() {
           </div>
 
           {isLoading && <LoadingState />}
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={fetchDetail} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchDetail} />}
           {!isLoading && !errorMessage && !trip && <EmptyState />}
 
           {!isLoading && !errorMessage && trip && (
@@ -633,9 +564,7 @@ export default function DetailDriverTripPage() {
                         height: 44,
                         borderRadius: 8,
                         backgroundColor:
-                          trip.status === "cancelled"
-                            ? "rgba(200, 72, 42, 0.08)"
-                            : "var(--airmail-pale)",
+                          trip.status === "cancelled" ? "rgba(200, 72, 42, 0.08)" : "var(--airmail-pale)",
                         color: trip.status === "cancelled" ? "#c8482a" : "var(--airmail-ink)",
                       }}
                     >
@@ -688,11 +617,7 @@ export default function DetailDriverTripPage() {
                           <RoutePoint title="ASAL" location={trip.fromLocation} />
                         </div>
                         <div className="col-12 col-md-2 d-flex align-items-center justify-content-center">
-                          <ArrowRight
-                            size={22}
-                            color="var(--airmail-ink)"
-                            style={{ opacity: 0.45 }}
-                          />
+                          <ArrowRight size={22} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
                         </div>
                         <div className="col-12 col-md-5">
                           <RoutePoint title="TUJUAN" location={trip.toLocation} />
@@ -701,36 +626,20 @@ export default function DetailDriverTripPage() {
                     </SoftCard>
 
                     <SoftCard>
-                      <SectionTitle
-                        icon={Box}
-                        title="Informasi Box"
-                        description="Box yang dibawa dalam trip ini."
-                      />
+                      <SectionTitle icon={Box} title="Informasi Box" description="Box yang dibawa dalam trip ini." />
 
                       <div className="row g-2">
                         <div className="col-12 col-md-6">
                           <InfoRow icon={Box} label="KODE BOX" value={trip.box?.code} />
                         </div>
                         <div className="col-12 col-md-6">
-                          <InfoRow
-                            icon={PackageCheck}
-                            label="STATUS BOX"
-                            value={trip.box?.status}
-                          />
+                          <InfoRow icon={PackageCheck} label="STATUS BOX" value={trip.box?.status} />
                         </div>
                         <div className="col-12 col-md-6">
-                          <InfoRow
-                            icon={CalendarDays}
-                            label="TANGGAL BOX"
-                            value={trip.box?.box_date}
-                          />
+                          <InfoRow icon={CalendarDays} label="TANGGAL BOX" value={trip.box?.box_date} />
                         </div>
                         <div className="col-12 col-md-6">
-                          <InfoRow
-                            icon={Package}
-                            label="TOTAL SHIPMENT"
-                            value={`${shipmentCount} shipment`}
-                          />
+                          <InfoRow icon={Package} label="TOTAL SHIPMENT" value={`${shipmentCount} shipment`} />
                         </div>
                       </div>
                     </SoftCard>
@@ -760,20 +669,14 @@ export default function DetailDriverTripPage() {
                           <ShipmentRow
                             key={shipment.id || index}
                             shipment={shipment}
-                            onClick={() =>
-                              shipment?.id && navigate(`/driver/shipments/${shipment.id}`)
-                            }
+                            onClick={() => shipment?.id && navigate(`/driver/shipments/${shipment.id}`)}
                           />
                         ))}
                       </div>
                     </SoftCard>
 
                     <SoftCard>
-                      <SectionTitle
-                        icon={Clock3}
-                        title="Timeline Trip"
-                        description="Urutan waktu operasional trip."
-                      />
+                      <SectionTitle icon={Clock3} title="Timeline Trip" description="Urutan waktu operasional trip." />
 
                       <div className="mt-3">
                         {timeline.map((item, index) => (
@@ -796,10 +699,7 @@ export default function DetailDriverTripPage() {
                 <div className="col-12 col-lg-4">
                   <div className="position-sticky" style={{ top: 24 }}>
                     <SoftCard>
-                      <div
-                        className="airmail-stripe mb-3"
-                        style={{ height: 6, borderRadius: 999 }}
-                      />
+                      <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
                       <SectionTitle
                         icon={Truck}
                         title="Ringkasan Trip"
@@ -810,16 +710,8 @@ export default function DetailDriverTripPage() {
                         <InfoRow icon={Route} label="KODE TRIP" value={trip.code} />
                         <InfoRow icon={UserRound} label="DRIVER" value={trip.driver?.name} />
                         <InfoRow icon={Box} label="BOX" value={trip.box?.code} />
-                        <InfoRow
-                          icon={MapPin}
-                          label="ASAL"
-                          value={getLocationName(trip.fromLocation)}
-                        />
-                        <InfoRow
-                          icon={MapPin}
-                          label="TUJUAN"
-                          value={getLocationName(trip.toLocation)}
-                        />
+                        <InfoRow icon={MapPin} label="ASAL" value={getLocationName(trip.fromLocation)} />
+                        <InfoRow icon={MapPin} label="TUJUAN" value={getLocationName(trip.toLocation)} />
                         <InfoRow icon={Truck} label="STATUS" value={statusMeta.label} />
                       </div>
                     </SoftCard>
@@ -832,29 +724,14 @@ export default function DetailDriverTripPage() {
                       />
 
                       <div className="d-flex flex-column gap-2">
-                        <InfoRow
-                          icon={CalendarDays}
-                          label="DIBUAT"
-                          value={formatDate(trip.created_at)}
-                        />
-                        <InfoRow
-                          icon={Truck}
-                          label="BERANGKAT"
-                          value={formatDate(trip.departed_at)}
-                        />
+                        <InfoRow icon={CalendarDays} label="DIBUAT" value={formatDate(trip.created_at)} />
+                        <InfoRow icon={Truck} label="BERANGKAT" value={formatDate(trip.departed_at)} />
                         <InfoRow icon={MapPin} label="SAMPAI" value={formatDate(trip.arrived_at)} />
-                        <InfoRow
-                          icon={CheckCircle2}
-                          label="SELESAI"
-                          value={formatDate(trip.completed_at)}
-                        />
+                        <InfoRow icon={CheckCircle2} label="SELESAI" value={formatDate(trip.completed_at)} />
                       </div>
                     </SoftCard>
 
-                    <SoftCard
-                      className="mt-3"
-                      style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                    >
+                    <SoftCard className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                       <div className="d-flex align-items-center gap-2 mb-2">
                         <FileText size={16} color="var(--airmail-ink)" />
                         <div className="tracking-code">CATATAN</div>

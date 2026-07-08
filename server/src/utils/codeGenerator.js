@@ -1,5 +1,3 @@
-const BOX_PREFIX = 'BOX';
-
 function sanitizeCodeSegment(value = '') {
   return String(value)
     .trim()
@@ -13,14 +11,11 @@ function normalizeDateStamp(boxDate) {
   return String(boxDate).replace(/-/g, '');
 }
 
-export function generateBoxCode(location, boxDate) {
-  const locationCode = sanitizeCodeSegment(location?.code || location?.name || location?.id || 'LOC');
-  const dateStamp = normalizeDateStamp(boxDate);
-  const randomSuffix = generateRandomSuffix(2);
-
-  return `${BOX_PREFIX}-${locationCode}-${dateStamp}-${randomSuffix}`;
-}
-
+/**
+ * Tidak memakai angka 1 dan 0
+ * Dan tidak memakai huruf I, O
+ * Untuk menghindari kebingungan / Human error
+ */
 function generateRandomSuffix(length) {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let result = '';
@@ -28,4 +23,12 @@ function generateRandomSuffix(length) {
     result += chars[Math.floor(Math.random() * chars.length)];
   }
   return result;
+}
+
+export function generateCode(prefix,location, date) {
+  const locationCode = sanitizeCodeSegment(location?.code || 'LOC');
+  const dateStamp = normalizeDateStamp(date);
+  const randomSuffix = generateRandomSuffix(2);
+
+  return `${prefix}-${locationCode}-${dateStamp}-${randomSuffix}`;
 }

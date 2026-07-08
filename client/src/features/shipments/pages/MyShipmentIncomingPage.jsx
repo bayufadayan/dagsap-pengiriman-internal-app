@@ -139,17 +139,17 @@ function canShowReturnAction(shipment) {
 
   // Beberapa response list lama belum membawa is_round_trip.
   // Tombol tetap ditampilkan, validasi akhirnya tetap dari backend/detail shipment.
-  return true;
+  return false;
 }
 
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -177,17 +177,11 @@ function SectionTitle({ icon: Icon, title, description, action }) {
         </div>
 
         <div>
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
             {title}
           </h2>
           {description && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {description}
             </p>
           )}
@@ -205,10 +199,7 @@ function ToastMessage({ toast, onClose }) {
   const isError = toast.type === "error";
 
   return (
-    <div
-      className="position-fixed end-0 top-0 p-3"
-      style={{ zIndex: 1300, maxWidth: 420, width: "100%" }}
-    >
+    <div className="position-fixed end-0 top-0 p-3" style={{ zIndex: 1300, maxWidth: 420, width: "100%" }}>
       <div
         className="d-flex align-items-start justify-content-between gap-3 bg-white"
         style={{
@@ -227,16 +218,10 @@ function ToastMessage({ toast, onClose }) {
           )}
 
           <div>
-            <div
-              className="body-font fw-semibold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-            >
+            <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
               {toast.title || (isError ? "Gagal" : "Berhasil")}
             </div>
-            <div
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.78rem" }}
-            >
+            <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.78rem" }}>
               {toast.message}
             </div>
           </div>
@@ -370,17 +355,11 @@ function EmptyState({ isFiltered }) {
           <PackageSearch size={24} />
         </div>
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment masuk"}
         </h2>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {isFiltered
             ? "Coba ubah kata kunci, status, atau filter round trip."
             : "Kiriman yang ditujukan ke Anda akan muncul di sini."}
@@ -395,10 +374,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-4">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat shipment masuk...
         </span>
       </div>
@@ -411,16 +387,10 @@ function ErrorState({ message, onRetry }) {
     <SoftCard>
       <div className="text-center py-4">
         <XCircle size={28} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat shipment masuk
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba lagi."}
         </p>
 
@@ -527,15 +497,7 @@ function MoreMenu({ shipment, isOpen, onToggle, onDetail, onTracking, onReturn }
   );
 }
 
-function ShipmentCard({
-  shipment,
-  menuOpen,
-  onToggleMenu,
-  onDetail,
-  onTracking,
-  onConfirm,
-  onReturn,
-}) {
+function ShipmentCard({ shipment, menuOpen, onToggleMenu, onDetail, onTracking, onConfirm, onReturn }) {
   const statusMeta = getStatusMeta(shipment.status);
   const StatusIcon = statusMeta.icon;
   const confirmable = isConfirmable(shipment);
@@ -553,6 +515,7 @@ function ShipmentCard({
         borderRadius: 8,
         padding: "1rem",
         cursor: "pointer",
+        border: "1px solid #c3c6d6",
       }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3">
@@ -576,18 +539,13 @@ function ShipmentCard({
             )}
           </div>
 
-          <div
-            className="body-font fw-semibold mb-2"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.92rem" }}
-          >
+          <div className="body-font fw-semibold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "0.92rem" }}>
             {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
           </div>
         </div>
 
         <div className="d-flex align-items-start gap-2 flex-shrink-0">
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-            {statusMeta.label}
-          </span>
+          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
           <MoreMenu
             shipment={shipment}
             isOpen={menuOpen}
@@ -614,11 +572,7 @@ function ShipmentCard({
         style={{ borderTop: "1px solid var(--airmail-pale)" }}
       >
         <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-          <StatusIcon
-            size={16}
-            color="var(--airmail-ink)"
-            style={{ opacity: 0.7, flexShrink: 0 }}
-          />
+          <StatusIcon size={16} color="var(--airmail-ink)" style={{ opacity: 0.7, flexShrink: 0 }} />
           <span
             className="body-font text-truncate"
             style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.78rem" }}
@@ -690,17 +644,11 @@ function SummaryCard({ summary }) {
     <SoftCard>
       <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
-      <h2
-        className="header-font fw-bold mb-2"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-      >
+      <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
         Ringkasan Incoming
       </h2>
 
-      <p
-        className="body-font mb-3"
-        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-      >
+      <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
         Total mengikuti hasil filter. Angka status kecil dihitung dari data halaman ini.
       </p>
 
@@ -755,21 +703,15 @@ function SummaryCard({ summary }) {
 
 function InfoCard() {
   return (
-    <SoftCard
-      className="mt-3 d-none d-lg-block"
-      style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-    >
+    <SoftCard className="mt-3 d-none d-lg-block" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
       <div className="d-flex align-items-center gap-2 mb-2">
         <Info size={16} color="var(--airmail-ink)" />
         <div className="tracking-code">CATATAN</div>
       </div>
 
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-      >
-        Konfirmasi hanya bisa dilakukan saat shipment sudah berada di lokasi tujuan dan tidak sedang
-        berada di box aktif.
+      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}>
+        Konfirmasi hanya bisa dilakukan saat shipment sudah berada di lokasi tujuan dan tidak sedang berada di box
+        aktif.
       </p>
     </SoftCard>
   );
@@ -834,24 +776,15 @@ function ConfirmReceivedModal({ shipment, notes, onChangeNotes, onClose, onSubmi
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">SHIPMENT</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
             {shipment.code}
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             Dari {safeText(shipment.sender_name)} · {safeText(shipment.origin_location)}
           </div>
         </div>
 
-        <label
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-        >
+        <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
           Catatan Opsional
         </label>
         <textarea
@@ -940,16 +873,10 @@ function ReturnShipmentModal({ shipment, notes, onChangeNotes, onClose, onSubmit
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">SHIPMENT UTAMA</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
             {shipment.code}
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {safeText(shipment.origin_location)} → {safeText(shipment.destination_location)}
           </div>
         </div>
@@ -965,14 +892,10 @@ function ReturnShipmentModal({ shipment, notes, onChangeNotes, onClose, onSubmit
             fontSize: "0.82rem",
           }}
         >
-          Alur return akan dibalik: penerima menjadi pengirim, dan lokasi tujuan menjadi lokasi
-          asal.
+          Alur return akan dibalik: penerima menjadi pengirim, dan lokasi tujuan menjadi lokasi asal.
         </div>
 
-        <label
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-        >
+        <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
           Catatan Return
         </label>
         <textarea
@@ -1064,10 +987,7 @@ function TrackingModal({ state, onClose }) {
         {state.loading && (
           <div className="d-flex align-items-center justify-content-center gap-2 py-4">
             <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-            <span
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-            >
+            <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
               Memuat tracking...
             </span>
           </div>
@@ -1076,10 +996,7 @@ function TrackingModal({ state, onClose }) {
         {state.error && !state.loading && (
           <div className="text-center py-4">
             <AlertCircle size={28} color="#c8482a" className="mb-2" />
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.84rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.84rem" }}>
               {state.error}
             </p>
           </div>
@@ -1129,9 +1046,7 @@ function TrackingModal({ state, onClose }) {
                       >
                         {String(item.event_type || "tracking").replaceAll("_", " ")}
                       </span>
-                      <span className={`status-stamp status-stamp--${meta.variant}`}>
-                        {meta.label}
-                      </span>
+                      <span className={`status-stamp status-stamp--${meta.variant}`}>{meta.label}</span>
                     </div>
                     <div
                       className="body-font"
@@ -1347,10 +1262,7 @@ export default function MyIncomingShipmentPage() {
           : [],
       };
 
-      const response = await axiosInstance.post(
-        `/shipments/${returnTarget.id}/create-return`,
-        payload,
-      );
+      const response = await axiosInstance.post(`/shipments/${returnTarget.id}/create-return`, payload);
       const newShipment = getDetailData(response);
 
       setToast({
@@ -1422,17 +1334,11 @@ export default function MyIncomingShipmentPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Kiriman yang ditujukan ke Anda
               </p>
 
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Incoming Shipment
               </h1>
             </div>
@@ -1463,7 +1369,7 @@ export default function MyIncomingShipmentPage() {
             <div className="col-12 col-lg-8">
               <SoftCard className="mb-3">
                 <div className="row g-2 align-items-center">
-                  <div className="col-12 col-md-7">
+                  <div className="col-12 col-md-10">
                     <SearchBox
                       value={searchInput}
                       onChange={setSearchInput}
@@ -1472,7 +1378,8 @@ export default function MyIncomingShipmentPage() {
                     />
                   </div>
 
-                  <div className="col-6 col-md-3">
+                  {/* di hilangkan dulu */}
+                  <div className="col-6 col-md-3 d-none">
                     <RoundTripFilter active={onlyRoundTrip} onChange={handleRoundTripFilter} />
                   </div>
 
@@ -1512,10 +1419,7 @@ export default function MyIncomingShipmentPage() {
                   }}
                 >
                   Lihat Ringkasan
-                  <ChevronDown
-                    size={16}
-                    style={{ transform: showMobileSummary ? "rotate(180deg)" : "rotate(0deg)" }}
-                  />
+                  <ChevronDown size={16} style={{ transform: showMobileSummary ? "rotate(180deg)" : "rotate(0deg)" }} />
                 </button>
               </SoftCard>
 
@@ -1527,13 +1431,9 @@ export default function MyIncomingShipmentPage() {
 
               {isLoading && <LoadingState />}
 
-              {errorMessage && !isLoading && (
-                <ErrorState message={errorMessage} onRetry={loadIncomingShipments} />
-              )}
+              {errorMessage && !isLoading && <ErrorState message={errorMessage} onRetry={loadIncomingShipments} />}
 
-              {!isLoading && !errorMessage && shipments.length === 0 && (
-                <EmptyState isFiltered={isFiltered} />
-              )}
+              {!isLoading && !errorMessage && shipments.length === 0 && <EmptyState isFiltered={isFiltered} />}
 
               {!isLoading && !errorMessage && shipments.length > 0 && (
                 <>
@@ -1543,9 +1443,7 @@ export default function MyIncomingShipmentPage() {
                         key={shipment.id}
                         shipment={shipment}
                         menuOpen={openMenuId === shipment.id}
-                        onToggleMenu={() =>
-                          setOpenMenuId((current) => (current === shipment.id ? null : shipment.id))
-                        }
+                        onToggleMenu={() => setOpenMenuId((current) => (current === shipment.id ? null : shipment.id))}
                         onDetail={() => goToDetail(shipment)}
                         onTracking={() => openTrackingModal(shipment)}
                         onConfirm={() => openConfirmModal(shipment)}
@@ -1633,9 +1531,7 @@ export default function MyIncomingShipmentPage() {
 
         <TrackingModal
           state={trackingState}
-          onClose={() =>
-            setTrackingState({ open: false, shipment: null, loading: false, error: "", data: null })
-          }
+          onClose={() => setTrackingState({ open: false, shipment: null, loading: false, error: "", data: null })}
         />
       </div>
     </MainLayout>

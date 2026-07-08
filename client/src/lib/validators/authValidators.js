@@ -1,7 +1,7 @@
 import z from "zod";
 
 export const loginSchema = z.object({
-  identifier: z.string().min(1, "Email atau employee ID wajib diisi"),
+  identifier: z.string().min(1, "ID Karyawan wajib diisi"),
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 

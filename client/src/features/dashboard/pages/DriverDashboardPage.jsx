@@ -67,9 +67,10 @@ function formatDateTime(value) {
 }
 
 function getTodayKey(date = new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-    date.getDate(),
-  ).padStart(2, "0")}`;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(
+    2,
+    "0",
+  )}`;
 }
 
 function isToday(value) {
@@ -255,11 +256,11 @@ function getArriveDelayInfo(trip) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -286,18 +287,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -311,24 +306,15 @@ function StatCard({ icon: Icon, label, value, description }) {
     <SoftCard>
       <div className="d-flex align-items-start justify-content-between gap-3">
         <div>
-          <p
-            className="body-font mb-1"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {label}
           </p>
 
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}>
             {value ?? 0}
           </h2>
 
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.76rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.76rem" }}>
             {description}
           </p>
         </div>
@@ -368,7 +354,7 @@ function QuickAction({ icon: Icon, label, description, onClick }) {
       onClick={onClick}
       className="btn w-100 text-start d-flex align-items-center gap-3"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.85rem",
         color: "var(--airmail-ink)",
@@ -409,10 +395,7 @@ function ShipmentMiniRow({ shipment }) {
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
-        <div
-          className="body-font text-truncate"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}
-        >
+        <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}>
           {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
         </div>
       </div>
@@ -449,7 +432,7 @@ function DriverBoxCard({
   return (
     <div
       className="tracking-row position-relative"
-      style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem" }}
+      style={{ backgroundColor: "#F8F9FA", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
         <div style={{ minWidth: 0 }}>
@@ -460,19 +443,13 @@ function DriverBoxCard({
           >
             {safeText(trip.box?.code || trip.box_code || "Box Driver")}
           </h3>
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
-            {safeText(trip.fromLocation?.name)} →{" "}
-            {safeText(trip.toLocation?.name, "Tujuan belum tersedia")}
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
+            {safeText(trip.fromLocation?.name)} → {safeText(trip.toLocation?.name, "Tujuan belum tersedia")}
           </p>
         </div>
 
         <div className="d-flex align-items-start gap-2">
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-            {statusMeta.label}
-          </span>
+          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
 
           <button
             type="button"
@@ -482,7 +459,7 @@ function DriverBoxCard({
               width: 34,
               height: 34,
               borderRadius: 6,
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               backgroundColor: "#fff",
             }}
@@ -499,7 +476,7 @@ function DriverBoxCard({
             top: 46,
             zIndex: 10,
             width: 230,
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             borderRadius: 8,
             boxShadow: "0 12px 30px rgba(26, 43, 76, 0.1)",
             overflow: "hidden",
@@ -552,7 +529,7 @@ function DriverBoxCard({
 
       <div
         style={{
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           borderRadius: 8,
           padding: "0.85rem",
           backgroundColor: "rgba(234, 241, 251, 0.35)",
@@ -567,7 +544,7 @@ function DriverBoxCard({
               borderRadius: 8,
               backgroundColor: "#fff",
               color: "var(--airmail-ink)",
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
             }}
           >
             <StatusIcon size={18} />
@@ -575,16 +552,10 @@ function DriverBoxCard({
 
           <div style={{ minWidth: 0 }}>
             <div className="tracking-code mb-1">STATUS OPERASIONAL</div>
-            <div
-              className="body-font fw-semibold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-            >
+            <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
               {statusMeta.description}
             </div>
-            <div
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}
-            >
+            <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}>
               {canArrive ? delayInfo.label : safeText(trip.notes, "Tidak ada catatan trip.")}
             </div>
           </div>
@@ -598,10 +569,7 @@ function DriverBoxCard({
           ))}
 
           {shipments.length > 3 && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-mid)", fontSize: "0.78rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-mid)", fontSize: "0.78rem" }}>
               +{shipments.length - 3} shipment lainnya di dalam box
             </p>
           )}
@@ -617,7 +585,7 @@ function DriverBoxCard({
           onClick={() => onViewBox(trip)}
           className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
           style={{
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             color: "var(--airmail-ink)",
             borderRadius: 6,
             minHeight: 42,
@@ -697,7 +665,7 @@ function MiniBox({ label, value }) {
   return (
     <div
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.72rem",
         backgroundColor: "#fff",
@@ -705,10 +673,7 @@ function MiniBox({ label, value }) {
       }}
     >
       <div className="tracking-code mb-1">{label}</div>
-      <div
-        className="body-font fw-semibold text-truncate"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}
-      >
+      <div className="body-font fw-semibold text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}>
         {safeText(value)}
       </div>
     </div>
@@ -720,16 +685,10 @@ function EmptyState() {
     <SoftCard>
       <div className="text-center py-5">
         <Truck size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2
-          className="header-font fw-bold mt-3 mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Belum ada box yang dibawa
         </h2>
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           Box pickup atau delivery aktif akan muncul di sini.
         </p>
       </div>
@@ -742,10 +701,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat dashboard driver...
         </span>
       </div>
@@ -759,17 +715,11 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat dashboard driver
         </h2>
 
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
 
@@ -814,11 +764,7 @@ function Toast({ toast, onClose }) {
         }}
       >
         <div className="d-flex align-items-start gap-2">
-          {isError ? (
-            <XCircle size={18} color="#c8482a" />
-          ) : (
-            <CheckCircle2 size={18} color="var(--airmail-mid)" />
-          )}
+          {isError ? <XCircle size={18} color="#c8482a" /> : <CheckCircle2 size={18} color="var(--airmail-mid)" />}
           <div>
             <div
               className="body-font fw-semibold mb-1"
@@ -827,10 +773,7 @@ function Toast({ toast, onClose }) {
               {toast.title}
             </div>
             {toast.message && (
-              <div
-                className="body-font"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}
-              >
+              <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}>
                 {toast.message}
               </div>
             )}
@@ -861,7 +804,7 @@ function ModalShell({ children, maxWidth = 460 }) {
         style={{
           maxWidth,
           borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           overflow: "hidden",
         }}
       >
@@ -893,28 +836,18 @@ function CancelPickupModal({ trip, reason, onChangeReason, onClose, onConfirm, i
           </div>
 
           <div>
-            <h2
-              className="header-font fw-bold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-            >
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
               Batalkan Pickup Box?
             </h2>
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}
-            >
-              Trip {trip.code} akan ditandai batal. Gunakan ini hanya kalau pickup memang tidak
-              jadi.
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+              Trip {trip.code} akan ditandai batal. Gunakan ini hanya kalau pickup memang tidak jadi.
             </p>
           </div>
         </div>
 
         <div className="tracking-row mb-3" style={{ borderRadius: 8 }}>
           <div className="tracking-code mb-1">BOX</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
             {safeText(trip.box?.code)}
           </div>
         </div>
@@ -927,7 +860,7 @@ function CancelPickupModal({ trip, reason, onChangeReason, onClose, onConfirm, i
           placeholder="Contoh: pickup tertunda karena box salah / belum siap."
           className="form-control body-font mb-3"
           style={{
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             borderRadius: 8,
             boxShadow: "none",
             color: "var(--airmail-ink)",
@@ -942,7 +875,7 @@ function CancelPickupModal({ trip, reason, onChangeReason, onClose, onConfirm, i
             disabled={isLoading}
             className="btn fw-semibold flex-fill"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 44,
@@ -996,16 +929,10 @@ function DeliveryConfirmModal({ trip, onClose, onScan }) {
           </div>
 
           <div>
-            <h2
-              className="header-font fw-bold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-            >
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
               Konfirmasi Delivery
             </h2>
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
               Lanjut ke halaman detail box untuk scan / konfirmasi delivery shipment di dalam box.
             </p>
           </div>
@@ -1023,7 +950,7 @@ function DeliveryConfirmModal({ trip, onClose, onScan }) {
             onClick={onClose}
             className="btn fw-semibold flex-fill"
             style={{
-              border: "1px solid var(--airmail-pale)",
+              border: "1px solid #c3c6d6",
               color: "var(--airmail-ink)",
               borderRadius: 6,
               minHeight: 44,
@@ -1120,15 +1047,12 @@ export default function DriverDashboardPage() {
 
         shipmentResults.forEach((result, index) => {
           const trip = activeRows[index];
-          shipmentMap[trip.id] =
-            result.status === "fulfilled" ? resolveDriverTripShipments(result.value) : [];
+          shipmentMap[trip.id] = result.status === "fulfilled" ? resolveDriverTripShipments(result.value) : [];
         });
 
         setShipmentsByTrip(shipmentMap);
       } catch (error) {
-        setErrorMessage(
-          error?.response?.data?.message || error?.message || "Gagal memuat dashboard driver.",
-        );
+        setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat dashboard driver.");
       } finally {
         setIsLoading(false);
         setIsFetching(false);
@@ -1151,13 +1075,9 @@ export default function DriverDashboardPage() {
   }, [trips]);
 
   const stats = useMemo(() => {
-    const todayTrips = trips.filter(
-      (trip) => isToday(trip.created_at) || isToday(trip.departed_at),
-    );
+    const todayTrips = trips.filter((trip) => isToday(trip.created_at) || isToday(trip.departed_at));
     const carryingTrips = trips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status));
-    const completedToday = trips.filter(
-      (trip) => trip.status === "completed" && isToday(trip.completed_at),
-    );
+    const completedToday = trips.filter((trip) => trip.status === "completed" && isToday(trip.completed_at));
     const carriedShipments = carryingTrips.reduce((total, trip) => {
       return total + getTripShipmentCount(trip, shipmentsByTrip[trip.id] || []);
     }, 0);
@@ -1279,26 +1199,17 @@ export default function DriverDashboardPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Operasional driver {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Dashboard Driver
               </h1>
 
               <div className="d-flex align-items-center gap-2">
                 <Truck size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                >
+                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
                   {safeText(profile?.name || user?.name, "Driver")}
                 </span>
               </div>
@@ -1324,9 +1235,7 @@ export default function DriverDashboardPage() {
 
           {isLoading && <LoadingState />}
 
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />}
 
           {!isLoading && !errorMessage && (
             <div className="row g-4">
@@ -1446,17 +1355,14 @@ export default function DriverDashboardPage() {
                       <InfoRow label="DRIVER" value={profile?.name || user?.name} />
                       <InfoRow label="TRIP AKTIF" value={`${activeTrips.length} trip`} />
                       <InfoRow label="BOX DALAM PERJALANAN" value={`${stats.carryingBoxes} box`} />
-                      <InfoRow
+                      {/* <InfoRow
                         label="DELAY TOMBOL SAMPAI"
                         value={`${ARRIVE_DELAY_MINUTES} menit setelah pickup`}
-                      />
+                      /> */}
                     </div>
                   </SoftCard>
 
-                  <SoftCard
-                    className="mt-3 d-none d-lg-block"
-                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                  >
+                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                     <div className="d-flex align-items-center gap-2 mb-2">
                       <RefreshCcw size={16} color="var(--airmail-ink)" />
                       <div className="tracking-code">CATATAN</div>
@@ -1466,8 +1372,8 @@ export default function DriverDashboardPage() {
                       className="body-font mb-0"
                       style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
                     >
-                      Alur driver: pickup box, tunggu jeda perjalanan, tandai sampai lokasi, lalu
-                      konfirmasi delivery melalui scan box.
+                      Alur driver: pickup box, tunggu jeda perjalanan, tandai sampai lokasi, lalu konfirmasi delivery
+                      melalui scan box.
                     </p>
                   </SoftCard>
 

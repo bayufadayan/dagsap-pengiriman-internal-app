@@ -29,7 +29,7 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import axiosInstance from "@/lib/api/axiosInstance";
 
-const PAGE_LIMIT = 10;
+const PAGE_LIMIT = 5;
 
 const CANCELABLE_STATUSES = ["pending", "at_origin", "boxed", "ready_for_pickup"];
 
@@ -194,11 +194,11 @@ function canCancelShipment(shipment) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -226,17 +226,11 @@ function SectionTitle({ icon: Icon, title, description, action }) {
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
             {title}
           </h2>
           {description && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {description}
             </p>
           )}
@@ -250,10 +244,7 @@ function SectionTitle({ icon: Icon, title, description, action }) {
 
 function FieldLabel({ children }) {
   return (
-    <label
-      className="body-font fw-semibold mb-1"
-      style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-    >
+    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
       {children}
     </label>
   );
@@ -287,7 +278,7 @@ function SearchBox({ value, onChange, onSubmit, isLoading }) {
       }}
       className="d-flex align-items-center gap-2"
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 6,
         minHeight: 44,
         padding: "0 0.75rem",
@@ -388,10 +379,7 @@ function SummaryTile({ label, value, icon: Icon, tone = "info" }) {
   const selectedTone = tones[tone] || tones.info;
 
   return (
-    <div
-      className="tracking-row d-flex align-items-center justify-content-between gap-3"
-      style={{ borderRadius: 8 }}
-    >
+    <div className="tracking-row d-flex align-items-center justify-content-between gap-3" style={{ borderRadius: 8 }}>
       <div>
         <div className="tracking-code mb-1">{label}</div>
         <div
@@ -426,11 +414,7 @@ function ShipmentSummary({ summary, isRoundTripOnly }) {
       <SectionTitle
         icon={Package}
         title="Ringkasan"
-        description={
-          isRoundTripOnly
-            ? "Data sedang difilter round trip."
-            : "Berdasarkan data yang sedang tampil."
-        }
+        description={isRoundTripOnly ? "Data sedang difilter round trip." : "Berdasarkan data yang sedang tampil."}
       />
 
       <div className="d-flex flex-column gap-2">
@@ -460,20 +444,12 @@ function EmptyState({ isFiltered }) {
           <PackageSearch size={24} />
         </div>
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment"}
         </h2>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
-          {isFiltered
-            ? "Coba ubah kata kunci atau status filter."
-            : "Shipment yang Anda buat akan muncul di sini."}
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
+          {isFiltered ? "Coba ubah kata kunci atau status filter." : "Shipment yang Anda buat akan muncul di sini."}
         </p>
       </div>
     </SoftCard>
@@ -485,10 +461,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-4">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat shipment...
         </span>
       </div>
@@ -501,16 +474,10 @@ function ErrorState({ message, onRetry }) {
     <SoftCard>
       <div className="text-center py-4">
         <XCircle size={28} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat shipment
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba lagi."}
         </p>
 
@@ -573,16 +540,10 @@ function Toast({ toast, onClose }) {
         </div>
 
         <div className="flex-grow-1" style={{ minWidth: 0 }}>
-          <div
-            className="body-font fw-semibold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-          >
+          <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
             {isError ? "Terjadi Kesalahan" : "Berhasil"}
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}>
             {toast.message}
           </div>
         </div>
@@ -659,19 +620,12 @@ function CannotCancelModal({ shipment, message, onClose, onTrack }) {
         </div>
 
         <div className="tracking-row mb-3">
-          <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
-          <div
-            className="body-font fw-semibold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-          >
+          <div className="tracking-code mb-1 fw-bold">{safeText(shipment?.code)}</div>
+          <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
             Status saat ini: {statusMeta.label}
           </div>
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.82rem" }}
-          >
-            {message ||
-              "Shipment yang sudah diproses lebih lanjut perlu ditangani lewat tracking atau komplain."}
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.82rem" }}>
+            {message || "Shipment yang sudah diproses lebih lanjut perlu ditangani lewat tracking atau komplain."}
           </p>
         </div>
 
@@ -712,14 +666,7 @@ function CannotCancelModal({ shipment, message, onClose, onTrack }) {
   );
 }
 
-function CancelShipmentModal({
-  shipment,
-  reason,
-  onReasonChange,
-  onClose,
-  onSubmit,
-  isSubmitting,
-}) {
+function CancelShipmentModal({ shipment, reason, onReasonChange, onClose, onSubmit, isSubmitting }) {
   return (
     <ModalShell onClose={isSubmitting ? undefined : onClose}>
       <div className="p-3 p-md-4">
@@ -750,10 +697,7 @@ function CancelShipmentModal({
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">SHIPMENT</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
             {safeText(shipment?.code)} · {safeText(shipment?.recipient_name)}
           </div>
         </div>
@@ -840,10 +784,7 @@ function TrackingModal({ shipment, data, isLoading, error, onClose, onRetry }) {
         {isLoading && (
           <div className="d-flex align-items-center justify-content-center gap-2 py-5">
             <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-            <span
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-            >
+            <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
               Memuat tracking...
             </span>
           </div>
@@ -852,16 +793,10 @@ function TrackingModal({ shipment, data, isLoading, error, onClose, onRetry }) {
         {!isLoading && error && (
           <div className="text-center py-4">
             <XCircle size={28} color="#c8482a" className="mb-2" />
-            <p
-              className="body-font fw-semibold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-            >
+            <p className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
               Gagal memuat tracking
             </p>
-            <p
-              className="body-font mb-3"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-            >
+            <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
               {error}
             </p>
             <button
@@ -896,19 +831,15 @@ function TrackingModal({ shipment, data, isLoading, error, onClose, onRetry }) {
         )}
 
         {!isLoading && !error && timeline.length > 0 && (
-          <div
-            className="d-flex flex-column gap-2"
-            style={{ maxHeight: "62vh", overflowY: "auto" }}
-          >
+          <div className="d-flex flex-column gap-2" style={{ maxHeight: "62vh", overflowY: "auto" }}>
             {timeline.map((item, index) => {
               const statusMeta = getStatusMeta(item.shipment_status || item.status);
               const StatusIcon = statusMeta.icon;
               const actorName = item.actor?.name || item.actor_name || "Sistem";
-              const locationName =
-                item.location?.name || item.toLocation?.name || item.fromLocation?.name || "-";
+              const locationName = item.location?.name || item.toLocation?.name || item.fromLocation?.name || "-";
 
               return (
-                <div key={item.id || `${item.event_type}-${index}`} className="tracking-row">
+                <div key={item.id || `${item.event_type}-${index}`} className="tracking-row border-bottom pb-2">
                   <div className="d-flex align-items-start gap-3">
                     <div
                       className="d-flex align-items-center justify-content-center flex-shrink-0"
@@ -931,9 +862,7 @@ function TrackingModal({ shipment, data, isLoading, error, onClose, onRetry }) {
                         >
                           {String(item.event_type || "status_changed").replaceAll("_", " ")}
                         </div>
-                        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-                          {statusMeta.label}
-                        </span>
+                        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
                       </div>
 
                       <div
@@ -969,7 +898,7 @@ function ActionMenu({ shipment, isOpen, onToggle, onDetail, onTrack, onCancel })
           width: 34,
           height: 34,
           borderRadius: 6,
-          border: "1px solid var(--airmail-pale)",
+          border: "1px solid #c3c6d6",
           color: "var(--airmail-ink)",
           backgroundColor: "#fff",
         }}
@@ -985,7 +914,7 @@ function ActionMenu({ shipment, isOpen, onToggle, onDetail, onTrack, onCancel })
             top: "calc(100% + 6px)",
             width: 190,
             zIndex: 20,
-            border: "1px solid var(--airmail-pale)",
+            border: "1px solid #c3c6d6",
             borderRadius: 8,
             overflow: "hidden",
             boxShadow: "0 10px 28px rgba(26,43,76,0.1)",
@@ -1045,9 +974,7 @@ function ShipmentCard({
   const statusMeta = getStatusMeta(shipment.status);
   const StatusIcon = statusMeta.icon;
   const originName = getLocationName(shipment.origin_location || shipment.originLocation);
-  const destinationName = getLocationName(
-    shipment.destination_location || shipment.destinationLocation,
-  );
+  const destinationName = getLocationName(shipment.destination_location || shipment.destinationLocation);
   const currentName = getLocationName(shipment.current_location || shipment.currentLocation);
 
   return (
@@ -1057,6 +984,7 @@ function ShipmentCard({
         backgroundColor: "#fff",
         borderRadius: 8,
         padding: "1rem",
+        border: "1px solid #c3c6d6",
       }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3">
@@ -1066,7 +994,7 @@ function ShipmentCard({
           className="border-0 bg-transparent text-start p-0 flex-grow-1"
           style={{ minWidth: 0 }}
         >
-          <div className="tracking-code mb-1">{safeText(shipment.code)}</div>
+          <div className="tracking-code mb-1 fw-medium">{safeText(shipment.code)}</div>
 
           <div
             className="body-font fw-semibold mb-2 text-truncate"
@@ -1077,9 +1005,7 @@ function ShipmentCard({
         </button>
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          <span
-            className={`status-stamp status-stamp--${statusMeta.variant} d-none d-md-inline-flex`}
-          >
+          <span className={`status-stamp status-stamp--${statusMeta.variant} d-none d-md-inline-flex`}>
             {statusMeta.label}
           </span>
 
@@ -1105,9 +1031,7 @@ function ShipmentCard({
       </div>
 
       <div className="d-flex align-items-center justify-content-between gap-2 d-md-none mb-2">
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
 
         <button
           type="button"
@@ -1131,16 +1055,12 @@ function ShipmentCard({
         style={{ borderTop: "1px solid var(--airmail-pale)" }}
       >
         <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-          <StatusIcon
-            size={16}
-            color="var(--airmail-ink)"
-            style={{ opacity: 0.7, flexShrink: 0 }}
-          />
+          <StatusIcon size={16} color="var(--airmail-ink)" style={{ opacity: 0.7, flexShrink: 0 }} />
           <span
             className="body-font text-truncate"
             style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.78rem" }}
           >
-            Posisi: {currentName}
+            Posisi: <span className="fw-bold">{currentName}</span>
           </span>
         </div>
 
@@ -1158,28 +1078,19 @@ function ShipmentCard({
           <div className="row g-2">
             <div className="col-12">
               <div className="tracking-code mb-1">KETERANGAN STATUS</div>
-              <p
-                className="body-font mb-0"
-                style={{ color: "var(--airmail-ink)", opacity: 0.66, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.66, fontSize: "0.8rem" }}>
                 {statusMeta.description}
               </p>
             </div>
             <div className="col-6">
               <div className="tracking-code mb-1">ASAL</div>
-              <div
-                className="body-font text-truncate"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}
-              >
+              <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}>
                 {originName}
               </div>
             </div>
             <div className="col-6">
               <div className="tracking-code mb-1">TUJUAN</div>
-              <div
-                className="body-font text-truncate"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}
-              >
+              <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}>
                 {destinationName}
               </div>
             </div>
@@ -1239,12 +1150,9 @@ export default function MyShipmentPage() {
   const summary = useMemo(() => {
     return {
       total: pagination.totalData || 0,
-      active: shipments.filter(
-        (item) => !["completed", "confirmed", "delivered", "cancelled"].includes(item.status),
-      ).length,
-      done: shipments.filter((item) =>
-        ["completed", "confirmed", "delivered"].includes(item.status),
-      ).length,
+      active: shipments.filter((item) => !["completed", "confirmed", "delivered", "cancelled"].includes(item.status))
+        .length,
+      done: shipments.filter((item) => ["completed", "confirmed", "delivered"].includes(item.status)).length,
       cancelled: shipments.filter((item) => item.status === "cancelled").length,
     };
   }, [shipments, pagination.totalData]);
@@ -1340,8 +1248,7 @@ export default function MyShipmentPage() {
     if (!canCancelShipment(shipment)) {
       setCannotCancelState({
         shipment,
-        message:
-          "Shipment ini sudah masuk proses lanjutan, jadi pembatalan langsung tidak tersedia dari halaman ini.",
+        message: "Shipment ini sudah masuk proses lanjutan, jadi pembatalan langsung tidak tersedia dari halaman ini.",
       });
       return;
     }
@@ -1389,24 +1296,18 @@ export default function MyShipmentPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Daftar shipment yang Anda buat
               </p>
 
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 My Shipments
               </h1>
             </div>
 
             <button
               type="button"
-              onClick={() => navigate("/user/create-shipment")}
+              onClick={() => navigate("/user/shipments/new")}
               className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
               style={{
                 backgroundColor: "var(--airmail-mid)",
@@ -1426,7 +1327,7 @@ export default function MyShipmentPage() {
             <div className="col-12 col-lg-8">
               <SoftCard className="mb-3">
                 <div className="row g-2 align-items-center">
-                  <div className="col-12 col-md-7">
+                  <div className="col-12 col-md-10">
                     <SearchBox
                       value={searchInput}
                       onChange={setSearchInput}
@@ -1435,7 +1336,7 @@ export default function MyShipmentPage() {
                     />
                   </div>
 
-                  <div className="col-12 col-md-3">
+                  <div className="col-12 col-md-3 d-none">
                     <RoundTripToggle isActive={isRoundTripOnly} onChange={handleRoundTripChange} />
                   </div>
 
@@ -1445,7 +1346,7 @@ export default function MyShipmentPage() {
                       onClick={handleResetSearch}
                       className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                       style={{
-                        border: "1px solid var(--airmail-pale)",
+                        border: "1px solid #c3c6d6",
                         color: "var(--airmail-ink)",
                         borderRadius: 6,
                         minHeight: 44,
@@ -1458,20 +1359,16 @@ export default function MyShipmentPage() {
                   </div>
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-3 scrollbar-thin-x">
                   <StatusFilter activeFilter={activeFilter} onChange={handleChangeFilter} />
                 </div>
               </SoftCard>
 
               {isLoading && <LoadingState />}
 
-              {!isLoading && errorMessage && (
-                <ErrorState message={errorMessage} onRetry={fetchShipments} />
-              )}
+              {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchShipments} />}
 
-              {!isLoading && !errorMessage && shipments.length === 0 && (
-                <EmptyState isFiltered={isFiltered} />
-              )}
+              {!isLoading && !errorMessage && shipments.length === 0 && <EmptyState isFiltered={isFiltered} />}
 
               {!isLoading && !errorMessage && shipments.length > 0 && (
                 <>
@@ -1484,14 +1381,10 @@ export default function MyShipmentPage() {
                         isSummaryOpen={expandedShipmentId === shipment.id}
                         onActionToggle={(event) => {
                           event.stopPropagation();
-                          setOpenActionId((current) =>
-                            current === shipment.id ? null : shipment.id,
-                          );
+                          setOpenActionId((current) => (current === shipment.id ? null : shipment.id));
                         }}
                         onSummaryToggle={() => {
-                          setExpandedShipmentId((current) =>
-                            current === shipment.id ? null : shipment.id,
-                          );
+                          setExpandedShipmentId((current) => (current === shipment.id ? null : shipment.id));
                         }}
                         onDetail={() => openDetail(shipment)}
                         onTrack={() => openTracking(shipment)}
@@ -1529,9 +1422,7 @@ export default function MyShipmentPage() {
 
                     <button
                       type="button"
-                      disabled={
-                        (pagination.page || page) >= (pagination.totalPage || 1) || isFetching
-                      }
+                      disabled={(pagination.page || page) >= (pagination.totalPage || 1) || isFetching}
                       onClick={() => setPage((current) => current + 1)}
                       className="btn fw-semibold"
                       style={{
@@ -1541,10 +1432,7 @@ export default function MyShipmentPage() {
                         minHeight: 40,
                         padding: "0 0.9rem",
                         fontSize: "0.82rem",
-                        opacity:
-                          (pagination.page || page) >= (pagination.totalPage || 1) || isFetching
-                            ? 0.5
-                            : 1,
+                        opacity: (pagination.page || page) >= (pagination.totalPage || 1) || isFetching ? 0.5 : 1,
                       }}
                     >
                       Berikutnya
@@ -1569,7 +1457,7 @@ export default function MyShipmentPage() {
                     <div className="d-flex flex-column gap-2">
                       <button
                         type="button"
-                        onClick={() => navigate("/user/create-shipment")}
+                        onClick={() => navigate("/user/shipments/new")}
                         className="tracking-row d-flex align-items-center justify-content-between gap-3 border-0 text-start"
                         style={{ backgroundColor: "#fff" }}
                       >
@@ -1593,11 +1481,7 @@ export default function MyShipmentPage() {
                         style={{ backgroundColor: "#fff", opacity: isFetching ? 0.65 : 1 }}
                       >
                         <span className="d-flex align-items-center gap-3">
-                          {isFetching ? (
-                            <Loader2 size={17} className="spin" />
-                          ) : (
-                            <RefreshCcw size={17} />
-                          )}
+                          {isFetching ? <Loader2 size={17} className="spin" /> : <RefreshCcw size={17} />}
                           <span
                             className="body-font fw-semibold"
                             style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}

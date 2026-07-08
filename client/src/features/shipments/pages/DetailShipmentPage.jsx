@@ -38,7 +38,7 @@ import {
   getArrivalLocationLabel,
   getTrackingLogs,
   canShowCancelButton,
-  canAttemptCancel
+  canAttemptCancel,
 } from "../utils/shipmentMeta";
 import { getLocationName, getLocationSubtitle } from "../utils/locationHelpers";
 
@@ -69,18 +69,12 @@ function SectionTitle({ icon: Icon, title, description, action }) {
         </div>
 
         <div>
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
             {title}
           </h2>
 
           {description && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {description}
             </p>
           )}
@@ -95,9 +89,10 @@ function SectionTitle({ icon: Icon, title, description, action }) {
 function InfoRow({ label, value }) {
   return (
     <div className="tracking-row">
-      <div className="tracking-code mb-1">{label}</div>
+      <div className="tracking-code mb-1 fw-medium">{label}</div>
       <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
         {fallbackText(value)}
+        
       </div>
     </div>
   );
@@ -107,7 +102,7 @@ function RoutePoint({ title, location, isCurrent }) {
   return (
     <div
       style={{
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.9rem",
         backgroundColor: isCurrent ? "rgba(234, 241, 251, 0.55)" : "#fff",
@@ -119,17 +114,11 @@ function RoutePoint({ title, location, isCurrent }) {
         <span className="tracking-code">{title}</span>
       </div>
 
-      <h3
-        className="header-font fw-bold mb-1"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}
-      >
+      <h3 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}>
         {getLocationName(location)}
       </h3>
 
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-      >
+      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
         {getLocationSubtitle(location)}
       </p>
     </div>
@@ -140,10 +129,7 @@ function ItemCard({ item, index }) {
   const imageUrl = resolveAssetUrl(item?.img_item_url);
 
   return (
-    <div
-      className="tracking-row d-flex align-items-center justify-content-between gap-3"
-      style={{ borderRadius: 8 }}
-    >
+    <div className="tracking-row d-flex align-items-center justify-content-between gap-3" style={{ borderRadius: 8 }}>
       <div className="d-flex align-items-center gap-3" style={{ minWidth: 0 }}>
         <div
           className="d-flex align-items-center justify-content-center flex-shrink-0"
@@ -212,9 +198,7 @@ function TrackingTimelineItem({ log, isLast, shipment }) {
   const Icon = meta.icon;
   const statusMeta = getStatusMeta(log?.shipment_status);
   const locationName = getLocationName(log?.location);
-  const actorName = log?.actor?.name || log?.actor_name;
 
-  // [BARU] Override label default dengan label lokasi (Transit/Sampai Tujuan) jika relevan
   const arrivalLabel = getArrivalLocationLabel(log, shipment);
   const displayLabel = arrivalLabel || meta.label;
 
@@ -248,29 +232,20 @@ function TrackingTimelineItem({ log, isLast, shipment }) {
 
       <div className="pb-3" style={{ minWidth: 0 }}>
         <div className="d-flex align-items-center gap-2 flex-wrap mb-1">
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
             {displayLabel}
           </div>
 
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-            {statusMeta.label}
-          </span>
+          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
         </div>
 
-        <div
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}
-        >
+        <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}>
           {fallbackText(log?.notes, meta.description)}
         </div>
 
         <div className="tracking-code mt-1">
           {formatDate(log?.created_at)}
           {locationName !== "-" ? ` · ${locationName}` : ""}
-          {actorName ? ` · ${actorName}` : ""}
         </div>
       </div>
     </div>
@@ -288,22 +263,12 @@ function DeliveryProofCard({ proof, index }) {
         <div style={{ minWidth: 0 }}>
           <div className="tracking-code mb-1">BUKTI {String(index + 1).padStart(2, "0")}</div>
 
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
-            {fallbackText(
-              proof?.receiver_name || proof?.uploadedBy?.name || proof?.createdBy?.name,
-              "Bukti diterima",
-            )}
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+            {fallbackText(proof?.receiver_name || proof?.uploadedBy?.name || proof?.createdBy?.name, "Bukti diterima")}
           </div>
 
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-          >
-            {fallbackText(proof?.notes || proof?.description, "Tidak ada catatan")} ·{" "}
-            {formatDate(proof?.created_at)}
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
+            {fallbackText(proof?.notes || proof?.description, "Tidak ada catatan")} · {formatDate(proof?.created_at)}
           </div>
         </div>
 
@@ -337,25 +302,17 @@ function ComplaintCard({ complaint, index }) {
         <div style={{ minWidth: 0 }}>
           <div className="tracking-code mb-1">KOMPLAIN {String(index + 1).padStart(2, "0")}</div>
 
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
             {fallbackText(complaint?.title || complaint?.subject || "Komplain Shipment")}
           </div>
 
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
             {fallbackText(complaint?.description || complaint?.notes, "Tidak ada deskripsi")} ·{" "}
             {formatDate(complaint?.created_at)}
           </div>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
     </div>
   );
@@ -366,10 +323,7 @@ function LoadingState() {
     <SoftContainer>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat detail shipment...
         </span>
       </div>
@@ -383,17 +337,11 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat detail shipment
         </h2>
 
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang halaman."}
         </p>
 
@@ -424,17 +372,11 @@ function EmptyState() {
       <div className="text-center py-5">
         <Package size={30} color="var(--airmail-ink)" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Detail shipment tidak ditemukan
         </h2>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           Data shipment kosong atau sudah tidak tersedia.
         </p>
       </div>
@@ -549,16 +491,10 @@ function QrModal({ shipment, onClose, onDownload, onPrint }) {
 
             {items.map((item, index) => (
               <div key={item.id || index} className="tracking-row">
-                <div
-                  className="body-font fw-semibold"
-                  style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-                >
+                <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                   {String(index + 1).padStart(2, "0")}. {fallbackText(item?.item_name)}
                 </div>
-                <div
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-                >
+                <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
                   Qty {fallbackText(item?.quantity, 0)}
                   {item?.description ? ` · ${item.description}` : ""}
                 </div>
@@ -635,10 +571,7 @@ function CancelConfirmModal({ reason, onChangeReason, onClose, onConfirm, isSubm
           </button>
         </div>
 
-        <label
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-        >
+        <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
           Alasan pembatalan
         </label>
         <textarea
@@ -715,19 +648,12 @@ function CannotCancelModal({ message, onClose }) {
           <AlertCircle size={25} />
         </div>
 
-        <h2
-          className="header-font fw-bold mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}
-        >
+        <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}>
           Shipment Tidak Bisa Dibatalkan
         </h2>
 
-        <p
-          className="body-font mb-4"
-          style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.86rem" }}
-        >
-          {message ||
-            "Shipment sudah masuk ke proses operasional lanjutan, sehingga tidak bisa dibatalkan."}
+        <p className="body-font mb-4" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.86rem" }}>
+          {message || "Shipment sudah masuk ke proses operasional lanjutan, sehingga tidak bisa dibatalkan."}
         </p>
 
         <button
@@ -756,10 +682,7 @@ function ToastMessage({ type = "error", message, onClose }) {
   const isError = type === "error";
 
   return (
-    <div
-      className="position-fixed end-0 top-0 m-3"
-      style={{ zIndex: 1060, maxWidth: 360, width: "calc(100% - 2rem)" }}
-    >
+    <div className="position-fixed end-0 top-0 m-3" style={{ zIndex: 1060, maxWidth: 360, width: "calc(100% - 2rem)" }}>
       <div
         className="d-flex align-items-start gap-2"
         style={{
@@ -771,10 +694,7 @@ function ToastMessage({ type = "error", message, onClose }) {
         }}
       >
         <AlertCircle size={18} color={isError ? "#c8482a" : "var(--airmail-mid)"} />
-        <div
-          className="body-font flex-grow-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-        >
+        <div className="body-font flex-grow-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
           {message}
         </div>
         <button
@@ -838,9 +758,7 @@ export default function DetailShipmentPage() {
         setTrackingResponse(trackingResult.value?.data?.data || trackingResult.value?.data || null);
       }
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.message || error?.message || "Gagal memuat detail shipment.",
-      );
+      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail shipment.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -946,26 +864,18 @@ export default function DetailShipmentPage() {
                 Kembali
               </button>
 
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Detail shipment / {id}
                 {isRefreshing ? " · memperbarui..." : ""}
               </p>
 
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h1
-                  className="header-font fw-bold mb-0"
-                  style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-                >
+                <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                   {fallbackText(shipment?.code, "Shipment Detail")}
                 </h1>
 
                 {shipment && (
-                  <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-                    {statusMeta.label}
-                  </span>
+                  <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
                 )}
               </div>
             </div>
@@ -1014,92 +924,89 @@ export default function DetailShipmentPage() {
 
           {isLoading && <LoadingState />}
 
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={() => fetchShipmentDetail()} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchShipmentDetail()} />}
 
           {!isLoading && !errorMessage && !shipment && <EmptyState />}
 
           {!isLoading && !errorMessage && shipment && (
             <>
-              <SoftContainer className="mb-4">
-                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                  <div className="d-flex align-items-start gap-3">
-                    <div
-                      className="d-flex align-items-center justify-content-center flex-shrink-0"
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 8,
-                        backgroundColor: "var(--airmail-pale)",
-                        color: "var(--airmail-ink)",
-                      }}
-                    >
-                      <StatusIcon size={21} />
-                    </div>
-
-                    <div>
-                      <div className="tracking-code mb-1">STATUS SAAT INI</div>
-
-                      <h2
-                        className="header-font fw-bold mb-1"
-                        style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-                      >
-                        {statusMeta.label}
-                      </h2>
-
-                      <p
-                        className="body-font mb-0"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                      >
-                        {statusMeta.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    {shipment.is_round_trip && (
-                      <span
-                        className="d-inline-flex align-items-center gap-1 body-font fw-semibold"
-                        style={{
-                          color: "var(--airmail-mid)",
-                          backgroundColor: "var(--airmail-pale)",
-                          borderRadius: 999,
-                          padding: "0.4rem 0.7rem",
-                          fontSize: "0.76rem",
-                        }}
-                      >
-                        <RotateCcw size={14} />
-                        Round Trip
-                      </span>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/user/tracking/${shipment.id}`, {
-                          state: { code: shipment.code },
-                        })
-                      }
-                      className="btn d-flex align-items-center gap-2 fw-semibold"
-                      style={{
-                        border: "1px solid var(--airmail-pale)",
-                        color: "var(--airmail-ink)",
-                        borderRadius: 6,
-                        minHeight: 38,
-                        fontSize: "0.8rem",
-                      }}
-                    >
-                      <Clock3 size={15} />
-                      Lihat Tracking Detail
-                    </button>
-                  </div>
-                </div>
-              </SoftContainer>
-
               <div className="row g-4">
                 <div className="col-12 col-lg-8">
                   <div className="d-flex flex-column gap-3">
+                    <SoftContainer>
+                      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                        <div className="d-flex align-items-start gap-3">
+                          <div
+                            className="d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: 8,
+                              backgroundColor: "var(--airmail-pale)",
+                              color: "var(--airmail-ink)",
+                            }}
+                          >
+                            <StatusIcon size={21} />
+                          </div>
+
+                          <div>
+                            <div className="tracking-code mb-1">STATUS SAAT INI</div>
+
+                            <h2
+                              className="header-font fw-bold mb-1"
+                              style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
+                            >
+                              {statusMeta.label}
+                            </h2>
+
+                            <p
+                              className="body-font mb-0"
+                              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+                            >
+                              {statusMeta.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="d-flex flex-wrap align-items-center gap-2">
+                          {shipment.is_round_trip && (
+                            <span
+                              className="d-inline-flex align-items-center gap-1 body-font fw-semibold"
+                              style={{
+                                color: "var(--airmail-mid)",
+                                backgroundColor: "var(--airmail-pale)",
+                                borderRadius: 999,
+                                padding: "0.4rem 0.7rem",
+                                fontSize: "0.76rem",
+                              }}
+                            >
+                              <RotateCcw size={14} />
+                              Round Trip
+                            </span>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(`/user/tracking/${shipment.id}`, {
+                                state: { code: shipment.code },
+                              })
+                            }
+                            className="btn d-flex align-items-center gap-2 fw-semibold"
+                            style={{
+                              border: "1px solid var(--airmail-pale)",
+                              color: "var(--airmail-ink)",
+                              borderRadius: 6,
+                              minHeight: 38,
+                              fontSize: "0.8rem",
+                            }}
+                          >
+                            <Clock3 size={15} />
+                            Lihat Tracking Detail
+                          </button>
+                        </div>
+                      </div>
+                    </SoftContainer>
                     <SoftContainer>
                       <SectionTitle
                         icon={MapPin}
@@ -1113,11 +1020,7 @@ export default function DetailShipmentPage() {
                         </div>
 
                         <div className="col-12 col-md-2 d-flex align-items-center justify-content-center">
-                          <ArrowRight
-                            size={22}
-                            color="var(--airmail-ink)"
-                            style={{ opacity: 0.45 }}
-                          />
+                          <ArrowRight size={22} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
                         </div>
 
                         <div className="col-12 col-md-5">
@@ -1126,11 +1029,7 @@ export default function DetailShipmentPage() {
                       </div>
 
                       <div className="mt-3">
-                        <RoutePoint
-                          title="POSISI SAAT INI"
-                          location={shipment.currentLocation}
-                          isCurrent
-                        />
+                        <RoutePoint title="POSISI SAAT INI" location={shipment.currentLocation} isCurrent />
                       </div>
                     </SoftContainer>
 
@@ -1191,7 +1090,7 @@ export default function DetailShipmentPage() {
                       <SectionTitle
                         icon={Clock3}
                         title="Tracking Shipment"
-                        description="Riwayat aktivitas shipment dari backend."
+                        description="Riwayat aktivitas shipment"
                       />
 
                       {trackingLogs.length === 0 && (
@@ -1288,7 +1187,8 @@ export default function DetailShipmentPage() {
                       </div>
                     </SoftContainer>
 
-                    <SoftContainer>
+                    {/* Dihide dlu */}
+                    <SoftContainer className="d-none">
                       <SectionTitle
                         icon={MessageSquareWarning}
                         title="Komplain"
@@ -1310,11 +1210,7 @@ export default function DetailShipmentPage() {
                         )}
 
                         {complaints.map((complaint, index) => (
-                          <ComplaintCard
-                            key={complaint.id || index}
-                            complaint={complaint}
-                            index={index}
-                          />
+                          <ComplaintCard key={complaint.id || index} complaint={complaint} index={index} />
                         ))}
                       </div>
                     </SoftContainer>
@@ -1361,10 +1257,7 @@ export default function DetailShipmentPage() {
                 <div className="col-12 col-lg-4">
                   <div className="position-sticky" style={{ top: 24 }}>
                     <SoftContainer>
-                      <div
-                        className="airmail-stripe mb-3"
-                        style={{ height: 6, borderRadius: 999 }}
-                      />
+                      <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
                       <SectionTitle
                         icon={QrCode}
@@ -1457,25 +1350,16 @@ export default function DetailShipmentPage() {
                       />
 
                       <div className="d-flex flex-column gap-2">
-                        <InfoRow
-                          label="BOX SAAT INI"
-                          value={shipment.currentBox?.code || "Belum masuk box"}
-                        />
+                        <InfoRow label="BOX SAAT INI" value={shipment.currentBox?.code || "Belum masuk box"} />
 
-                        <InfoRow
-                          label="STATUS BOX"
-                          value={shipment.currentBox?.status || "Belum tersedia"}
-                        />
+                        <InfoRow label="STATUS BOX" value={shipment.currentBox?.status || "Belum tersedia"} />
 
                         <InfoRow
                           label="DRIVER TRIP"
                           value={shipment.currentDriverTrip?.code || "Belum ada driver trip"}
                         />
 
-                        <InfoRow
-                          label="STATUS TRIP"
-                          value={shipment.currentDriverTrip?.status || "Belum tersedia"}
-                        />
+                        <InfoRow label="STATUS TRIP" value={shipment.currentDriverTrip?.status || "Belum tersedia"} />
 
                         <InfoRow label="BUKTI TERIMA" value={`${deliveryProofs.length} bukti`} />
 
@@ -1491,20 +1375,11 @@ export default function DetailShipmentPage() {
                       />
 
                       <div className="d-flex flex-column gap-2">
-                        <InfoRow
-                          label="TRIP BERANGKAT"
-                          value={formatDate(shipment.currentDriverTrip?.departed_at)}
-                        />
+                        <InfoRow label="TRIP BERANGKAT" value={formatDate(shipment.currentDriverTrip?.departed_at)} />
 
-                        <InfoRow
-                          label="TRIP TIBA"
-                          value={formatDate(shipment.currentDriverTrip?.arrived_at)}
-                        />
+                        <InfoRow label="TRIP TIBA" value={formatDate(shipment.currentDriverTrip?.arrived_at)} />
 
-                        <InfoRow
-                          label="TRIP SELESAI"
-                          value={formatDate(shipment.currentDriverTrip?.completed_at)}
-                        />
+                        <InfoRow label="TRIP SELESAI" value={formatDate(shipment.currentDriverTrip?.completed_at)} />
                       </div>
                     </SoftContainer>
                   </div>
@@ -1534,10 +1409,7 @@ export default function DetailShipmentPage() {
         )}
 
         {isCannotCancelOpen && (
-          <CannotCancelModal
-            message={cannotCancelMessage}
-            onClose={() => setIsCannotCancelOpen(false)}
-          />
+          <CannotCancelModal message={cannotCancelMessage} onClose={() => setIsCannotCancelOpen(false)} />
         )}
 
         <ToastMessage message={toast} type="info" onClose={() => setToast("")} />

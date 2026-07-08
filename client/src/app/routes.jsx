@@ -72,12 +72,11 @@ export default function AppRoutes() {
             <Route path="/user/dashboard" element={<UserDashboardPage />} />
 
             <Route path="/user/shipments" element={<MyShipmentPage />} />
+            <Route path="/user/shipments/new" element={<CreateShipmentPage />} />
             <Route path="/user/shipments/:id" element={<DetailShipmentPage />} />
 
             <Route path="/user/incoming" element={<MyShipmentIncomingPage />} />
             <Route path="/user/incoming/:id" element={<IncomingShipmentDetailPage />} />
-
-            <Route path="/user/create-shipment" element={<CreateShipmentPage />} />
 
             <Route path="/user/tracking" element={<TrackingShipmentPage />} />
             <Route path="/user/tracking/:id" element={<TrackingDetailPage />} />
@@ -111,7 +110,7 @@ export default function AppRoutes() {
 
             <Route path="/pic/scan" element={<PicScanPage />} />
             <Route path="/pic/scan/run" element={<PicScanExecutePage />} />
-            
+
             <Route path="/pic/me" element={<MyProfile />} />
           </Route>
 

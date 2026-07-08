@@ -28,7 +28,7 @@ import {
   getLocationId,
   getLocationName,
   getLocationSubtitle,
-  getUserSubtitle
+  getUserSubtitle,
 } from "@/features/shipments/utils/shipmentFormatters";
 import { searchLocations } from "@/features/shipments/api/locationApi";
 import { searchUsers } from "../api/userApi";
@@ -174,6 +174,7 @@ export default function CreateShipmentPage() {
 
     try {
       const uploadedUrls = await uploadItemImages();
+      console.log("TESTI", uploadedUrls);
 
       const payload = {
         shipment_category: shipmentCategory,
@@ -182,18 +183,22 @@ export default function CreateShipmentPage() {
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
         recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
-        recipient_alias: recipientAlias || null,
+        recipient_alias: recipientPrefix ? `${recipientPrefix} ${recipientAlias}` : recipientAlias || null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
         is_round_trip: isRoundTrip,
         notes: notes.trim() || null,
-        items: items.map((item) => ({
-          item_name: item.item_name.trim(),
-          quantity: Number(item.quantity) || 1,
-          description: item.description?.trim() || null,
-          img_item_url: uploadedUrls[item.fieldName] || null,
-        })),
+        items: items.map((item) => {
+          console.log("ini 1", uploadedUrls[item.fieldName.trim()]);
+          console.log("ini 2", uploadedUrls[item.fieldName]);
+          return {
+            item_name: item.item_name.trim(),
+            quantity: Number(item.quantity) || 1,
+            description: item.description?.trim() || null,
+            img_item_url: uploadedUrls[item.fieldName.trim()] || null,
+          };
+        }),
       };
 
       const response = await axiosInstance.post("/shipments", payload);
@@ -248,7 +253,7 @@ export default function CreateShipmentPage() {
               }}
             >
               {isSubmitting ? <Loader2 size={16} /> : <Send size={16} />}
-              {isSubmitting ? "Mengirim..." : "Kirim Request"}
+              {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
             </MyButton>
           </div>
 
@@ -268,69 +273,74 @@ export default function CreateShipmentPage() {
             </div>
           )}
 
-          <SoftContainer className="mb-4">
-            <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-              <div className="d-flex align-items-start gap-2">
-                <div
-                  className="d-flex align-items-center justify-content-center flex-shrink-0"
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 8,
-                    backgroundColor: "var(--airmail-pale)",
-                    color: "var(--airmail-ink)",
-                  }}
-                >
-                  <MapPin size={18} />
-                </div>
-
-                <div>
-                  <div className="tracking-code mb-1">LOKASI ASAL</div>
-                  <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
-                    {originLocationName}
-                  </h2>
-                  <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.8rem" }}>
-                    {overrideOrigin ? "Lokasi asal diganti manual." : "Default dari akun yang sedang login."}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsOriginEditable((current) => !current)}
-                className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
-                style={{
-                  border: "1px solid var(--airmail-pale)",
-                  color: "var(--airmail-ink)",
-                  borderRadius: 6,
-                  minHeight: 42,
-                  fontSize: "0.82rem",
-                }}
-              >
-                <Edit3 size={15} />
-                {isOriginEditable ? "Batal Ganti" : "Ganti Asal"}
-              </button>
-            </div>
-
-            {isOriginEditable && (
-              <div className="mt-3">
-                <SearchSelect
-                  label="Pilih Lokasi Asal Baru"
-                  placeholder="Cari lokasi asal..."
-                  searchFn={searchLocations}
-                  selectedOption={overrideOrigin}
-                  getSubtitle={getLocationSubtitle}
-                  onChange={(item) => {
-                    setOverrideOrigin(item);
-                    setIsOriginEditable(false);
-                  }}
-                />
-              </div>
-            )}
-          </SoftContainer>
-
           <div className="row g-4">
             <div className="col-12 col-lg-8">
+              <SoftContainer className="mb-4">
+                <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                  <div className="d-flex align-items-start gap-2">
+                    <div
+                      className="d-flex align-items-center justify-content-center flex-shrink-0"
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 8,
+                        backgroundColor: "var(--airmail-pale)",
+                        color: "var(--airmail-ink)",
+                      }}
+                    >
+                      <MapPin size={18} />
+                    </div>
+
+                    <div>
+                      <div className="tracking-code mb-1">LOKASI ASAL</div>
+                      <h2
+                        className="header-font fw-bold mb-1"
+                        style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
+                      >
+                        {originLocationName}
+                      </h2>
+                      <p
+                        className="body-font mb-0"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.8rem" }}
+                      >
+                        {overrideOrigin ? "Lokasi asal diganti manual." : "Default dari akun yang sedang login."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsOriginEditable((current) => !current)}
+                    className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    style={{
+                      border: "1px solid var(--airmail-pale)",
+                      color: "var(--airmail-ink)",
+                      borderRadius: 6,
+                      minHeight: 42,
+                      fontSize: "0.82rem",
+                    }}
+                  >
+                    <Edit3 size={15} />
+                    {isOriginEditable ? "Batal Ganti" : "Ganti Asal"}
+                  </button>
+                </div>
+
+                {isOriginEditable && (
+                  <div className="mt-3">
+                    <SearchSelect
+                      label="Pilih Lokasi Asal Baru"
+                      placeholder="Cari lokasi asal..."
+                      searchFn={searchLocations}
+                      selectedOption={overrideOrigin}
+                      getSubtitle={getLocationSubtitle}
+                      onChange={(item) => {
+                        setOverrideOrigin(item);
+                        setIsOriginEditable(false);
+                      }}
+                    />
+                  </div>
+                )}
+              </SoftContainer>
               <div className="d-flex flex-column gap-3">
                 <SoftContainer>
                   <SectionTitle icon={MapPin} title="Lokasi Tujuan" description="Tentukan tujuan akhir pengiriman." />
@@ -384,11 +394,7 @@ export default function CreateShipmentPage() {
                 </SoftContainer>
 
                 <SoftContainer>
-                  <SectionTitle
-                    icon={Package}
-                    title="Kategori Pengiriman"
-                    description="Pilih jenis kiriman kamu."
-                  />
+                  <SectionTitle icon={Package} title="Kategori Pengiriman" description="Pilih jenis kiriman kamu." />
 
                   <div className="col-12 mt-1">
                     <FieldLabel>Jenis Item</FieldLabel>
@@ -535,12 +541,7 @@ export default function CreateShipmentPage() {
                       </div>
 
                       <div className="col-12 col-md-6">
-                        <TextField
-                          id="pengirim-nama"
-                          label="Pengirim"
-                          value={currentUser?.name || "-"}
-                          disabled
-                        />
+                        <TextField id="pengirim-nama" label="Pengirim" value={currentUser?.name || "-"} disabled />
                       </div>
 
                       <div className="col-12 col-md-6">
@@ -695,7 +696,11 @@ export default function CreateShipmentPage() {
                 </SoftContainer>
 
                 <SoftContainer>
-                  <SectionTitle icon={FileImage} title="Catatan Pengiriman" description="Instruksi tambahan untuk PIC atau driver." />
+                  <SectionTitle
+                    icon={FileImage}
+                    title="Catatan Pengiriman"
+                    description="Instruksi tambahan untuk PIC atau driver."
+                  />
                   <TextAreaField
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
@@ -703,24 +708,19 @@ export default function CreateShipmentPage() {
                   />
                 </SoftContainer>
 
-                <button
+                <MyButton
                   type="button"
+                  maxWidth="full"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
+                  className="font-normal"
                   style={{
-                    backgroundColor: "var(--airmail-mid)",
-                    color: "var(--airmail-white)",
-                    borderRadius: 6,
-                    border: "none",
-                    minHeight: 48,
-                    fontSize: "0.9rem",
                     opacity: isSubmitting ? 0.7 : 1,
                   }}
                 >
                   {isSubmitting ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
-                  {isSubmitting ? "Mengirim..." : "Kirim Request"}
-                </button>
+                  {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
+                </MyButton>
               </div>
             </div>
 
@@ -807,11 +807,17 @@ export default function CreateShipmentPage() {
           </div>
         </div>
 
-        {editingItem && <ItemModal initialItem={editingItem} onSave={handleSaveItem} onClose={() => setEditingItem(null)} />}
+        {editingItem && (
+          <ItemModal initialItem={editingItem} onSave={handleSaveItem} onClose={() => setEditingItem(null)} />
+        )}
 
         <ToastNotice message={toastError} onClose={() => setToastError("")} />
 
-        <SuccessModal shipment={createdShipment} onDetail={goToCreatedShipmentDetail} onDashboard={() => navigate("/user/dashboard")} />
+        <SuccessModal
+          shipment={createdShipment}
+          onDetail={goToCreatedShipmentDetail}
+          onDashboard={() => navigate("/user/dashboard")}
+        />
       </div>
     </MainLayout>
   );

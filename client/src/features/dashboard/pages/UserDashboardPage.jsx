@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock3,
-  FileWarning,
   Info,
   Loader2,
   MapPin,
@@ -27,7 +26,7 @@ const QUICK_ACTIONS = [
     label: "Buat Kiriman",
     description: "Ajukan pengiriman baru",
     icon: PackagePlus,
-    path: "/user/create-shipment",
+    path: "/user/shipments/new",
   },
   {
     label: "Daftar Kiriman",
@@ -47,12 +46,12 @@ const QUICK_ACTIONS = [
     icon: PackageSearch,
     path: "/user/tracking",
   },
-  {
-    label: "Buat Komplain",
-    description: "Laporkan kendala pengiriman",
-    icon: FileWarning,
-    path: "/user/complaints/create",
-  },
+  // {
+  //   label: "Buat Komplain",
+  //   description: "Laporkan kendala pengiriman",
+  //   icon: FileWarning,
+  //   path: "/user/complaints/create",
+  // },
 ];
 
 const INFO_ITEMS = [
@@ -87,11 +86,6 @@ function getStatusMeta(status) {
     delivered: { label: "Terkirim", variant: "done" },
     confirmed: { label: "Dikonfirmasi", variant: "done" },
     completed: { label: "Selesai", variant: "done" },
-    return_requested: { label: "Retur Diminta", variant: "urgent" },
-    returning: { label: "Proses Retur", variant: "urgent" },
-    cancelled: { label: "Dibatalkan", variant: "urgent" },
-    complaint: { label: "Komplain", variant: "urgent" },
-    issue: { label: "Bermasalah", variant: "urgent" },
   };
 
   return (
@@ -135,11 +129,11 @@ function getToneColors(tone) {
 function SoftCard({ children, className = "", style }) {
   return (
     <div
-      className={`kpi-card ${className}`}
+      className={`kpi-card ${className} bg-white`}
       style={{
         padding: "1.15rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
         ...style,
       }}
@@ -209,11 +203,11 @@ function StatTile({ label, value, icon: Icon, tone }) {
 
   return (
     <div
-      className="kpi-card h-100"
+      className="kpi-card h-100 bg-white"
       style={{
         padding: "0.95rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         boxShadow: "none",
       }}
     >
@@ -305,7 +299,7 @@ function IncomingShipmentCard({ shipment }) {
       className="text-start bg-white flex-shrink-0"
       style={{
         width: 238,
-        border: "1px solid var(--airmail-pale)",
+        border: "1px solid #c3c6d6",
         borderRadius: 8,
         padding: "0.9rem",
       }}
@@ -404,7 +398,7 @@ function RecentShipmentRow({ shipment }) {
     <button
       type="button"
       onClick={() => navigate(`/user/shipments/${shipment.id}`)}
-      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 bg-transparent"
+      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 bg-transparent border-bottom py-2"
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{shipment?.code || "-"}</div>
@@ -479,11 +473,10 @@ function QuickActionButton({ action }) {
     <button
       type="button"
       onClick={() => navigate(action.path)}
-      className="d-flex align-items-center gap-3 w-100 text-start bg-white"
+      className="d-flex align-items-center gap-3 w-100 text-start bg-white border"
       style={{
         padding: "0.75rem",
         borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
       }}
     >
       <div
@@ -571,9 +564,10 @@ function InfoRow({ item }) {
   );
 }
 
+// Informasi di hilangkan dulu
 function ImportantInfo({ items }) {
   return (
-    <SoftCard>
+    <SoftCard className="d-none">
       <SectionTitle
         icon={Info}
         title="Informasi"

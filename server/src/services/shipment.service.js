@@ -1,7 +1,8 @@
 import { Op } from 'sequelize';
 import { AppError } from '#errors/app.error';
 import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS, } from '#constants/enums.constants';
-import { generateShipmentCode } from '#utils/shipmentCodeGenerator';
+import { generateCode } from '#utils/codeGenerator';
+import { CODE_PREFIX } from '#constants/enums.constants';
 import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
 import { createBoxService, scanShipmentToBoxService, getOpenBoxService } from '#services/box.service';
 import db from '#database/models/index';
@@ -276,7 +277,7 @@ export const getAllShipmentsService = async (query) => {
 
 export const createShipmentStandardService = async (userId, payload, options = {}) => {
   const run = async (transaction) => {
-    await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
+    const originLocation = await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
     await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
     await validateActiveUser(payload.sender_id, 'Pengirim', transaction);
     await validateActiveUser(payload.recipient_id, 'Penerima', transaction);
@@ -288,7 +289,8 @@ export const createShipmentStandardService = async (userId, payload, options = {
       }
     }
 
-    const code = await generateShipmentCode(Shipment, { transaction });
+    const date = new Date().toLocaleDateString('en-CA');
+    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date)
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const shipment = await Shipment.create(
@@ -705,7 +707,9 @@ export const createReturnShipmentService = async (shipmentId, userId, payload) =
       throw new AppError('Return shipment untuk pengiriman ini sudah ada', 409);
     }
 
-    const code = await generateShipmentCode(Shipment, { transaction });
+    const originLocation = await validateActiveLocation(parentShipment.destination_location_id, 'Lokasi asal', transaction);
+    const date = new Date().toLocaleDateString('en-CA');
+    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date)
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const returnShipment = await Shipment.create(
