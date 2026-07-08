@@ -1169,21 +1169,27 @@ function PickupShipmentModal({
   setSelectedShipmentIds,
   destinationName,
   sourceName,
+  sourceFlowType,
   isLoading,
   errorMessage,
   onClose,
   onContinue,
 }) {
+  const isPicLess = sourceFlowType === "pic_less";
+  const isSelectable = isPicLess;
+
   const allSelected = shipments.length > 0 && selectedShipmentIds.length === shipments.length;
   const selectedCount = selectedShipmentIds.length;
 
   const toggleShipment = (shipmentId) => {
+    if (!isSelectable) return;
     setSelectedShipmentIds((current) =>
       current.includes(shipmentId) ? current.filter((id) => id !== shipmentId) : [...current, shipmentId],
     );
   };
 
   const toggleAll = () => {
+    if (!isSelectable) return;
     setSelectedShipmentIds(allSelected ? [] : shipments.map((item) => item.shipment.id));
   };
 
@@ -1262,16 +1268,40 @@ function PickupShipmentModal({
           </div>
         </div>
 
+        {!isPicLess && (
+          <div
+            className="mb-3 p-3"
+            style={{
+              border: "1px solid #e3b341",
+              backgroundColor: "rgba(227, 179, 65, 0.12)",
+              borderRadius: 10,
+              color: "var(--airmail-ink)",
+              fontSize: "0.82rem",
+              lineHeight: 1.55,
+            }}
+          >
+            Lokasi asal box ini, <strong>{safeText(sourceName)}</strong>, memiliki PIC yang bertanggung jawab
+            memverifikasi shipment. Karena itu, driver tidak dapat meng-uncheck shipment satu per satu — semua shipment
+            akan otomatis ikut dibawa. Jika ada shipment yang kurang atau tidak tersedia secara fisik, silakan hubungi
+            PIC lokasi tersebut sebelum melanjutkan pickup
+          </div>
+        )}
+
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
           <label
             className="d-inline-flex align-items-center gap-2 body-font mb-0"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+            style={{
+              color: "var(--airmail-ink)",
+              fontSize: "0.84rem",
+              opacity: isSelectable ? 1 : 0.5,
+              cursor: isSelectable ? "pointer" : "not-allowed",
+            }}
           >
             <input
               type="checkbox"
               checked={allSelected}
               onChange={toggleAll}
-              disabled={isLoading || shipments.length === 0}
+              disabled={isLoading || shipments.length === 0 || !isSelectable}
             />
             Pilih semua shipment
           </label>
@@ -1310,14 +1340,15 @@ function PickupShipmentModal({
                     border: `1px solid ${isChecked ? "var(--airmail-mid)" : "var(--airmail-pale)"}`,
                     borderRadius: 10,
                     backgroundColor: isChecked ? "rgba(234, 241, 251, 0.45)" : "#fff",
-                    cursor: isLoading ? "not-allowed" : "pointer",
+                    cursor: isLoading || !isSelectable ? "not-allowed" : "pointer",
+                    opacity: isSelectable ? 1 : 0.6,
                   }}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggleShipment(shipmentId)}
-                    disabled={isLoading}
+                    disabled={isLoading || !isSelectable}
                     className="mt-1 flex-shrink-0"
                   />
 
@@ -1875,12 +1906,15 @@ export default function DriverScanPage() {
         throw new Error("Box ini belum punya shipment aktif untuk dibawa.");
       }
 
+      const sourceFlowType = await fetchLocationFlowType(fromLocationId)
+
       setPickupSelection({
         matchedBox,
         fromLocationId,
         toLocationId,
         sourceName: getLocationName(matchedTarget?.fromLocation || matchedBox.location),
         destinationName: destination?.name || toLocationId,
+        sourceFlowType,
         shipmentRows,
         selectedShipmentIds: shipmentRows.map((item) => item.shipment.id),
         notes: `Pickup box ${matchedBox.code} menuju ${destination?.name || toLocationId} melalui scan driver`,
@@ -2015,7 +2049,7 @@ export default function DriverScanPage() {
       const arriveResponse = await axiosInstance.post(`/driver-trips/${pendingDeliveryTrip.id}/arrive`, {
         notes: proofUrl,
       });
-      
+
       const arriveData = resolveData(arriveResponse);
       const affectedShipments = arriveData?.affected_shipments ?? arriveData?.affectedShipments ?? "semua";
 
@@ -2321,6 +2355,7 @@ export default function DriverScanPage() {
           <PickupShipmentModal
             box={pickupSelection.matchedBox}
             shipments={pickupSelection.shipmentRows}
+            sourceFlowType={pickupSelection.sourceFlowType}
             selectedShipmentIds={pickupSelection.selectedShipmentIds}
             setSelectedShipmentIds={(updater) => {
               setPickupSelection((current) => {

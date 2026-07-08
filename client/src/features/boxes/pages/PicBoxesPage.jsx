@@ -1165,34 +1165,70 @@ function ScanShipmentModal({ box, suffixCode, setSuffixCode, scanDate, setScanDa
         </div>
 
         <div className="mb-3">
-          <FieldLabel>Kode Shipment (2 Digit)</FieldLabel>
-          <div className="d-flex align-items-stretch">
+          <div className="d-flex align-items-center justify-content-between mb-1">
+            <FieldLabel>Kode Shipment</FieldLabel>
+            <span className="fw-semibold" style={{ fontSize: "0.75rem", color: "var(--airmail-ink)", opacity: 0.55 }}>
+              2 Digit Akhir
+            </span>
+          </div>
+
+          <div
+            className="d-flex align-items-stretch overflow-hidden shadow-sm"
+            style={{
+              borderRadius: 8,
+              border: "1px solid #c3c6d6",
+              backgroundColor: isSubmitting ? "var(--airmail-pale)" : "#fff",
+              transition: "border-color 0.2s ease",
+            }}
+          >
             <div
               className="d-flex align-items-center px-3"
               style={{
                 backgroundColor: "var(--airmail-pale)",
-                border: "1px solid #c3c6d6",
-                borderRight: "none",
-                borderRadius: "6px 0 0 6px",
+                borderRight: "1px solid #c3c6d6",
                 color: "var(--airmail-ink)",
                 fontWeight: "600",
                 fontSize: "0.86rem",
+                whiteSpace: "nowrap",
+                letterSpacing: "0.5px",
               }}
             >
               {prefix}
             </div>
+
             <TextInput
               autoFocus
               maxLength={2}
               value={suffixCode}
-              onChange={(event) => setSuffixCode(event.target.value.toUpperCase())}
+              onChange={(event) => {
+                // Biar cuma bisa masukin huruf & angka, lalu otomatis Uppercase
+                const val = event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                setSuffixCode(val);
+              }}
               placeholder="XX"
-              style={{ borderRadius: "0 6px 6px 0", flexGrow: 1 }}
+              style={{
+                border: "none",
+                borderRadius: 0,
+                flexGrow: 1,
+                backgroundColor: "transparent",
+                fontSize: "1.05rem",
+                fontWeight: "700",
+                letterSpacing: "3px",
+                textAlign: "center",
+                boxShadow: "none",
+                outline: "none",
+              }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") onSubmit();
+                if (event.key === "Enter" && suffixCode.trim().length === 2) {
+                  onSubmit();
+                }
               }}
               disabled={isSubmitting}
             />
+          </div>
+
+          <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+            Ketik 2 digit terakhir dan tekan <strong>Enter</strong>
           </div>
         </div>
 
@@ -1200,7 +1236,11 @@ function ScanShipmentModal({ box, suffixCode, setSuffixCode, scanDate, setScanDa
           <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
             Batal
           </GhostButton>
-          <PrimaryButton onClick={onSubmit} disabled={isSubmitting || suffixCode.trim().length !== 2} style={{ flex: 1 }}>
+          <PrimaryButton
+            onClick={onSubmit}
+            disabled={isSubmitting || suffixCode.trim().length !== 2}
+            style={{ flex: 1 }}
+          >
             {isSubmitting ? <Loader2 size={16} className="spin" /> : <ScanLine size={16} />}
             Tambah ke Box
           </PrimaryButton>
@@ -1325,11 +1365,11 @@ export default function PicBoxesPage() {
   const [boxShipments, setBoxShipments] = useState([]);
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
   const [scanBox, setScanBox] = useState(null);
-  
+
   // State untuk input modal scan
   const [scanCodeSuffix, setScanCodeSuffix] = useState("");
   const [scanDate, setScanDate] = useState(getTodayDate());
-  
+
   const [scanSuccess, setScanSuccess] = useState(null);
   const [statusBox, setStatusBox] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
