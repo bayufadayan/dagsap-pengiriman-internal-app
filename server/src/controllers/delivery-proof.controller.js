@@ -4,6 +4,7 @@ import {
   deliveryProofQuerySchema,
   searchDeliveryProofQuerySchema,
   updateDeliveryProofSchema,
+  createDeliveryProofSchema,
 } from '#validations/delivery-proof.validation';
 import {
   searchDeliveryProofsService,
@@ -11,6 +12,7 @@ import {
   getDeliveryProofByIdService,
   updateDeliveryProofByIdService,
   deleteDeliveryProofByIdService,
+  createDeliveryProofService,
 } from '#services/delivery-proof.service';
 
 export const searchDeliveryProofs = asyncHandler(async (req, res) => {
@@ -34,6 +36,18 @@ export const getAllDeliveryProofs = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar bukti pengiriman berhasil diambil',
     data: result,
+  });
+});
+
+export const createDeliveryProof = asyncHandler(async (req, res) => {
+  const validatedData = createDeliveryProofSchema.parse(req.body);
+
+  const deliveryProof = await createDeliveryProofService(validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Bukti pengiriman berhasil dibuat',
+    data: deliveryProof,
   });
 });
 
