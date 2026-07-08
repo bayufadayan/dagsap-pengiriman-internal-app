@@ -590,18 +590,18 @@ function TimelineEvent({ item, isLast, shipment }) {
               <MiniInfo label="LOKASI" value={item.location?.name} />
             </div>
 
-            <div className="col-12 col-md-6">
+            <div className="col-12 col-md-6 d-none">
               <MiniInfo
                 label="AKTOR"
                 value={item.actor?.name ? `${item.actor.name} · ${getReadableRole(item.actor.role)}` : "Sistem / tidak tercatat"}
               />
             </div>
 
-            {item.actor?.position && (
+            {/* {item.actor?.position && (
               <div className="col-12 col-md-6">
                 <MiniInfo label="POSISI AKTOR" value={item.actor.position} />
               </div>
-            )}
+            )} */}
 
             {item.box?.code && (
               <div className="col-12 col-md-6">
@@ -1018,7 +1018,7 @@ export default function TrackingDetailPage() {
                     <SectionTitle
                       icon={Package}
                       title="Timeline Shipment"
-                      description="Riwayat lengkap pergerakan shipment, termasuk lokasi, box, trip, dan aktor."
+                      description="Riwayat lengkap pergerakan shipment, termasuk lokasi, box, trip"
                     />
 
                     {timeline.length === 0 && (

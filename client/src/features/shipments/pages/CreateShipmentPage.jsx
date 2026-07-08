@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
+import imageCompression from "browser-image-compression";
 import {
   ArrowLeftRight,
   CheckCircle2,
   Edit3,
   FileImage,
-  Loader2,
+  FileText,
   MapPin,
   Package,
   PackagePlus,
@@ -49,6 +50,8 @@ import ItemModal from "../components/ItemModal";
 import SearchSelect from "../components/SearchSelect";
 import SuccessModal from "../components/SuccessModal";
 import ToastNotice from "../components/ToastNotice";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import CategoryOption from "../components/CategoryOption";
 
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
@@ -136,8 +139,8 @@ export default function CreateShipmentPage() {
     const invalidQuantity = items.find((item) => Number(item.quantity) < 1);
     if (invalidQuantity) return "Jumlah barang minimal 1.";
 
-    const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
-    if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
+    // const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
+    // if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
 
     return "";
   }
@@ -146,9 +149,23 @@ export default function CreateShipmentPage() {
     if (itemsWithPhoto.length === 0) return {};
 
     const formData = new FormData();
-    itemsWithPhoto.forEach((item) => {
-      formData.append(item.fieldName, item.imageFile);
-    });
+    const options = {
+      maxSizeMB: 1, // Target ukuran maksimal
+      maxWidthOrHeight: 1920, // Resolusi maksimal
+      useWebWorker: true,
+    };
+
+    await Promise.all(
+      itemsWithPhoto.map(async (item) => {
+        try {
+          const compressedFile = await imageCompression(item.imageFile, options);
+          formData.append(item.fieldName, compressedFile);
+        } catch (error) {
+          console.error(`Gagal kompres foto ${item.item_name}:`, error);
+          formData.append(item.fieldName, item.imageFile);
+        }
+      }),
+    );
 
     const response = await axiosInstance.post("/uploads/", formData, {
       headers: {
@@ -252,7 +269,7 @@ export default function CreateShipmentPage() {
                 opacity: isSubmitting ? 0.7 : 1,
               }}
             >
-              {isSubmitting ? <Loader2 size={16} /> : <Send size={16} />}
+              {isSubmitting ? <LoadingSpinner color="#FFFFFF" height={16} width={16} /> : <Send size={16} />}
               {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
             </MyButton>
           </div>
@@ -400,31 +417,25 @@ export default function CreateShipmentPage() {
                     <FieldLabel>Jenis Item</FieldLabel>
 
                     <div className="d-flex flex-wrap gap-2 mt-1">
-                      <input
-                        type="radio"
-                        className="btn-check"
+                      <CategoryOption
+                        icon={FileText}
+                        label="Dokumen"
+                        description="Surat, berkas, invoice"
                         name="shipmentCategory"
-                        id="category-document"
                         value="document"
                         checked={shipmentCategory === "document"}
                         onChange={(e) => setShipmentCategory(e.target.value)}
                       />
-                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-document">
-                        Dokumen
-                      </label>
 
-                      <input
-                        type="radio"
-                        className="btn-check"
+                      <CategoryOption
+                        icon={Package}
+                        label="Barang"
+                        description="Paket, produk fisik"
                         name="shipmentCategory"
-                        id="category-goods"
                         value="goods"
                         checked={shipmentCategory === "goods"}
                         onChange={(e) => setShipmentCategory(e.target.value)}
                       />
-                      <label className="btn btn-outline-primary btn-sm" htmlFor="category-goods">
-                        Barang
-                      </label>
                     </div>
                   </div>
                 </SoftContainer>
@@ -452,47 +463,44 @@ export default function CreateShipmentPage() {
                         <FieldLabel>To:</FieldLabel>
 
                         <div className="d-flex flex-wrap gap-2 mb-3">
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-bapak"
-                            value="Bapak"
-                            checked={recipientPrefix === "Bapak"}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-bapak">
-                            Bapak
-                          </label>
+                          {[
+                            { value: "Bapak", label: "Bapak" },
+                            { value: "Ibu", label: "Ibu" },
+                            { value: "", label: "Tidak pakai" },
+                          ].map((option) => {
+                            const isChecked = recipientPrefix === option.value;
 
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-ibu"
-                            value="Ibu"
-                            checked={recipientPrefix === "Ibu"}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-primary btn-sm" htmlFor="prefix-ibu">
-                            Ibu
-                          </label>
-
-                          <input
-                            type="radio"
-                            className="btn-check"
-                            name="recipientPrefix"
-                            id="prefix-none"
-                            value=""
-                            checked={recipientPrefix === ""}
-                            disabled={!canManageRecipient}
-                            onChange={(e) => setRecipientPrefix(e.target.value)}
-                          />
-                          <label className="btn btn-outline-secondary btn-sm" htmlFor="prefix-none">
-                            Tidak pakai
-                          </label>
+                            return (
+                              <label
+                                key={option.label}
+                                htmlFor={`prefix-${option.label.toLowerCase().replace(/\s+/g, "-")}`}
+                                className="body-font fw-semibold"
+                                style={{
+                                  border: `1px solid ${isChecked ? "var(--airmail-mid)" : "#c3c6d6"}`,
+                                  backgroundColor: isChecked ? "var(--airmail-mid)" : "#fff",
+                                  color: isChecked ? "var(--airmail-white)" : "var(--airmail-ink)",
+                                  borderRadius: 999,
+                                  padding: "0.45rem 0.95rem",
+                                  fontSize: "0.82rem",
+                                  cursor: canManageRecipient ? "pointer" : "not-allowed",
+                                  opacity: canManageRecipient ? 1 : 0.5,
+                                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease",
+                                }}
+                              >
+                                <input
+                                  type="radio"
+                                  name="recipientPrefix"
+                                  id={`prefix-${option.label.toLowerCase().replace(/\s+/g, "-")}`}
+                                  value={option.value}
+                                  checked={isChecked}
+                                  disabled={!canManageRecipient}
+                                  onChange={(e) => setRecipientPrefix(e.target.value)}
+                                  className="visually-hidden"
+                                />
+                                {option.label}
+                              </label>
+                            );
+                          })}
                         </div>
 
                         <SearchSelect
@@ -564,7 +572,7 @@ export default function CreateShipmentPage() {
                   <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
                       icon={PackagePlus}
-                      title="Daftar Barang"
+                      title={`Daftar Barang`}
                       description={
                         canManageItems
                           ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
@@ -610,7 +618,7 @@ export default function CreateShipmentPage() {
                         </p>
                       )}
 
-                      {items.map((item, index) => (
+                      {items.map((item) => (
                         <button
                           key={item.id}
                           type="button"
@@ -641,10 +649,9 @@ export default function CreateShipmentPage() {
                             </div>
 
                             <div style={{ minWidth: 0 }}>
-                              <div className="tracking-code mb-1">ITEM {String(index + 1).padStart(2, "0")}</div>
                               <div
-                                className="body-font fw-semibold text-truncate"
-                                style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                                className="body-font fw-semibold text-truncate font-normal"
+                                style={{ color: "var(--airmail-ink)" }}
                               >
                                 {item.item_name}
                               </div>
@@ -718,7 +725,7 @@ export default function CreateShipmentPage() {
                     opacity: isSubmitting ? 0.7 : 1,
                   }}
                 >
-                  {isSubmitting ? <Loader2 size={17} className="spin" /> : <Send size={17} />}
+                  {isSubmitting ? <LoadingSpinner color="#FFFFFF" height={16} width={16} /> : <Send size={17} />}
                   {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
                 </MyButton>
               </div>

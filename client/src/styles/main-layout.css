@@ -85,3 +85,16 @@
     color: var(--airmail-ink);
     opacity: 0.7;
 } */
+
+
+.search-select-item {
+    background-color: white;
+    transition: background-color 0.2s ease-in-out;
+    border: none; 
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.search-select-item:hover {
+    background-color: var(--airmail-pale);  
+}
+

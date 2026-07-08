@@ -3,9 +3,7 @@ import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
 const cleanPayload = (payload = {}) => {
-  return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== undefined)
-  );
+  return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
 
 const buildSearchWhere = (q = '', fields = []) => {
@@ -48,7 +46,11 @@ const buildDeliveryProofWhere = ({ q, shipment_id, uploaded_by_id } = {}) => {
 };
 
 const deliveryProofInclude = [
-  { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+  {
+    model: Shipment,
+    as: 'shipment',
+    attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+  },
   { model: User, as: 'uploadedBy', attributes: userSafeAttributes, required: false },
 ];
 
@@ -116,5 +118,13 @@ export const deleteDeliveryProofByIdService = async (id) => {
     throw new AppError('Bukti pengiriman tidak ditemukan', 404);
   }
 
-  return safeDestroy(deliveryProof, 'Bukti pengiriman tidak dapat dihapus karena masih digunakan oleh data lain');
+  return safeDestroy(
+    deliveryProof,
+    'Bukti pengiriman tidak dapat dihapus karena masih digunakan oleh data lain'
+  );
+};
+
+export const createDeliveryProofService = async (payload) => {
+  const newDeliveryProof = await DeliveryProof.create(cleanPayload(payload));
+  return getDeliveryProofByIdService(newDeliveryProof.id);
 };

@@ -16,14 +16,12 @@ import {
   createBoxService,
   scanShipmentToBoxService,
   lockBoxService,
-  validateActiveLocation
+  validateActiveLocation,
 } from './box.service.js';
 // import { findOrCreateOpenBoxService } from './box.service.js';
 
 const cleanPayload = (payload = {}) => {
-  return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== undefined)
-  );
+  return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
 };
 
 const buildSearchWhere = (q = '', fields = []) => {
@@ -60,6 +58,7 @@ const {
   Shipment,
   ShipmentTracking,
   UserRole,
+  DeliveryProof,
 } = db;
 
 const userSafeAttributes = [
@@ -106,7 +105,14 @@ const shipmentAttributes = [
   'updated_at',
 ];
 
-const buildDriverTripWhere = ({ q, driver_id, box_id, from_location_id, to_location_id, status } = {}) => {
+const buildDriverTripWhere = ({
+  q,
+  driver_id,
+  box_id,
+  from_location_id,
+  to_location_id,
+  status,
+} = {}) => {
   const where = {
     ...buildSearchWhere(q, ['code', 'notes']),
   };
@@ -126,9 +132,7 @@ const driverTripInclude = [
     model: Box,
     as: 'box',
     attributes: boxAttributes,
-    include: [
-      { model: Location, as: 'location', attributes: locationAttributes, required: false },
-    ],
+    include: [{ model: Location, as: 'location', attributes: locationAttributes, required: false }],
   },
   { model: Location, as: 'fromLocation', attributes: locationAttributes },
   { model: Location, as: 'toLocation', attributes: locationAttributes, required: false },
@@ -400,23 +404,16 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
 export const createDriverTripPicLessService = async (actor, payload) => {
   return await sequelize.transaction(async (transaction) => {
     const boxShipmentList = await getBoxShipmentsService(payload.box_id, { transaction });
-    const shipmentIds = boxShipmentList.box_shipments.map(
-      (item) => item.shipment_id
-    );
-    const shipmentDriver = payload.shipments.map(
-      (item) => item.shipment_id
-    );
+    const shipmentIds = boxShipmentList.box_shipments.map((item) => item.shipment_id);
+    const shipmentDriver = payload.shipments.map((item) => item.shipment_id);
 
-    const missingShipmentIds = shipmentIds.filter(
-      (id) => !shipmentDriver.includes(id)
-    );
+    const missingShipmentIds = shipmentIds.filter((id) => !shipmentDriver.includes(id));
 
     const isIdentik =
-      shipmentIds.length === shipmentDriver.length &&
-      missingShipmentIds.length === 0;
+      shipmentIds.length === shipmentDriver.length && missingShipmentIds.length === 0;
 
     if (!isIdentik && missingShipmentIds.length > 0) {
-      const reason = "Shipment dipindahkan oleh sistem";
+      const reason = 'Shipment dipindahkan oleh sistem';
 
       await Promise.all(
         missingShipmentIds.map((shipmentId) =>
@@ -424,22 +421,23 @@ export const createDriverTripPicLessService = async (actor, payload) => {
             payload.box_id,
             actor.id,
             { shipment_id: shipmentId, reason },
-            { transaction },
+            { transaction }
           )
         )
       );
-      console.log("Tahap 1 berhasil");
+      console.log('Tahap 1 berhasil');
 
       const date = new Date().toLocaleDateString('en-CA');
-      const newBox = await createBoxService({
-        location_id: payload.from_location_id,
-        box_date: date,
-        notes: `Auto-generated for PIC-less flow`,
-      },
+      const newBox = await createBoxService(
+        {
+          location_id: payload.from_location_id,
+          box_date: date,
+          notes: `Auto-generated for PIC-less flow`,
+        },
         { transaction }
       );
-      console.log("Tahap 2 berhasil")
-      console.log("Ini box baru", newBox.box.id);
+      console.log('Tahap 2 berhasil');
+      console.log('Ini box baru', newBox.box.id);
 
       await Promise.all(
         missingShipmentIds.map((shipmentId) =>
@@ -454,16 +452,16 @@ export const createDriverTripPicLessService = async (actor, payload) => {
           )
         )
       );
-      console.log("Tahap 3 berhasil")
+      console.log('Tahap 3 berhasil');
     }
 
     await lockBoxService(payload.box_id, actor.id, {}, { transaction });
-    console.log("Tahap 4 berhasil")
+    console.log('Tahap 4 berhasil');
     delete payload.shipments;
-    console.log("Tahap 5 berhasil")
+    console.log('Tahap 5 berhasil');
 
     const driverTrips = await createDriverTripService(actor, payload, { transaction });
-    console.log("Tahap 6 berhasil")
+    console.log('Tahap 6 berhasil');
     return driverTrips;
   });
 };
@@ -482,6 +480,7 @@ export const getDriverTripByIdService = async (id, options = {}) => {
   return driverTrip;
 };
 
+// eslint-disable-next-line no-unused-vars
 export const departDriverTripService = async (id, actor, payload = {}) => {
   const result = await sequelize.transaction(async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
@@ -553,7 +552,7 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
           actor_id: actor.id,
           event_type: SHIPMENT_TRACKING_EVENT_TYPE.DEPARTED,
           shipment_status: SHIPMENT_STATUS.IN_TRANSIT,
-          notes: payload.notes || `Driver berangkat membawa box ${box.code}`,
+          notes: `Driver berangkat membawa box ${box.code}`,
           metadata: {
             box_code: box.code,
             driver_trip_code: driverTrip.code,
@@ -634,13 +633,23 @@ export const arriveDriverTripService = async (id, actor, payload = {}, options =
           actor_id: actor.id,
           event_type: eventType,
           shipment_status: nextStatus,
-          notes: payload.notes || `Driver sampai di lokasi tujuan/transit dengan box ${box.code}`,
+          notes: `Driver sampai di lokasi tujuan/transit dengan box ${box.code}`,
           metadata: {
             box_code: box.code,
             driver_trip_code: driverTrip.code,
             shipment_code: shipment.code,
             is_final_destination: shipment.destination_location_id === driverTrip.to_location_id,
           },
+        },
+        { transaction }
+      );
+
+      await DeliveryProof.create(
+        {
+          shipment_id: shipment.id,
+          uploaded_by_id: actor.id,
+          file_url: payload.notes,
+          notes: null,
         },
         { transaction }
       );
@@ -667,15 +676,18 @@ export const arriveDriverTripService = async (id, actor, payload = {}, options =
 export const arriveDriverTripPicLessService = async (id, actor, payload = {}) => {
   return await sequelize.transaction(async (transaction) => {
     await arriveDriverTripService(id, actor, payload, { transaction });
-    console.log("Arrive berhasil");
+    console.log('Arrive berhasil');
 
     const unloadPayload = {
       ...payload,
-      unload_all: true
+      unload_all: true,
     };
 
     const result = await unloadDriverTripService(id, actor, unloadPayload, { transaction });
-    console.log("Unload berhasil");
+    console.log('Unload berhasil');
+
+    await completeDriverTripService(id, actor, payload, { transaction });
+    console.log('Complete berhasil');
 
     return result;
   });
@@ -687,7 +699,10 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
 
     assertActorCanOperateTrip(driverTrip, actor);
 
-    if (driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED) {
+    if (
+      driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED &&
+      driverTrip.status !== DRIVER_TRIP_STATUS.COMPLETED
+    ) {
       throw new AppError('Trip driver harus sudah sampai sebelum unload', 409);
     }
 
@@ -701,8 +716,8 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
     const selectedBoxShipments = payload.unload_all
       ? activeBoxShipments
       : activeBoxShipments.filter((boxShipment) =>
-        payload.shipment_ids.includes(boxShipment.shipment_id)
-      );
+          payload.shipment_ids.includes(boxShipment.shipment_id)
+        );
 
     if (!selectedBoxShipments.length) {
       throw new AppError('Shipment yang dipilih tidak ditemukan di box aktif ini', 404);
@@ -750,7 +765,7 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
           actor_id: actor.id,
           event_type: SHIPMENT_TRACKING_EVENT_TYPE.SCANNED_BY_PIC_AT_LOCATION,
           shipment_status: nextStatus,
-          notes: payload.notes || `Shipment dikeluarkan dari box ${box.code}`,
+          notes: `Shipment dikeluarkan dari box ${box.code}`,
           metadata: {
             box_code: box.code,
             driver_trip_code: driverTrip.code,
@@ -807,8 +822,8 @@ export const unloadDriverTripService = async (id, actor, payload = {}, options =
   };
 };
 
-export const completeDriverTripService = async (id, actor, payload = {}) => {
-  const result = await sequelize.transaction(async (transaction) => {
+export const completeDriverTripService = async (id, actor, payload = {}, options = {}) => {
+  const run = async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
 
     assertActorCanOperateTrip(driverTrip, actor);
@@ -827,9 +842,12 @@ export const completeDriverTripService = async (id, actor, payload = {}) => {
       lock: transaction.LOCK.UPDATE,
     });
 
-    if (remainingActiveCount > 0) {
-      throw new AppError('Masih ada shipment aktif di box. Unload semua shipment terlebih dahulu', 409);
-    }
+    // if (remainingActiveCount > 0) {
+    //   throw new AppError(
+    //     'Masih ada shipment aktif di box. Unload semua shipment terlebih dahulu',
+    //     409
+    //   );
+    // }
 
     const now = new Date();
 
@@ -856,11 +874,17 @@ export const completeDriverTripService = async (id, actor, payload = {}) => {
       driver_trip_id: driverTrip.id,
       remaining_active_count: remainingActiveCount,
     };
-  });
+  };
+
+  const result = options.transaction
+    ? await run(options.transaction)
+    : await sequelize.transaction(run);
+
+  const currentTransaction = options.transaction ? options.transaction : null;
 
   return {
     ...result,
-    trip: await getDriverTripByIdService(id),
+    trip: await getDriverTripByIdService(id, { transaction: currentTransaction }),
   };
 };
 
@@ -883,7 +907,10 @@ export const deleteDriverTripByIdService = async (id) => {
     throw new AppError('Trip driver tidak ditemukan', 404);
   }
 
-  return safeDestroy(driverTrip, 'Trip driver tidak dapat dihapus karena masih digunakan oleh data lain');
+  return safeDestroy(
+    driverTrip,
+    'Trip driver tidak dapat dihapus karena masih digunakan oleh data lain'
+  );
 };
 
 export const getDriverTripShipmentsService = async (id) => {
@@ -936,9 +963,24 @@ export const getDriverTripShipmentsService = async (id) => {
         include: [
           { model: User, as: 'sender', attributes: userSafeAttributes, required: false },
           { model: User, as: 'recipient', attributes: userSafeAttributes, required: false },
-          { model: Location, as: 'originLocation', attributes: locationAttributes, required: false },
-          { model: Location, as: 'destinationLocation', attributes: locationAttributes, required: false },
-          { model: Location, as: 'currentLocation', attributes: locationAttributes, required: false },
+          {
+            model: Location,
+            as: 'originLocation',
+            attributes: locationAttributes,
+            required: false,
+          },
+          {
+            model: Location,
+            as: 'destinationLocation',
+            attributes: locationAttributes,
+            required: false,
+          },
+          {
+            model: Location,
+            as: 'currentLocation',
+            attributes: locationAttributes,
+            required: false,
+          },
         ],
       },
       {

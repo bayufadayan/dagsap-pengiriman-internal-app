@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock3,
   ImagePlus,
-  Loader2,
   MapPin,
   Package,
   PackageCheck,
@@ -26,6 +25,7 @@ import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 import Greeting from "@/features/dashboard/components/Greeting";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 const PAGE_LIMIT = 100;
 
@@ -97,9 +97,7 @@ function getStatusMeta(status) {
     picked_up: { label: "Dibawa", variant: "transit" },
   };
 
-  return (
-    map[normalizedStatus] || { label: normalizedStatus.replaceAll("_", " "), variant: "pending" }
-  );
+  return map[normalizedStatus] || { label: normalizedStatus.replaceAll("_", " "), variant: "pending" };
 }
 
 function resolveRows(response) {
@@ -164,14 +162,7 @@ function findTripByScannedCode(trips, scannedCode) {
 
   return trips.find((trip) => {
     const box = getTripBox(trip);
-    const candidates = [
-      box?.code,
-      box?.img_qrcode_url,
-      trip?.code,
-      trip?.box_code,
-      trip?.qr_code,
-      trip?.img_qrcode_url,
-    ]
+    const candidates = [box?.code, box?.img_qrcode_url, trip?.code, trip?.box_code, trip?.qr_code, trip?.img_qrcode_url]
       .filter(Boolean)
       .map((item) => normalizeScannedCode(item));
 
@@ -244,18 +235,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -268,25 +253,14 @@ function InfoRow({ label, value }) {
   return (
     <div className="tracking-row">
       <div className="tracking-code mb-1">{label}</div>
-      <div
-        className="body-font"
-        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem", wordBreak: "break-word" }}
-      >
+      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem", wordBreak: "break-word" }}>
         {safeText(value)}
       </div>
     </div>
   );
 }
 
-function ActionCard({
-  icon: Icon,
-  title,
-  description,
-  rules = [],
-  buttonLabel,
-  disabled,
-  onClick,
-}) {
+function ActionCard({ icon: Icon, title, description, rules = [], buttonLabel, disabled, onClick }) {
   return (
     <SoftCard style={{ height: "100%" }}>
       <div className="d-flex flex-column h-100">
@@ -303,10 +277,7 @@ function ActionCard({
           <Icon size={22} />
         </div>
 
-        <h2
-          className="header-font fw-bold mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}
-        >
+        <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}>
           {title}
         </h2>
 
@@ -326,10 +297,7 @@ function ActionCard({
           {rules.map((rule) => (
             <div key={rule} className="d-flex align-items-start gap-2">
               <CheckCircle2 size={15} color="var(--airmail-mid)" className="flex-shrink-0 mt-1" />
-              <span
-                className="body-font"
-                style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}
-              >
+              <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}>
                 {rule}
               </span>
             </div>
@@ -367,23 +335,18 @@ function TripMiniCard({ trip, actionLabel, icon: Icon, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="tracking-row w-100 text-start border-0"
+      className="tracking-row w-100 text-start border"
       style={{ backgroundColor: "#fff", borderRadius: 8, padding: "0.95rem" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-2">
         <div style={{ minWidth: 0 }}>
-          <div className="tracking-code mb-1">{safeText(trip.code)}</div>
-          <div
-            className="body-font fw-semibold text-truncate"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
-          >
+          {/* <div className="tracking-code mb-1">{safeText(trip.code)}</div> */}
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
             {safeText(box?.code || trip.box_code, "Box belum tersedia")}
           </div>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
 
       <div
@@ -400,10 +363,7 @@ function TripMiniCard({ trip, actionLabel, icon: Icon, onClick }) {
         className="d-flex align-items-center justify-content-between gap-3 pt-2"
         style={{ borderTop: "1px solid var(--airmail-pale)" }}
       >
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
           {trip.departed_at ? `Pickup: ${formatDateTime(trip.departed_at)}` : "Menunggu pickup"}
         </span>
 
@@ -426,16 +386,18 @@ function ModalShell({ children, maxWidth = 520 }) {
       style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
     >
       <div
-        className="bg-white w-100"
+        className="bg-white w-100 d-flex flex-column"
         style={{
           maxWidth,
+          maxHeight: "90vh",
           borderRadius: 10,
           border: "1px solid var(--airmail-pale)",
           overflow: "hidden",
         }}
       >
-        <div className="airmail-stripe" style={{ height: 6 }} />
-        {children}
+        <div className="airmail-stripe" style={{ height: 6, flexShrink: 0 }} />
+
+        <div style={{ overflowY: "auto", flexGrow: 1 }}>{children}</div>
       </div>
     </div>
   );
@@ -461,10 +423,7 @@ function ResultModal({ type, title, message, onRetry, onClose, primaryLabel = "S
           <Icon size={26} />
         </div>
 
-        <h2
-          className="header-font fw-bold mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}
-        >
+        <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}>
           {title}
         </h2>
 
@@ -581,9 +540,7 @@ function NativeScanner({ onDetected, disabled, helperText }) {
       } catch (error) {
         if (!isMounted) return;
         setCameraState("error");
-        setCameraMessage(
-          error?.message || "Kamera tidak bisa dibuka. Pakai input manual di bawah.",
-        );
+        setCameraMessage(error?.message || "Kamera tidak bisa dibuka. Pakai input manual di bawah.");
       }
     }
 
@@ -620,12 +577,7 @@ function NativeScanner({ onDetected, disabled, helperText }) {
             </p>
           </div>
         ) : cameraState === "ready" || cameraState === "loading" ? (
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            style={{ width: "100%", maxHeight: 320, objectFit: "cover" }}
-          />
+          <video ref={videoRef} playsInline muted style={{ width: "100%", maxHeight: 320, objectFit: "cover" }} />
         ) : (
           <div className="text-center p-4">
             <Camera size={60} color="var(--airmail-white)" style={{ opacity: 0.68 }} />
@@ -643,7 +595,7 @@ function NativeScanner({ onDetected, disabled, helperText }) {
             className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
             style={{ backgroundColor: "rgba(26,43,76,0.38)" }}
           >
-            <Loader2 size={22} className="spin" color="#fff" />
+            <LoadingSpinner width={22} height={22} color="#FFFFFF" />
           </div>
         )}
 
@@ -662,40 +614,49 @@ function NativeScanner({ onDetected, disabled, helperText }) {
 
       <div className="p-2 text-center">
         <span className="tracking-code">
-          {cameraState === "ready" && !disabled
-            ? "ARAHKAN QR BOX KE AREA SCAN"
-            : "INPUT MANUAL TERSEDIA"}
+          {cameraState === "ready" && !disabled ? "ARAHKAN QR BOX KE AREA SCAN" : "INPUT MANUAL TERSEDIA"}
         </span>
       </div>
     </div>
   );
 }
 
-function DestinationPicker({ locations, selectedLocationId, onChange, isLoading, warning }) {
+function DestinationPicker({ locations, selectedLocationId, onChange, isLoading, warning, isMissing }) {
   return (
     <div className="mb-3">
-      <div className="tracking-code mb-2">PILIH TUJUAN PICKUP</div>
+      <div className="tracking-code mb-2 d-flex justify-content-between align-items-center">
+        <span>PILIH TUJUAN PICKUP</span>
+        {isMissing && (
+          <span style={{ color: "#c8482a", fontSize: "0.75rem", fontWeight: "bold" }}>*Wajib dipilih dulu</span>
+        )}
+      </div>
       <div
-        className="d-flex align-items-center gap-2"
+        className="d-flex align-items-center gap-2 transition-all"
         style={{
-          border: "1px solid var(--airmail-pale)",
+          border: isMissing ? "1px solid #c8482a" : "1px solid var(--airmail-pale)",
+          backgroundColor: isMissing ? "#fffafa" : "#fff",
           borderRadius: 6,
           minHeight: 46,
           padding: "0 0.75rem",
         }}
       >
-        <MapPin size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+        <MapPin
+          size={16}
+          color={isMissing ? "#c8482a" : "var(--airmail-ink)"}
+          style={{ opacity: isMissing ? 0.8 : 0.5 }}
+        />
         <select
           value={selectedLocationId}
           onChange={(event) => onChange(event.target.value)}
           disabled={isLoading}
-          className="border-0 body-font flex-grow-1 bg-white"
+          className="border-0 body-font flex-grow-1 bg-transparent"
           style={{
             outline: "none",
             boxShadow: "none",
             color: "var(--airmail-ink)",
             fontSize: "0.86rem",
             minWidth: 0,
+            cursor: isLoading ? "wait" : "pointer",
           }}
         >
           <option value="">Pilih lokasi tujuan...</option>
@@ -708,10 +669,7 @@ function DestinationPicker({ locations, selectedLocationId, onChange, isLoading,
       </div>
 
       {isLoading && (
-        <p
-          className="body-font mb-0 mt-2"
-          style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
-        >
+        <p className="body-font mb-0 mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}>
           Memuat daftar lokasi...
         </p>
       )}
@@ -755,9 +713,7 @@ function ManualBoxCodeEntry({
 
   const disabledPrefixLabel =
     sourceLocationId && dateValue
-      ? `${BOX_PREFIX}-${sanitizeLocationCode(sourceLocation?.code || "")}-${formatDateStampFromInputValue(
-        dateValue,
-      )}-`
+      ? `${BOX_PREFIX}-${sanitizeLocationCode(sourceLocation?.code || "")}-${formatDateStampFromInputValue(dateValue)}-`
       : "Pilih lokasi & tanggal dulu";
 
   return (
@@ -828,10 +784,7 @@ function ManualBoxCodeEntry({
         </div>
       </div>
 
-      <p
-        className="body-font mb-2"
-        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-      >
+      <p className="body-font mb-2" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
         Default hari ini. Ganti tanggal kalau box belum diangkut dari hari sebelumnya.
       </p>
 
@@ -844,8 +797,7 @@ function ManualBoxCodeEntry({
               borderRadius: 6,
               minHeight: 46,
               padding: "0 0.75rem",
-              backgroundColor:
-                !sourceLocationId || !dateValue ? "rgba(234, 241, 251, 0.45)" : "#fff",
+              backgroundColor: !sourceLocationId || !dateValue ? "rgba(234, 241, 251, 0.45)" : "#fff",
             }}
           >
             <span
@@ -897,17 +849,14 @@ function ManualBoxCodeEntry({
               opacity: canSubmit ? 1 : 0.55,
             }}
           >
-            {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
+            {isLoading ? <LoadingSpinner width={16} height={16} color="#FFFFFF" /> : <ArrowRight size={16} />}
             Proses
           </button>
         </div>
       </div>
 
       {previewCode && (
-        <p
-          className="body-font mb-0 mt-2"
-          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
-        >
+        <p className="body-font mb-0 mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}>
           Kode lengkap: <strong>{previewCode}</strong>
         </p>
       )}
@@ -930,7 +879,6 @@ function ScannerModal({
   const [manualCode, setManualCode] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
-  // "scan" = pakai kamera, "type" = ketik kode box (lokasi asal + tanggal + 2 digit suffix)
   const [entryMethod, setEntryMethod] = useState("scan");
   const [manualSourceLocationId, setManualSourceLocationId] = useState("");
   const [manualDateValue, setManualDateValue] = useState(getTodayDateInputValue());
@@ -948,13 +896,7 @@ function ScannerModal({
 
   const handleDetected = useCallback(
     (value) => {
-      if (
-        hasSubmitted ||
-        isLoading ||
-        isPickupDestinationMissing ||
-        (isPickup && entryMethod !== "scan")
-      )
-        return;
+      if (hasSubmitted || isLoading || isPickupDestinationMissing || (isPickup && entryMethod !== "scan")) return;
       setHasSubmitted(true);
       onScan(value, { toLocationId: selectedDestinationId });
     },
@@ -1000,189 +942,219 @@ function ScannerModal({
         </div>
 
         {isPickup && (
-          <DestinationPicker
-            locations={locations}
-            selectedLocationId={selectedDestinationId}
-            onChange={(value) => {
-              setSelectedDestinationId(value);
-              setHasSubmitted(false);
-            }}
-            isLoading={isLocationLoading}
-            warning={locationWarning}
-          />
-        )}
-
-        {isPickup && (
-          <div className="d-flex gap-2 mb-3">
-            <button
-              type="button"
-              onClick={() => setEntryMethod("scan")}
-              className="btn fw-semibold flex-grow-1"
-              style={{
-                backgroundColor: entryMethod === "scan" ? "var(--airmail-mid)" : "#fff",
-                color: entryMethod === "scan" ? "var(--airmail-white)" : "var(--airmail-ink)",
-                border: "1px solid var(--airmail-pale)",
-                borderRadius: 6,
-                minHeight: 42,
-                fontSize: "0.84rem",
+          <>
+            <DestinationPicker
+              locations={locations}
+              selectedLocationId={selectedDestinationId}
+              onChange={(value) => {
+                setSelectedDestinationId(value);
+                setHasSubmitted(false);
               }}
-            >
-              Scan QR
-            </button>
-            <button
-              type="button"
-              onClick={() => setEntryMethod("type")}
-              className="btn fw-semibold flex-grow-1"
-              style={{
-                backgroundColor: entryMethod === "type" ? "var(--airmail-mid)" : "#fff",
-                color: entryMethod === "type" ? "var(--airmail-white)" : "var(--airmail-ink)",
-                border: "1px solid var(--airmail-pale)",
-                borderRadius: 6,
-                minHeight: 42,
-                fontSize: "0.84rem",
-              }}
-            >
-              Ketik Kode Box
-            </button>
-          </div>
-        )}
+              isLoading={isLocationLoading}
+              warning={locationWarning}
+              isMissing={isPickupDestinationMissing}
+            />
 
-        {showScannerAndFullCodeInput && (
-          <NativeScanner
-            onDetected={handleDetected}
-            disabled={isScannerDisabled}
-            helperText={
-              isPickupDestinationMissing
-                ? "Pilih lokasi tujuan dulu sebelum scan pickup."
-                : "Sedang memproses scan..."
-            }
-          />
-        )}
-
-        {showManualBoxCodeEntry && (
-          <ManualBoxCodeEntry
-            locations={locations}
-            sourceLocationId={manualSourceLocationId}
-            setSourceLocationId={setManualSourceLocationId}
-            dateValue={manualDateValue}
-            setDateValue={setManualDateValue}
-            suffix={manualSuffix}
-            setSuffix={setManualSuffix}
-            isLoading={isLoading || isPickupDestinationMissing}
-            onSubmit={handleManualBoxCodeSubmit}
-          />
-        )}
-
-        {showScannerAndFullCodeInput && (
-          <form onSubmit={handleSubmit} className="mt-3">
-            <div className="tracking-code mb-2">INPUT MANUAL (KODE LENGKAP)</div>
-            <div className="row g-2">
-              <div className="col-12 col-md">
-                <div
-                  className="d-flex align-items-center gap-2"
-                  style={{
-                    border: "1px solid var(--airmail-pale)",
-                    borderRadius: 6,
-                    minHeight: 46,
-                    padding: "0 0.75rem",
-                  }}
-                >
-                  <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
-                  <input
-                    type="text"
-                    value={manualCode}
-                    onChange={(event) => {
-                      setManualCode(event.target.value);
-                      setHasSubmitted(false);
-                    }}
-                    placeholder="Contoh: BOX-GWJ-20260707-CA"
-                    className="border-0 body-font flex-grow-1"
-                    style={{
-                      outline: "none",
-                      boxShadow: "none",
-                      color: "var(--airmail-ink)",
-                      fontSize: "0.86rem",
-                      minWidth: 0,
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="col-12 col-md-auto">
-                <button
-                  type="submit"
-                  disabled={!manualCode.trim() || isLoading || isPickupDestinationMissing}
-                  className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
-                  style={{
-                    backgroundColor: "var(--airmail-mid)",
-                    color: "var(--airmail-white)",
-                    borderRadius: 6,
-                    border: "none",
-                    minHeight: 46,
-                    minWidth: 130,
-                    fontSize: "0.86rem",
-                    opacity: !manualCode.trim() || isLoading || isPickupDestinationMissing ? 0.55 : 1,
-                  }}
-                >
-                  {isLoading ? <Loader2 size={16} className="spin" /> : <ArrowRight size={16} />}
-                  Proses
-                </button>
-              </div>
-            </div>
-          </form>
-        )}
-
-        <div className="mt-3">
-          <div className="tracking-code mb-2">TARGET YANG TERSEDIA</div>
-          <div className="d-flex gap-2 overflow-auto pb-1">
-            {trips.length === 0 && (
+            {/* ALERT BOX BIAR USER MAKIN NGEH */}
+            {isPickupDestinationMissing && (
               <div
-                className="body-font w-100 text-center py-3"
+                className="mb-4 p-2 rounded d-flex align-items-center gap-2"
                 style={{
-                  border: "1px solid var(--airmail-pale)",
-                  borderRadius: 8,
-                  color: "var(--airmail-ink)",
-                  opacity: 0.58,
+                  backgroundColor: "#fdf3f1",
+                  border: "1px solid #f6dcd7",
+                  color: "#c8482a",
                   fontSize: "0.82rem",
                 }}
               >
-                Belum ada target scan untuk mode ini.
+                <strong>Perhatian:</strong> Silakan pilih tujuan pickup di atas untuk mengaktifkan fitur scan dan input.
               </div>
             )}
+          </>
+        )}
 
-            {trips.map((trip) => {
-              const box = getTripBox(trip);
-              return (
-                <button
-                  key={trip.id}
-                  type="button"
-                  disabled={isLoading || isPickupDestinationMissing}
-                  onClick={() => handleDetected(box?.code || trip.code)}
-                  className="btn flex-shrink-0 text-start"
+        {/* BUNGKUS KONTEN BAWAH BIAR BISA DI-DISABLE SECARA VISUAL */}
+        <div
+          style={{
+            opacity: isPickupDestinationMissing ? 0.4 : 1,
+            pointerEvents: isPickupDestinationMissing ? "none" : "auto",
+            transition: "opacity 0.2s ease-in-out",
+          }}
+        >
+          {isPickup && (
+            <div className="d-flex gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setEntryMethod("scan")}
+                className="btn fw-semibold flex-grow-1"
+                disabled={isPickupDestinationMissing}
+                style={{
+                  backgroundColor: entryMethod === "scan" ? "var(--airmail-mid)" : "#fff",
+                  color: entryMethod === "scan" ? "var(--airmail-white)" : "var(--airmail-ink)",
+                  border: "1px solid var(--airmail-pale)",
+                  borderRadius: 6,
+                  minHeight: 42,
+                  fontSize: "0.84rem",
+                  cursor: isPickupDestinationMissing ? "not-allowed" : "pointer",
+                }}
+              >
+                Scan QR
+              </button>
+              <button
+                type="button"
+                onClick={() => setEntryMethod("type")}
+                className="btn fw-semibold flex-grow-1"
+                disabled={isPickupDestinationMissing}
+                style={{
+                  backgroundColor: entryMethod === "type" ? "var(--airmail-mid)" : "#fff",
+                  color: entryMethod === "type" ? "var(--airmail-white)" : "var(--airmail-ink)",
+                  border: "1px solid var(--airmail-pale)",
+                  borderRadius: 6,
+                  minHeight: 42,
+                  fontSize: "0.84rem",
+                  cursor: isPickupDestinationMissing ? "not-allowed" : "pointer",
+                }}
+              >
+                Ketik Kode Box
+              </button>
+            </div>
+          )}
+
+          {showScannerAndFullCodeInput && (
+            <NativeScanner
+              onDetected={handleDetected}
+              disabled={isScannerDisabled}
+              helperText={
+                isPickupDestinationMissing
+                  ? "Pilih lokasi tujuan dulu sebelum scan pickup."
+                  : "Sedang memproses scan..."
+              }
+            />
+          )}
+
+          {showManualBoxCodeEntry && (
+            <ManualBoxCodeEntry
+              locations={locations}
+              sourceLocationId={manualSourceLocationId}
+              setSourceLocationId={setManualSourceLocationId}
+              dateValue={manualDateValue}
+              setDateValue={setManualDateValue}
+              suffix={manualSuffix}
+              setSuffix={setManualSuffix}
+              isLoading={isLoading || isPickupDestinationMissing}
+              onSubmit={handleManualBoxCodeSubmit}
+            />
+          )}
+
+          {showScannerAndFullCodeInput && (
+            <form onSubmit={handleSubmit} className="mt-3">
+              <div className="tracking-code mb-2">INPUT MANUAL (KODE LENGKAP)</div>
+              <div className="row g-2">
+                <div className="col-12 col-md">
+                  <div
+                    className="d-flex align-items-center gap-2"
+                    style={{
+                      border: "1px solid var(--airmail-pale)",
+                      borderRadius: 6,
+                      minHeight: 46,
+                      padding: "0 0.75rem",
+                      backgroundColor: isPickupDestinationMissing ? "#f8f9fa" : "#fff",
+                    }}
+                  >
+                    <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
+                    <input
+                      type="text"
+                      value={manualCode}
+                      onChange={(event) => {
+                        setManualCode(event.target.value);
+                        setHasSubmitted(false);
+                      }}
+                      disabled={isPickupDestinationMissing}
+                      placeholder="Contoh: BOX-GWJ-20260707-CA"
+                      className="border-0 body-font flex-grow-1 bg-transparent"
+                      style={{
+                        outline: "none",
+                        boxShadow: "none",
+                        color: "var(--airmail-ink)",
+                        fontSize: "0.86rem",
+                        minWidth: 0,
+                        cursor: isPickupDestinationMissing ? "not-allowed" : "text",
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="col-12 col-md-auto">
+                  <button
+                    type="submit"
+                    disabled={!manualCode.trim() || isLoading || isPickupDestinationMissing}
+                    className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+                    style={{
+                      backgroundColor: "var(--airmail-mid)",
+                      color: "var(--airmail-white)",
+                      borderRadius: 6,
+                      border: "none",
+                      minHeight: 46,
+                      minWidth: 130,
+                      fontSize: "0.86rem",
+                      opacity: !manualCode.trim() || isLoading || isPickupDestinationMissing ? 0.55 : 1,
+                      cursor: !manualCode.trim() || isLoading || isPickupDestinationMissing ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    {isLoading ? <LoadingSpinner width={16} height={16} color="#FFFFFF" /> : <ArrowRight size={16} />}
+                    Proses
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-3">
+            <div className="tracking-code mb-2">TARGET YANG TERSEDIA</div>
+            <div className="d-flex gap-2 overflow-auto pb-1">
+              {trips.length === 0 && (
+                <div
+                  className="body-font w-100 text-center py-3"
                   style={{
-                    minWidth: 245,
                     border: "1px solid var(--airmail-pale)",
                     borderRadius: 8,
                     color: "var(--airmail-ink)",
-                    backgroundColor: "#fff",
-                    opacity: isLoading || isPickupDestinationMissing ? 0.55 : 1,
+                    opacity: 0.58,
+                    fontSize: "0.82rem",
                   }}
                 >
-                  <div className="tracking-code mb-1">{safeText(trip.code)}</div>
-                  <div
-                    className="body-font fw-semibold text-truncate mb-1"
-                    style={{ fontSize: "0.82rem" }}
+                  Belum ada target scan untuk mode ini.
+                </div>
+              )}
+
+              {trips.map((trip) => {
+                const box = getTripBox(trip);
+                return (
+                  <button
+                    key={trip.id}
+                    type="button"
+                    disabled={isLoading || isPickupDestinationMissing}
+                    onClick={() => handleDetected(box?.code || trip.code)}
+                    className="btn flex-shrink-0 text-start"
+                    style={{
+                      minWidth: 245,
+                      border: "1px solid var(--airmail-pale)",
+                      borderRadius: 8,
+                      color: "var(--airmail-ink)",
+                      backgroundColor: "#fff",
+                      opacity: isLoading || isPickupDestinationMissing ? 0.55 : 1,
+                      cursor: isLoading || isPickupDestinationMissing ? "not-allowed" : "pointer",
+                    }}
                   >
-                    {safeText(box?.code || trip.box_code)}
-                  </div>
-                  <div
-                    className="body-font text-truncate"
-                    style={{ fontSize: "0.76rem", opacity: 0.62 }}
-                  >
-                    {getLocationName(trip.fromLocation)} → {getLocationName(trip.toLocation)}
-                  </div>
-                </button>
-              );
-            })}
+                    <div className="tracking-code mb-1">{safeText(trip.code)}</div>
+                    <div className="body-font fw-semibold text-truncate mb-1" style={{ fontSize: "0.82rem" }}>
+                      {safeText(box?.code || trip.box_code)}
+                    </div>
+                    <div className="body-font text-truncate" style={{ fontSize: "0.76rem", opacity: 0.62 }}>
+                      {getLocationName(trip.fromLocation)} → {getLocationName(trip.toLocation)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -1197,23 +1169,27 @@ function PickupShipmentModal({
   setSelectedShipmentIds,
   destinationName,
   sourceName,
+  sourceFlowType,
   isLoading,
   errorMessage,
   onClose,
   onContinue,
 }) {
+  const isPicLess = sourceFlowType === "pic_less";
+  const isSelectable = isPicLess;
+
   const allSelected = shipments.length > 0 && selectedShipmentIds.length === shipments.length;
   const selectedCount = selectedShipmentIds.length;
 
   const toggleShipment = (shipmentId) => {
+    if (!isSelectable) return;
     setSelectedShipmentIds((current) =>
-      current.includes(shipmentId)
-        ? current.filter((id) => id !== shipmentId)
-        : [...current, shipmentId],
+      current.includes(shipmentId) ? current.filter((id) => id !== shipmentId) : [...current, shipmentId],
     );
   };
 
   const toggleAll = () => {
+    if (!isSelectable) return;
     setSelectedShipmentIds(allSelected ? [] : shipments.map((item) => item.shipment.id));
   };
 
@@ -1252,7 +1228,10 @@ function PickupShipmentModal({
               <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
                 {safeText(box?.code)}
               </div>
-              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+              <div
+                className="body-font mt-2"
+                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+              >
                 {safeText(sourceName)} → {safeText(destinationName)}
               </div>
             </SoftCard>
@@ -1264,7 +1243,10 @@ function PickupShipmentModal({
               <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
                 {shipments.length}
               </div>
-              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+              <div
+                className="body-font mt-2"
+                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+              >
                 Semua shipment aktif akan ikut trip jika dicentang.
               </div>
             </SoftCard>
@@ -1276,31 +1258,60 @@ function PickupShipmentModal({
               <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
                 {selectedCount}
               </div>
-              <div className="body-font mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+              <div
+                className="body-font mt-2"
+                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+              >
                 Minimal 1 shipment harus tetap dipilih.
               </div>
             </SoftCard>
           </div>
         </div>
 
+        {!isPicLess && (
+          <div
+            className="mb-3 p-3"
+            style={{
+              border: "1px solid #e3b341",
+              backgroundColor: "rgba(227, 179, 65, 0.12)",
+              borderRadius: 10,
+              color: "var(--airmail-ink)",
+              fontSize: "0.82rem",
+              lineHeight: 1.55,
+            }}
+          >
+            Lokasi asal box ini, <strong>{safeText(sourceName)}</strong>, memiliki PIC yang bertanggung jawab
+            memverifikasi shipment. Karena itu, driver tidak dapat meng-uncheck shipment satu per satu — semua shipment
+            akan otomatis ikut dibawa. Jika ada shipment yang kurang atau tidak tersedia secara fisik, silakan hubungi
+            PIC lokasi tersebut sebelum melanjutkan pickup
+          </div>
+        )}
+
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-          <label className="d-inline-flex align-items-center gap-2 body-font mb-0" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+          <label
+            className="d-inline-flex align-items-center gap-2 body-font mb-0"
+            style={{
+              color: "var(--airmail-ink)",
+              fontSize: "0.84rem",
+              opacity: isSelectable ? 1 : 0.5,
+              cursor: isSelectable ? "pointer" : "not-allowed",
+            }}
+          >
             <input
               type="checkbox"
               checked={allSelected}
               onChange={toggleAll}
-              disabled={isLoading || shipments.length === 0}
+              disabled={isLoading || shipments.length === 0 || !isSelectable}
             />
             Pilih semua shipment
           </label>
 
-          <span className="tracking-code">{selectedCount} / {shipments.length}</span>
+          <span className="tracking-code">
+            {selectedCount} / {shipments.length}
+          </span>
         </div>
 
-        <div
-          className="d-flex flex-column gap-2"
-          style={{ maxHeight: "50vh", overflowY: "auto", paddingRight: 2 }}
-        >
+        <div className="d-flex flex-column gap-2" style={{ maxHeight: "50vh", overflowY: "auto", paddingRight: 2 }}>
           {shipments.length === 0 ? (
             <div
               className="text-center py-4"
@@ -1329,14 +1340,15 @@ function PickupShipmentModal({
                     border: `1px solid ${isChecked ? "var(--airmail-mid)" : "var(--airmail-pale)"}`,
                     borderRadius: 10,
                     backgroundColor: isChecked ? "rgba(234, 241, 251, 0.45)" : "#fff",
-                    cursor: isLoading ? "not-allowed" : "pointer",
+                    cursor: isLoading || !isSelectable ? "not-allowed" : "pointer",
+                    opacity: isSelectable ? 1 : 0.6,
                   }}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggleShipment(shipmentId)}
-                    disabled={isLoading}
+                    disabled={isLoading || !isSelectable}
                     className="mt-1 flex-shrink-0"
                   />
 
@@ -1352,10 +1364,7 @@ function PickupShipmentModal({
                         </div>
                       </div>
 
-                      <span
-                        className="status-stamp status-stamp--pending"
-                        style={{ whiteSpace: "nowrap" }}
-                      >
+                      <span className="status-stamp status-stamp--pending" style={{ whiteSpace: "nowrap" }}>
                         {String(shipment.status || "").replaceAll("_", " ")}
                       </span>
                     </div>
@@ -1414,7 +1423,7 @@ function PickupShipmentModal({
               opacity: isLoading || selectedCount === 0 || shipments.length === 0 ? 0.55 : 1,
             }}
           >
-            {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+            {isLoading ? <LoadingSpinner width={16} height={16} color="#FFFFFF" /> : <PackageCheck size={16} />}
             Lanjut
           </button>
         </div>
@@ -1521,10 +1530,7 @@ function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
               >
                 Pilih / ambil foto bukti sampai
               </p>
-              <p
-                className="body-font mb-0"
-                style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
-              >
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}>
                 Format JPG, PNG, atau WEBP. Maksimal mengikuti limit backend upload.
               </p>
             </>
@@ -1541,10 +1547,7 @@ function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
         </label>
 
         {proofFile && (
-          <p
-            className="body-font mb-3"
-            style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}
-          >
+          <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}>
             File dipilih: {proofFile.name}
           </p>
         )}
@@ -1581,7 +1584,7 @@ function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
               opacity: !proofFile || isLoading ? 0.55 : 1,
             }}
           >
-            {isLoading ? <Loader2 size={16} className="spin" /> : <CheckCircle2 size={16} />}
+            {isLoading ? <LoadingSpinner width={16} height={16} color="#FFFFFF" /> : <CheckCircle2 size={16} />}
             Simpan & Tandai Sampai
           </button>
         </div>
@@ -1594,11 +1597,8 @@ function LoadingState() {
   return (
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
-        <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <LoadingSpinner width={18} height={18} color="var(--airmail-ink)" />
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat data scan driver...
         </span>
       </div>
@@ -1611,16 +1611,10 @@ function ErrorState({ message, onRetry }) {
     <SoftCard>
       <div className="text-center py-5">
         <AlertTriangle size={30} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat data scan
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
         <button
@@ -1778,9 +1772,7 @@ export default function DriverScanPage() {
             );
 
             const isReadyForPickup =
-              flowType === "pic_less"
-                ? ["open", "locked"].includes(normalizedStatus)
-                : normalizedStatus === "locked";
+              flowType === "pic_less" ? ["open", "locked"].includes(normalizedStatus) : normalizedStatus === "locked";
 
             if (!isReadyForPickup || alreadyAssigned) return null;
 
@@ -1788,9 +1780,9 @@ export default function DriverScanPage() {
               ...box,
               location: box.location
                 ? {
-                  ...box.location,
-                  location_flow_type: flowType,
-                }
+                    ...box.location,
+                    location_flow_type: flowType,
+                  }
                 : box.location,
             });
           }),
@@ -1828,8 +1820,7 @@ export default function DriverScanPage() {
     const toLocationId = options.toLocationId || selectedDestinationId;
     const matchedTarget = findTripByScannedCode(pickupTrips, scannedCode);
     const matchedBox = getTripBox(matchedTarget);
-    const fromLocationId =
-      matchedTarget?.from_location_id || matchedBox?.location_id || matchedBox?.location?.id;
+    const fromLocationId = matchedTarget?.from_location_id || matchedBox?.location_id || matchedBox?.location?.id;
     const destination = locations.find((location) => location.id === toLocationId) || null;
 
     if (!matchedTarget || !matchedBox) {
@@ -1856,8 +1847,7 @@ export default function DriverScanPage() {
       setResultModal({
         type: "error",
         title: "Tujuan Belum Dipilih",
-        message:
-          "Pilih lokasi tujuan dulu sebelum scan pickup, karena tujuan ini yang dicatat ke driver trip.",
+        message: "Pilih lokasi tujuan dulu sebelum scan pickup, karena tujuan ini yang dicatat ke driver trip.",
         mode: "pickup",
       });
       return;
@@ -1868,8 +1858,7 @@ export default function DriverScanPage() {
       setResultModal({
         type: "error",
         title: "Lokasi Asal Tidak Valid",
-        message:
-          "Box ini tidak punya location_id, jadi driver trip tidak bisa dibuat. Cek data box di backend.",
+        message: "Box ini tidak punya location_id, jadi driver trip tidak bisa dibuat. Cek data box di backend.",
         mode: "pickup",
       });
       return;
@@ -1892,9 +1881,7 @@ export default function DriverScanPage() {
       const flowType = await fetchLocationFlowType(fromLocationId);
       const normalizedBoxStatus = String(matchedBox.status || "").toLowerCase();
       const isPickupAllowed =
-        flowType === "pic_less"
-          ? ["open", "locked"].includes(normalizedBoxStatus)
-          : normalizedBoxStatus === "locked";
+        flowType === "pic_less" ? ["open", "locked"].includes(normalizedBoxStatus) : normalizedBoxStatus === "locked";
 
       if (!isPickupAllowed) {
         setResultModal({
@@ -1919,12 +1906,15 @@ export default function DriverScanPage() {
         throw new Error("Box ini belum punya shipment aktif untuk dibawa.");
       }
 
+      const sourceFlowType = await fetchLocationFlowType(fromLocationId)
+
       setPickupSelection({
         matchedBox,
         fromLocationId,
         toLocationId,
         sourceName: getLocationName(matchedTarget?.fromLocation || matchedBox.location),
         destinationName: destination?.name || toLocationId,
+        sourceFlowType,
         shipmentRows,
         selectedShipmentIds: shipmentRows.map((item) => item.shipment.id),
         notes: `Pickup box ${matchedBox.code} menuju ${destination?.name || toLocationId} melalui scan driver`,
@@ -1941,9 +1931,9 @@ export default function DriverScanPage() {
         title: "Pickup Gagal",
         message: isConflict
           ? getErrorMessage(
-            error,
-            "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
-          )
+              error,
+              "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
+            )
           : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
         mode: "pickup",
       });
@@ -1956,12 +1946,9 @@ export default function DriverScanPage() {
   const handleContinuePickup = useCallback(async () => {
     if (!pickupSelection || isSubmittingPickupTrip) return;
 
-    const { matchedBox, fromLocationId, toLocationId, destinationName, shipmentRows, notes } =
-      pickupSelection;
+    const { matchedBox, fromLocationId, toLocationId, destinationName, shipmentRows, notes } = pickupSelection;
     const selectedShipmentIds = pickupSelection.selectedShipmentIds || [];
-    const selectedShipments = shipmentRows.filter((item) =>
-      selectedShipmentIds.includes(item.shipment.id),
-    );
+    const selectedShipments = shipmentRows.filter((item) => selectedShipmentIds.includes(item.shipment.id));
 
     if (selectedShipments.length === 0) {
       setPickupSelectionError("Pilih minimal satu shipment untuk melanjutkan.");
@@ -1987,14 +1974,11 @@ export default function DriverScanPage() {
       const createdTripId = createdTrip?.id;
 
       if (!createdTripId) {
-        throw new Error(
-          "Trip berhasil dibuat, tetapi ID trip tidak ditemukan dari response backend.",
-        );
+        throw new Error("Trip berhasil dibuat, tetapi ID trip tidak ditemukan dari response backend.");
       }
 
       const departResponse = await axiosInstance.post(`/driver-trips/${createdTripId}/depart`, {
-        notes:
-          `Driver ${user?.name || ""} pickup dan berangkat membawa box ${matchedBox.code}`.trim(),
+        notes: `Driver ${user?.name || ""} pickup dan berangkat membawa box ${matchedBox.code}`.trim(),
       });
 
       const departedTrip = resolveTrip(departResponse) || createdTrip;
@@ -2010,20 +1994,11 @@ export default function DriverScanPage() {
         mode: "pickup",
       });
     } catch (error) {
-      setPickupSelectionError(
-        getErrorMessage(error, "Pickup gagal dibuat. Silakan cek lagi shipment yang dipilih."),
-      );
+      setPickupSelectionError(getErrorMessage(error, "Pickup gagal dibuat. Silakan cek lagi shipment yang dipilih."));
     } finally {
       setIsSubmittingPickupTrip(false);
     }
-  }, [
-    clearPickupSelection,
-    driverId,
-    fetchTrips,
-    isSubmittingPickupTrip,
-    pickupSelection,
-    user?.name,
-  ]);
+  }, [clearPickupSelection, driverId, fetchTrips, isSubmittingPickupTrip, pickupSelection, user?.name]);
 
   async function handleDeliveryScan(scannedCode) {
     const matchedTrip = findTripByScannedCode(deliveryTrips, scannedCode);
@@ -2055,7 +2030,7 @@ export default function DriverScanPage() {
   async function handleSubmitArrivalProof(file) {
     if (!pendingDeliveryTrip || !file) return;
 
-    const box = getTripBox(pendingDeliveryTrip);
+    // const box = getTripBox(pendingDeliveryTrip);
     const uploadFieldName = `driver_arrival_proof_${pendingDeliveryTrip.id}_${Date.now()}`;
 
     try {
@@ -2071,18 +2046,12 @@ export default function DriverScanPage() {
       const uploadedData = resolveData(uploadResponse) || {};
       const proofUrl = Object.values(uploadedData)[0];
 
-      const arriveResponse = await axiosInstance.post(
-        `/driver-trips/${pendingDeliveryTrip.id}/arrive`,
-        {
-          notes: proofUrl
-            ? `Driver sampai membawa box ${box?.code || pendingDeliveryTrip.box_code}. Bukti foto: ${proofUrl}`
-            : `Driver sampai membawa box ${box?.code || pendingDeliveryTrip.box_code}. Bukti foto sudah diupload.`,
-        },
-      );
+      const arriveResponse = await axiosInstance.post(`/driver-trips/${pendingDeliveryTrip.id}/arrive`, {
+        notes: proofUrl,
+      });
 
       const arriveData = resolveData(arriveResponse);
-      const affectedShipments =
-        arriveData?.affected_shipments ?? arriveData?.affectedShipments ?? "semua";
+      const affectedShipments = arriveData?.affected_shipments ?? arriveData?.affectedShipments ?? "semua";
 
       await fetchTrips({ silent: true });
       setPendingDeliveryTrip(null);
@@ -2140,17 +2109,11 @@ export default function DriverScanPage() {
         <div className="px-3 px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Pickup dan delivery box {isRefreshing ? "· memperbarui..." : ""}
               </p>
 
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Scan Driver
               </h1>
             </div>
@@ -2173,16 +2136,14 @@ export default function DriverScanPage() {
                 opacity: isRefreshing || isLoading ? 0.55 : 1,
               }}
             >
-              {isRefreshing ? <Loader2 size={15} className="spin" /> : <RefreshCcw size={15} />}
+              {isRefreshing ? <LoadingSpinner width={15} height={15} color="#FFFFFF" /> : <RefreshCcw size={15} />}
               Refresh
             </button>
           </div>
 
           {isLoading && <LoadingState />}
 
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={() => fetchTrips()} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchTrips()} />}
 
           {!isLoading && !errorMessage && (
             <>
@@ -2190,10 +2151,7 @@ export default function DriverScanPage() {
                 <div className="col-12 col-md-4">
                   <SoftCard>
                     <div className="tracking-code mb-1">POOL PICKUP</div>
-                    <div
-                      className="header-font fw-bold"
-                      style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
-                    >
+                    <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}>
                       {stats.pickup}
                     </div>
                     <p
@@ -2208,10 +2166,7 @@ export default function DriverScanPage() {
                 <div className="col-12 col-md-4">
                   <SoftCard>
                     <div className="tracking-code mb-1">SEDANG DIBAWA</div>
-                    <div
-                      className="header-font fw-bold"
-                      style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
-                    >
+                    <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}>
                       {stats.delivery}
                     </div>
                     <p
@@ -2226,10 +2181,7 @@ export default function DriverScanPage() {
                 <div className="col-12 col-md-4">
                   <SoftCard>
                     <div className="tracking-code mb-1">TOTAL AKTIF</div>
-                    <div
-                      className="header-font fw-bold"
-                      style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
-                    >
+                    <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}>
                       {stats.all}
                     </div>
                     <p
@@ -2281,10 +2233,7 @@ export default function DriverScanPage() {
                     </div>
                   </div>
 
-                  <SoftCard
-                    className="mt-4"
-                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                  >
+                  <SoftCard className="mt-4 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                     <div className="d-flex align-items-center gap-2 mb-2">
                       <Clock3 size={16} color="var(--airmail-ink)" />
                       <div className="tracking-code">ALUR YANG DIPAKAI</div>
@@ -2299,12 +2248,10 @@ export default function DriverScanPage() {
                         lineHeight: 1.65,
                       }}
                     >
-                      Pickup: pilih tujuan → scan box atau ketik kode box → POST{" "}
-                      <strong>/driver-trips</strong> → POST{" "}
-                      <strong>/driver-trips/:id/depart</strong>. Delivery: scan box yang dibawa →
-                      upload foto ke <strong>/uploads</strong> → POST{" "}
-                      <strong>/driver-trips/:id/arrive</strong>. Delivery proof khusus trip belum
-                      dipakai dulu karena endpoint-nya belum ada.
+                      Pickup: pilih tujuan → scan box atau ketik kode box → POST <strong>/driver-trips</strong> → POST{" "}
+                      <strong>/driver-trips/:id/depart</strong>. Delivery: scan box yang dibawa → upload foto ke{" "}
+                      <strong>/uploads</strong> → POST <strong>/driver-trips/:id/arrive</strong>. Delivery proof khusus
+                      trip belum dipakai dulu karena endpoint-nya belum ada.
                     </p>
                   </SoftCard>
                 </div>
@@ -2312,10 +2259,7 @@ export default function DriverScanPage() {
                 <div className="col-12 col-lg-4">
                   <div className="position-sticky" style={{ top: 24 }}>
                     <SoftCard>
-                      <div
-                        className="airmail-stripe mb-3"
-                        style={{ height: 6, borderRadius: 999 }}
-                      />
+                      <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
                       <SectionTitle
                         icon={Route}
@@ -2326,11 +2270,7 @@ export default function DriverScanPage() {
                       <div className="d-flex flex-column gap-2">
                         {pickupTrips.length === 0 && deliveryTrips.length === 0 && (
                           <div className="text-center py-4">
-                            <Package
-                              size={30}
-                              color="var(--airmail-ink)"
-                              style={{ opacity: 0.45 }}
-                            />
+                            <Package size={30} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
                             <p
                               className="body-font mb-0 mt-2"
                               style={{
@@ -2369,10 +2309,7 @@ export default function DriverScanPage() {
                       </div>
                     </SoftCard>
 
-                    <SoftCard
-                      className="mt-3"
-                      style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                    >
+                    <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                       <div className="d-flex align-items-center gap-2 mb-2">
                         <AlertTriangle size={16} color="var(--airmail-ink)" />
                         <div className="tracking-code">CATATAN BACKEND</div>
@@ -2387,9 +2324,9 @@ export default function DriverScanPage() {
                           lineHeight: 1.55,
                         }}
                       >
-                        Kalau dropdown tujuan kosong atau kena 403, route{" "}
-                        <strong>/locations/search</strong> perlu mengizinkan role driver. Di file
-                        backend yang kamu lampirkan, route lokasi search belum memasukkan DRIVER.
+                        Kalau dropdown tujuan kosong atau kena 403, route <strong>/locations/search</strong> perlu
+                        mengizinkan role driver. Di file backend yang kamu lampirkan, route lokasi search belum
+                        memasukkan DRIVER.
                       </p>
                     </SoftCard>
                   </div>
@@ -2418,15 +2355,14 @@ export default function DriverScanPage() {
           <PickupShipmentModal
             box={pickupSelection.matchedBox}
             shipments={pickupSelection.shipmentRows}
+            sourceFlowType={pickupSelection.sourceFlowType}
             selectedShipmentIds={pickupSelection.selectedShipmentIds}
             setSelectedShipmentIds={(updater) => {
               setPickupSelection((current) => {
                 if (!current) return current;
 
                 const nextSelectedIds =
-                  typeof updater === "function"
-                    ? updater(current.selectedShipmentIds || [])
-                    : updater;
+                  typeof updater === "function" ? updater(current.selectedShipmentIds || []) : updater;
 
                 return {
                   ...current,

@@ -1,12 +1,5 @@
 import { z } from 'zod';
 
-const booleanQuerySchema = z.preprocess((value) => {
-  if (value === undefined || value === '') return undefined;
-  if (value === 'true' || value === true) return true;
-  if (value === 'false' || value === false) return false;
-  return value;
-}, z.boolean().optional());
-
 const nullableUuidSchema = (message = 'ID tidak valid') =>
   z.preprocess((value) => {
     if (value === '') return null;
@@ -24,11 +17,6 @@ const nullableStringSchema = z.preprocess((value) => {
   if (value === null) return null;
   return String(value).trim();
 }, z.string().nullable().optional());
-
-const nullableDateTimeSchema = z.preprocess((value) => {
-  if (value === '' || value === null) return null;
-  return value;
-}, z.union([z.string().min(1), z.date()]).nullable().optional());
 
 const paginationSchema = {
   page: z.coerce.number().int().min(1, 'Page minimal 1').optional().default(1),
@@ -62,5 +50,12 @@ export const updateDeliveryProofSchema = z.object({
   shipment_id: optionalUuidSchema('ID shipment tidak valid'),
   uploaded_by_id: nullableUuidSchema('ID uploader tidak valid'),
   file_url: z.string().trim().min(1, 'File URL wajib diisi').max(255).optional(),
+  notes: nullableStringSchema,
+});
+
+export const createDeliveryProofSchema = z.object({
+  shipment_id: z.string().uuid('ID shipment wajib diisi dan harus valid'),
+  uploaded_by_id: nullableUuidSchema('ID uploader tidak valid'),
+  file_url: z.string().trim().min(1, 'File URL wajib diisi').max(255, 'File URL maksimal 255 karakter'),
   notes: nullableStringSchema,
 });

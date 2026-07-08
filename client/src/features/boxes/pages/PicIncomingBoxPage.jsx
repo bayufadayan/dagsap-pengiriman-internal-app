@@ -133,11 +133,16 @@ function getLocationName(user) {
   return user?.location?.name || user?.defaultLocation?.name || user?.default_location?.name || "Lokasi PIC";
 }
 
-function getTripBoxCount(trip) {
-  if (trip?.box_count !== undefined) return Number(trip.box_count || 0);
-  return trip?.box ? 1 : 0;
-}
+// function getTripBoxCount(trip) {
+//   if (trip?.box_count !== undefined) return Number(trip.box_count || 0);
+//   return trip?.box ? 1 : 0;
+// }
 
+// Fallback only. The /driver-trips list endpoint does NOT return any of
+// these count fields on trip/box, so this will almost always resolve to 0.
+// The real count is fetched separately per-box via
+// GET /boxes/:boxId/shipments and stored in the shipmentCounts map — see
+// resolveTripShipmentCount below.
 function getTripShipmentCount(trip) {
   return Number(
     trip?.shipment_count ||
@@ -150,6 +155,15 @@ function getTripShipmentCount(trip) {
       trip?.currentShipments?.length ||
       0,
   );
+}
+
+// Resolves the "real" shipment count for a trip's box: prefer the value
+// fetched from /boxes/:boxId/shipments (stored in shipmentCounts, keyed by
+// box id), fall back to whatever might be embedded in the trip/box object.
+function resolveTripShipmentCount(trip, shipmentCounts) {
+  const boxId = trip?.box?.id;
+  const fetched = boxId ? shipmentCounts?.[boxId] : undefined;
+  return typeof fetched === "number" ? fetched : getTripShipmentCount(trip);
 }
 
 function resolveTripsResponse(payload) {
@@ -435,23 +449,55 @@ function InfoRow({ label, value }) {
   );
 }
 
-function TripCard({ trip, onDetail, onShowShipments }) {
+// Aksen visual per status: border kiri + tint background tipis supaya
+// PIC bisa langsung bedain kondisi trip tanpa harus baca label satu-satu.
+const STATUS_CARD_STYLES = {
+  pending: {
+    accent: "#c9922b",
+    tint: "rgba(201, 146, 43, 0.05)",
+  },
+  transit: {
+    accent: "var(--airmail-mid)",
+    tint: "#FFFFFF",
+  },
+  done: {
+    accent: "#2f9e58",
+    tint: "rgba(47, 158, 88, 0.05)",
+  },
+  urgent: {
+    accent: "#c8482a",
+    tint: "rgba(200, 72, 42, 0.05)",
+  },
+};
+
+function TripCard({ trip, onDetail, onShowShipments, shipmentCounts }) {
   const statusMeta = getStatusMeta(trip?.status);
   const StatusIcon = statusMeta.icon;
   const box = trip?.box;
   const fromLocation = trip?.fromLocation;
   const toLocation = trip?.toLocation;
-  const shipmentCount = getTripShipmentCount(trip);
+  const shipmentCount = resolveTripShipmentCount(trip, shipmentCounts);
+
+  const cardStyle = STATUS_CARD_STYLES[statusMeta.variant] || STATUS_CARD_STYLES.pending;
+
+  // Trip yang sudah selesai/batal tidak butuh aksi lagi — tombol dibikin
+  // pasif (bukan disabled total, tetap bisa lihat detail/shipment untuk
+  // riwayat, tapi tidak ditonjolkan sebagai CTA aktif).
+  const isFinal = ["done", "urgent"].includes(statusMeta.variant);
 
   return (
     <div
       className="tracking-row w-100 text-start"
-      style={{ backgroundColor: "#fff", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
+      style={{
+        backgroundColor: cardStyle.tint,
+        borderRadius: 8,
+        padding: "1rem",
+        border: "1px solid #c3c6d6",
+        borderLeft: `4px solid ${cardStyle.accent}`,
+      }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
         <div style={{ minWidth: 0 }}>
-          <div className="tracking-code mb-1">{safeText(trip?.code)}</div>
-
           <h3
             className="header-font fw-bold mb-1 text-truncate"
             style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
@@ -468,7 +514,21 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           </div>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
+        <span
+          className="d-inline-flex align-items-center gap-1 status-stamp"
+          style={{
+            backgroundColor: cardStyle.accent,
+            color: "#fff",
+            borderRadius: 999,
+            padding: "0.3rem 0.65rem",
+            fontSize: "0.74rem",
+            fontWeight: 600,
+            flexShrink: 0,
+          }}
+        >
+          <StatusIcon size={12} />
+          {statusMeta.label}
+        </span>
       </div>
 
       <div
@@ -482,29 +542,13 @@ function TripCard({ trip, onDetail, onShowShipments }) {
       </div>
 
       <div className="row g-2 mb-3">
-        <div className="col-6 col-md-3">
+        <div className="col-6 col-md-6">
           <div
             style={{
               border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
-              backgroundColor: "rgba(234, 241, 251, 0.35)",
-            }}
-          >
-            <div className="tracking-code mb-1">BOX</div>
-            <div className="body-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
-              {getTripBoxCount(trip)}
-            </div>
-          </div>
-        </div>
-
-        <div className="col-6 col-md-3">
-          <div
-            style={{
-              border: "1px solid #c3c6d6",
-              borderRadius: 8,
-              padding: "0.7rem",
-              backgroundColor: "rgba(234, 241, 251, 0.35)",
+              backgroundColor: "#fff",
             }}
           >
             <div className="tracking-code mb-1">SHIPMENT</div>
@@ -521,7 +565,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
               border: "1px solid #c3c6d6",
               borderRadius: 8,
               padding: "0.7rem",
-              backgroundColor: "rgba(234, 241, 251, 0.35)",
+              backgroundColor: "#fff",
               height: "100%",
             }}
           >
@@ -535,7 +579,7 @@ function TripCard({ trip, onDetail, onShowShipments }) {
               </div>
             </div>
 
-            <StatusIcon size={17} color="var(--airmail-ink)" style={{ opacity: 0.72 }} />
+            <StatusIcon size={17} color={cardStyle.accent} style={{ opacity: 0.85 }} />
           </div>
         </div>
       </div>
@@ -566,10 +610,10 @@ function TripCard({ trip, onDetail, onShowShipments }) {
           disabled={!box?.id}
           className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
           style={{
-            backgroundColor: "var(--airmail-mid)",
-            color: "var(--airmail-white)",
+            backgroundColor: isFinal ? "#fff" : cardStyle.accent,
+            color: isFinal ? "var(--airmail-ink)" : "#fff",
+            border: isFinal ? "1px solid #c3c6d6" : "none",
             borderRadius: 6,
-            border: "none",
             minHeight: 42,
             padding: "0 0.85rem",
             fontSize: "0.82rem",
@@ -797,6 +841,11 @@ export default function PicIncomingBoxPage() {
   const [isFetching, setIsFetching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // Map boxId -> jumlah shipment aktif, diisi dari GET /boxes/:id/shipments
+  // karena endpoint list /driver-trips tidak pernah mengirim field count
+  // apa pun pada trip atau box-nya.
+  const [shipmentCounts, setShipmentCounts] = useState({});
+
   const [shipmentTrip, setShipmentTrip] = useState(null);
   const [shipmentBox, setShipmentBox] = useState(null);
   const [boxShipments, setBoxShipments] = useState([]);
@@ -813,6 +862,47 @@ export default function PicIncomingBoxPage() {
     };
   }, [activeStatus, locationId, page, searchKeyword]);
 
+  const loadBoxShipments = useCallback(async (box) => {
+    if (!box?.id) {
+      return [];
+    }
+
+    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+      params: {
+        active_only: true,
+      },
+    });
+
+    return getBoxShipmentsFromResponse(response.data);
+  }, []);
+
+  // Fetch jumlah shipment aktif untuk tiap box pada daftar trip yang baru
+  // di-load. Fire-and-forget: tidak memblokir render daftar trip, angka
+  // SHIPMENT di card akan terisi begitu masing-masing request selesai.
+  const fetchShipmentCounts = useCallback(
+    async (tripList) => {
+      const tripsWithBox = (tripList || []).filter((trip) => trip?.box?.id);
+      if (!tripsWithBox.length) return;
+
+      const entries = await Promise.all(
+        tripsWithBox.map(async (trip) => {
+          try {
+            const shipments = await loadBoxShipments(trip.box);
+            return [trip.box.id, shipments.length];
+          } catch {
+            return [trip.box.id, getTripShipmentCount(trip)];
+          }
+        }),
+      );
+
+      setShipmentCounts((previous) => ({
+        ...previous,
+        ...Object.fromEntries(entries),
+      }));
+    },
+    [loadBoxShipments],
+  );
+
   const fetchTrips = useCallback(async () => {
     setErrorMessage("");
     setIsFetching(true);
@@ -828,6 +918,8 @@ export default function PicIncomingBoxPage() {
         totalData: result.pagination?.totalData || 0,
         totalPage: result.pagination?.totalPage || 1,
       });
+      // Tidak di-await supaya daftar trip langsung tampil, count menyusul.
+      fetchShipmentCounts(result.rows);
     } catch (error) {
       setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat data.");
       setTrips([]);
@@ -835,21 +927,7 @@ export default function PicIncomingBoxPage() {
       setIsLoading(false);
       setIsFetching(false);
     }
-  }, [page, queryParams]);
-
-  const loadBoxShipments = useCallback(async (box) => {
-    if (!box?.id) {
-      return [];
-    }
-
-    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
-      params: {
-        active_only: true,
-      },
-    });
-
-    return getBoxShipmentsFromResponse(response.data);
-  }, []);
+  }, [fetchShipmentCounts, page, queryParams]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -893,6 +971,7 @@ export default function PicIncomingBoxPage() {
     try {
       const shipments = await loadBoxShipments(box);
       setBoxShipments(shipments);
+      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
     } catch (error) {
       setShipmentListError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.");
     } finally {
@@ -909,6 +988,7 @@ export default function PicIncomingBoxPage() {
     try {
       const shipments = await loadBoxShipments(shipmentBox);
       setBoxShipments(shipments);
+      setShipmentCounts((previous) => ({ ...previous, [shipmentBox.id]: shipments.length }));
     } catch (error) {
       setShipmentListError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.");
     } finally {
@@ -1051,6 +1131,7 @@ export default function PicIncomingBoxPage() {
                         trip={trip}
                         onDetail={() => navigate(`/pic/incoming-box/${trip.id}`)}
                         onShowShipments={() => openShipmentList(trip)}
+                        shipmentCounts={shipmentCounts}
                       />
                     ))}
                   </div>
