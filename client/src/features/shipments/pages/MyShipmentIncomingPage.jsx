@@ -554,7 +554,7 @@ function InfoCard() {
 function BaseModal({ children, maxWidth = 520 }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
       style={{
         backgroundColor: "rgba(26,43,76,0.28)",
         zIndex: 1050,
@@ -1161,11 +1161,11 @@ export default function MyIncomingShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>

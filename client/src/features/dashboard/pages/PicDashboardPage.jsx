@@ -623,11 +623,11 @@ export default function PicDashboardPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
@@ -690,67 +690,6 @@ export default function PicDashboardPage() {
 
           {!isLoading && !isError && dashboard && (
             <div className="row g-4">
-              {/* Di mobile, section ini (Aksi Cepat) muncul lebih dulu supaya
-                  PIC tidak perlu scroll melewati daftar box untuk aksi utama.
-                  Di desktop tetap jadi sidebar kanan seperti biasa. */}
-              <div className="col-12 col-lg-4 order-first order-lg-1">
-                <div className="position-sticky" style={{ top: 24 }}>
-                  <SoftCard>
-                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
-
-                    <SectionTitle icon={QrCode} title="Aksi Cepat" description="Shortcut kerja utama PIC di lokasi." />
-
-                    <div className="d-flex flex-column gap-2">
-                      <QuickAction
-                        icon={ScanLine}
-                        label="Scan Cepat"
-                        description="Scan shipment untuk proses masuk / keluar lokasi."
-                        onClick={() => navigate("/pic/scan")}
-                        variant="primary"
-                      />
-
-                      <QuickAction
-                        icon={Box}
-                        label="Kelola Box"
-                        description="Lihat, isi, dan kunci box aktif."
-                        onClick={() => navigate("/pic/boxes")}
-                      />
-                    </div>
-                  </SoftCard>
-
-                  {/* Hide dulu */}
-                  <SoftCard className="mt-3 d-none">
-                    <SectionTitle
-                      icon={Clock3}
-                      title="Ringkasan Hari Ini"
-                      description="Gambaran cepat kondisi operasional."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <InfoRow label="TOTAL BOX AKTIF" value={activeBoxes.length} badgeVariant="transit" />
-                      <InfoRow label="BOX OPEN" value={openBoxCount} badgeVariant="pending" />
-                      <InfoRow label="BOX LOCKED" value={lockedBoxCount} badgeVariant="transit" />
-                      <InfoRow label="SHIPMENT DALAM BOX" value={totalShipmentInBox} badgeVariant="pending" />
-                    </div>
-                  </SoftCard>
-
-                  {/* hide dulu */}
-                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <RefreshCcw size={16} color="var(--airmail-ink)" />
-                      <div className="tracking-code">INFO OPERASIONAL</div>
-                    </div>
-
-                    <p
-                      className="body-font mb-0"
-                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-                    >
-                      Prioritaskan shipment yang belum masuk box, lalu kunci box jika sudah siap untuk pickup driver.
-                    </p>
-                  </SoftCard>
-                </div>
-              </div>
-
               <div className="col-12 col-lg-8 order-lg-0">
                 <div className="mb-3">
                   <SectionTitle
@@ -817,6 +756,64 @@ export default function PicDashboardPage() {
                     </div>
                   )}
                 </SoftCard>
+              </div>
+
+              <div className="col-12 col-lg-4">
+                <div className="position-sticky" style={{ top: 24 }}>
+                  <SoftCard>
+                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
+
+                    <SectionTitle icon={QrCode} title="Aksi Cepat" description="Shortcut kerja utama PIC di lokasi." />
+
+                    <div className="d-flex flex-column gap-2">
+                      <QuickAction
+                        icon={ScanLine}
+                        label="Scan Cepat"
+                        description="Scan shipment untuk proses masuk / keluar lokasi."
+                        onClick={() => navigate("/pic/scan")}
+                        variant="primary"
+                      />
+
+                      <QuickAction
+                        icon={Box}
+                        label="Kelola Box"
+                        description="Lihat, isi, dan kunci box aktif."
+                        onClick={() => navigate("/pic/boxes")}
+                      />
+                    </div>
+                  </SoftCard>
+
+                  {/* Hide dulu */}
+                  <SoftCard className="mt-3 d-none">
+                    <SectionTitle
+                      icon={Clock3}
+                      title="Ringkasan Hari Ini"
+                      description="Gambaran cepat kondisi operasional."
+                    />
+
+                    <div className="d-flex flex-column gap-2">
+                      <InfoRow label="TOTAL BOX AKTIF" value={activeBoxes.length} badgeVariant="transit" />
+                      <InfoRow label="BOX OPEN" value={openBoxCount} badgeVariant="pending" />
+                      <InfoRow label="BOX LOCKED" value={lockedBoxCount} badgeVariant="transit" />
+                      <InfoRow label="SHIPMENT DALAM BOX" value={totalShipmentInBox} badgeVariant="pending" />
+                    </div>
+                  </SoftCard>
+
+                  {/* hide dulu */}
+                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <RefreshCcw size={16} color="var(--airmail-ink)" />
+                      <div className="tracking-code">INFO OPERASIONAL</div>
+                    </div>
+
+                    <p
+                      className="body-font mb-0"
+                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
+                    >
+                      Prioritaskan shipment yang belum masuk box, lalu kunci box jika sudah siap untuk pickup driver.
+                    </p>
+                  </SoftCard>
+                </div>
               </div>
             </div>
           )}

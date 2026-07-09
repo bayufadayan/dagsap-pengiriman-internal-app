@@ -1,5 +1,15 @@
+/* Cegah flex child maksa lebar keluar dari parent (default min-width flex child = auto) */
+.main-layout {
+    overflow-x: hidden;
+}
+
+.main-layout__wrapper {
+    min-width: 0;
+}
+
 /* Animasi dasar */
 .main-layout__content {
+    min-width: 0;
     transition: margin-left 0.2s ease;
 }
 

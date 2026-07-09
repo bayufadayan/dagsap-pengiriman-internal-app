@@ -8,7 +8,7 @@ export default function ReturnShipmentModal({ shipment, note, onChangeNote, onCl
 
     return (
         <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+            className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
             style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
         >
             <div
@@ -106,7 +106,7 @@ export default function ReturnShipmentModal({ shipment, note, onChangeNote, onCl
                                 opacity: isLoading ? 0.7 : 1,
                             }}
                         >
-                            {isLoading ? <LoadingSpinner width={16} height={16} color="#FFF"/> : <RotateCcw size={16} />}
+                            {isLoading ? <LoadingSpinner width={16} height={16} color="#FFF" /> : <RotateCcw size={16} />}
                             {isLoading ? "Membuat..." : "Buat Shipment Balik"}
                         </button>
                     </div>
