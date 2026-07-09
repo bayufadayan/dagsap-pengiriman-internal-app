@@ -26,3 +26,8 @@ export function escapeHtml(value) {
         .replaceAll('"', "&quot;")
         .replaceAll("'", "&#039;");
 }
+
+export function safeText(value, fallback = "-") {
+    if (value === null || value === undefined || value === "") return fallback;
+    return value;
+}

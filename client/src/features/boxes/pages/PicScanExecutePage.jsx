@@ -216,7 +216,7 @@ function GhostButton({ children, disabled, onClick, type = "button", style }) {
 function ModalShell({ children, onClose, maxWidth = 520 }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
       style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose?.();
@@ -935,11 +935,11 @@ export default function PicScanExecutePage() {
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <button

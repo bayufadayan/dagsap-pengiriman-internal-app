@@ -11,22 +11,29 @@ const MAX_VISIBLE_ITEMS = 4;
 /**
  * BottomNav — navigasi bawah untuk mobile (User, PIC, Driver).
  *
- * Jika navItems.length <= MAX_VISIBLE_ITEMS: semua item tampil langsung.
+ * Item dengan `isMain: true` TIDAK ikut masuk ke bottom nav — item ini
+ * dirender terpisah sebagai Floating Action Button (FAB) di kanan atas
+ * bottom nav, mobile-only.
+ *
+ * Jika sisa navItems.length <= MAX_VISIBLE_ITEMS: semua item tampil langsung.
  * Jika lebih: tampilkan (MAX_VISIBLE_ITEMS - 1) item pertama + tombol
  * "Lainnya" di slot terakhir, yang membuka bottom sheet berisi sisa
  * item nav + tombol Logout.
  *
  * Props:
- * - navItems: array of { label, path, icon }
+ * - navItems: array of { label, path, icon, isMain? }
  */
 export default function BottomNav({ navItems = [] }) {
   const [showMore, setShowMore] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const needsOverflow = navItems.length > MAX_VISIBLE_ITEMS;
-  const visibleItems = needsOverflow ? navItems.slice(0, MAX_VISIBLE_ITEMS - 1) : navItems;
-  const overflowItems = needsOverflow ? navItems.slice(MAX_VISIBLE_ITEMS - 1) : [];
+  const mainItem = navItems.find((item) => item.isMain);
+  const listItems = navItems.filter((item) => !item.isMain);
+
+  const needsOverflow = listItems.length > MAX_VISIBLE_ITEMS;
+  const visibleItems = needsOverflow ? listItems.slice(0, MAX_VISIBLE_ITEMS - 1) : listItems;
+  const overflowItems = needsOverflow ? listItems.slice(MAX_VISIBLE_ITEMS - 1) : [];
 
   function isActive(path) {
     return location.pathname.startsWith(path);
@@ -37,8 +44,30 @@ export default function BottomNav({ navItems = [] }) {
     setShowMore(false);
   }
 
+  const MainIcon = mainItem?.icon;
+
   return (
     <>
+      {mainItem && (
+        <button
+          type="button"
+          onClick={() => handleNavigate(mainItem.path)}
+          aria-label={mainItem.label}
+          className="d-md-none position-fixed d-flex align-items-center justify-content-center border-0 rounded-circle shadow"
+          style={{
+            width: 52,
+            height: 52,
+            right: 16,
+            bottom: 76,
+            backgroundColor: "var(--airmail-ink)",
+            color: "#fff",
+            zIndex: 1031,
+          }}
+        >
+          <MainIcon size={22} strokeWidth={2} />
+        </button>
+      )}
+
       <nav
         className="d-md-none position-fixed bottom-0 start-0 w-100 bg-white"
         style={{
@@ -55,12 +84,12 @@ export default function BottomNav({ navItems = [] }) {
                 key={item.path}
                 type="button"
                 onClick={() => handleNavigate(item.path)}
-                className="border-0 bg-transparent flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-2"
-                style={{ color: active ? "var(--airmail-mid)" : "var(--airmail-ink)" }}
+                className="border-0 bg-transparent flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-2 px-1"
+                style={{ color: active ? "var(--airmail-mid)" : "var(--airmail-ink)", minWidth: 0 }}
               >
                 <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
                 <span
-                  className="body-font"
+                  className="body-font text-truncate w-100 text-center"
                   style={{
                     fontSize: "0.68rem",
                     opacity: active ? 1 : 0.65,
@@ -77,11 +106,11 @@ export default function BottomNav({ navItems = [] }) {
             <button
               type="button"
               onClick={() => setShowMore(true)}
-              className="border-0 bg-transparent flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-2"
-              style={{ color: "var(--airmail-ink)" }}
+              className="border-0 bg-transparent flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-2 px-1"
+              style={{ color: "var(--airmail-ink)", minWidth: 0 }}
             >
               <MoreHorizontal size={20} strokeWidth={1.75} />
-              <span className="body-font" style={{ fontSize: "0.68rem", opacity: 0.65 }}>
+              <span className="body-font text-truncate w-100 text-center" style={{ fontSize: "0.68rem", opacity: 0.65 }}>
                 Lainnya
               </span>
             </button>

@@ -527,7 +527,7 @@ function VerifyPhoneModal({ shipment, value, setValue, onClose, onConfirm }) {
 
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
       style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
     >
       <div
@@ -662,7 +662,7 @@ function VerifyPhoneModal({ shipment, value, setValue, onClose, onConfirm }) {
 function WrongPhoneModal({ onRetry, onCancel }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
       style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1060, padding: "1rem" }}
     >
       <div
@@ -836,11 +836,11 @@ export default function TrackingShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="mt-3 mt-md-0 mb-4">
             <p
               className="body-font mb-1"
@@ -894,7 +894,7 @@ export default function TrackingShipmentPage() {
                 )}
               </div>
 
-                {/* di hide dulu */}
+              {/* di hide dulu */}
               <div className="col-12 col-lg-4 d-none">
                 <div className="position-sticky" style={{ top: 24 }}>
                   <SoftCard style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>

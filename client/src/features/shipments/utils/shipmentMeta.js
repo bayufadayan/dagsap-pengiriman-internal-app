@@ -22,7 +22,7 @@ export function getStatusMeta(status) {
             label: "Menunggu Diproses",
             variant: "pending",
             icon: Clock3,
-            description: "Shipment sudah dibuat dan menunggu diproses oleh PIC.",
+            description: "Shipment sudah dibuat dan menunggu diproses.",
         },
         at_origin: {
             label: "Di Lokasi Asal",
@@ -31,7 +31,7 @@ export function getStatusMeta(status) {
             description: "Shipment masih berada di lokasi asal.",
         },
         boxed: {
-            label: "Masuk Box",
+            label: "Proses Packing",
             variant: "transit",
             icon: Package,
             description: "Shipment sudah dimasukkan ke dalam box.",
@@ -46,13 +46,13 @@ export function getStatusMeta(status) {
             label: "Dipickup",
             variant: "transit",
             icon: Truck,
-            description: "Shipment sudah dijemput oleh driver.",
+            description: "Shipment sedang dibawa oleh driver.",
         },
         in_transit: {
             label: "Dalam Perjalanan",
             variant: "transit",
             icon: Send,
-            description: "Shipment sedang dibawa menuju lokasi berikutnya.",
+            description: "Shipment sudah tiba di lokasi tujuan atau lokasi transit.",
         },
         at_location: {
             label: "Tiba di Lokasi",
@@ -64,7 +64,7 @@ export function getStatusMeta(status) {
             label: "Terkirim",
             variant: "done",
             icon: CheckCircle2,
-            description: "Shipment sudah diterima oleh penerima.",
+            description: "Shipment sudah diserahkan ke penerima.",
         },
         confirmed: {
             label: "Dikonfirmasi",
@@ -82,7 +82,7 @@ export function getStatusMeta(status) {
             label: "Retur Diminta",
             variant: "urgent",
             icon: RotateCcw,
-            description: "Shipment sedang menunggu proses retur.",
+            description: "Shipment sedang menunggu proses pengembalian.",
         },
         returning: {
             label: "Retur Berjalan",
@@ -94,7 +94,7 @@ export function getStatusMeta(status) {
             label: "Dibatalkan",
             variant: "urgent",
             icon: XCircle,
-            description: "Shipment tidak dilanjutkan atau sudah dibatalkan.",
+            description: "Shipment dibatalkan dan tidak dilanjutkan.",
         },
     };
 
@@ -115,67 +115,67 @@ export function getEventMeta(eventType) {
         created: {
             label: "Shipment dibuat",
             icon: Package,
-            description: "Request shipment dibuat oleh pengirim.",
+            description: "Shipment dibuat oleh pengirim.",
         },
         scanned_by_origin_pic: {
-            label: "Discanned PIC asal",
+            label: "Dipindai PIC asal",
             icon: PackageSearchIcon,
-            description: "Shipment discan oleh PIC di lokasi asal.",
+            description: "Shipment dipindai oleh PIC di lokasi asal.",
         },
         added_to_box: {
-            label: "Proses Packing", //Masuk Box
+            label: "Proses Packing",
             icon: Box,
-            description: "Shipment dimasukkan ke dalam box.",
+            description: "Shipment sudah dimasukkan ke dalam box.",
         },
         re_added_to_box: {
             label: "Masuk ulang ke box",
             icon: Box,
-            description: "Shipment dimasukkan kembali ke box.",
+            description: "Shipment dimasukkan kembali ke dalam box.",
         },
         box_locked: {
-            label: "Menunggu Pengiriman", //Box dikunci
+            label: "Menunggu Pengiriman",
             icon: Box,
-            description: "Box shipment sudah dikunci oleh PIC.",
+            description: "Box shipment sudah dikunci dan menunggu proses pengiriman.",
         },
         pickup_scanned_by_driver: {
             label: "Pickup driver",
             icon: Truck,
-            description: "Driver melakukan scan pickup.",
+            description: "Shipment dipindai oleh driver saat proses pickup.",
         },
         driver_destination_set: {
             label: "Tujuan driver diset",
             icon: MapPin,
-            description: "Tujuan perjalanan driver ditentukan.",
+            description: "Tujuan perjalanan driver sudah ditentukan.",
         },
         departed: {
-            label: "Dalam Pengiriman Driver", //Driver berangkat
+            label: "Dalam pengiriman driver",
             icon: Truck,
-            description: "Trip driver mulai berjalan.",
+            description: "Shipment sedang dalam proses pengiriman oleh driver.",
         },
         arrived_at_location: {
             label: "Tiba di lokasi",
             icon: MapPin,
-            description: "Shipment tiba di lokasi transit atau tujuan.",
+            description: "Shipment sudah tiba di lokasi tujuan atau lokasi transit.",
         },
         scanned_by_pic_at_location: {
-            label: "Discanned PIC lokasi",
+            label: "Dipindai PIC lokasi",
             icon: PackageCheck,
-            description: "Shipment discan oleh PIC di lokasi saat ini.",
+            description: "Shipment dipindai oleh PIC di lokasi saat ini.",
         },
         sorted_at_location: {
             label: "Disortir di lokasi",
             icon: Package,
-            description: "Shipment sedang disortir di lokasi.",
+            description: "Shipment sedang disortir di lokasi saat ini.",
         },
         forwarded_to_next_box: {
-            label: "Diteruskan ke box lain",
+            label: "Diteruskan ke box berikutnya",
             icon: Box,
-            description: "Shipment diteruskan ke proses box berikutnya.",
+            description: "Shipment diteruskan ke box berikutnya.",
         },
         arrived_at_destination: {
             label: "Tiba di tujuan",
             icon: MapPin,
-            description: "Shipment tiba di lokasi tujuan.",
+            description: "Shipment sudah tiba di lokasi tujuan.",
         },
         handed_to_recipient: {
             label: "Diserahkan ke penerima",
@@ -185,15 +185,15 @@ export function getEventMeta(eventType) {
         confirmed_by_recipient: {
             label: "Dikonfirmasi penerima",
             icon: CheckCircle2,
-            description: "Penerima mengonfirmasi shipment diterima.",
+            description: "Penerima mengonfirmasi bahwa shipment sudah diterima.",
         },
         return_requested: {
             label: "Retur diminta",
             icon: RotateCcw,
-            description: "Permintaan return shipment dibuat.",
+            description: "Shipment sedang menunggu proses pengembalian.",
         },
         return_shipment_created: {
-            label: "Return shipment dibuat",
+            label: "Shipment balik dibuat",
             icon: RotateCcw,
             description: "Shipment pengembalian dibuat dari shipment utama.",
         },
@@ -217,7 +217,9 @@ export function getEventMeta(eventType) {
 
     return (
         map[normalizedType] || {
-            label: normalizedType ? normalizedType.replaceAll("_", " ") : "Aktivitas shipment",
+            label: normalizedType
+                ? normalizedType.replaceAll("_", " ")
+                : "Aktivitas shipment",
             icon: Clock3,
             description: "Aktivitas tercatat pada shipment.",
         }

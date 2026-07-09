@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,7 +12,6 @@ import {
   MapPin,
   PackageCheck,
   PackagePlus,
-  PackageSearch,
   PackageX,
   Truck,
 } from "lucide-react";
@@ -40,12 +40,12 @@ const QUICK_ACTIONS = [
     icon: PackageCheck,
     path: "/user/incoming",
   },
-  {
-    label: "Lacak Kiriman",
-    description: "Cari berdasarkan kode shipment",
-    icon: PackageSearch,
-    path: "/user/tracking",
-  },
+  // {
+  //   label: "Lacak Kiriman",
+  //   description: "Cari berdasarkan kode shipment",
+  //   icon: PackageSearch,
+  //   path: "/user/tracking",
+  // },
   // {
   //   label: "Buat Komplain",
   //   description: "Laporkan kendala pengiriman",
@@ -398,7 +398,17 @@ function RecentShipmentRow({ shipment }) {
     <button
       type="button"
       onClick={() => navigate(`/user/shipments/${shipment.id}`)}
-      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 bg-transparent border-bottom py-2"
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = "rgba(26, 43, 76, 0.05)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = "transparent";
+      }}
+      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 border-bottom py-2 px-1 rounded"
+      style={{
+        backgroundColor: "transparent",
+        transition: "background-color 0.15s ease",
+      }}
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{shipment?.code || "-"}</div>
@@ -674,13 +684,13 @@ export default function UserDashboardPage() {
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
+        <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-none d-md-flex align-items-end justify-content-between gap-3 mb-4">
             <div>
               <h1

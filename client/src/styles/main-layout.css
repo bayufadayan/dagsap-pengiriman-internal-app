@@ -1,7 +1,13 @@
 .main-layout__content {
     margin: 0 auto;
-    padding: 2rem 1rem;
+    padding: 0rem 1rem 2rem 1rem;
     max-width: 1200px;
+}
+
+@media (min-width: 768px) {
+    .main-layout__content {
+        padding: 2rem 1rem;
+    }
 }
 
 .main-layout__sidebar {
@@ -70,6 +76,7 @@
     border-radius: 8px;
     padding: 1.1rem 1.25rem;
 }
+
 /* 
 .KPICardValue {
     font-family: "Figtree", sans-serif;
@@ -90,11 +97,10 @@
 .search-select-item {
     background-color: white;
     transition: background-color 0.2s ease-in-out;
-    border: none; 
+    border: none;
     border-bottom: 1px solid #e0e0e0;
 }
 
 .search-select-item:hover {
-    background-color: var(--airmail-pale);  
+    background-color: var(--airmail-pale);
 }
-

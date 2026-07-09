@@ -1,5 +1,8 @@
+// REACT ECOSYSTEM
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+// THIRD-PARTY LIBRARIES
 import {
   AlertCircle,
   ArrowRight,
@@ -13,25 +16,32 @@ import {
   Loader2,
   MapPin,
   MoreHorizontal,
-  Package,
-  PackageCheck,
   PackageSearch,
   RefreshCw,
   RotateCcw,
   Search,
-  Send,
-  Truck,
   X,
-  XCircle,
 } from "lucide-react";
 
-import MainLayout from "@/layouts/MainLayout";
-import Greeting from "@/features/dashboard/components/Greeting";
-import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+// LIB, STATE, & HOOKS
 import axiosInstance from "@/lib/api/axiosInstance";
+import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+import { formatDate, safeText } from "@/utils/formatters";
+import { getStatusMeta } from "../utils/shipmentMeta";
 
+// LAYOUT & UI COMPONENTS
+import MainLayout from "@/layouts/MainLayout";
+import SoftContainer from "@/components/ui/SoftContainer";
+import SectionTitle from "@/components/shared/SectionTitle";
+import LoadingState from "@/components/feedback/LoadingState";
+import ErrorState from "@/components/feedback/ErrorState";
+import EmptyState from "@/components/feedback/EmptyState";
+
+// SHARED AND LOCAL COMPONENTS
+import Greeting from "@/features/dashboard/components/Greeting";
+
+// Global variable
 const PAGE_LIMIT = 10;
-
 const STATUS_FILTERS = [
   { key: "all", label: "Semua" },
   { key: "pending", label: "Pending" },
@@ -44,54 +54,6 @@ const STATUS_FILTERS = [
   { key: "completed", label: "Selesai" },
   { key: "cancelled", label: "Batal" },
 ];
-
-function getStatusMeta(status) {
-  const normalizedStatus = String(status || "pending").toLowerCase();
-
-  const map = {
-    pending: { label: "Menunggu", variant: "pending", icon: Clock3 },
-    at_origin: { label: "Di Lokasi Asal", variant: "pending", icon: MapPin },
-    boxed: { label: "Masuk Box", variant: "transit", icon: Package },
-    ready_for_pickup: { label: "Siap Pickup", variant: "transit", icon: PackageSearch },
-    picked_up: { label: "Dipickup", variant: "transit", icon: Truck },
-    in_transit: { label: "Dalam Perjalanan", variant: "transit", icon: Send },
-    at_location: { label: "Tiba di Lokasi", variant: "transit", icon: MapPin },
-    delivered: { label: "Terkirim", variant: "done", icon: PackageCheck },
-    confirmed: { label: "Dikonfirmasi", variant: "done", icon: CheckCircle2 },
-    completed: { label: "Selesai", variant: "done", icon: CheckCircle2 },
-    return_requested: { label: "Retur Diminta", variant: "urgent", icon: RotateCcw },
-    returning: { label: "Retur Berjalan", variant: "transit", icon: RotateCcw },
-    cancelled: { label: "Dibatalkan", variant: "urgent", icon: XCircle },
-  };
-
-  return (
-    map[normalizedStatus] || {
-      label: normalizedStatus.replaceAll("_", " ") || "Tidak Diketahui",
-      variant: "pending",
-      icon: Clock3,
-    }
-  );
-}
-
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function safeText(value, fallback = "-") {
-  if (value === null || value === undefined || value === "") return fallback;
-  return value;
-}
 
 function resolveShipmentRows(response) {
   const payload = response?.data?.data || response?.data || {};
@@ -140,57 +102,6 @@ function canShowReturnAction(shipment) {
   // Beberapa response list lama belum membawa is_round_trip.
   // Tombol tetap ditampilkan, validasi akhirnya tetap dari backend/detail shipment.
   return false;
-}
-
-function SoftCard({ children, className = "", style }) {
-  return (
-    <div
-      className={`kpi-card ${className} bg-white`}
-      style={{
-        padding: "1.15rem",
-        borderRadius: 8,
-        border: "1px solid #c3c6d6",
-        boxShadow: "none",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SectionTitle({ icon: Icon, title, description, action }) {
-  return (
-    <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-      <div className="d-flex align-items-start gap-2">
-        <div
-          className="d-flex align-items-center justify-content-center flex-shrink-0"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 6,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <Icon size={17} strokeWidth={2.1} />
-        </div>
-
-        <div>
-          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
-            {title}
-          </h2>
-          {description && (
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
-              {description}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {action}
-    </div>
-  );
 }
 
 function ToastMessage({ toast, onClose }) {
@@ -335,83 +246,6 @@ function RoundTripFilter({ active, onChange }) {
       <RotateCcw size={16} />
       Round Trip
     </button>
-  );
-}
-
-function EmptyState({ isFiltered }) {
-  return (
-    <SoftCard>
-      <div className="text-center py-4">
-        <div
-          className="d-inline-flex align-items-center justify-content-center mb-3"
-          style={{
-            width: 54,
-            height: 54,
-            borderRadius: 12,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <PackageSearch size={24} />
-        </div>
-
-        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-          {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment masuk"}
-        </h2>
-
-        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-          {isFiltered
-            ? "Coba ubah kata kunci, status, atau filter round trip."
-            : "Kiriman yang ditujukan ke Anda akan muncul di sini."}
-        </p>
-      </div>
-    </SoftCard>
-  );
-}
-
-function LoadingState() {
-  return (
-    <SoftCard>
-      <div className="d-flex align-items-center justify-content-center gap-2 py-4">
-        <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
-          Memuat shipment masuk...
-        </span>
-      </div>
-    </SoftCard>
-  );
-}
-
-function ErrorState({ message, onRetry }) {
-  return (
-    <SoftCard>
-      <div className="text-center py-4">
-        <XCircle size={28} color="#c8482a" className="mb-2" />
-        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-          Gagal memuat shipment masuk
-        </h2>
-        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-          {message || "Silakan coba lagi."}
-        </p>
-
-        <button
-          type="button"
-          onClick={onRetry}
-          className="btn fw-semibold"
-          style={{
-            backgroundColor: "var(--airmail-mid)",
-            color: "var(--airmail-white)",
-            borderRadius: 6,
-            border: "none",
-            minHeight: 42,
-            padding: "0 1rem",
-            fontSize: "0.84rem",
-          }}
-        >
-          Muat Ulang
-        </button>
-      </div>
-    </SoftCard>
   );
 }
 
@@ -641,7 +475,7 @@ function ShipmentCard({ shipment, menuOpen, onToggleMenu, onDetail, onTracking, 
 
 function SummaryCard({ summary }) {
   return (
-    <SoftCard>
+    <SoftContainer>
       <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
       <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
@@ -697,13 +531,13 @@ function SummaryCard({ summary }) {
           <span className="status-stamp status-stamp--done">{summary.completed}</span>
         </div>
       </div>
-    </SoftCard>
+    </SoftContainer>
   );
 }
 
 function InfoCard() {
   return (
-    <SoftCard className="mt-3 d-none d-lg-block" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
+    <SoftContainer className="mt-3 d-none d-lg-block" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
       <div className="d-flex align-items-center gap-2 mb-2">
         <Info size={16} color="var(--airmail-ink)" />
         <div className="tracking-code">CATATAN</div>
@@ -713,14 +547,14 @@ function InfoCard() {
         Konfirmasi hanya bisa dilakukan saat shipment sudah berada di lokasi tujuan dan tidak sedang berada di box
         aktif.
       </p>
-    </SoftCard>
+    </SoftContainer>
   );
 }
 
 function BaseModal({ children, maxWidth = 520 }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
       style={{
         backgroundColor: "rgba(26,43,76,0.28)",
         zIndex: 1050,
@@ -1254,11 +1088,11 @@ export default function MyIncomingShipmentPage() {
         notes: returnNotes.trim() || `Return shipment dari ${detail.code}`,
         items: Array.isArray(detail.items)
           ? detail.items.map((item) => ({
-              item_name: item.item_name,
-              quantity: item.quantity || 1,
-              description: item.description || null,
-              img_item_url: item.img_item_url || null,
-            }))
+            item_name: item.item_name,
+            quantity: item.quantity || 1,
+            description: item.description || null,
+            img_item_url: item.img_item_url || null,
+          }))
           : [],
       };
 
@@ -1327,11 +1161,11 @@ export default function MyIncomingShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
@@ -1367,7 +1201,7 @@ export default function MyIncomingShipmentPage() {
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
-              <SoftCard className="mb-3">
+              <SoftContainer className="mb-3">
                 <div className="row g-2 align-items-center">
                   <div className="col-12 col-md-10">
                     <SearchBox
@@ -1421,7 +1255,7 @@ export default function MyIncomingShipmentPage() {
                   Lihat Ringkasan
                   <ChevronDown size={16} style={{ transform: showMobileSummary ? "rotate(180deg)" : "rotate(0deg)" }} />
                 </button>
-              </SoftCard>
+              </SoftContainer>
 
               {showMobileSummary && (
                 <div className="d-lg-none mb-3">

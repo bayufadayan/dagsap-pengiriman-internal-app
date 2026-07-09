@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Box,
   Boxes,
+  Camera,
   CheckCircle2,
   Download,
   EllipsisVertical,
@@ -534,26 +535,31 @@ function StatPill({ label, value, icon: Icon }) {
   );
 }
 
-function ModalShell({ children, maxWidth = 520, onClose }) {
+function ModalShell({ children, maxWidth = 520, onClose, fullScreen }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-end align-items-md-center justify-content-center"
-      style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1080, padding: "1rem" }}
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+      style={{
+        backgroundColor: fullScreen ? "#000" : "rgba(26,43,76,0.28)",
+        zIndex: 1080,
+        padding: fullScreen ? 0 : "1rem",
+      }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose?.();
+        if (!fullScreen && event.target === event.currentTarget) onClose?.();
       }}
     >
       <div
         className="bg-white w-100"
         style={{
-          maxWidth,
-          borderRadius: 10,
-          border: "1px solid #c3c6d6",
+          maxWidth: fullScreen ? "100%" : maxWidth,
+          height: fullScreen ? "100%" : "auto",
+          borderRadius: fullScreen ? 0 : 10,
+          border: fullScreen ? "none" : "1px solid #c3c6d6",
           overflow: "hidden",
-          maxHeight: "92vh",
+          maxHeight: fullScreen ? "100%" : "92vh",
         }}
       >
-        <div className="airmail-stripe" style={{ height: 6 }} />
+        {!fullScreen && <div className="airmail-stripe" style={{ height: 6 }} />}
         {children}
       </div>
     </div>
@@ -1132,121 +1138,324 @@ function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) 
   );
 }
 
-function ScanShipmentModal({ box, suffixCode, setSuffixCode, scanDate, setScanDate, isSubmitting, onClose, onSubmit }) {
-  const locationCode = box?.location?.code || "LOK";
-  const formattedDate = scanDate.replace(/-/g, ""); // menghilangkan tanda hubung dari YYYY-MM-DD
-  const prefix = `SPID-${locationCode}-${formattedDate}-`;
-
+// Komponen Pembantu: Segmented Button Simple
+function SegmentedControl({ options, value, onChange, disabled }) {
   return (
-    <ModalShell onClose={onClose}>
-      <div className="p-3 p-md-4">
-        <ModalHeader
-          icon={ScanLine}
-          title="Scan Tambah Shipment"
-          description="Pilih tanggal dan masukkan sisa kode shipment (2 digit)."
-          onClose={onClose}
-        />
-
-        <div className="tracking-row mb-3">
-          <div className="tracking-code mb-1">BOX TUJUAN</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
-            {box?.code}
-          </div>
-        </div>
-
-        <div className="mb-3">
-          <FieldLabel>Tanggal</FieldLabel>
-          <TextInput
-            type="date"
-            value={scanDate}
-            onChange={(event) => setScanDate(event.target.value)}
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div className="mb-3">
-          <div className="d-flex align-items-center justify-content-between mb-1">
-            <FieldLabel>Kode Shipment</FieldLabel>
-            <span className="fw-semibold" style={{ fontSize: "0.75rem", color: "var(--airmail-ink)", opacity: 0.55 }}>
-              2 Digit Akhir
-            </span>
-          </div>
-
-          <div
-            className="d-flex align-items-stretch overflow-hidden shadow-sm"
+    <div
+      className="d-flex p-1 mb-3"
+      style={{
+        backgroundColor: "var(--airmail-pale)",
+        borderRadius: 8,
+        border: "1px solid #c3c6d6",
+      }}
+    >
+      {options.map((opt) => {
+        const isActive = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(opt.value)}
+            className="btn flex-grow-1 text-center transition-all"
             style={{
-              borderRadius: 8,
-              border: "1px solid #c3c6d6",
-              backgroundColor: isSubmitting ? "var(--airmail-pale)" : "#fff",
-              transition: "border-color 0.2s ease",
+              backgroundColor: isActive ? "#fff" : "transparent",
+              color: "var(--airmail-ink)",
+              border: isActive ? "1px solid #c3c6d6" : "1px solid transparent",
+              borderRadius: 6,
+              fontSize: "0.82rem",
+              fontWeight: isActive ? "600" : "500",
+              padding: "0.45rem 0",
+              boxShadow: isActive ? "0 2px 4px rgba(26,43,76,0.06)" : "none",
             }}
           >
-            <div
-              className="d-flex align-items-center px-3"
-              style={{
-                backgroundColor: "var(--airmail-pale)",
-                borderRight: "1px solid #c3c6d6",
-                color: "var(--airmail-ink)",
-                fontWeight: "600",
-                fontSize: "0.86rem",
-                whiteSpace: "nowrap",
-                letterSpacing: "0.5px",
-              }}
-            >
-              {prefix}
-            </div>
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-            <TextInput
-              autoFocus
-              maxLength={2}
-              value={suffixCode}
-              onChange={(event) => {
-                // Biar cuma bisa masukin huruf & angka, lalu otomatis Uppercase
-                const val = event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-                setSuffixCode(val);
-              }}
-              placeholder="XX"
-              style={{
-                border: "none",
-                borderRadius: 0,
-                flexGrow: 1,
-                backgroundColor: "transparent",
-                fontSize: "1.05rem",
-                fontWeight: "700",
-                letterSpacing: "3px",
-                textAlign: "center",
-                boxShadow: "none",
-                outline: "none",
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && suffixCode.trim().length === 2) {
-                  onSubmit();
-                }
-              }}
-              disabled={isSubmitting}
-            />
-          </div>
+// Overlay Kamera Asli (UI & Akses Kamera)
+// eslint-disable-next-line no-unused-vars
+function ScannerOverlay({ onScan, onClose }) {
+  const videoRef = useRef(null);
 
-          <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
-            Ketik 2 digit terakhir dan tekan <strong>Enter</strong>
-          </div>
+  useEffect(() => {
+    let stream = null;
+    
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (err) {
+        console.error("Gagal akses kamera:", err);
+        // Kalau error/ditolak akses, tetep render UI biar ngga blank banget
+      }
+    }
+
+    startCamera();
+
+    // Matikan stream kalau modal diclose
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  return (
+    <ModalShell fullScreen onClose={onClose}>
+      <div className="position-relative w-100 h-100 bg-black d-flex flex-column align-items-center justify-content-center">
+        {/* Video feed dari kamera */}
+        <video 
+          ref={videoRef} 
+          autoPlay 
+          playsInline 
+          muted 
+          className="position-absolute w-100 h-100" 
+          style={{ objectFit: "cover", zIndex: 1 }}
+        />
+
+        {/* Overlay Target Barcode */}
+        <div 
+          className="position-absolute" 
+          style={{
+            zIndex: 2,
+            border: "2px dashed rgba(255, 255, 255, 0.7)",
+            borderRadius: 16,
+            width: 250,
+            height: 250,
+            boxShadow: "0 0 0 4000px rgba(0,0,0,0.5)" // efek gelap di luar kotak
+          }}
+        />
+
+        {/* Teks Instruksi */}
+        <div className="position-absolute text-white text-center w-100 px-4" style={{ top: 60, zIndex: 3 }}>
+          <ScanLine size={32} className="mb-2" />
+          <h5 className="fw-bold m-0">Scan Barcode Shipment</h5>
+          <p className="opacity-75 small">Arahkan barcode ke dalam kotak</p>
         </div>
 
-        <div className="d-flex flex-column flex-md-row gap-2 mt-3">
-          <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
-            Batal
-          </GhostButton>
-          <PrimaryButton
-            onClick={onSubmit}
-            disabled={isSubmitting || suffixCode.trim().length !== 2}
-            style={{ flex: 1 }}
-          >
-            {isSubmitting ? <Loader2 size={16} className="spin" /> : <ScanLine size={16} />}
-            Tambah ke Box
-          </PrimaryButton>
-        </div>
+        {/* Tombol Close */}
+        <button
+          onClick={onClose}
+          className="btn position-absolute d-flex align-items-center justify-content-center bg-white text-dark rounded-circle shadow"
+          style={{ top: 20, right: 20, width: 44, height: 44, zIndex: 3 }}
+        >
+          <X size={24} />
+        </button>
       </div>
     </ModalShell>
+  );
+}
+
+// Modal Scan Utama
+function ScanShipmentModal({
+  box,
+  scanMode,
+  setScanMode,
+  manualCode,
+  setManualCode,
+  suffixCode,
+  setSuffixCode,
+  scanDate,
+  setScanDate,
+  isSubmitting,
+  onClose,
+  onSubmit,
+}) {
+  const [isScanning, setIsScanning] = useState(false);
+
+  const locName = box?.location?.name || "Lokasi Ini";
+  const locCode = box?.location?.code || "LOK";
+  const formattedDate = scanDate.replace(/-/g, "");
+  const prefix = `SPID-${locCode}-${formattedDate}-`;
+
+  let isSubmitDisabled = isSubmitting;
+  if (scanMode === "current") {
+    if (suffixCode.trim().length !== 2) isSubmitDisabled = true;
+  } else {
+    if (manualCode.trim().length < 5) isSubmitDisabled = true;
+  }
+
+  const handleEnter = (event) => {
+    if (event.key === "Enter" && !isSubmitDisabled) {
+      onSubmit();
+    }
+  };
+
+  return (
+    <>
+      <ModalShell onClose={onClose}>
+        <div className="p-3 p-md-4">
+          <ModalHeader
+            icon={ScanLine}
+            title="Scan Tambah Shipment"
+            description="Pilih sumber asal shipment dan masukkan kodenya."
+            onClose={onClose}
+          />
+
+          <div className="tracking-row mb-3">
+            <div className="tracking-code mb-1">BOX TUJUAN</div>
+            <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+              {box?.code}
+            </div>
+          </div>
+
+          <SegmentedControl
+            options={[
+              { label: `Dari ${locName}`, value: "current" },
+              { label: "Input / Scan", value: "manual" },
+            ]}
+            value={scanMode}
+            onChange={setScanMode}
+            disabled={isSubmitting}
+          />
+
+          {scanMode === "current" && (
+            <>
+              <div className="mb-3">
+                <FieldLabel>Tanggal</FieldLabel>
+                <TextInput
+                  type="date"
+                  value={scanDate}
+                  onChange={(event) => setScanDate(event.target.value)}
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="mb-3">
+                <div className="d-flex align-items-center justify-content-between mb-1">
+                  <FieldLabel>Kode Shipment</FieldLabel>
+                  <span className="fw-semibold" style={{ fontSize: "0.75rem", color: "var(--airmail-ink)", opacity: 0.55 }}>
+                    2 Digit Akhir
+                  </span>
+                </div>
+
+                <div
+                  className="d-flex align-items-stretch overflow-hidden shadow-sm"
+                  style={{
+                    borderRadius: 8,
+                    border: "1px solid #c3c6d6",
+                    backgroundColor: isSubmitting ? "var(--airmail-pale)" : "#fff",
+                    transition: "border-color 0.2s ease",
+                  }}
+                >
+                  <div
+                    className="d-flex align-items-center px-3"
+                    style={{
+                      backgroundColor: "var(--airmail-pale)",
+                      borderRight: "1px solid #c3c6d6",
+                      color: "var(--airmail-ink)",
+                      fontWeight: "600",
+                      fontSize: "0.86rem",
+                      whiteSpace: "nowrap",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {prefix}
+                  </div>
+
+                  <TextInput
+                    autoFocus
+                    maxLength={2}
+                    value={suffixCode}
+                    onChange={(event) => {
+                      const val = event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                      setSuffixCode(val);
+                    }}
+                    placeholder="XX"
+                    style={{
+                      border: "none",
+                      borderRadius: 0,
+                      flexGrow: 1,
+                      backgroundColor: "transparent",
+                      fontSize: "1.05rem",
+                      fontWeight: "700",
+                      letterSpacing: "3px",
+                      textAlign: "center",
+                      boxShadow: "none",
+                      outline: "none",
+                    }}
+                    onKeyDown={handleEnter}
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+                  Ketik 2 digit terakhir dan tekan <strong>Enter</strong>
+                </div>
+              </div>
+            </>
+          )}
+
+          {scanMode === "manual" && (
+            <div className="mb-3">
+              <FieldLabel>Kode Shipment Lengkap</FieldLabel>
+              <div className="d-flex gap-2">
+                <TextInput
+                  autoFocus
+                  value={manualCode}
+                  onChange={(e) => setManualCode(e.target.value.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase())}
+                  placeholder="SPID-XXX-..."
+                  onKeyDown={handleEnter}
+                  disabled={isSubmitting}
+                  style={{
+                    flexGrow: 1,
+                    fontSize: "1rem",
+                    fontWeight: "600",
+                    letterSpacing: "1px",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsScanning(true)}
+                  disabled={isSubmitting}
+                  className="btn d-flex align-items-center justify-content-center text-white"
+                  style={{
+                    backgroundColor: "var(--airmail-ink)",
+                    borderRadius: 6,
+                    border: "none",
+                    minWidth: 54,
+                  }}
+                  title="Scan Barcode via Kamera"
+                >
+                  <Camera size={20} />
+                </button>
+              </div>
+              <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+                Ketik manual atau klik icon kamera untuk scan.
+              </div>
+            </div>
+          )}
+
+          <div className="d-flex flex-column flex-md-row gap-2 mt-3">
+            <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+              Batal
+            </GhostButton>
+            <PrimaryButton onClick={onSubmit} disabled={isSubmitDisabled} style={{ flex: 1 }}>
+              {isSubmitting ? <Loader2 size={16} className="spin" /> : <ScanLine size={16} />}
+              Tambah ke Box
+            </PrimaryButton>
+          </div>
+        </div>
+      </ModalShell>
+
+      {/* Render Kamera kalau tombol icon Camera diklik */}
+      {isScanning && (
+        <ScannerOverlay 
+          onClose={() => setIsScanning(false)}
+          onScan={(scannedText) => {
+            setManualCode(scannedText);
+            setIsScanning(false);
+          }} 
+        />
+      )}
+    </>
   );
 }
 
@@ -1364,9 +1573,11 @@ export default function PicBoxesPage() {
   const [shipmentsBox, setShipmentsBox] = useState(null);
   const [boxShipments, setBoxShipments] = useState([]);
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
+  
+  // State untuk Modal Scan
   const [scanBox, setScanBox] = useState(null);
-
-  // State untuk input modal scan
+  const [scanMode, setScanMode] = useState("current"); // 'current' | 'manual'
+  const [scanManualCode, setScanManualCode] = useState("");
   const [scanCodeSuffix, setScanCodeSuffix] = useState("");
   const [scanDate, setScanDate] = useState(getTodayDate());
 
@@ -1627,11 +1838,20 @@ export default function PicBoxesPage() {
   }
 
   async function submitScanShipment() {
-    if (!scanBox || scanCodeSuffix.trim().length !== 2) return;
+    if (!scanBox) return;
 
-    const locationCode = scanBox?.location?.code || "LOK";
-    const formattedDate = scanDate.replace(/-/g, ""); // 2026-07-08 jadi 20260708
-    const fullShipmentCode = `SPID-${locationCode}-${formattedDate}-${scanCodeSuffix.trim()}`;
+    // eslint-disable-next-line no-useless-assignment
+    let fullShipmentCode = "";
+    
+    if (scanMode === "current") {
+      if (scanCodeSuffix.trim().length !== 2) return;
+      const formattedDate = scanDate.replace(/-/g, "");
+      const locationCode = scanBox?.location?.code || "LOK";
+      fullShipmentCode = `SPID-${locationCode}-${formattedDate}-${scanCodeSuffix.trim()}`;
+    } else {
+      if (scanManualCode.trim().length < 5) return;
+      fullShipmentCode = scanManualCode.trim();
+    }
 
     setIsSubmitting(true);
     try {
@@ -1641,7 +1861,10 @@ export default function PicBoxesPage() {
       });
 
       setScanSuccess(response.data?.data || response.data);
+      // Reset input
       setScanCodeSuffix("");
+      setScanManualCode("");
+
       setShipmentCounts((previous) => ({
         ...previous,
         [scanBox.id]: (previous[scanBox.id] ?? getActiveShipmentCount(scanBox)) + 1,
@@ -1701,7 +1924,9 @@ export default function PicBoxesPage() {
     if (action === "scan") {
       setScanBox(box);
       setScanCodeSuffix("");
+      setScanManualCode("");
       setScanDate(getTodayDate());
+      setScanMode("current");
     }
     if (action === "empty") openEmptyModal(box);
     if (action === "lockToggle") setStatusBox(box);
@@ -1756,11 +1981,11 @@ export default function PicBoxesPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="px-3 pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-md-none">
           <Greeting />
         </div>
 
-        <div className="px-3 px-md-0">
+        <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
@@ -1931,6 +2156,10 @@ export default function PicBoxesPage() {
       {scanBox && !scanSuccess && (
         <ScanShipmentModal
           box={scanBox}
+          scanMode={scanMode}
+          setScanMode={setScanMode}
+          manualCode={scanManualCode}
+          setManualCode={setScanManualCode}
           suffixCode={scanCodeSuffix}
           setSuffixCode={setScanCodeSuffix}
           scanDate={scanDate}
@@ -1947,6 +2176,7 @@ export default function PicBoxesPage() {
           onScanAgain={() => {
             setScanSuccess(null);
             setScanCodeSuffix("");
+            setScanManualCode("");
           }}
           onClose={() => {
             setScanSuccess(null);
