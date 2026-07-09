@@ -1,11 +1,11 @@
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
-  'http://172.16.30.73:5173',
+  'http://172.16.30.238:5173',
   'https://vicontiel-uncomprehensive-zora.ngrok-free.dev', //Tunneling Ngrok
-  'https://bl65c4t2-5173.asse.devtunnels.ms', //Tunneling Dev Tunnels Frontend
-  'https://bl65c4t2-3000.asse.devtunnels.ms', //Tunneling Dev Tunnels Backend
-  'https://spid-woad.vercel.app' // Vercel Deployment
+  'https://s4cxvj4g-5173.asse.devtunnels.ms', //Tunneling Dev Tunnels Frontend
+  'https://s4cxvj4g-3000.asse.devtunnels.ms', //Tunneling Dev Tunnels Backend
+  'https://spid-woad.vercel.app', // Vercel Deployment
 ];
 
 export const corsOptions = {

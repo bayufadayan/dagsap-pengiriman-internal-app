@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Html5Qrcode } from "html5-qrcode";
 import {
   AlertTriangle,
   ArrowRight,
@@ -30,14 +31,10 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 const PAGE_LIMIT = 100;
 
 // Status box yang dianggap "siap pickup bebas oleh driver mana pun".
-// Dibandingkan secara case-insensitive di client (lihat filter di fetchTrips),
-// jadi tidak masalah kalau backend menyimpan "locked" atau "LOCKED".
-// Kalau backend kamu punya nama status lain untuk kondisi ini, tambahkan di sini.
 const PICKUP_READY_STATUSES = ["locked"];
 const DELIVERY_TRIP_STATUS = "departed";
 
 // Prefix kode box, dipakai untuk merakit kode secara manual (tanpa scan QR).
-// Harus sama persis dengan CODE_PREFIX yang dipakai backend saat generate kode box.
 const BOX_PREFIX = "BOX";
 
 const isDev = typeof import.meta !== "undefined" && Boolean(import.meta.env?.DEV);
@@ -189,8 +186,6 @@ function wrapBoxAsPickupTarget(box) {
   };
 }
 
-// --- Helper untuk rakitan kode box manual (tanpa scan QR) ---
-
 function sanitizeLocationCode(code = "") {
   return String(code)
     .trim()
@@ -201,7 +196,6 @@ function sanitizeLocationCode(code = "") {
 }
 
 function formatDateStampFromInputValue(dateValue) {
-  // dateValue dari <input type="date"> sudah berformat YYYY-MM-DD
   return String(dateValue || "").replace(/-/g, "");
 }
 
@@ -340,7 +334,6 @@ function TripMiniCard({ trip, actionLabel, icon: Icon, onClick }) {
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-2">
         <div style={{ minWidth: 0 }}>
-          {/* <div className="tracking-code mb-1">{safeText(trip.code)}</div> */}
           <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
             {safeText(box?.code || trip.box_code, "Box belum tersedia")}
           </div>
@@ -476,80 +469,76 @@ function ResultModal({ type, title, message, onRetry, onClose, primaryLabel = "S
   );
 }
 
+// ----------------------------------------------------
+// NativeScanner menggunakan html5-qrcode
+// ----------------------------------------------------
 function NativeScanner({ onDetected, disabled, helperText }) {
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const intervalRef = useRef(null);
-
-  const [cameraState, setCameraState] = useState("idle");
+  const [cameraState, setCameraState] = useState("loading");
   const [cameraMessage, setCameraMessage] = useState("");
+  const scannerRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
+    let html5QrCode = null;
 
-    async function startCamera() {
+    async function startScanner() {
       if (disabled) return;
 
-      if (!navigator.mediaDevices?.getUserMedia || !("BarcodeDetector" in window)) {
-        if (!isMounted) return;
-        setCameraState("unsupported");
-        setCameraMessage("Scanner kamera belum didukung browser ini. Pakai input manual di bawah.");
-        return;
-      }
-
       try {
-        setCameraState("loading");
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false,
-        });
-
-        if (!isMounted) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-
-        streamRef.current = stream;
-
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-
-        const detector = new window.BarcodeDetector({
-          formats: ["qr_code", "code_128", "code_39"],
-        });
-
-        intervalRef.current = window.setInterval(async () => {
-          if (!videoRef.current || disabled) return;
-
-          try {
-            const codes = await detector.detect(videoRef.current);
-            const firstCode = codes?.[0]?.rawValue;
-
-            if (firstCode) {
-              onDetected(firstCode);
-            }
-          } catch {
-            // Kamera tetap jalan, input manual masih tersedia.
-          }
-        }, 850);
-
-        setCameraState("ready");
-        setCameraMessage("");
-      } catch (error) {
         if (!isMounted) return;
-        setCameraState("error");
-        setCameraMessage(error?.message || "Kamera tidak bisa dibuka. Pakai input manual di bawah.");
+
+        html5QrCode = new Html5Qrcode("qr-scanner-container");
+        scannerRef.current = html5QrCode;
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 },
+            aspectRatio: 1.0,
+          },
+          (decodedText) => {
+            if (isMounted) {
+              onDetected(decodedText);
+            }
+          },
+          // eslint-disable-next-line no-unused-vars
+          (errorMessage) => {
+            // Abaikan error pada frame (normal jika frame tidak menemukan QR)
+          },
+        );
+
+        if (isMounted) {
+          setCameraState("ready");
+        }
+      // eslint-disable-next-line no-unused-vars
+      } catch (err) {
+        if (isMounted) {
+          setCameraState("error");
+          setCameraMessage("Kamera tidak bisa dibuka. Cek izin browser atau gunakan input manual.");
+        }
       }
     }
 
-    startCamera();
+    startScanner();
 
     return () => {
       isMounted = false;
-      if (intervalRef.current) window.clearInterval(intervalRef.current);
-      if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop());
+      if (scannerRef.current) {
+        try {
+          if (scannerRef.current.isScanning) {
+            scannerRef.current
+              .stop()
+              .then(() => {
+                scannerRef.current.clear();
+              })
+              .catch(() => {});
+          }
+        // eslint-disable-next-line no-unused-vars
+        } catch (e) {
+          // Abaikan error saat unmount
+        }
+      }
     };
   }, [disabled, onDetected]);
 
@@ -576,39 +565,34 @@ function NativeScanner({ onDetected, disabled, helperText }) {
               {helperText || "Lengkapi data terlebih dahulu."}
             </p>
           </div>
-        ) : cameraState === "ready" || cameraState === "loading" ? (
-          <video ref={videoRef} playsInline muted style={{ width: "100%", maxHeight: 320, objectFit: "cover" }} />
         ) : (
-          <div className="text-center p-4">
-            <Camera size={60} color="var(--airmail-white)" style={{ opacity: 0.68 }} />
-            <p
-              className="body-font mb-0 mt-3"
-              style={{ color: "var(--airmail-white)", opacity: 0.78, fontSize: "0.84rem" }}
-            >
-              {cameraMessage || "Menyiapkan kamera..."}
-            </p>
-          </div>
-        )}
+          <>
+            <div id="qr-scanner-container" style={{ width: "100%", border: "none" }}></div>
 
-        {cameraState === "loading" && !disabled && (
-          <div
-            className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-            style={{ backgroundColor: "rgba(26,43,76,0.38)" }}
-          >
-            <LoadingSpinner width={22} height={22} color="#FFFFFF" />
-          </div>
-        )}
+            {cameraState === "loading" && (
+              <div
+                className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+                style={{ backgroundColor: "rgba(26,43,76,0.38)", zIndex: 10 }}
+              >
+                <LoadingSpinner width={22} height={22} color="#FFFFFF" />
+              </div>
+            )}
 
-        {cameraState === "ready" && !disabled && (
-          <div
-            className="position-absolute top-50 start-50 translate-middle"
-            style={{
-              width: 180,
-              height: 180,
-              border: "2px solid rgba(255,255,255,0.86)",
-              borderRadius: 14,
-            }}
-          />
+            {cameraState === "error" && (
+              <div
+                className="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-center p-4"
+                style={{ backgroundColor: "var(--airmail-ink)", zIndex: 10 }}
+              >
+                <Camera size={60} color="var(--airmail-white)" style={{ opacity: 0.68 }} />
+                <p
+                  className="body-font mb-0 mt-3"
+                  style={{ color: "var(--airmail-white)", opacity: 0.78, fontSize: "0.84rem" }}
+                >
+                  {cameraMessage}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -683,8 +667,6 @@ function DestinationPicker({ locations, selectedLocationId, onChange, isLoading,
   );
 }
 
-// Form untuk merakit kode box secara manual: pilih lokasi asal box + tanggal box,
-// lalu driver tinggal ketik 2 digit suffix (sisa kode dibuat otomatis & disabled).
 function ManualBoxCodeEntry({
   locations,
   sourceLocationId,
@@ -955,7 +937,6 @@ function ScannerModal({
               isMissing={isPickupDestinationMissing}
             />
 
-            {/* ALERT BOX BIAR USER MAKIN NGEH */}
             {isPickupDestinationMissing && (
               <div
                 className="mb-4 p-2 rounded d-flex align-items-center gap-2"
@@ -972,7 +953,6 @@ function ScannerModal({
           </>
         )}
 
-        {/* BUNGKUS KONTEN BAWAH BIAR BISA DI-DISABLE SECARA VISUAL */}
         <div
           style={{
             opacity: isPickupDestinationMissing ? 0.4 : 1,
@@ -1727,10 +1707,6 @@ export default function DriverScanPage() {
         else setIsLoading(true);
         setErrorMessage("");
 
-        // Catatan: filter status TIDAK dikirim ke server di sini secara sengaja.
-        // Kita ambil semua box lalu filter di client secara case-insensitive,
-        // supaya tidak rapuh kalau enum status di backend ternyata "LOCKED"
-        // (uppercase) sementara di sini dulu diasumsikan "locked".
         const [boxesResponse, departedResponse] = await Promise.all([
           axiosInstance.get("/boxes", {
             params: { page: 1, limit: PAGE_LIMIT },
@@ -1748,8 +1724,6 @@ export default function DriverScanPage() {
         const allBoxes = resolveRows(boxesResponse);
 
         if (isDev) {
-          // Buka console browser kalau pickup pool kosong/box yang di-scan
-          // tidak muncul: cek di sini apakah box-nya ada, dan status-nya persis apa.
           console.debug(
             "[DriverScanPage] boxes dari GET /boxes:",
             allBoxes.map((box) => ({
@@ -1906,7 +1880,7 @@ export default function DriverScanPage() {
         throw new Error("Box ini belum punya shipment aktif untuk dibawa.");
       }
 
-      const sourceFlowType = await fetchLocationFlowType(fromLocationId)
+      const sourceFlowType = await fetchLocationFlowType(fromLocationId);
 
       setPickupSelection({
         matchedBox,
@@ -2030,7 +2004,6 @@ export default function DriverScanPage() {
   async function handleSubmitArrivalProof(file) {
     if (!pendingDeliveryTrip || !file) return;
 
-    // const box = getTripBox(pendingDeliveryTrip);
     const uploadFieldName = `driver_arrival_proof_${pendingDeliveryTrip.id}_${Date.now()}`;
 
     try {
