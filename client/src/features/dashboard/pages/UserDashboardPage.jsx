@@ -12,7 +12,6 @@ import {
   MapPin,
   PackageCheck,
   PackagePlus,
-  PackageSearch,
   PackageX,
   Truck,
 } from "lucide-react";
@@ -41,12 +40,12 @@ const QUICK_ACTIONS = [
     icon: PackageCheck,
     path: "/user/incoming",
   },
-  {
-    label: "Lacak Kiriman",
-    description: "Cari berdasarkan kode shipment",
-    icon: PackageSearch,
-    path: "/user/tracking",
-  },
+  // {
+  //   label: "Lacak Kiriman",
+  //   description: "Cari berdasarkan kode shipment",
+  //   icon: PackageSearch,
+  //   path: "/user/tracking",
+  // },
   // {
   //   label: "Buat Komplain",
   //   description: "Laporkan kendala pengiriman",
@@ -399,7 +398,17 @@ function RecentShipmentRow({ shipment }) {
     <button
       type="button"
       onClick={() => navigate(`/user/shipments/${shipment.id}`)}
-      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 bg-transparent border-bottom py-2"
+      onMouseEnter={(e) => {
+        e.currentTarget.style.backgroundColor = "rgba(26, 43, 76, 0.05)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.backgroundColor = "transparent";
+      }}
+      className="tracking-row d-flex align-items-center justify-content-between gap-3 w-100 text-start border-0 border-bottom py-2 px-1 rounded"
+      style={{
+        backgroundColor: "transparent",
+        transition: "background-color 0.15s ease",
+      }}
     >
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{shipment?.code || "-"}</div>

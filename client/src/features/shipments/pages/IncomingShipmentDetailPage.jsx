@@ -40,7 +40,7 @@ import RoutePoint from "@/components/shared/RoutePoint";
 import ToastApp from "@/components/shared/ToastApp";
 import ItemCard from "../components/ItemCard";
 import DeliveryProofCard from "../components/DeliveryProofCard";
-import TrackingItem from "../components/TrackingItem";
+import TrackingTimelineItem from "../components/TrackingTimelineItem";
 import ConfirmReceivedModal from "../components/ConfirmReceivedModal";
 import ReturnShipmentModal from "../components/ReturnShipmentModa";
 
@@ -485,7 +485,7 @@ export default function IncomingShipmentDetailPage() {
                       )}
 
                       {tracking.map((log, index) => (
-                        <TrackingItem
+                        <TrackingTimelineItem
                           key={log.id || index}
                           log={log}
                           isLast={index === tracking.length - 1}
