@@ -264,7 +264,7 @@ export default function CreateShipmentPage() {
               maxWidth="medium"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="font-normal"
+              className="font-normal d-none"
               style={{
                 opacity: isSubmitting ? 0.7 : 1,
               }}
