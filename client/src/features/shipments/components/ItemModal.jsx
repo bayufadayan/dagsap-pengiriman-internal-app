@@ -154,7 +154,13 @@ export default
                                 </div>
 
                                 <Upload size={18} color="var(--airmail-mid)" />
-                                <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" className="d-none" onChange={handleFileChange} />
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    capture="environment"
+                                    className="d-none"
+                                    onChange={handleFileChange}
+                                />
                             </label>
                         </div>
                     </div>
