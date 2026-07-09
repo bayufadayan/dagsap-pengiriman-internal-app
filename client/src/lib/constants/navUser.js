@@ -13,5 +13,5 @@ export const NAV_ITEMS_USER = [
   { label: "Kiriman Saya", path: "/user/shipments", icon: Package },
   { label: "Kiriman Datang", path: "/user/incoming", icon: Inbox },
   // { label: "Lacak Kiriman", path: "/user/tracking", icon: Truck },
-  // { label: "Profile", path: "/user/me", icon: UserRound },
+  { label: "Profil", path: "/user/me", icon: UserRound },
 ];
