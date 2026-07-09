@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 
 import MainLayout from "@/layouts/MainLayout";
+import SoftContainer from "@/components/ui/SoftContainer";
 import Greeting from "@/features/dashboard/components/Greeting";
-import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import axiosInstance, { axiosPublic } from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 
@@ -77,23 +77,6 @@ function getApiMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi."
   }
 
   return apiMessage || error?.message || fallback;
-}
-
-function SoftCard({ children, className = "", style }) {
-  return (
-    <div
-      className={`kpi-card ${className}`}
-      style={{
-        padding: "1.15rem",
-        borderRadius: 8,
-        border: "1px solid var(--airmail-pale)",
-        boxShadow: "none",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
 }
 
 function SectionTitle({ icon: Icon, title, description }) {
@@ -235,7 +218,7 @@ function ToastMessage({ message, type = "error", onClose }) {
 
 function LoadingState() {
   return (
-    <SoftCard>
+    <SoftContainer>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
         <span
@@ -245,13 +228,13 @@ function LoadingState() {
           Memuat profil...
         </span>
       </div>
-    </SoftCard>
+    </SoftContainer>
   );
 }
 
 function ErrorState({ message, onRetry }) {
   return (
-    <SoftCard>
+    <SoftContainer>
       <div className="text-center py-5">
         <XCircle size={30} color="#c8482a" className="mb-2" />
 
@@ -287,7 +270,7 @@ function ErrorState({ message, onRetry }) {
           Muat Ulang
         </button>
       </div>
-    </SoftCard>
+    </SoftContainer>
   );
 }
 
@@ -475,7 +458,7 @@ function EditProfileModal({ profile, isSaving, errorMessage, onClose, onSave }) 
   );
 }
 
-export default function MyProfile() {
+export default function MyProfile({navItems = []}) {
   const navigate = useNavigate();
   const updateUser = useAuthStore((state) => state.updateUser);
   const logoutStore = useAuthStore((state) => state.logout);
@@ -549,7 +532,7 @@ export default function MyProfile() {
   }
 
   return (
-    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+    <MainLayout navItems={navItems} greeting={<Greeting />}>
       <ToastMessage
         message={toast.message}
         type={toast.type}
@@ -609,7 +592,7 @@ export default function MyProfile() {
 
           {!isLoading && !errorMessage && profile && (
             <>
-              <SoftCard className="mb-4">
+              <SoftContainer className="mb-4">
                 <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                   <div className="d-flex align-items-start gap-3">
                     <div
@@ -652,12 +635,12 @@ export default function MyProfile() {
                     {profile.is_active ? "Aktif" : "Nonaktif"}
                   </span>
                 </div>
-              </SoftCard>
+              </SoftContainer>
 
               <div className="row g-4">
                 <div className="col-12 col-lg-8">
                   <div className="d-flex flex-column gap-3">
-                    <SoftCard>
+                    <SoftContainer>
                       <SectionTitle
                         icon={UserRound}
                         title="Detail Akun"
@@ -693,9 +676,9 @@ export default function MyProfile() {
                           <InfoRow icon={BadgeCheck} label="POSISI" value={profile.position} />
                         </div>
                       </div>
-                    </SoftCard>
+                    </SoftContainer>
 
-                    <SoftCard>
+                    <SoftContainer>
                       <SectionTitle
                         icon={MapPin}
                         title="Lokasi Default"
@@ -751,13 +734,13 @@ export default function MyProfile() {
                           </div>
                         </div>
                       </div>
-                    </SoftCard>
+                    </SoftContainer>
                   </div>
                 </div>
 
                 <div className="col-12 col-lg-4">
                   <div className="position-sticky" style={{ top: 24 }}>
-                    <SoftCard>
+                    <SoftContainer>
                       <div
                         className="airmail-stripe mb-3"
                         style={{ height: 6, borderRadius: 999 }}
@@ -831,9 +814,9 @@ export default function MyProfile() {
                           </div>
                         </div>
                       </div>
-                    </SoftCard>
+                    </SoftContainer>
 
-                    <SoftCard className="mt-3">
+                    <SoftContainer className="mt-3">
                       <SectionTitle
                         icon={Edit3}
                         title="Aksi Akun"
@@ -881,9 +864,9 @@ export default function MyProfile() {
                           {isLoggingOut ? "Keluar..." : "Logout Akun"}
                         </button>
                       </div>
-                    </SoftCard>
+                    </SoftContainer>
 
-                    <SoftCard
+                    <SoftContainer
                       className="mt-3"
                       style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
                     >
@@ -901,7 +884,7 @@ export default function MyProfile() {
                         Perubahan lokasi default, role, posisi, atau status akun tetap mengikuti
                         pengaturan admin sistem.
                       </p>
-                    </SoftCard>
+                    </SoftContainer>
                   </div>
                 </div>
               </div>

@@ -5,6 +5,7 @@ import {
   Package,
   Route,
   Users,
+  UserRound
 } from "lucide-react";
 
 /**
@@ -17,4 +18,5 @@ export const NAV_ITEMS_ADMIN = [
   { label: "Kiriman", path: "/admin/shipments", icon: Package },
   { label: "Trip Driver", path: "/admin/driver-trips", icon: Route },
   { label: "Box", path: "/admin/boxes", icon: Boxes },
+  { label: "Profil", path: "/admin/me", icon: UserRound },
 ];

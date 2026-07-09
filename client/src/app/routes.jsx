@@ -44,6 +44,11 @@ import PlaceHolderPage from "./pages/PlaceHolderPage";
 import PicScanPage from "@/features/boxes/pages/PicScanPage";
 import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
 
+import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
+import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
+import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
+import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
   const isMaintenance = import.meta.env.VITE_APP_MAINTENANCE_MODE === "true";
@@ -81,7 +86,7 @@ export default function AppRoutes() {
             <Route path="/user/tracking" element={<TrackingShipmentPage />} />
             <Route path="/user/tracking/:id" element={<TrackingDetailPage />} />
 
-            <Route path="/user/me" element={<MyProfile />} />
+            <Route path="/user/me" element={<MyProfile navItems={NAV_ITEMS_USER} />} />
 
             <Route path="/user/complaints" element={<ComingSoonPage />} />
             <Route path="/user/complaints/create" element={<ComingSoonPage />} />
@@ -96,7 +101,7 @@ export default function AppRoutes() {
             <Route path="/driver/trips" element={<DriverTripsPage />} />
             <Route path="/driver/trips/:id" element={<DetailDriverTripPage />} />
 
-            <Route path="/driver/me" element={<MyProfile />} />
+            <Route path="/driver/me" element={<MyProfile navItems={NAV_ITEMS_DRIVER} />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
@@ -111,7 +116,7 @@ export default function AppRoutes() {
             <Route path="/pic/scan" element={<PicScanPage />} />
             <Route path="/pic/scan/run" element={<PicScanExecutePage />} />
 
-            <Route path="/pic/me" element={<MyProfile />} />
+            <Route path="/pic/me" element={<MyProfile navItems={NAV_ITEMS_PIC} />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
@@ -122,7 +127,7 @@ export default function AppRoutes() {
             <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
             <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
             <Route path="/admin/boxes" element={<AdminBoxesPage />} />
-            <Route path="/admin/me" element={<MyProfile />} />
+            <Route path="/admin/me" element={<MyProfile navItems={NAV_ITEMS_ADMIN} />} />
           </Route>
 
           <Route path="/coming-soon" element={<ComingSoonPage />} />
