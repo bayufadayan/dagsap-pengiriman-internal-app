@@ -13,22 +13,15 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     VitePWA({
-      // autoUpdate: service worker baru otomatis "ambil alih" begitu user
-      // reload/buka tab baru, tanpa perlu user manual clear cache.
       registerType: "autoUpdate",
-
-      // Folder tempat manifest & service worker akan ditaruh saat build.
-      // Default sudah "dist" mengikuti output build Vite, jadi tidak perlu diubah.
-
-      // Manifest = metadata yang dibaca browser/OS saat app di-install.
       manifest: {
         name: "Dagsap SPID",
         short_name: "SPID",
         description: "Sistem Pengiriman Internal Dagsap Endura Eatore",
         start_url: "/",
-        display: "standalone", // kunci utama: tampil tanpa address bar, seperti native app
-        background_color: "#EAF1FB", // warna splash screen sebelum app fully load
-        theme_color: "#0B4DBA", // warna address bar / status bar Android
+        display: "standalone",
+        background_color: "#FFFFFF",
+        theme_color: "#0B4DBA",
         icons: [
           {
             src: "/icons/icon-192.png",
@@ -40,19 +33,18 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
           },
-          // Uncomment kalau sudah generate versi maskable:
-          // {
-          //   src: "/icons/icon-maskable-192.png",
-          //   sizes: "192x192",
-          //   type: "image/png",
-          //   purpose: "maskable",
-          // },
-          // { 
-          //   src: "/icons/icon-maskable-512.png",
-          //   sizes: "512x512",
-          //   type: "image/png",
-          //   purpose: "maskable",
-          // },
+          {
+            src: "/icons/icon-maskable-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "maskable",
+          },
+          { 
+            src: "/icons/icon-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
 
