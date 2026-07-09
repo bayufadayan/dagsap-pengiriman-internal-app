@@ -17,7 +17,6 @@ export function resolveAssetUrl(url) {
     }
 }
 
-
 export async function downloadFileFromUrl(url, filename) {
     if (!url) return;
 
@@ -37,4 +36,11 @@ export async function downloadFileFromUrl(url, filename) {
     } catch {
         window.open(url, "_blank", "noopener,noreferrer");
     }
+}
+
+export function resolveShipmentResponse(response) {
+    if (!response) return null;
+    if (response?.data?.id) return response.data;
+    if (response?.id) return response;
+    return response?.data || null;
 }
