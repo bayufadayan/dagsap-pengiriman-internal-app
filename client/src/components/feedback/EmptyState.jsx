@@ -1,18 +1,44 @@
-import SoftContainer from "../ui/SoftContainer";
-import { Package } from "lucide-react";
+import SoftContainer from "@/components/ui/SoftContainer";
+import { PackageSearch } from "lucide-react";
 
-export default function EmptyState() {
+export default function EmptyState({ isFiltered = false }) {
     return (
         <SoftContainer>
-            <div className="text-center py-5">
-                <Package size={30} color="var(--airmail-ink)" className="mb-2" />
+            <div className="text-center py-4">
+                <div
+                    className="d-inline-flex align-items-center justify-content-center mb-3"
+                    style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: 12,
+                        backgroundColor: "var(--airmail-pale)",
+                        color: "var(--airmail-ink)",
+                    }}
+                >
+                    <PackageSearch size={24} />
+                </div>
 
-                <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-                    Detail shipment tidak ditemukan
+                <h2
+                    className="header-font fw-bold mb-1"
+                    style={{
+                        color: "var(--airmail-ink)",
+                        fontSize: "1rem",
+                    }}
+                >
+                    {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment"}
                 </h2>
 
-                <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-                    Data shipment kosong atau sudah tidak tersedia.
+                <p
+                    className="body-font mb-0"
+                    style={{
+                        color: "var(--airmail-ink)",
+                        opacity: 0.62,
+                        fontSize: "0.84rem",
+                    }}
+                >
+                    {isFiltered
+                        ? "Coba ubah kata kunci atau status filter."
+                        : "Shipment akan muncul di sini ketika data tersedia."}
                 </p>
             </div>
         </SoftContainer>

@@ -11,7 +11,7 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
     const items = Array.isArray(shipment?.items) ? shipment.items : [];
 
     return (
-        <ModalShell maxWidth={620}>
+        <ModalShell maxWidth={620} onClose={onClose}>
             <div className="p-3 p-md-4">
                 <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle

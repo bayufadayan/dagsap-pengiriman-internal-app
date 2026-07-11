@@ -31,3 +31,7 @@ export function safeText(value, fallback = "-") {
     if (value === null || value === undefined || value === "") return fallback;
     return value;
 }
+
+export function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
+    return error?.response?.data?.message || error?.message || fallback;
+}

@@ -1,12 +1,14 @@
+// REACT ECOSYSTEM
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+// THIRD-PARTY LIBRARIES
 import {
   AlertTriangle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
-  Clock3,
   Eye,
   Filter,
   Loader2,
@@ -16,491 +18,37 @@ import {
   PackageCheck,
   PackageSearch,
   RefreshCcw,
-  RotateCcw,
-  Search,
-  Send,
   Trash2,
   X,
   XCircle,
 } from "lucide-react";
 
-import MainLayout from "@/layouts/MainLayout";
-import Greeting from "@/features/dashboard/components/Greeting";
+// LIB, STATE, & HOOKS
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import axiosInstance from "@/lib/api/axiosInstance";
+import { getStatusMeta } from "../utils/shipmentMeta";
+import { formatDate, safeText } from "@/utils/formatters";
+import { getLocationName } from "../utils/locationHelpers";
+import { canCancelShipment, resolveListResponse, resolveTrackingResponse } from "../utils/myShipmentHelper";
 
+// LAYOUT & UI COMPONENTS
+import MainLayout from "@/layouts/MainLayout";
+import Greeting from "@/features/dashboard/components/Greeting";
+import SoftContainer from "@/components/ui/SoftContainer";
+import TextAreaField from "@/components/ui/TextAreaField";
+import EmptyState from "@/components/feedback/EmptyState";
+import LoadingState from "@/components/feedback/LoadingState";
+import ErrorState from "@/components/feedback/ErrorState";
+import ModalShell from "@/components/shared/ModalShell";
+
+// SHARED AND LOCAL COMPONENTS
+import SectionTitle from "@/components/shared/SectionTitle";
+import SearchBox from "@/components/shared/SearchBox";
+import StatusFilter from "@/components/shared/StatusFilter";
+import ShipmentSummary from "../components/ShipmentSummary";
+
+// Global variable
 const PAGE_LIMIT = 5;
-
-const CANCELABLE_STATUSES = ["pending", "at_origin", "boxed", "ready_for_pickup"];
-
-const STATUS_FILTERS = [
-  { key: "all", label: "Semua" },
-  { key: "pending", label: "Pending" },
-  { key: "at_origin", label: "Di Asal" },
-  { key: "boxed", label: "Boxed" },
-  { key: "ready_for_pickup", label: "Siap Pickup" },
-  { key: "in_transit", label: "Berjalan" },
-  { key: "completed", label: "Selesai" },
-  { key: "cancelled", label: "Batal" },
-];
-
-function getStatusMeta(status) {
-  const normalizedStatus = String(status || "pending").toLowerCase();
-
-  const map = {
-    pending: {
-      label: "Menunggu",
-      variant: "pending",
-      icon: Clock3,
-      description: "Shipment baru dibuat dan menunggu diproses.",
-    },
-    at_origin: {
-      label: "Di Lokasi Asal",
-      variant: "pending",
-      icon: MapPin,
-      description: "Shipment masih berada di lokasi asal.",
-    },
-    boxed: {
-      label: "Dalam Box",
-      variant: "transit",
-      icon: Package,
-      description: "Shipment sudah masuk ke box.",
-    },
-    ready_for_pickup: {
-      label: "Siap Pickup",
-      variant: "transit",
-      icon: PackageSearch,
-      description: "Shipment siap dijemput driver.",
-    },
-    picked_up: {
-      label: "Dipickup",
-      variant: "transit",
-      icon: Send,
-      description: "Shipment sudah dijemput driver.",
-    },
-    in_transit: {
-      label: "Dalam Perjalanan",
-      variant: "transit",
-      icon: Send,
-      description: "Shipment sedang dalam perjalanan.",
-    },
-    at_location: {
-      label: "Tiba di Lokasi",
-      variant: "transit",
-      icon: MapPin,
-      description: "Shipment sudah tiba di salah satu lokasi.",
-    },
-    delivered: {
-      label: "Terkirim",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Shipment sudah diterima.",
-    },
-    confirmed: {
-      label: "Dikonfirmasi",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Penerimaan shipment sudah dikonfirmasi.",
-    },
-    completed: {
-      label: "Selesai",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Shipment selesai diproses.",
-    },
-    return_requested: {
-      label: "Retur Diminta",
-      variant: "urgent",
-      icon: RotateCcw,
-      description: "Shipment sedang menunggu proses retur.",
-    },
-    returning: {
-      label: "Retur Berjalan",
-      variant: "transit",
-      icon: RotateCcw,
-      description: "Shipment sedang dikembalikan.",
-    },
-    cancelled: {
-      label: "Dibatalkan",
-      variant: "urgent",
-      icon: XCircle,
-      description: "Shipment sudah dibatalkan.",
-    },
-  };
-
-  return (
-    map[normalizedStatus] || {
-      label: normalizedStatus.replaceAll("_", " ") || "Tidak Diketahui",
-      variant: "pending",
-      icon: Clock3,
-      description: "Status shipment belum dikenali tampilan.",
-    }
-  );
-}
-
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function safeText(value, fallback = "-") {
-  if (value === null || value === undefined || value === "") return fallback;
-  return value;
-}
-
-function getLocationName(value) {
-  if (!value) return "-";
-  if (typeof value === "string") return value;
-  return value.name || value.code || "-";
-}
-
-function resolveListResponse(response, fallbackPage = 1) {
-  const result = response?.data?.data || response?.data || {};
-
-  return {
-    rows: Array.isArray(result.rows) ? result.rows : [],
-    pagination: result.pagination || {
-      page: fallbackPage,
-      limit: PAGE_LIMIT,
-      totalData: 0,
-      totalPage: 1,
-    },
-  };
-}
-
-function resolveTrackingResponse(response) {
-  const data = response?.data?.data || response?.data || {};
-
-  return {
-    shipment: data.shipment || null,
-    timeline: Array.isArray(data.timeline) ? data.timeline : [],
-  };
-}
-
-function canCancelShipment(shipment) {
-  return CANCELABLE_STATUSES.includes(String(shipment?.status || "").toLowerCase());
-}
-
-function SoftCard({ children, className = "", style }) {
-  return (
-    <div
-      className={`kpi-card ${className} bg-white`}
-      style={{
-        padding: "1.15rem",
-        borderRadius: 8,
-        border: "1px solid #c3c6d6",
-        boxShadow: "none",
-        ...style,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SectionTitle({ icon: Icon, title, description, action }) {
-  return (
-    <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-      <div className="d-flex align-items-start gap-2" style={{ minWidth: 0 }}>
-        <div
-          className="d-flex align-items-center justify-content-center flex-shrink-0"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 6,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <Icon size={17} strokeWidth={2.1} />
-        </div>
-
-        <div style={{ minWidth: 0 }}>
-          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
-            {title}
-          </h2>
-          {description && (
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
-              {description}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {action}
-    </div>
-  );
-}
-
-function FieldLabel({ children }) {
-  return (
-    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
-      {children}
-    </label>
-  );
-}
-
-function TextArea({ style, ...props }) {
-  return (
-    <textarea
-      {...props}
-      className="form-control body-font"
-      style={{
-        minHeight: 98,
-        borderRadius: 6,
-        borderColor: "var(--airmail-pale)",
-        color: "var(--airmail-ink)",
-        fontSize: "0.86rem",
-        boxShadow: "none",
-        resize: "vertical",
-        ...style,
-      }}
-    />
-  );
-}
-
-function SearchBox({ value, onChange, onSubmit, isLoading }) {
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-      className="d-flex align-items-center gap-2"
-      style={{
-        border: "1px solid #c3c6d6",
-        borderRadius: 6,
-        minHeight: 44,
-        padding: "0 0.75rem",
-        backgroundColor: "#fff",
-      }}
-    >
-      <Search size={16} color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
-
-      <input
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="Cari kode shipment, penerima, lokasi..."
-        className="border-0 body-font flex-grow-1"
-        style={{
-          color: "var(--airmail-ink)",
-          fontSize: "0.86rem",
-          minWidth: 0,
-          outline: "none",
-          boxShadow: "none",
-        }}
-      />
-
-      {isLoading ? (
-        <Loader2 size={16} className="spin" color="var(--airmail-ink)" style={{ opacity: 0.55 }} />
-      ) : (
-        <button
-          type="submit"
-          className="btn p-0 d-flex align-items-center justify-content-center"
-          style={{ color: "var(--airmail-mid)" }}
-        >
-          <ArrowRight size={17} />
-        </button>
-      )}
-    </form>
-  );
-}
-
-function StatusFilter({ activeFilter, onChange }) {
-  return (
-    <div className="d-flex gap-2 overflow-auto pb-1">
-      {STATUS_FILTERS.map((filter) => {
-        const isActive = activeFilter === filter.key;
-
-        return (
-          <button
-            key={filter.key}
-            type="button"
-            onClick={() => onChange(filter.key)}
-            className="btn body-font fw-semibold flex-shrink-0"
-            style={{
-              backgroundColor: isActive ? "var(--airmail-mid)" : "#fff",
-              color: isActive ? "var(--airmail-white)" : "var(--airmail-ink)",
-              border: "1px solid var(--airmail-pale)",
-              borderRadius: 999,
-              padding: "0.45rem 0.85rem",
-              fontSize: "0.78rem",
-            }}
-          >
-            {filter.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function RoundTripToggle({ isActive, onChange }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!isActive)}
-      className="btn d-flex align-items-center justify-content-between gap-3 w-100 fw-semibold"
-      style={{
-        border: "1px solid var(--airmail-pale)",
-        color: isActive ? "var(--airmail-mid)" : "var(--airmail-ink)",
-        backgroundColor: isActive ? "var(--airmail-pale)" : "#fff",
-        borderRadius: 6,
-        minHeight: 44,
-        fontSize: "0.84rem",
-      }}
-    >
-      <span className="d-flex align-items-center gap-2">
-        <RotateCcw size={16} />
-        Round Trip
-      </span>
-      <span className="tracking-code">{isActive ? "AKTIF" : "SEMUA"}</span>
-    </button>
-  );
-}
-
-function SummaryTile({ label, value, icon: Icon, tone = "info" }) {
-  const tones = {
-    info: { bg: "var(--airmail-pale)", color: "var(--airmail-ink)" },
-    done: { bg: "rgba(46, 125, 90, 0.12)", color: "#2e7d5a" },
-    urgent: { bg: "rgba(200, 72, 42, 0.1)", color: "#c8482a" },
-  };
-  const selectedTone = tones[tone] || tones.info;
-
-  return (
-    <div className="tracking-row d-flex align-items-center justify-content-between gap-3" style={{ borderRadius: 8 }}>
-      <div>
-        <div className="tracking-code mb-1">{label}</div>
-        <div
-          className="header-font fw-bold"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.05rem", lineHeight: 1 }}
-        >
-          {value}
-        </div>
-      </div>
-
-      <div
-        className="d-flex align-items-center justify-content-center"
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 6,
-          backgroundColor: selectedTone.bg,
-          color: selectedTone.color,
-        }}
-      >
-        <Icon size={16} />
-      </div>
-    </div>
-  );
-}
-
-function ShipmentSummary({ summary, isRoundTripOnly }) {
-  return (
-    <SoftCard>
-      <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
-
-      <SectionTitle
-        icon={Package}
-        title="Ringkasan"
-        description={isRoundTripOnly ? "Data sedang difilter round trip." : "Berdasarkan data yang sedang tampil."}
-      />
-
-      <div className="d-flex flex-column gap-2">
-        <SummaryTile label="TOTAL" value={summary.total} icon={Package} />
-        <SummaryTile label="AKTIF" value={summary.active} icon={Send} />
-        <SummaryTile label="SELESAI" value={summary.done} icon={CheckCircle2} tone="done" />
-        <SummaryTile label="BATAL" value={summary.cancelled} icon={XCircle} tone="urgent" />
-      </div>
-    </SoftCard>
-  );
-}
-
-function EmptyState({ isFiltered }) {
-  return (
-    <SoftCard>
-      <div className="text-center py-4">
-        <div
-          className="d-inline-flex align-items-center justify-content-center mb-3"
-          style={{
-            width: 54,
-            height: 54,
-            borderRadius: 12,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <PackageSearch size={24} />
-        </div>
-
-        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-          {isFiltered ? "Shipment tidak ditemukan" : "Belum ada shipment"}
-        </h2>
-
-        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-          {isFiltered ? "Coba ubah kata kunci atau status filter." : "Shipment yang Anda buat akan muncul di sini."}
-        </p>
-      </div>
-    </SoftCard>
-  );
-}
-
-function LoadingState() {
-  return (
-    <SoftCard>
-      <div className="d-flex align-items-center justify-content-center gap-2 py-4">
-        <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
-          Memuat shipment...
-        </span>
-      </div>
-    </SoftCard>
-  );
-}
-
-function ErrorState({ message, onRetry }) {
-  return (
-    <SoftCard>
-      <div className="text-center py-4">
-        <XCircle size={28} color="#c8482a" className="mb-2" />
-        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-          Gagal memuat shipment
-        </h2>
-        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-          {message || "Silakan coba lagi."}
-        </p>
-
-        <button
-          type="button"
-          onClick={onRetry}
-          className="btn fw-semibold"
-          style={{
-            backgroundColor: "var(--airmail-mid)",
-            color: "var(--airmail-white)",
-            borderRadius: 6,
-            border: "none",
-            minHeight: 42,
-            padding: "0 1rem",
-            fontSize: "0.84rem",
-          }}
-        >
-          Muat Ulang
-        </button>
-      </div>
-    </SoftCard>
-  );
-}
 
 function Toast({ toast, onClose }) {
   if (!toast) return null;
@@ -556,35 +104,6 @@ function Toast({ toast, onClose }) {
         >
           <X size={16} />
         </button>
-      </div>
-    </div>
-  );
-}
-
-function ModalShell({ children, maxWidth = 520, onClose }) {
-  return (
-    <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-      style={{
-        backgroundColor: "rgba(26,43,76,0.28)",
-        zIndex: 1050,
-        padding: "1rem",
-      }}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose?.();
-      }}
-    >
-      <div
-        className="bg-white w-100"
-        style={{
-          maxWidth,
-          borderRadius: 10,
-          border: "1px solid var(--airmail-pale)",
-          overflow: "hidden",
-        }}
-      >
-        <div className="airmail-stripe" style={{ height: 6 }} />
-        {children}
       </div>
     </div>
   );
@@ -702,8 +221,9 @@ function CancelShipmentModal({ shipment, reason, onReasonChange, onClose, onSubm
           </div>
         </div>
 
-        <FieldLabel>Alasan Pembatalan</FieldLabel>
-        <TextArea
+        <TextAreaField
+          id="cancel-reason"
+          label="Alasan Pembatalan"
           value={reason}
           disabled={isSubmitting}
           onChange={(event) => onReasonChange(event.target.value)}
@@ -976,6 +496,7 @@ function ShipmentCard({
   const originName = getLocationName(shipment.origin_location || shipment.originLocation);
   const destinationName = getLocationName(shipment.destination_location || shipment.destinationLocation);
   const currentName = getLocationName(shipment.current_location || shipment.currentLocation);
+  console.log("ya ini bang", shipment.origin_location)
 
   return (
     <div
@@ -1203,11 +724,6 @@ export default function MyShipmentPage() {
     setPage(1);
   }
 
-  function handleRoundTripChange(value) {
-    setIsRoundTripOnly(value);
-    setPage(1);
-  }
-
   function handleSearchSubmit() {
     setSearchKeyword(searchInput);
     setPage(1);
@@ -1325,7 +841,7 @@ export default function MyShipmentPage() {
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
-              <SoftCard className="mb-3">
+              <SoftContainer className="mb-3">
                 <div className="row g-2 align-items-center">
                   <div className="col-12 col-md-10">
                     <SearchBox
@@ -1334,10 +850,6 @@ export default function MyShipmentPage() {
                       onSubmit={handleSearchSubmit}
                       isLoading={isFetching}
                     />
-                  </div>
-
-                  <div className="col-12 col-md-3 d-none">
-                    <RoundTripToggle isActive={isRoundTripOnly} onChange={handleRoundTripChange} />
                   </div>
 
                   <div className="col-12 col-md-2">
@@ -1362,7 +874,7 @@ export default function MyShipmentPage() {
                 <div className="mt-3 scrollbar-thin-x">
                   <StatusFilter activeFilter={activeFilter} onChange={handleChangeFilter} />
                 </div>
-              </SoftCard>
+              </SoftContainer>
 
               {isLoading && <LoadingState />}
 
@@ -1447,7 +959,7 @@ export default function MyShipmentPage() {
                 <div className="d-flex flex-column gap-3">
                   <ShipmentSummary summary={summary} isRoundTripOnly={isRoundTripOnly} />
 
-                  <SoftCard>
+                  <SoftContainer>
                     <SectionTitle
                       icon={PackageCheck}
                       title="Aksi Halaman"
@@ -1492,7 +1004,7 @@ export default function MyShipmentPage() {
                         <ArrowRight size={15} color="var(--airmail-mid)" />
                       </button>
                     </div>
-                  </SoftCard>
+                  </SoftContainer>
                 </div>
               </div>
             </div>
