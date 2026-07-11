@@ -592,10 +592,10 @@ export default function IncomingShipmentDetailPage() {
         {isConfirmModalOpen && (
           <ConfirmReceivedModal
             shipment={shipment}
-            note={confirmNote}
-            onChangeNote={setConfirmNote}
+            notes={confirmNote}
+            onChangeNotes={setConfirmNote}
             onClose={() => setIsConfirmModalOpen(false)}
-            onConfirm={handleConfirmReceived}
+            onSubmit={handleConfirmReceived}
             isLoading={isActionLoading}
           />
         )}

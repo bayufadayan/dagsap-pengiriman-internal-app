@@ -725,7 +725,7 @@ export default function DetailShipmentPage() {
           <CannotCancelModal message={cannotCancelMessage} onClose={() => setIsCannotCancelOpen(false)} />
         )}
 
-        <ToastMessage message={toast} type="info" onClose={() => setToast("")} />
+        <ToastMessage message={toast} type="info" onClose={() => setToast("")} title={"info"} />
       </div>
     </MainLayout>
   );

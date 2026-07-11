@@ -10,6 +10,34 @@ const initialState = {
   hasHydrated: false,
 };
 
+function normalizeUser(currentUser, incomingUser) {
+  if (!incomingUser) return null;
+
+  return {
+    ...currentUser,
+    ...incomingUser,
+
+    roles:
+      incomingUser.roles ??
+      currentUser?.roles ??
+      (incomingUser.role ? [incomingUser.role] : []),
+
+    role: incomingUser.role ?? currentUser?.role ?? null,
+
+    location:
+      incomingUser.location ??
+      incomingUser.defaultLocation ??
+      currentUser?.location ??
+      null,
+
+    defaultLocation:
+      incomingUser.defaultLocation ??
+      incomingUser.location ??
+      currentUser?.defaultLocation ??
+      null,
+  };
+}
+
 const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -21,7 +49,7 @@ const useAuthStore = create(
 
       setAuth: ({ user, accessToken }) => {
         set({
-          user,
+          user: normalizeUser(null, user),
           accessToken,
           isAuthenticated: Boolean(user && accessToken),
         });
@@ -37,11 +65,13 @@ const useAuthStore = create(
       },
 
       updateUser: (user) => {
+        const currentUser = get().user;
         const accessToken = get().accessToken;
+        const nextUser = normalizeUser(currentUser, user);
 
         set({
-          user,
-          isAuthenticated: Boolean(user && accessToken),
+          user: nextUser,
+          isAuthenticated: Boolean(nextUser && accessToken),
         });
       },
 

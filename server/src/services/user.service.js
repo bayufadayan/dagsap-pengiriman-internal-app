@@ -2,7 +2,7 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { User, Location } = db;
+const { User, UserRole,Location } = db;
 
 // HELPER
 const buildUserSearchWhere = (q = '') => {
@@ -22,15 +22,18 @@ const buildUserSearchWhere = (q = '') => {
 // SERVICE
 export const getProfileService = async (userId) => {
   const user = await User.findByPk(userId, {
-    attributes: {
-      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
-    },
-    include: [
-      {
-        model: Location,
-        as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address'],
-      },
+    attributes: [
+      'id',
+      'employee_id',
+      'name',
+      'email',
+      'role',
+      'phone',
+      'position',
+      'default_location_id',
+      'is_active',
+      'created_at',
+      'updated_at',
     ],
   });
 
@@ -38,25 +41,63 @@ export const getProfileService = async (userId) => {
     throw new AppError('User tidak ditemukan', 404);
   }
 
-  return user;
+  const plainUser = typeof user.toJSON === 'function' ? user.toJSON() : user;
+
+  const [defaultLocation, authLocation, userRolesData] = await Promise.all([
+    Location.findByPk(plainUser.default_location_id, {
+      attributes: ['id', 'name', 'code', 'address'],
+    }),
+    Location.findByPk(plainUser.default_location_id, {
+      attributes: ['id', 'name', 'code'],
+    }),
+    UserRole.findAll({
+      where: { user_id: plainUser.id },
+      attributes: ['role'],
+      order: [['created_at', 'ASC']],
+    }),
+  ]);
+
+  const roles = [
+    ...new Set([plainUser.role, ...userRolesData.map((item) => item.role)].filter(Boolean)),
+  ];
+
+  return {
+    id: plainUser.id,
+    employee_id: plainUser.employee_id,
+    name: plainUser.name,
+    email: plainUser.email,
+    role: plainUser.role,
+    roles,
+    phone: plainUser.phone,
+    position: plainUser.position,
+    default_location_id: plainUser.default_location_id,
+    is_active: plainUser.is_active,
+    created_at: plainUser.created_at,
+    updated_at: plainUser.updated_at,
+    location: authLocation,
+    defaultLocation,
+  };
 };
 
-export const updateProfileService = async (userId, data) => {
+export const updateProfileService = async (userId, payload) => {
   const user = await User.findByPk(userId);
-  if (!user) throw new AppError('User tidak ditemukan', 404);
 
-  if (data.name) user.name = data.name;
-  if (data.email) user.email = data.email;
-  if (data.phone) user.phone = data.phone;
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
 
-  await user.save();
+  const safePayload = {};
+  const editableFields = ['name', 'email', 'phone'];
 
-  const updatedUser = user.toJSON();
-  delete updatedUser.password;
-  delete updatedUser.reset_password_token;
-  delete updatedUser.reset_password_expires;
+  editableFields.forEach((field) => {
+    if (Object.prototype.hasOwnProperty.call(payload, field)) {
+      safePayload[field] = payload[field];
+    }
+  });
 
-  return updatedUser;
+  await user.update(safePayload);
+
+  return getProfileService(userId);
 };
 
 export const searchUsersService = async ({ q = '', locationId = null, role = null, excludeSelf = false, currentUserId = null } = {}) => {

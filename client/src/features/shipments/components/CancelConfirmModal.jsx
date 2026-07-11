@@ -5,7 +5,7 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 export default function CancelConfirmModal({ reason, onChangeReason, onClose, onConfirm, isSubmitting }) {
     return (
-        <ModalShell maxWidth={480}>
+        <ModalShell maxWidth={480} onClose={onClose}>
             <div className="p-3 p-md-4">
                 <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle

@@ -3,7 +3,7 @@ import { AlertCircle } from "lucide-react";
 
 export default function CannotCancelModal({ message, onClose }) {
     return (
-        <ModalShell maxWidth={440}>
+        <ModalShell maxWidth={440} onClose={onClose}>
             <div className="p-3 p-md-4 text-center">
                 <div
                     className="d-inline-flex align-items-center justify-content-center mb-3"
