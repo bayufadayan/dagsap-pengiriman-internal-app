@@ -2,9 +2,27 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { User, UserRole,Location } = db;
+const { User, UserRole, Location, sequelize } = db;
 
-// HELPER
+const USER_SAFE_ATTRIBUTES = {
+  exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+};
+
+const USER_LIST_INCLUDE = [
+  {
+    model: Location,
+    as: 'defaultLocation',
+    attributes: ['id', 'name', 'code', 'address'],
+    required: false,
+  },
+  {
+    model: UserRole,
+    as: 'userRoles',
+    attributes: ['id', 'role', 'created_at'],
+    required: false,
+  },
+];
+
 const buildUserSearchWhere = (q = '') => {
   const keyword = q.trim();
 
@@ -19,7 +37,22 @@ const buildUserSearchWhere = (q = '') => {
   };
 };
 
-// SERVICE
+const serializeUser = (model) => {
+  const plainUser = typeof model?.toJSON === 'function' ? model.toJSON() : model;
+  if (!plainUser) return null;
+
+  const userRoles = Array.isArray(plainUser.userRoles) ? plainUser.userRoles : [];
+  const roles = [
+    ...new Set([plainUser.role, ...userRoles.map((item) => item.role)].filter(Boolean)),
+  ];
+
+  return {
+    ...plainUser,
+    roles,
+    userRoles,
+  };
+};
+
 export const getProfileService = async (userId) => {
   const user = await User.findByPk(userId, {
     attributes: [
@@ -52,7 +85,7 @@ export const getProfileService = async (userId) => {
     }),
     UserRole.findAll({
       where: { user_id: plainUser.id },
-      attributes: ['role'],
+      attributes: ['id', 'role'],
       order: [['created_at', 'ASC']],
     }),
   ]);
@@ -100,7 +133,13 @@ export const updateProfileService = async (userId, payload) => {
   return getProfileService(userId);
 };
 
-export const searchUsersService = async ({ q = '', locationId = null, role = null, excludeSelf = false, currentUserId = null } = {}) => {
+export const searchUsersService = async ({
+  q = '',
+  locationId = null,
+  role = null,
+  excludeSelf = false,
+  currentUserId = null,
+} = {}) => {
   const keyword = typeof q === 'string' ? q.trim() : '';
 
   const whereCondition = {
@@ -108,17 +147,11 @@ export const searchUsersService = async ({ q = '', locationId = null, role = nul
   };
 
   if (excludeSelf && currentUserId) {
-    whereCondition.id = {
-      [Op.ne]: currentUserId,
-    };
+    whereCondition.id = { [Op.ne]: currentUserId };
   }
 
   if (locationId) {
     whereCondition.default_location_id = locationId;
-  }
-
-  if (role) {
-    whereCondition.role = role;
   }
 
   if (keyword) {
@@ -131,19 +164,35 @@ export const searchUsersService = async ({ q = '', locationId = null, role = nul
 
   const users = await User.findAll({
     where: whereCondition,
-    attributes: ['id', 'employee_id', 'name', 'email', 'role', 'phone', 'position', 'default_location_id',],
+    attributes: [
+      'id',
+      'employee_id',
+      'name',
+      'email',
+      'role',
+      'phone',
+      'position',
+      'default_location_id',
+    ],
     include: [
       {
         model: Location,
         as: 'defaultLocation',
         attributes: ['id', 'name', 'code', 'address'],
       },
+      {
+        model: UserRole,
+        as: 'userRoles',
+        attributes: ['id', 'role'],
+        required: Boolean(role),
+        ...(role ? { where: { role } } : {}),
+      },
     ],
     order: [['name', 'ASC']],
     limit: 15,
   });
 
-  return users;
+  return users.map(serializeUser);
 };
 
 export const getAllUsersService = async ({ q, role, is_active, page, limit }) => {
@@ -153,7 +202,8 @@ export const getAllUsersService = async ({ q, role, is_active, page, limit }) =>
   };
 
   if (role) {
-    where.role = role.toUpperCase();
+    // Nilai enum ROLE pada database menggunakan lowercase.
+    where.role = role;
   }
 
   if (typeof is_active === 'boolean') {
@@ -162,14 +212,16 @@ export const getAllUsersService = async ({ q, role, is_active, page, limit }) =>
 
   const { rows, count } = await User.findAndCountAll({
     where,
-    attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
+    attributes: USER_SAFE_ATTRIBUTES,
+    include: USER_LIST_INCLUDE,
+    distinct: true,
     order: [['created_at', 'DESC']],
     limit,
     offset,
   });
 
   return {
-    rows,
+    rows: rows.map(serializeUser),
     pagination: {
       page,
       limit,
@@ -181,47 +233,80 @@ export const getAllUsersService = async ({ q, role, is_active, page, limit }) =>
 
 export const getUserByIdService = async (userId) => {
   const user = await User.findByPk(userId, {
-    attributes: { exclude: ['password', 'reset_password_token', 'reset_password_expires'] },
-    include: [
-      {
-        model: Location,
-        as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address'],
-      },
-    ],
+    attributes: USER_SAFE_ATTRIBUTES,
+    include: USER_LIST_INCLUDE,
   });
 
   if (!user) {
     throw new AppError('User tidak ditemukan', 404);
   }
 
-  return user;
+  return serializeUser(user);
 };
 
 export const updateUserByIdService = async (userId, data) => {
-  const user = await User.findByPk(userId);
-  if (!user) throw new AppError('User tidak ditemukan', 404);
+  return sequelize.transaction(async (transaction) => {
+    const user = await User.findByPk(userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-  if (data.employee_id) user.employee_id = data.employee_id;
-  if (data.name) user.name = data.name;
-  if (data.email) user.email = data.email;
-  if (data.role) user.role = data.role;
-  if (data.phone) user.phone = data.phone;
-  if (data.default_location_id) user.default_location_id = data.default_location_id;
+    if (!user) {
+      throw new AppError('User tidak ditemukan', 404);
+    }
 
-  await user.save();
+    const editableFields = [
+      'employee_id',
+      'name',
+      'email',
+      'role',
+      'phone',
+      'position',
+      'default_location_id',
+      'is_active',
+    ];
 
-  const updatedUser = user.toJSON();
-  delete updatedUser.password;
-  delete updatedUser.reset_password_token;
-  delete updatedUser.reset_password_expires;
+    const safePayload = {};
 
-  return updatedUser;
+    editableFields.forEach((field) => {
+      if (Object.prototype.hasOwnProperty.call(data, field)) {
+        safePayload[field] = data[field];
+      }
+    });
+
+    await user.update(safePayload, { transaction });
+
+    // Role default harus selalu tercatat juga di tabel user_roles agar switch-role konsisten.
+    if (safePayload.role) {
+      await UserRole.findOrCreate({
+        where: {
+          user_id: user.id,
+          role: safePayload.role,
+        },
+        defaults: {
+          user_id: user.id,
+          role: safePayload.role,
+        },
+        transaction,
+      });
+    }
+
+    const updatedUser = await User.findByPk(userId, {
+      attributes: USER_SAFE_ATTRIBUTES,
+      include: USER_LIST_INCLUDE,
+      transaction,
+    });
+
+    return serializeUser(updatedUser);
+  });
 };
 
 export const deleteUserByIdService = async (userId) => {
   const user = await User.findByPk(userId);
-  if (!user) throw new AppError('User tidak ditemukan', 404);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
 
   await user.destroy();
 

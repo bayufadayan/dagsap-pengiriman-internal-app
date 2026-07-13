@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { Box, Boxes, Package, Plus } from "lucide-react";
 
-import axiosInstance from "@/lib/api/axiosInstance";
 import AdminPageShell from "../components/AdminPageShell";
 import AdminDataGrid, {
   AdminMetricCard,
@@ -13,6 +12,15 @@ import AdminDataGrid, {
   formatDateTime,
   humanize,
 } from "../components/AdminDataGrid";
+import {
+  createAdminBox,
+  deleteAdminBox,
+  getAdminBoxes,
+  getAdminLocations,
+  getApiErrorMessage,
+  unwrapRows,
+  updateAdminBox,
+} from "../api/adminApi";
 
 const BOX_STATUS = ["open", "locked", "picked_up", "completed", "cancelled"];
 
@@ -26,20 +34,10 @@ const EMPTY_FORM = {
   notes: "",
 };
 
-function normalizeRows(response) {
-  const data = response?.data?.data;
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.rows)) return data.rows;
-  return [];
-}
-
-function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
-  return error?.response?.data?.message || error?.message || fallback;
-}
-
 function toDateTimeInput(value) {
   if (!value) return "";
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0, 16);
 }
@@ -53,29 +51,32 @@ export default function AdminBoxesPage() {
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [modalMode, setModalMode] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
   const locationNameById = useMemo(
-    () => new Map(locations.map((l) => [l.id, `${l.code || "-"} — ${l.name}`])),
+    () => new Map(locations.map((location) => [location.id, `${location.code || "-"} — ${location.name}`])),
     [locations],
   );
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
+
     try {
       const [boxesResponse, locationsResponse] = await Promise.all([
-        axiosInstance.get("/boxes", { params: { page: 1, limit: 100 } }),
-        axiosInstance.get("/locations", { params: { page: 1, limit: 100, is_active: true } }),
+        getAdminBoxes(),
+        getAdminLocations({ is_active: true }),
       ]);
-      setRows(normalizeRows(boxesResponse));
-      setLocations(normalizeRows(locationsResponse));
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal mengambil data box."));
+
+      setRows(unwrapRows(boxesResponse));
+      setLocations(unwrapRows(locationsResponse));
+    } catch (error) {
+      setPageError(getApiErrorMessage(error, "Gagal mengambil data box."));
     } finally {
       setLoading(false);
     }
@@ -86,11 +87,18 @@ export default function AdminBoxesPage() {
     loadData();
   }, [loadData]);
 
+  function resetModal() {
+    setModalMode(null);
+    setSelectedRow(null);
+    setForm(EMPTY_FORM);
+    setModalError("");
+  }
+
   function openCreateModal() {
     setSelectedRow(null);
     setForm(EMPTY_FORM);
     setModalMode("create");
-    setError("");
+    setModalError("");
     setSuccess("");
   }
 
@@ -106,29 +114,28 @@ export default function AdminBoxesPage() {
       notes: row.notes || "",
     });
     setModalMode("edit");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function openDetailModal(row) {
     setSelectedRow(row);
     setModalMode("detail");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function openDeleteModal(row) {
     setSelectedRow(row);
     setModalMode("delete");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function closeModal() {
-    if (saving) return;
-    setModalMode(null);
-    setSelectedRow(null);
-    setForm(EMPTY_FORM);
+    if (!saving) resetModal();
+  }
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
   }
 
   function handleRowAction(label, row) {
@@ -137,29 +144,24 @@ export default function AdminBoxesPage() {
     if (label === "Hapus") openDeleteModal(row);
   }
 
-  function handleChange(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setError("");
-    setSuccess("");
+    setModalError("");
 
     try {
       if (modalMode === "create") {
-        await axiosInstance.post("/boxes", {
+        await createAdminBox({
           location_id: form.location_id,
           box_date: form.box_date,
           notes: form.notes.trim() || null,
         });
         setSuccess("Box berhasil dibuat.");
       }
+
       if (modalMode === "edit" && selectedRow) {
-        await axiosInstance.patch(`/boxes/${selectedRow.id}`, {
-          location_id: form.location_id || undefined,
+        await updateAdminBox(selectedRow.id, {
+          location_id: form.location_id,
           box_date: form.box_date,
           status: form.status,
           locked_at: fromDateTimeInput(form.locked_at),
@@ -169,10 +171,11 @@ export default function AdminBoxesPage() {
         });
         setSuccess("Box berhasil diperbarui.");
       }
+
       await loadData();
-      setModalMode(null);
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal menyimpan data box."));
+      resetModal();
+    } catch (error) {
+      setModalError(getApiErrorMessage(error, "Gagal menyimpan data box."));
     } finally {
       setSaving(false);
     }
@@ -180,15 +183,17 @@ export default function AdminBoxesPage() {
 
   async function handleDelete() {
     if (!selectedRow) return;
+
     setSaving(true);
-    setError("");
+    setModalError("");
+
     try {
-      await axiosInstance.delete(`/boxes/${selectedRow.id}`);
+      await deleteAdminBox(selectedRow.id);
       await loadData();
-      setModalMode(null);
+      resetModal();
       setSuccess("Box berhasil dihapus.");
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus box."));
+    } catch (error) {
+      setModalError(getApiErrorMessage(error, "Gagal menghapus box."));
     } finally {
       setSaving(false);
     }
@@ -200,44 +205,52 @@ export default function AdminBoxesPage() {
       {
         headerName: "Lokasi",
         field: "location_id",
-        minWidth: 210,
-        valueGetter: (p) => p.data?.location?.name || locationNameById.get(p.data?.location_id) || "-",
+        minWidth: 220,
+        valueGetter: (params) =>
+          params.data?.location?.name ||
+          locationNameById.get(params.data?.location_id) ||
+          "-",
       },
       {
         headerName: "Tanggal",
         field: "box_date",
-        minWidth: 150,
-        valueFormatter: (p) => formatDate(p.value),
+        minWidth: 145,
+        valueFormatter: (params) => formatDate(params.value),
       },
       {
         headerName: "Status",
         field: "status",
         minWidth: 140,
-        cellRenderer: (p) => <StatusBadge value={p.value} />,
+        cellRenderer: (params) => <StatusBadge value={params.value} />,
       },
       {
         headerName: "Dikunci",
         field: "locked_at",
         minWidth: 180,
-        valueFormatter: (p) => formatDateTime(p.value),
+        valueFormatter: (params) => formatDateTime(params.value),
       },
       {
         headerName: "Pickup",
         field: "picked_up_at",
         minWidth: 180,
-        valueFormatter: (p) => formatDateTime(p.value),
+        valueFormatter: (params) => formatDateTime(params.value),
       },
       {
         headerName: "Selesai",
         field: "completed_at",
         minWidth: 180,
-        valueFormatter: (p) => formatDateTime(p.value),
+        valueFormatter: (params) => formatDateTime(params.value),
       },
-      { headerName: "Catatan", field: "notes", minWidth: 220, valueFormatter: (p) => p.value || "-" },
+      {
+        headerName: "Catatan",
+        field: "notes",
+        minWidth: 240,
+        valueFormatter: (params) => params.value || "-",
+      },
       {
         headerName: "Aksi",
         pinned: "right",
-        minWidth: 200,
+        minWidth: 235,
         sortable: false,
         filter: false,
         floatingFilter: false,
@@ -250,8 +263,10 @@ export default function AdminBoxesPage() {
     [locationNameById],
   );
 
-  const openCount = rows.filter((r) => r.status === "open").length;
-  const activeCount = rows.filter((r) => !["completed", "cancelled"].includes(r.status)).length;
+  const openCount = rows.filter((row) => row.status === "open").length;
+  const activeCount = rows.filter(
+    (row) => !["completed", "cancelled"].includes(row.status),
+  ).length;
 
   return (
     <AdminPageShell
@@ -268,29 +283,41 @@ export default function AdminBoxesPage() {
           <AdminMetricCard icon={Boxes} label="Total Box" value={rows.length} helper="Semua box" />
         </div>
         <div className="col-12 col-md-4">
-          <AdminMetricCard icon={Box} label="Box Open" value={openCount} helper="Masih bisa diisi" tone="warning" />
+          <AdminMetricCard
+            icon={Box}
+            label="Box Open"
+            value={openCount}
+            helper="Masih bisa diisi"
+            tone="warning"
+          />
         </div>
         <div className="col-12 col-md-4">
-          <AdminMetricCard icon={Package} label="Box Aktif" value={activeCount} helper="Belum completed/cancelled" tone="primary" />
+          <AdminMetricCard
+            icon={Package}
+            label="Box Aktif"
+            value={activeCount}
+            helper="Belum completed/cancelled"
+            tone="primary"
+          />
         </div>
       </div>
 
-      {(error || success) && (
+      {(pageError || success) && (
         <Alert
-          variant={error ? "danger" : "success"}
+          variant={pageError ? "danger" : "success"}
           onClose={() => {
-            setError("");
+            setPageError("");
             setSuccess("");
           }}
           dismissible
         >
-          {error || success}
+          {pageError || success}
         </Alert>
       )}
 
       <AdminDataGrid
         title="Data Box"
-        description="Pantau box harian, lokasi asal, status lock, pickup, dan completion."
+        description="Pantau box harian, lokasi, status lock, pickup, dan completion."
         rowData={rows}
         columnDefs={columnDefs}
         loading={loading}
@@ -300,68 +327,120 @@ export default function AdminBoxesPage() {
         fileName="admin-boxes.csv"
       />
 
-      <Modal show={["create", "edit"].includes(modalMode)} onHide={closeModal} size="lg" centered scrollable>
+      <Modal
+        show={["create", "edit"].includes(modalMode)}
+        onHide={closeModal}
+        size="lg"
+        centered
+        scrollable
+        backdrop={saving ? "static" : true}
+      >
         <Form onSubmit={handleSubmit}>
           <Modal.Header closeButton={!saving}>
             <Modal.Title className="header-font fw-bold">
               {modalMode === "create" ? "Buat Box" : "Edit Box"}
             </Modal.Title>
           </Modal.Header>
+
           <Modal.Body>
-            {error && <Alert variant="danger">{error}</Alert>}
+            {modalError && <Alert variant="danger">{modalError}</Alert>}
+
             <div className="row g-3">
               <div className="col-12 col-md-6">
                 <Form.Label>Lokasi</Form.Label>
-                <Form.Select name="location_id" value={form.location_id} onChange={handleChange} required>
+                <Form.Select
+                  name="location_id"
+                  value={form.location_id}
+                  onChange={handleChange}
+                  required
+                >
                   <option value="">Pilih lokasi</option>
-                  {locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.code} — {l.name}
+                  {locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.code} — {location.name}
                     </option>
                   ))}
                 </Form.Select>
               </div>
+
               <div className="col-12 col-md-6">
                 <Form.Label>Tanggal Box</Form.Label>
-                <Form.Control type="date" name="box_date" value={form.box_date} onChange={handleChange} required />
+                <Form.Control
+                  type="date"
+                  name="box_date"
+                  value={form.box_date}
+                  onChange={handleChange}
+                  required
+                />
               </div>
+
               {modalMode === "edit" && (
                 <>
                   <div className="col-12 col-md-6">
                     <Form.Label>Status</Form.Label>
                     <Form.Select name="status" value={form.status} onChange={handleChange}>
-                      {BOX_STATUS.map((s) => (
-                        <option key={s} value={s}>
-                          {humanize(s)}
+                      {BOX_STATUS.map((status) => (
+                        <option key={status} value={status}>
+                          {humanize(status)}
                         </option>
                       ))}
                     </Form.Select>
                   </div>
+
                   <div className="col-12 col-md-6">
-                    <Form.Label>Locked At</Form.Label>
-                    <Form.Control type="datetime-local" name="locked_at" value={form.locked_at} onChange={handleChange} />
+                    <Form.Label>Waktu Dikunci</Form.Label>
+                    <Form.Control
+                      type="datetime-local"
+                      name="locked_at"
+                      value={form.locked_at}
+                      onChange={handleChange}
+                    />
                   </div>
+
                   <div className="col-12 col-md-6">
-                    <Form.Label>Picked Up At</Form.Label>
-                    <Form.Control type="datetime-local" name="picked_up_at" value={form.picked_up_at} onChange={handleChange} />
+                    <Form.Label>Waktu Pickup</Form.Label>
+                    <Form.Control
+                      type="datetime-local"
+                      name="picked_up_at"
+                      value={form.picked_up_at}
+                      onChange={handleChange}
+                    />
                   </div>
+
                   <div className="col-12 col-md-6">
-                    <Form.Label>Completed At</Form.Label>
-                    <Form.Control type="datetime-local" name="completed_at" value={form.completed_at} onChange={handleChange} />
+                    <Form.Label>Waktu Selesai</Form.Label>
+                    <Form.Control
+                      type="datetime-local"
+                      name="completed_at"
+                      value={form.completed_at}
+                      onChange={handleChange}
+                    />
                   </div>
                 </>
               )}
+
               <div className="col-12">
                 <Form.Label>Catatan</Form.Label>
-                <Form.Control as="textarea" rows={3} name="notes" value={form.notes} onChange={handleChange} />
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  name="notes"
+                  value={form.notes}
+                  onChange={handleChange}
+                />
               </div>
             </div>
           </Modal.Body>
+
           <Modal.Footer>
             <Button variant="light" onClick={closeModal} disabled={saving}>
               Batal
             </Button>
-            <Button type="submit" disabled={saving} style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}>
+            <Button
+              type="submit"
+              disabled={saving}
+              style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
+            >
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
           </Modal.Footer>
@@ -375,17 +454,23 @@ export default function AdminBoxesPage() {
         <Modal.Body>
           {selectedRow && (
             <div className="row g-3">
-              {["code", "location_id", "box_date", "status", "locked_at", "picked_up_at", "completed_at", "notes"].map((key) => (
-                <div className="col-12 col-md-6" key={key}>
-                  <div className="small text-muted">{humanize(key)}</div>
+              {[
+                ["Kode", selectedRow.code],
+                [
+                  "Lokasi",
+                  selectedRow.location?.name || locationNameById.get(selectedRow.location_id),
+                ],
+                ["Tanggal Box", formatDate(selectedRow.box_date)],
+                ["Status", humanize(selectedRow.status)],
+                ["Dikunci", formatDateTime(selectedRow.locked_at)],
+                ["Pickup", formatDateTime(selectedRow.picked_up_at)],
+                ["Selesai", formatDateTime(selectedRow.completed_at)],
+                ["Catatan", selectedRow.notes],
+              ].map(([label, value]) => (
+                <div className="col-12 col-md-6" key={label}>
+                  <div className="small text-muted">{label}</div>
                   <div className="fw-semibold" style={{ color: "var(--airmail-ink)" }}>
-                    {key === "location_id"
-                      ? selectedRow.location?.name || locationNameById.get(selectedRow[key]) || "-"
-                      : key.includes("_at")
-                        ? formatDateTime(selectedRow[key])
-                        : key === "box_date"
-                          ? formatDate(selectedRow[key])
-                          : String(selectedRow[key] ?? "-")}
+                    {value || "-"}
                   </div>
                 </div>
               ))}
@@ -394,15 +479,20 @@ export default function AdminBoxesPage() {
         </Modal.Body>
       </Modal>
 
-      <Modal show={modalMode === "delete"} onHide={closeModal} centered>
+      <Modal
+        show={modalMode === "delete"}
+        onHide={closeModal}
+        centered
+        backdrop={saving ? "static" : true}
+      >
         <Modal.Header closeButton={!saving}>
           <Modal.Title className="header-font fw-bold">Hapus Box?</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
+          {modalError && <Alert variant="danger">{modalError}</Alert>}
           <p className="mb-0">
-            Box <strong>{selectedRow?.code}</strong> akan dihapus. Backend akan menolak jika box masih dipakai
-            data lain.
+            Box <strong>{selectedRow?.code}</strong> akan dihapus permanen. Backend akan menolak jika
+            box masih terhubung dengan data operasional yang tidak dapat dihapus.
           </p>
         </Modal.Body>
         <Modal.Footer>
