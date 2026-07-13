@@ -17,6 +17,12 @@
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "files.exclude": {
+    "**/node_modules": true
+  },
+  "search.exclude": {
+    "**/node_modules": true
+  },
   "tailwindCSS.validate": false,
   "postman.settings.dotenv-detection-notification-visibility": false
 }
