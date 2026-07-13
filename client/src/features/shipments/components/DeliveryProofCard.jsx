@@ -15,10 +15,9 @@ export default function DeliveryProofCard({ proof, index }) {
                 border: "1px solid var(--airmail-pale)",
                 borderRadius: 8,
                 backgroundColor: "#fff",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.02)", // Kasih shadow super tipis biar elegan
+                boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
             }}
         >
-            {/* 1. Bagian Thumbnail Foto */}
             <div
                 className="flex-shrink-0 position-relative overflow-hidden"
                 style={{
@@ -42,22 +41,14 @@ export default function DeliveryProofCard({ proof, index }) {
                 )}
             </div>
 
-            {/* 2. Bagian Teks Detail (Tengah) */}
             <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                {/* <div className="tracking-code mb-1">BUKTI {String(index + 1).padStart(2, "0")}</div> */}
+                <div className="font-small fw-medium">Bukti- {String(index + 1).padStart(2, "0")}</div>
 
                 <div
                     className="body-font fw-semibold text-truncate"
                     style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
                 >
-                    {fallbackText(proof?.receiver_name || proof?.uploadedBy?.name || proof?.createdBy?.name, "Bukti diterima")}
-                </div>
-
-                <div
-                    className="body-font text-truncate mt-1"
-                    style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.78rem" }}
-                >
-                    {fallbackText(proof?.notes || proof?.description, "Tidak ada catatan")}
+                    Driver {fallbackText(proof?.receiver_name || proof?.uploadedBy?.name || proof?.createdBy?.name, "Bukti diterima")}
                 </div>
 
                 <div className="body-font mt-1" style={{ color: "var(--airmail-ink)", opacity: 0.45, fontSize: "0.72rem" }}>
@@ -65,7 +56,6 @@ export default function DeliveryProofCard({ proof, index }) {
                 </div>
             </div>
 
-            {/* 3. Tombol Lihat Bukti (Kanan) */}
             <button
                 type="button"
                 disabled={!imageUrl}
