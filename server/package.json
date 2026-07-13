@@ -23,14 +23,13 @@
     "API"
   ],
   "author": {
-    "name": "bayufadayan",
-    "email": "bayufadayan@email.com",
+    "name": "Muhamad Bayu Fadayan",
+    "email": "bayufadayan@gmail.com",
     "url": "https://github.com/bayufadayan/dagsap-jnt-internal"
   },
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -45,6 +44,7 @@
     "nodemailer": "^8.0.7",
     "qrcode": "^1.5.4",
     "sequelize": "^6.37.8",
+    "uuid": "^14.0.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
