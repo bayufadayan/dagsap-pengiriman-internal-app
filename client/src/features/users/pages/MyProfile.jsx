@@ -458,9 +458,11 @@ function EditProfileModal({ profile, isSaving, errorMessage, onClose, onSave }) 
   );
 }
 
-export default function MyProfile({navItems = []}) {
+export default function MyProfile({ navItems = [] }) {
   const navigate = useNavigate();
-  const updateUser = useAuthStore((state) => state.updateUser);
+  const updateProfile = useAuthStore(
+    (state) => state.updateProfile,
+  );
   const logoutStore = useAuthStore((state) => state.logout);
 
   const [profile, setProfile] = useState(null);
@@ -483,7 +485,9 @@ export default function MyProfile({navItems = []}) {
       const profileData = response.data?.data || response.data;
 
       setProfile(profileData);
-      if (profileData) updateUser(profileData);
+      if (profileData) {
+        updateProfile(profileData);
+      }
     } catch (error) {
       setErrorMessage(getApiMessage(error, "Gagal memuat data profil."));
     } finally {
@@ -508,7 +512,7 @@ export default function MyProfile({navItems = []}) {
       const freshProfile = freshResponse.data?.data || freshResponse.data;
 
       setProfile(freshProfile);
-      updateUser(freshProfile);
+      updateProfile(freshProfile);
       setIsEditOpen(false);
       setToast({ message: "Profil berhasil diperbarui.", type: "success" });
     } catch (error) {

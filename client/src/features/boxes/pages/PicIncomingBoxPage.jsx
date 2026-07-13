@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -12,8 +13,11 @@ import {
   Loader2,
   MapPin,
   Package,
+  PackageCheck,
+  QrCode,
   RefreshCcw,
   Search,
+  ScanLine,
   Truck,
   UserRound,
   X,
@@ -40,6 +44,12 @@ const STATUS_FILTERS = [
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
   return value;
+}
+
+function normalizeCode(value) {
+  return String(value || "")
+    .trim()
+    .toUpperCase();
 }
 
 function formatDate(value) {
@@ -470,7 +480,7 @@ const STATUS_CARD_STYLES = {
   },
 };
 
-function TripCard({ trip, onDetail, onShowShipments, shipmentCounts }) {
+function TripCard({ trip, onDetail, onShowShipments, onScan, shipmentCounts, isSubmitting }) {
   const statusMeta = getStatusMeta(trip?.status);
   const StatusIcon = statusMeta.icon;
   const box = trip?.box;
@@ -484,6 +494,7 @@ function TripCard({ trip, onDetail, onShowShipments, shipmentCounts }) {
   // pasif (bukan disabled total, tetap bisa lihat detail/shipment untuk
   // riwayat, tapi tidak ditonjolkan sebagai CTA aktif).
   const isFinal = ["done", "urgent"].includes(statusMeta.variant);
+  const canScanBox = Boolean(box) && !["completed", "cancelled"].includes(String(trip?.status || "").toLowerCase());
 
   return (
     <div
@@ -621,24 +632,422 @@ function TripCard({ trip, onDetail, onShowShipments, shipmentCounts }) {
             flex: 1,
           }}
         >
-          <ListChecks size={15} />
-          Lihat Shipment
+          <ListChecks size={16} />
+          {trip?.status === "completed"
+            ? "Riwayat Shipment"
+            : "Detail Shipment"}
+        </button>
+
+        <button
+          type="button"
+          onClick={onScan}
+          disabled={!canScanBox || isSubmitting}
+          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
+          style={{
+            backgroundColor: canScanBox ? "var(--airmail-mid)" : "var(--airmail-pale)",
+            color: canScanBox ? "var(--airmail-white)" : "var(--airmail-mid)",
+            border: "1px solid #c3c6d6",
+            borderRadius: 6,
+            minHeight: 42,
+            padding: "0 0.85rem",
+            fontSize: "0.82rem",
+            opacity: isSubmitting ? 0.55 : 1,
+            flex: 1,
+          }}
+        >
+          <ScanLine size={15} />
+          Scan Box
         </button>
       </div>
     </div>
   );
 }
 
-function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onClose, onRetry }) {
+function Toast({ toast, onClose }) {
+  if (!toast) return null;
+
+  return (
+    <div
+      className="position-fixed start-50 translate-middle-x"
+      style={{ bottom: 86, zIndex: 1100, width: "min(92vw, 420px)" }}
+    >
+      <div
+        className="d-flex align-items-start gap-2 bg-white"
+        style={{
+          border: "1px solid #c3c6d6",
+          borderLeft: `4px solid ${toast.variant === "danger" ? "#c8482a" : "var(--airmail-mid)"}`,
+          borderRadius: 8,
+          padding: "0.9rem",
+          boxShadow: "0 12px 24px rgba(26,43,76,0.12)",
+        }}
+      >
+        {toast.variant === "danger" ? (
+          <AlertCircle size={18} color="#c8482a" />
+        ) : (
+          <CheckCircle2 size={18} color="var(--airmail-mid)" />
+        )}
+        <div className="flex-grow-1" style={{ minWidth: 0 }}>
+          <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
+            {toast.title}
+          </div>
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.78rem" }}>
+            {toast.message}
+          </div>
+        </div>
+        <button type="button" onClick={onClose} className="btn p-0" style={{ color: "var(--airmail-ink)" }}>
+          <XCircle size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ScanBoxModal({ trip, isSubmitting, onClose, onSubmit }) {
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const detectorRef = useRef(null);
+  const intervalRef = useRef(null);
+
+  const [boxCode, setBoxCode] = useState(() => trip?.box?.code || "");
+  const [cameraState, setCameraState] = useState("idle");
+  const [scanError, setScanError] = useState("");
+
+  const expectedCode = trip?.box?.code || "";
+
+  const stopCamera = useCallback(() => {
+    if (intervalRef.current) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+
+    setCameraState("idle");
+  }, []);
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
+
+  async function startCamera() {
+    setScanError("");
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setScanError("Browser belum mendukung akses kamera. Masukkan kode box manual.");
+      return;
+    }
+
+    if (!window.BarcodeDetector) {
+      setScanError("BarcodeDetector belum tersedia di browser ini. Masukkan kode box manual.");
+      return;
+    }
+
+    try {
+      setCameraState("starting");
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      streamRef.current = stream;
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+
+      detectorRef.current = new window.BarcodeDetector({
+        formats: ["qr_code", "code_128", "code_39"],
+      });
+      setCameraState("running");
+
+      intervalRef.current = window.setInterval(async () => {
+        if (!videoRef.current || !detectorRef.current) return;
+
+        try {
+          const codes = await detectorRef.current.detect(videoRef.current);
+          const firstValue = codes?.[0]?.rawValue;
+
+          if (firstValue) {
+            setBoxCode(firstValue);
+            stopCamera();
+          }
+        } catch {
+          // Kamera tetap berjalan. Error detection sesaat tidak perlu ditampilkan.
+        }
+      }, 700);
+    } catch (error) {
+      setScanError(error?.message || "Gagal membuka kamera. Masukkan kode box manual.");
+      setCameraState("idle");
+    }
+  }
+
+  function handleCheck() {
+    const inputCode = normalizeCode(boxCode);
+    const targetCode = normalizeCode(expectedCode);
+
+    if (!inputCode) {
+      setScanError("Kode box wajib diisi atau discan dulu.");
+      return;
+    }
+
+    if (targetCode && inputCode !== targetCode) {
+      setScanError(`Kode box tidak cocok. Yang dibawa trip ini adalah ${expectedCode}.`);
+      return;
+    }
+
+    setScanError("");
+    onSubmit(boxCode);
+  }
+
+  return (
+    <ModalShell maxWidth={520}>
+      <div className="p-3 p-md-4">
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <SectionTitle
+            icon={ScanLine}
+            title="Scan Box"
+            description="Scan QR box yang dibawa driver untuk mengeluarkan seluruh shipment dari box."
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              stopCamera();
+              onClose();
+            }}
+            disabled={isSubmitting}
+            className="btn d-flex align-items-center justify-content-center"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 6,
+              border: "1px solid #c3c6d6",
+              color: "var(--airmail-ink)",
+            }}
+          >
+            <XCircle size={16} />
+          </button>
+        </div>
+
+        <div
+          className="d-flex align-items-center justify-content-center mb-3"
+          style={{
+            border: "1px dashed var(--airmail-mid)",
+            borderRadius: 10,
+            minHeight: 220,
+            backgroundColor: "rgba(234, 241, 251, 0.35)",
+            overflow: "hidden",
+          }}
+        >
+          {cameraState === "running" || cameraState === "starting" ? (
+            <video ref={videoRef} playsInline muted style={{ width: "100%", maxHeight: 260, objectFit: "cover" }} />
+          ) : (
+            <div className="text-center px-3">
+              <QrCode size={76} color="var(--airmail-ink)" strokeWidth={1.55} />
+              <div className="tracking-code mt-2">{safeText(expectedCode, "BOX QR")}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="row g-2 mb-3">
+          <div className="col-12 col-md">
+            <input
+              type="text"
+              value={boxCode}
+              onChange={(event) => setBoxCode(event.target.value)}
+              placeholder="Masukkan / hasil scan kode box"
+              className="form-control body-font"
+              style={{
+                border: "1px solid #c3c6d6",
+                borderRadius: 6,
+                minHeight: 44,
+                color: "var(--airmail-ink)",
+                fontSize: "0.86rem",
+              }}
+            />
+          </div>
+
+          <div className="col-12 col-md-auto">
+            <button
+              type="button"
+              onClick={cameraState === "running" ? stopCamera : startCamera}
+              disabled={isSubmitting || cameraState === "starting"}
+              className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
+              style={{
+                border: "1px solid #c3c6d6",
+                color: "var(--airmail-ink)",
+                borderRadius: 6,
+                minHeight: 44,
+                fontSize: "0.84rem",
+              }}
+            >
+              {cameraState === "starting" ? <Loader2 size={15} className="spin" /> : <ScanLine size={15} />}
+              {cameraState === "running" ? "Stop" : "Kamera"}
+            </button>
+          </div>
+        </div>
+
+        {scanError && (
+          <div
+            className="body-font mb-3"
+            style={{
+              color: "#c8482a",
+              backgroundColor: "rgba(200,72,42,0.06)",
+              borderRadius: 8,
+              padding: "0.75rem",
+              fontSize: "0.8rem",
+            }}
+          >
+            {scanError}
+          </div>
+        )}
+
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              stopCamera();
+              onClose();
+            }}
+            disabled={isSubmitting}
+            className="btn flex-fill fw-semibold"
+            style={{
+              border: "1px solid #c3c6d6",
+              color: "var(--airmail-ink)",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+            }}
+          >
+            Batalkan
+          </button>
+          <button
+            type="button"
+            onClick={handleCheck}
+            disabled={isSubmitting}
+            className="btn flex-fill d-flex align-items-center justify-content-center gap-2 fw-semibold"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: isSubmitting ? 0.7 : 1,
+            }}
+          >
+            {isSubmitting ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+            Scan Box
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
+function ScanSuccessModal({ boxCode, onClose, onScanAgain }) {
+  return (
+    <ModalShell maxWidth={430}>
+      <div className="p-3 p-md-4 text-center">
+        <div
+          className="d-inline-flex align-items-center justify-content-center mb-3"
+          style={{
+            width: 58,
+            height: 58,
+            borderRadius: 14,
+            backgroundColor: "var(--airmail-pale)",
+            color: "var(--airmail-ink)",
+          }}
+        >
+          <CheckCircle2 size={28} />
+        </div>
+
+        <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}>
+          Box Berhasil Discan
+        </h2>
+
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
+          Shipment di dalam box <strong>{safeText(boxCode)}</strong> sudah diproses untuk dikeluarkan di lokasi tujuan.
+        </p>
+
+        <div className="d-flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn flex-fill fw-semibold"
+            style={{
+              border: "1px solid #c3c6d6",
+              color: "var(--airmail-ink)",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+            }}
+          >
+            Keluar
+          </button>
+          <button
+            type="button"
+            onClick={onScanAgain}
+            className="btn flex-fill d-flex align-items-center justify-content-center gap-2 fw-semibold"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              fontSize: "0.84rem",
+            }}
+          >
+            <ScanLine size={16} />
+            Scan Lagi
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
+function ShipmentListModal({
+  trip,
+  box,
+  shipments,
+  isLoading,
+  errorMessage,
+  onClose,
+  onRetry,
+}) {
   const statusMeta = getStatusMeta(trip?.status);
+
+  const isCompleted =
+    String(trip?.status || "").toLowerCase() === "completed";
 
   return (
     <ModalShell maxWidth={820} onClose={onClose}>
-      <div className="p-3 p-md-4" style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}>
+      <div
+        className="p-3 p-md-4"
+        style={{
+          overflowY: "auto",
+          maxHeight: "calc(92vh - 6px)",
+        }}
+      >
         <ModalHeader
-          icon={ListChecks}
-          title="Daftar Shipment Incoming"
-          description={box?.code || trip?.code || "Shipment dalam box incoming."}
+          icon={isCompleted ? CheckCircle2 : ListChecks}
+          title={
+            isCompleted
+              ? "Riwayat Shipment Box"
+              : "Daftar Shipment Incoming"
+          }
+          description={
+            isCompleted
+              ? `Trip telah selesai. Berikut shipment yang sebelumnya dibawa dan sudah dikeluarkan dari box ${safeText(
+                box?.code,
+              )}.`
+              : `Shipment yang sedang dibawa dalam box ${safeText(
+                box?.code,
+              )}.`
+          }
           onClose={onClose}
         />
 
@@ -646,18 +1055,72 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
           <div className="col-12 col-md-4">
             <InfoRow label="TRIP" value={trip?.code} />
           </div>
+
           <div className="col-12 col-md-4">
             <InfoRow label="BOX" value={box?.code} />
           </div>
+
           <div className="col-12 col-md-4">
-            <InfoRow label="STATUS TRIP" value={statusMeta.label} />
+            <InfoRow
+              label="STATUS TRIP"
+              value={statusMeta.label}
+            />
           </div>
         </div>
+
+        {isCompleted && !isLoading && !errorMessage && (
+          <div
+            className="d-flex align-items-start gap-2 mb-3"
+            style={{
+              padding: "0.85rem",
+              borderRadius: 8,
+              border: "1px solid rgba(46, 125, 90, 0.22)",
+              backgroundColor: "rgba(46, 125, 90, 0.06)",
+            }}
+          >
+            <CheckCircle2
+              size={18}
+              color="#2e7d5a"
+              className="flex-shrink-0 mt-1"
+            />
+
+            <div>
+              <div
+                className="body-font fw-semibold mb-1"
+                style={{
+                  color: "#2e7d5a",
+                  fontSize: "0.84rem",
+                }}
+              >
+                Box telah selesai diproses
+              </div>
+
+              <p
+                className="body-font mb-0"
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.65,
+                  fontSize: "0.78rem",
+                }}
+              >
+                Daftar berikut merupakan riwayat shipment yang
+                telah dikeluarkan dari box di lokasi tujuan.
+              </p>
+            </div>
+          </div>
+        )}
 
         {isLoading && (
           <div className="d-flex align-items-center justify-content-center gap-2 py-4">
             <Loader2 size={18} className="spin" />
-            <span className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+
+            <span
+              className="body-font"
+              style={{
+                color: "var(--airmail-ink)",
+                fontSize: "0.84rem",
+              }}
+            >
               Memuat shipment...
             </span>
           </div>
@@ -666,17 +1129,34 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
         {!isLoading && errorMessage && (
           <div className="tracking-row">
             <div className="d-flex align-items-start gap-2">
-              <AlertCircle size={18} color="#c8482a" className="mt-1" />
+              <AlertCircle
+                size={18}
+                color="#c8482a"
+                className="mt-1"
+              />
+
               <div>
-                <div className="body-font fw-semibold mb-1" style={{ color: "#c8482a", fontSize: "0.86rem" }}>
+                <div
+                  className="body-font fw-semibold mb-1"
+                  style={{
+                    color: "#c8482a",
+                    fontSize: "0.86rem",
+                  }}
+                >
                   Gagal memuat shipment
                 </div>
+
                 <p
                   className="body-font mb-3"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.82rem" }}
+                  style={{
+                    color: "var(--airmail-ink)",
+                    opacity: 0.65,
+                    fontSize: "0.82rem",
+                  }}
                 >
                   {errorMessage}
                 </p>
+
                 <button
                   type="button"
                   onClick={onRetry}
@@ -698,56 +1178,143 @@ function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onCl
           </div>
         )}
 
-        {!isLoading && !errorMessage && shipments.length === 0 && (
-          <div className="text-center py-4">
-            <Package size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-            <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-              Belum ada shipment
-            </h2>
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-              Box ini belum memiliki shipment aktif atau data shipment belum dikirim oleh backend.
-            </p>
-          </div>
-        )}
+        {!isLoading &&
+          !errorMessage &&
+          shipments.length === 0 && (
+            <div className="text-center py-4">
+              {isCompleted ? (
+                <CheckCircle2
+                  size={36}
+                  color="var(--airmail-ink)"
+                  style={{ opacity: 0.45 }}
+                />
+              ) : (
+                <Package
+                  size={36}
+                  color="var(--airmail-ink)"
+                  style={{ opacity: 0.45 }}
+                />
+              )}
 
-        {!isLoading && !errorMessage && shipments.length > 0 && (
-          <div className="d-flex flex-column gap-2">
-            {shipments.map((entry, index) => {
-              const shipment = normalizeBoxShipment(entry);
-              const shipmentStatusMeta = getShipmentStatusMeta(shipment.status);
+              <h2
+                className="header-font fw-bold mt-3 mb-1"
+                style={{
+                  color: "var(--airmail-ink)",
+                  fontSize: "1rem",
+                }}
+              >
+                {isCompleted
+                  ? "Riwayat shipment tidak ditemukan"
+                  : "Belum ada shipment dalam box"}
+              </h2>
 
-              return (
-                <div key={entry.id || shipment.id || index} className="tracking-row">
-                  <div className="d-flex align-items-start justify-content-between gap-3">
-                    <div style={{ minWidth: 0 }}>
-                      <div className="tracking-code mb-1">{safeText(shipment.code, `SHIPMENT-${index + 1}`)}</div>
+              <p
+                className="body-font mb-0"
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.62,
+                  fontSize: "0.84rem",
+                }}
+              >
+                {isCompleted
+                  ? "Trip sudah selesai, tetapi data shipment yang sebelumnya dibawa belum tersedia."
+                  : "Box ini belum memiliki shipment aktif."}
+              </p>
+            </div>
+          )}
 
-                      <div
-                        className="body-font fw-semibold text-truncate"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-                      >
-                        {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+        {!isLoading &&
+          !errorMessage &&
+          shipments.length > 0 && (
+            <div className="d-flex flex-column gap-2">
+              {shipments.map((entry, index) => {
+                const shipment =
+                  normalizeBoxShipment(entry);
+
+                const shipmentStatusMeta =
+                  getShipmentStatusMeta(shipment.status);
+
+                const removedAt =
+                  entry?.removed_at ||
+                  entry?.boxShipment?.removed_at ||
+                  shipment?.removed_at ||
+                  null;
+
+                const isRemoved = Boolean(removedAt);
+
+                return (
+                  <div
+                    key={entry.id || shipment.id || index}
+                    className="tracking-row"
+                  >
+                    <div className="d-flex align-items-start justify-content-between gap-3">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="tracking-code mb-1">
+                          {safeText(
+                            shipment.code,
+                            `SHIPMENT-${index + 1}`,
+                          )}
+                        </div>
+
+                        <div
+                          className="body-font fw-semibold text-truncate"
+                          style={{
+                            color: "var(--airmail-ink)",
+                            fontSize: "0.86rem",
+                          }}
+                        >
+                          {safeText(shipment.sender_name)}
+                          {" → "}
+                          {safeText(
+                            shipment.recipient_name,
+                          )}
+                        </div>
+
+                        <div
+                          className="body-font mt-1"
+                          style={{
+                            color: "var(--airmail-ink)",
+                            opacity: 0.58,
+                            fontSize: "0.76rem",
+                          }}
+                        >
+                          {isRemoved ? (
+                            <>
+                              Dikeluarkan dari box:{" "}
+                              {formatDate(removedAt)}
+                            </>
+                          ) : (
+                            <>
+                              Dimasukkan ke box:{" "}
+                              {formatDate(
+                                entry?.added_at ||
+                                shipment?.added_at,
+                              )}
+                              {" · "}
+                              {entry?.addedBy?.name ||
+                                shipment?.addedBy?.name ||
+                                "-"}
+                            </>
+                          )}
+                        </div>
                       </div>
 
-                      <div
-                        className="body-font"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                      <span
+                        className={`status-stamp status-stamp--${isRemoved
+                          ? "done"
+                          : shipmentStatusMeta.variant
+                          }`}
                       >
-                        Ditambahkan: {formatDate(entry?.added_at || shipment?.added_at)}
-                        {" · "}
-                        {entry?.addedBy?.name || shipment?.addedBy?.name || "-"}
-                      </div>
+                        {isRemoved
+                          ? "Sudah Dikeluarkan"
+                          : shipmentStatusMeta.label}
+                      </span>
                     </div>
-
-                    <span className={`status-stamp status-stamp--${shipmentStatusMeta.variant}`}>
-                      {shipmentStatusMeta.label}
-                    </span>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
       </div>
     </ModalShell>
   );
@@ -852,6 +1419,16 @@ export default function PicIncomingBoxPage() {
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
   const [shipmentListError, setShipmentListError] = useState("");
 
+  const [scanTrip, setScanTrip] = useState(null);
+  const [scanSuccess, setScanSuccess] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  const showToast = useCallback((nextToast) => {
+    setToast(nextToast);
+    window.setTimeout(() => setToast(null), 3600);
+  }, []);
+
   const queryParams = useMemo(() => {
     return {
       page,
@@ -862,23 +1439,26 @@ export default function PicIncomingBoxPage() {
     };
   }, [activeStatus, locationId, page, searchKeyword]);
 
-  const loadBoxShipments = useCallback(async (box) => {
-    if (!box?.id) {
-      return [];
-    }
+  const loadBoxShipments = useCallback(
+    async (box, activeOnly = true) => {
+      if (!box?.id) {
+        return [];
+      }
 
-    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
-      params: {
-        active_only: true,
-      },
-    });
+      const response = await axiosInstance.get(
+        `/boxes/${box.id}/shipments`,
+        {
+          params: {
+            active_only: activeOnly,
+          },
+        },
+      );
 
-    return getBoxShipmentsFromResponse(response.data);
-  }, []);
+      return getBoxShipmentsFromResponse(response.data);
+    },
+    [],
+  );
 
-  // Fetch jumlah shipment aktif untuk tiap box pada daftar trip yang baru
-  // di-load. Fire-and-forget: tidak memblokir render daftar trip, angka
-  // SHIPMENT di card akan terisi begitu masing-masing request selesai.
   const fetchShipmentCounts = useCallback(
     async (tripList) => {
       const tripsWithBox = (tripList || []).filter((trip) => trip?.box?.id);
@@ -969,7 +1549,14 @@ export default function PicIncomingBoxPage() {
     setIsShipmentListLoading(true);
 
     try {
-      const shipments = await loadBoxShipments(box);
+      const isCompleted =
+        String(trip?.status || "").toLowerCase() ===
+        "completed";
+
+      const shipments = await loadBoxShipments(
+        box,
+        !isCompleted,
+      );
       setBoxShipments(shipments);
       setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
     } catch (error) {
@@ -1002,6 +1589,41 @@ export default function PicIncomingBoxPage() {
     setBoxShipments([]);
     setShipmentListError("");
     setIsShipmentListLoading(false);
+  }
+
+  async function handleScanBox(boxCode) {
+    if (!scanTrip?.id) {
+      showToast({
+        variant: "danger",
+        title: "Trip tidak tersedia",
+        message: "Data trip untuk proses scan belum ditemukan.",
+      });
+      return;
+    }
+
+    const currentTrip = scanTrip;
+    setIsSubmitting(true);
+
+    try {
+      await axiosInstance.post(`/driver-trips/${currentTrip.id}/unload`, {
+        unload_all: true,
+        notes: `Box ${boxCode} discan PIC di lokasi tujuan. Semua shipment dikeluarkan dari box.`,
+      });
+
+      await axiosInstance.post(`/driver-trips/${currentTrip.id}/complete`);
+
+      setScanTrip(null);
+      setScanSuccess({ boxCode, trip: currentTrip });
+      await fetchTrips();
+    } catch (error) {
+      showToast({
+        variant: "danger",
+        title: "Gagal scan box",
+        message: error?.response?.data?.message || error?.message || "Silakan coba lagi.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const summary = useMemo(() => {
@@ -1131,7 +1753,9 @@ export default function PicIncomingBoxPage() {
                         trip={trip}
                         onDetail={() => navigate(`/pic/incoming-box/${trip.id}`)}
                         onShowShipments={() => openShipmentList(trip)}
+                        onScan={() => setScanTrip(trip)}
                         shipmentCounts={shipmentCounts}
+                        isSubmitting={isSubmitting}
                       />
                     ))}
                   </div>
@@ -1238,6 +1862,29 @@ export default function PicIncomingBoxPage() {
         </div>
       </div>
 
+      <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {scanTrip && (
+        <ScanBoxModal
+          trip={scanTrip}
+          isSubmitting={isSubmitting}
+          onClose={() => setScanTrip(null)}
+          onSubmit={handleScanBox}
+        />
+      )}
+
+      {scanSuccess && (
+        <ScanSuccessModal
+          boxCode={scanSuccess.boxCode}
+          onClose={() => setScanSuccess(null)}
+          onScanAgain={() => {
+            const previousTrip = scanSuccess.trip;
+            setScanSuccess(null);
+            setScanTrip(previousTrip);
+          }}
+        />
+      )}
+
       {shipmentTrip && (
         <ShipmentListModal
           trip={shipmentTrip}
@@ -1252,3 +1899,4 @@ export default function PicIncomingBoxPage() {
     </MainLayout>
   );
 }
+

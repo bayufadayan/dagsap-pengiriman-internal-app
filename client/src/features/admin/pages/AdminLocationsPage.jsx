@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Button, Form, Modal } from "react-bootstrap";
-import { Building2, Factory, MapPin, Plus } from "lucide-react";
+import { Building2, Factory, MapPinned, Plus } from "lucide-react";
 
-import axiosInstance from "@/lib/api/axiosInstance";
 import AdminPageShell from "../components/AdminPageShell";
 import AdminDataGrid, {
   AdminMetricCard,
@@ -12,34 +11,32 @@ import AdminDataGrid, {
   formatDateTime,
   humanize,
 } from "../components/AdminDataGrid";
+import {
+  createAdminLocation,
+  deleteAdminLocation,
+  getAdminLocations,
+  getApiErrorMessage,
+  unwrapRows,
+  updateAdminLocation,
+} from "../api/adminApi";
 
 const LOCATION_TYPES = ["office", "factory", "other"];
 
 const EMPTY_FORM = {
   name: "",
   code: "",
-  type: "office",
+  type: "other",
   address: "",
   phone: "",
   is_active: true,
 };
 
-function normalizeRows(response) {
-  const data = response?.data?.data;
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.rows)) return data.rows;
-  return [];
-}
-
-function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
-  return error?.response?.data?.message || error?.message || fallback;
-}
-
 export default function AdminLocationsPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [modalMode, setModalMode] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
@@ -47,12 +44,13 @@ export default function AdminLocationsPage() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
+
     try {
-      const response = await axiosInstance.get("/locations", { params: { page: 1, limit: 100 } });
-      setRows(normalizeRows(response));
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal mengambil data lokasi."));
+      const response = await getAdminLocations();
+      setRows(unwrapRows(response));
+    } catch (error) {
+      setPageError(getApiErrorMessage(error, "Gagal mengambil data lokasi."));
     } finally {
       setLoading(false);
     }
@@ -63,11 +61,18 @@ export default function AdminLocationsPage() {
     loadData();
   }, [loadData]);
 
+  function resetModal() {
+    setModalMode(null);
+    setSelectedRow(null);
+    setForm(EMPTY_FORM);
+    setModalError("");
+  }
+
   function openCreateModal() {
     setSelectedRow(null);
     setForm(EMPTY_FORM);
     setModalMode("create");
-    setError("");
+    setModalError("");
     setSuccess("");
   }
 
@@ -76,35 +81,37 @@ export default function AdminLocationsPage() {
     setForm({
       name: row.name || "",
       code: row.code || "",
-      type: row.type || "office",
+      type: row.type || "other",
       address: row.address || "",
       phone: row.phone || "",
       is_active: row.is_active !== false,
     });
     setModalMode("edit");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function openDetailModal(row) {
     setSelectedRow(row);
     setModalMode("detail");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function openDeleteModal(row) {
     setSelectedRow(row);
     setModalMode("delete");
-    setError("");
-    setSuccess("");
+    setModalError("");
   }
 
   function closeModal() {
-    if (saving) return;
-    setModalMode(null);
-    setSelectedRow(null);
-    setForm(EMPTY_FORM);
+    if (!saving) resetModal();
+  }
+
+  function handleChange(event) {
+    const { name, value, type, checked } = event.target;
+    setForm((current) => ({
+      ...current,
+      [name]: type === "checkbox" ? checked : value,
+    }));
   }
 
   function handleRowAction(label, row) {
@@ -113,39 +120,35 @@ export default function AdminLocationsPage() {
     if (label === "Hapus") openDeleteModal(row);
   }
 
-  function handleChange(event) {
-    const { name, value, type, checked } = event.target;
-    setForm((current) => ({ ...current, [name]: type === "checkbox" ? checked : value }));
-  }
-
   async function handleSubmit(event) {
     event.preventDefault();
     setSaving(true);
-    setError("");
-    setSuccess("");
+    setModalError("");
 
     const payload = {
       name: form.name.trim(),
-      code: form.code.trim() || undefined,
+      code: form.code.trim(),
       type: form.type,
-      address: form.address.trim() || undefined,
+      address: form.address.trim(),
       phone: form.phone.trim() || undefined,
       is_active: Boolean(form.is_active),
     };
 
     try {
       if (modalMode === "create") {
-        await axiosInstance.post("/locations", payload);
+        await createAdminLocation(payload);
         setSuccess("Lokasi berhasil dibuat.");
       }
+
       if (modalMode === "edit" && selectedRow) {
-        await axiosInstance.patch(`/locations/${selectedRow.id}`, payload);
+        await updateAdminLocation(selectedRow.id, payload);
         setSuccess("Lokasi berhasil diperbarui.");
       }
+
       await loadData();
-      setModalMode(null);
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal menyimpan data lokasi."));
+      resetModal();
+    } catch (error) {
+      setModalError(getApiErrorMessage(error, "Gagal menyimpan data lokasi."));
     } finally {
       setSaving(false);
     }
@@ -153,15 +156,17 @@ export default function AdminLocationsPage() {
 
   async function handleDelete() {
     if (!selectedRow) return;
+
     setSaving(true);
-    setError("");
+    setModalError("");
+
     try {
-      await axiosInstance.delete(`/locations/${selectedRow.id}`);
+      await deleteAdminLocation(selectedRow.id);
       await loadData();
-      setModalMode(null);
+      resetModal();
       setSuccess("Lokasi berhasil dinonaktifkan.");
-    } catch (err) {
-      setError(getErrorMessage(err, "Gagal menonaktifkan lokasi."));
+    } catch (error) {
+      setModalError(getApiErrorMessage(error, "Gagal menonaktifkan lokasi."));
     } finally {
       setSaving(false);
     }
@@ -169,43 +174,58 @@ export default function AdminLocationsPage() {
 
   const columnDefs = useMemo(
     () => [
-      { headerName: "Kode", field: "code", pinned: "left", minWidth: 140 },
+      { headerName: "Kode", field: "code", pinned: "left", minWidth: 145 },
       { headerName: "Nama Lokasi", field: "name", pinned: "left", minWidth: 220 },
       {
         headerName: "Tipe",
         field: "type",
-        minWidth: 140,
-        cellRenderer: (p) => <StatusBadge value={p.value} />,
+        minWidth: 135,
+        cellRenderer: (params) => <StatusBadge value={params.value} />,
       },
-      { headerName: "Alamat", field: "address", minWidth: 280, valueFormatter: (p) => p.value || "-" },
-      { headerName: "Telepon", field: "phone", minWidth: 160, valueFormatter: (p) => p.value || "-" },
+      {
+        headerName: "Alamat",
+        field: "address",
+        minWidth: 320,
+        valueFormatter: (params) => params.value || "-",
+      },
+      {
+        headerName: "Telepon",
+        field: "phone",
+        minWidth: 155,
+        valueFormatter: (params) => params.value || "-",
+      },
+      {
+        headerName: "Alur",
+        field: "location_flow_type",
+        minWidth: 145,
+        valueFormatter: (params) => humanize(params.value),
+      },
       {
         headerName: "Status",
         field: "is_active",
-        minWidth: 130,
-        cellRenderer: (p) => <StatusBadge value={p.value ? "active" : "inactive"} label={p.value ? "Aktif" : "Nonaktif"} />,
+        minWidth: 125,
+        cellRenderer: (params) => (
+          <StatusBadge
+            value={params.value ? "active" : "inactive"}
+            label={params.value ? "Aktif" : "Nonaktif"}
+          />
+        ),
       },
       {
         headerName: "Dibuat",
         field: "created_at",
         minWidth: 180,
-        valueFormatter: (p) => formatDateTime(p.value),
+        valueFormatter: (params) => formatDateTime(params.value),
       },
       {
         headerName: "Aksi",
         pinned: "right",
-        minWidth: 200,
+        minWidth: 235,
         sortable: false,
         filter: false,
         floatingFilter: false,
         cellRenderer: (params) => (
-          <RowActions
-            labels={["Detail", "Edit", "Nonaktifkan"]}
-            onAction={(label) => {
-              const mapped = label === "Nonaktifkan" ? "Hapus" : label;
-              handleRowAction(mapped, params.data);
-            }}
-          />
+          <RowActions onAction={(label) => handleRowAction(label, params.data)} />
         ),
       },
     ],
@@ -213,14 +233,14 @@ export default function AdminLocationsPage() {
     [],
   );
 
-  const activeLocations = rows.filter((item) => item.is_active !== false).length;
-  const officeCount = rows.filter((item) => item.type === "office").length;
-  const factoryCount = rows.filter((item) => item.type === "factory").length;
+  const activeCount = rows.filter((row) => row.is_active !== false).length;
+  const officeCount = rows.filter((row) => row.type === "office").length;
+  const factoryCount = rows.filter((row) => row.type === "factory").length;
 
   return (
     <AdminPageShell
       title="Manajemen Lokasi"
-      subtitle="Kelola data lokasi asal, tujuan, dan lokasi kerja operasional."
+      subtitle="Kelola kantor, pabrik, alamat, tipe alur, dan status lokasi."
       actions={
         <PrimaryButton icon={Plus} onClick={openCreateModal}>
           Tambah Lokasi
@@ -228,36 +248,49 @@ export default function AdminLocationsPage() {
       }
     >
       <div className="row g-3 mb-4">
-        <div className="col-12 col-md-3">
-          <AdminMetricCard icon={MapPin} label="Total Lokasi" value={rows.length} helper="Semua lokasi" />
+        <div className="col-12 col-md-4">
+          <AdminMetricCard
+            icon={MapPinned}
+            label="Lokasi Aktif"
+            value={activeCount}
+            helper="Dapat digunakan untuk operasional"
+            tone="primary"
+          />
         </div>
-        <div className="col-12 col-md-3">
-          <AdminMetricCard icon={Building2} label="Aktif" value={activeLocations} helper="Bisa digunakan" tone="primary" />
+        <div className="col-12 col-md-4">
+          <AdminMetricCard
+            icon={Building2}
+            label="Kantor"
+            value={officeCount}
+            helper="Lokasi bertipe office"
+          />
         </div>
-        <div className="col-12 col-md-3">
-          <AdminMetricCard icon={Building2} label="Office" value={officeCount} helper="Lokasi kantor" />
-        </div>
-        <div className="col-12 col-md-3">
-          <AdminMetricCard icon={Factory} label="Factory" value={factoryCount} helper="Lokasi pabrik" tone="warning" />
+        <div className="col-12 col-md-4">
+          <AdminMetricCard
+            icon={Factory}
+            label="Pabrik"
+            value={factoryCount}
+            helper="Lokasi bertipe factory"
+          />
         </div>
       </div>
 
-      {(error || success) && (
+      {(pageError || success) && (
         <Alert
-          variant={error ? "danger" : "success"}
+          variant={pageError ? "danger" : "success"}
           onClose={() => {
-            setError("");
+            setPageError("");
             setSuccess("");
           }}
           dismissible
         >
-          {error || success}
+          {pageError || success}
         </Alert>
       )}
 
       <AdminDataGrid
         title="Data Lokasi"
-        description="Kelola lokasi asal, tujuan, kantor, pabrik, dan lokasi operasional."
+        description="Daftar seluruh lokasi operasional pada sistem."
         rowData={rows}
         columnDefs={columnDefs}
         loading={loading}
@@ -267,22 +300,47 @@ export default function AdminLocationsPage() {
         fileName="admin-locations.csv"
       />
 
-      <Modal show={["create", "edit"].includes(modalMode)} onHide={closeModal} size="lg" centered scrollable>
+      <Modal
+        show={["create", "edit"].includes(modalMode)}
+        onHide={closeModal}
+        size="lg"
+        centered
+        scrollable
+        backdrop={saving ? "static" : true}
+      >
         <Form onSubmit={handleSubmit}>
           <Modal.Header closeButton={!saving}>
-            <Modal.Title className="header-font fw-bold">{modalMode === "create" ? "Tambah Lokasi" : "Edit Lokasi"}</Modal.Title>
+            <Modal.Title className="header-font fw-bold">
+              {modalMode === "create" ? "Tambah Lokasi" : "Edit Lokasi"}
+            </Modal.Title>
           </Modal.Header>
+
           <Modal.Body>
-            {error && <Alert variant="danger">{error}</Alert>}
+            {modalError && <Alert variant="danger">{modalError}</Alert>}
+
             <div className="row g-3">
-              <div className="col-12 col-md-6">
+              <div className="col-12 col-md-8">
                 <Form.Label>Nama Lokasi</Form.Label>
-                <Form.Control name="name" value={form.name} onChange={handleChange} required placeholder="PABRIK SENTUL" />
+                <Form.Control
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  required
+                  minLength={2}
+                  placeholder="GRAND WIJAYA"
+                />
               </div>
-              <div className="col-12 col-md-6">
-                <Form.Label>Kode Lokasi</Form.Label>
-                <Form.Control name="code" value={form.code} onChange={handleChange} placeholder="Kosongkan untuk auto-generate" />
+
+              <div className="col-12 col-md-4">
+                <Form.Label>Kode</Form.Label>
+                <Form.Control
+                  name="code"
+                  value={form.code}
+                  onChange={handleChange}
+                  placeholder="Kosongkan untuk otomatis"
+                />
               </div>
+
               <div className="col-12 col-md-6">
                 <Form.Label>Tipe</Form.Label>
                 <Form.Select name="type" value={form.type} onChange={handleChange}>
@@ -293,10 +351,17 @@ export default function AdminLocationsPage() {
                   ))}
                 </Form.Select>
               </div>
+
               <div className="col-12 col-md-6">
                 <Form.Label>Telepon</Form.Label>
-                <Form.Control name="phone" value={form.phone} onChange={handleChange} placeholder="021xxxx" />
+                <Form.Control
+                  name="phone"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="021-xxxxxxx"
+                />
               </div>
+
               <div className="col-12">
                 <Form.Label>Alamat</Form.Label>
                 <Form.Control
@@ -308,16 +373,28 @@ export default function AdminLocationsPage() {
                   placeholder="Alamat lengkap lokasi"
                 />
               </div>
+
               <div className="col-12">
-                <Form.Check type="switch" name="is_active" label="Lokasi aktif" checked={form.is_active} onChange={handleChange} />
+                <Form.Check
+                  type="switch"
+                  name="is_active"
+                  checked={form.is_active}
+                  onChange={handleChange}
+                  label="Lokasi aktif dan dapat digunakan"
+                />
               </div>
             </div>
           </Modal.Body>
+
           <Modal.Footer>
             <Button variant="light" onClick={closeModal} disabled={saving}>
               Batal
             </Button>
-            <Button type="submit" disabled={saving} style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}>
+            <Button
+              type="submit"
+              disabled={saving}
+              style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
+            >
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
           </Modal.Footer>
@@ -331,17 +408,21 @@ export default function AdminLocationsPage() {
         <Modal.Body>
           {selectedRow && (
             <div className="row g-3">
-              {["code", "name", "type", "phone", "address", "is_active", "created_at", "updated_at"].map((key) => (
-                <div className="col-12 col-md-6" key={key}>
-                  <div className="small text-muted">{humanize(key)}</div>
+              {[
+                ["Kode", selectedRow.code],
+                ["Nama", selectedRow.name],
+                ["Tipe", humanize(selectedRow.type)],
+                ["Alur Lokasi", humanize(selectedRow.location_flow_type)],
+                ["Telepon", selectedRow.phone],
+                ["Status", selectedRow.is_active !== false ? "Aktif" : "Nonaktif"],
+                ["Alamat", selectedRow.address],
+                ["Dibuat", formatDateTime(selectedRow.created_at)],
+                ["Diperbarui", formatDateTime(selectedRow.updated_at)],
+              ].map(([label, value]) => (
+                <div className={label === "Alamat" ? "col-12" : "col-12 col-md-6"} key={label}>
+                  <div className="small text-muted">{label}</div>
                   <div className="fw-semibold" style={{ color: "var(--airmail-ink)" }}>
-                    {key.includes("_at")
-                      ? formatDateTime(selectedRow[key])
-                      : key === "is_active"
-                        ? selectedRow[key]
-                          ? "Aktif"
-                          : "Nonaktif"
-                        : String(selectedRow[key] ?? "-")}
+                    {value || "-"}
                   </div>
                 </div>
               ))}
@@ -350,15 +431,20 @@ export default function AdminLocationsPage() {
         </Modal.Body>
       </Modal>
 
-      <Modal show={modalMode === "delete"} onHide={closeModal} centered>
+      <Modal
+        show={modalMode === "delete"}
+        onHide={closeModal}
+        centered
+        backdrop={saving ? "static" : true}
+      >
         <Modal.Header closeButton={!saving}>
           <Modal.Title className="header-font fw-bold">Nonaktifkan Lokasi?</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
+          {modalError && <Alert variant="danger">{modalError}</Alert>}
           <p className="mb-0">
-            Lokasi <strong>{selectedRow?.name}</strong> akan dinonaktifkan. Backend saat ini melakukan soft delete dengan mengubah status
-            aktif lokasi.
+            Lokasi <strong>{selectedRow?.name}</strong> akan dinonaktifkan, bukan dihapus permanen.
+            Lokasi dapat diaktifkan kembali melalui menu Edit.
           </p>
         </Modal.Body>
         <Modal.Footer>

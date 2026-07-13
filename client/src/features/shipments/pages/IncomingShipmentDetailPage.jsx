@@ -441,7 +441,7 @@ export default function IncomingShipmentDetailPage() {
                           </p>
                         )}
 
-                        {deliveryProofs.map((proof, index) => (
+                        {[...deliveryProofs].reverse().map((proof, index) => (
                           <DeliveryProofCard key={proof.id || index} proof={proof} index={index} />
                         ))}
                       </div>
@@ -507,13 +507,6 @@ export default function IncomingShipmentDetailPage() {
                       >
                         Ringkasan Incoming
                       </h2>
-
-                      <p
-                        className="body-font mb-3"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                      >
-                        Halaman ini hanya menampilkan incoming shipment. QR sengaja tidak ditampilkan di sisi penerima.
-                      </p>
 
                       <div className="d-flex flex-column gap-2">
                         <InfoRow label="KODE SHIPMENT" value={shipment.code} />

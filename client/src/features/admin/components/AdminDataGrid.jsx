@@ -1,39 +1,47 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import "ag-grid-community/styles/ag-grid.css";
-// import "ag-grid-community/styles/ag-theme-quartz.css";
-import { Download, Inbox, RefreshCcw } from "lucide-react";
+import "ag-grid-community/styles/ag-theme-quartz.css";
+import {
+  Download,
+  Eye,
+  Inbox,
+  Pencil,
+  RefreshCcw,
+  Search,
+  ShieldPlus,
+  Trash2,
+} from "lucide-react";
 
 import "@/styles/ag-grid.css";
 
-/* ===========================================================
- * Helper functions — dipakai berulang di semua halaman admin
- * untuk format data, label status, dan badge.
- * =========================================================== */
-
-// eslint-disable-next-line react-refresh/only-export-components
 export function humanize(value) {
   if (value === null || value === undefined || value === "") return "-";
 
   return String(value)
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function formatDate(value) {
   if (!value) return "-";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
 
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(date);
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function formatDateTime(value) {
   if (!value) return "-";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
 
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
@@ -41,15 +49,9 @@ export function formatDateTime(value) {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(date);
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
-export function formatBoolean(value) {
-  return value ? "Aktif" : "Nonaktif";
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
 export function statusVariant(status) {
   const value = String(status ?? "").toLowerCase();
 
@@ -89,9 +91,15 @@ export function statusVariant(status) {
   }
 
   if (
-    ["cancelled", "rejected", "complaint", "urgent", "failed", "inactive", "overdue"].includes(
-      value,
-    )
+    [
+      "cancelled",
+      "rejected",
+      "complaint",
+      "urgent",
+      "failed",
+      "inactive",
+      "overdue",
+    ].includes(value)
   ) {
     return "urgent";
   }
@@ -100,161 +108,126 @@ export function statusVariant(status) {
 }
 
 export function StatusBadge({ value, label }) {
-  const displayLabel = label || humanize(value);
-
   return (
-    <span className={`status-stamp status-stamp--${statusVariant(value)}`}>{displayLabel}</span>
+    <span className={`status-stamp status-stamp--${statusVariant(value)}`}>
+      {label || humanize(value)}
+    </span>
   );
 }
 
-export function AdminMetricCard({ icon: Icon, label, value, helper, tone = "default" }) {
-  const toneStyle = {
-    default: { bg: "var(--airmail-pale)", color: "var(--airmail-ink)" },
-    primary: { bg: "var(--airmail-mid)", color: "#fff" },
-    warning: { bg: "#fff5e6", color: "#9a5b13" },
-    danger: { bg: "#fff0ed", color: "#b9432f" },
-  }[tone];
+export function RoleBadges({ roles = [], defaultRole }) {
+  const normalizedRoles = [...new Set([defaultRole, ...roles].filter(Boolean))];
+
+  if (normalizedRoles.length === 0) return "-";
 
   return (
-    <div
-      className="h-100"
-      style={{
-        border: "1px solid var(--airmail-pale)",
-        borderRadius: 8,
-        padding: "1rem",
-        backgroundColor: "#fff",
-      }}
-    >
-      <div className="d-flex align-items-start justify-content-between gap-3">
-        <div>
-          <p
-            className="body-font mb-1"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
-            {label}
-          </p>
-          <div
-            className="header-font fw-bold"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.35rem", lineHeight: 1.1 }}
-          >
-            {value}
-          </div>
-        </div>
-        {Icon && (
-          <div
-            className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              backgroundColor: toneStyle.bg,
-              color: toneStyle.color,
-            }}
-          >
-            <Icon size={18} />
-          </div>
-        )}
-      </div>
-      {helper && (
-        <p
-          className="body-font mb-0 mt-2"
-          style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+    <div className="d-flex align-items-center flex-wrap gap-1 h-100 py-1">
+      {normalizedRoles.map((role) => (
+        <span
+          key={role}
+          className={`admin-role-chip ${role === defaultRole ? "is-default" : ""}`}
+          title={role === defaultRole ? "Role default" : "Role tambahan"}
         >
-          {helper}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function GhostButton({ icon: Icon, children, ...props }) {
-  return (
-    <button
-      type="button"
-      className="btn d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
-      style={{
-        minHeight: 40,
-        borderRadius: 6,
-        border: "1px solid var(--airmail-pale)",
-        color: "var(--airmail-ink)",
-        backgroundColor: "#fff",
-        fontSize: "0.82rem",
-      }}
-      {...props}
-    >
-      {Icon && <Icon size={15} />}
-      {children}
-    </button>
-  );
-}
-
-export function PrimaryButton({ icon: Icon, children, ...props }) {
-  return (
-    <button
-      type="button"
-      className="btn d-inline-flex align-items-center justify-content-center gap-2 fw-semibold"
-      style={{
-        minHeight: 40,
-        borderRadius: 6,
-        border: "none",
-        color: "#fff",
-        backgroundColor: "var(--airmail-mid)",
-        fontSize: "0.82rem",
-      }}
-      {...props}
-    >
-      {Icon && <Icon size={15} />}
-      {children}
-    </button>
-  );
-}
-
-export function RowActions({ labels = ["Detail", "Edit", "Hapus"], onAction }) {
-  const colorMap = {
-    Detail: "var(--airmail-mid)",
-    Edit: "var(--airmail-ink)",
-    Hapus: "#c8482a",
-  };
-
-  return (
-    <div className="d-flex align-items-center gap-2 h-100">
-      {labels.map((label) => (
-        <button
-          key={label}
-          type="button"
-          onClick={() => onAction?.(label)}
-          className="border-0 bg-transparent body-font fw-semibold p-0"
-          style={{
-            color: colorMap[label] || "var(--airmail-ink)",
-            fontSize: "0.78rem",
-          }}
-        >
-          {label}
-        </button>
+          {humanize(role)}
+        </span>
       ))}
     </div>
   );
 }
 
-/* ===========================================================
- * AdminDataGrid — komponen grid generik, dipakai di semua
- * halaman admin (Users, Locations, Shipments, Boxes, Trips, dst).
- *
- * Perbaikan dari versi lama:
- * 1. Container punya height pasti (lewat CSS .admin-grid-body),
- *    bukan height:100% yang nge-chain ke parent flex tanpa batas
- *    jelas. Ini yang bikin baris-baris dulu gak kelihatan walau
- *    data & pagination-nya ada.
- * 2. CSS gak pakai syntax :global() (itu syntax CSS Modules,
- *    invalid di file .css biasa — browser diam-diam mengabaikannya).
- * 3. Quick search, density switch, export CSV jadi 1 komponen,
- *    gak perlu ditulis ulang di setiap halaman.
- * =========================================================== */
+export function AdminMetricCard({ icon: Icon, label, value, helper, tone = "default" }) {
+  const toneStyle = {
+    default: { background: "var(--airmail-pale)", color: "var(--airmail-ink)" },
+    primary: { background: "var(--airmail-mid)", color: "#ffffff" },
+    warning: { background: "#fff5e6", color: "#9a5b13" },
+    danger: { background: "#fff0ed", color: "#b9432f" },
+  }[tone] ?? { background: "var(--airmail-pale)", color: "var(--airmail-ink)" };
+
+  return (
+    <div className="admin-metric-card h-100">
+      <div className="d-flex align-items-start justify-content-between gap-3">
+        <div>
+          <p className="body-font mb-1 admin-metric-label">{label}</p>
+          <div className="header-font fw-bold admin-metric-value">{value}</div>
+        </div>
+
+        {Icon && (
+          <div
+            className="admin-metric-icon"
+            style={{ backgroundColor: toneStyle.background, color: toneStyle.color }}
+          >
+            <Icon size={18} />
+          </div>
+        )}
+      </div>
+
+      {helper && <p className="body-font mb-0 mt-2 admin-metric-helper">{helper}</p>}
+    </div>
+  );
+}
+
+export function GhostButton({ icon: Icon, children, className = "", ...props }) {
+  return (
+    <button
+      type="button"
+      className={`btn admin-action-button admin-action-button--ghost ${className}`}
+      {...props}
+    >
+      {Icon && <Icon size={15} />}
+      {children}
+    </button>
+  );
+}
+
+export function PrimaryButton({ icon: Icon, children, className = "", ...props }) {
+  return (
+    <button
+      type="button"
+      className={`btn admin-action-button admin-action-button--primary ${className}`}
+      {...props}
+    >
+      {Icon && <Icon size={15} />}
+      {children}
+    </button>
+  );
+}
+
+const ACTION_META = {
+  Detail: { icon: Eye, className: "detail" },
+  Edit: { icon: Pencil, className: "edit" },
+  Roles: { icon: ShieldPlus, className: "roles" },
+  Hapus: { icon: Trash2, className: "delete" },
+};
+
+export function RowActions({ labels = ["Detail", "Edit", "Hapus"], onAction }) {
+  return (
+    <div className="admin-row-actions">
+      {labels.map((label) => {
+        const meta = ACTION_META[label] ?? ACTION_META.Detail;
+        const Icon = meta.icon;
+
+        return (
+          <button
+            key={label}
+            type="button"
+            className={`admin-row-action admin-row-action--${meta.className}`}
+            onClick={() => onAction?.(label)}
+            title={label}
+            aria-label={label}
+          >
+            <Icon size={14} />
+            <span>{label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const DENSITY_MAP = {
   compact: { rowHeight: 36, headerHeight: 42, floatingFiltersHeight: 36 },
-  default: { rowHeight: 44, headerHeight: 46, floatingFiltersHeight: 40 },
-  comfortable: { rowHeight: 54, headerHeight: 52, floatingFiltersHeight: 44 },
+  default: { rowHeight: 44, headerHeight: 48, floatingFiltersHeight: 40 },
+  comfortable: { rowHeight: 54, headerHeight: 54, floatingFiltersHeight: 44 },
 };
 
 export default function AdminDataGrid({
@@ -269,14 +242,18 @@ export default function AdminDataGrid({
   emptyLabel = "Belum ada data untuk ditampilkan.",
   onRefresh,
   fileName = "admin-data.csv",
+  toolbar,
+  height = "clamp(520px, calc(100vh - 320px), 720px)",
   gridProps = {},
 }) {
   const gridRef = useRef(null);
   const [density, setDensity] = useState("default");
+  const [searchText, setSearchText] = useState("");
 
   const activeDensity = DENSITY_MAP[density] ?? DENSITY_MAP.default;
 
   const applyQuickFilter = useCallback((value) => {
+    setSearchText(value);
     gridRef.current?.api?.setGridOption("quickFilterText", value || "");
   }, []);
 
@@ -294,81 +271,84 @@ export default function AdminDataGrid({
       resizable: true,
       wrapHeaderText: true,
       autoHeaderHeight: true,
+      suppressHeaderMenuButton: false,
       ...defaultColDef,
     }),
     [defaultColDef],
   );
 
-  return (
-    <section className="admin-grid-panel">
-      <div className="admin-grid-card">
-        <div className="admin-grid-toolbar">
-          <div className="admin-grid-toolbar-inner">
-            <div className="admin-grid-heading">
-              <h6 className="admin-grid-title mb-0">{title}</h6>
-              <p className="admin-grid-description mb-0">
-                {description ?? `${rowData.length} data tersedia`}
-              </p>
-            </div>
+  const defaultToolbar = (
+    <div className="admin-grid-toolbar-inner">
+      <div className="admin-grid-heading">
+        <h2 className="admin-grid-title mb-0">{title}</h2>
+        <p className="admin-grid-description mb-0">
+          {description ?? `${rowData.length} data tersedia`}
+        </p>
+      </div>
 
-            <div className="admin-grid-actions">
-              <input
-                type="text"
-                className="form-control form-control-sm admin-grid-search"
-                placeholder="Cari data..."
-                onChange={(event) => applyQuickFilter(event.target.value)}
-              />
+      <div className="admin-grid-actions">
+        <label className="admin-grid-search-wrapper">
+          <Search size={15} />
+          <input
+            type="search"
+            value={searchText}
+            className="form-control admin-grid-search"
+            placeholder="Cari data..."
+            onChange={(event) => applyQuickFilter(event.target.value)}
+          />
+        </label>
 
-              <div className="admin-grid-density-group" aria-label="Kepadatan tabel">
-                {[
-                  ["compact", "Rapat"],
-                  ["default", "Normal"],
-                  ["comfortable", "Lega"],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`admin-grid-density-btn ${density === value ? "active" : ""}`}
-                    onClick={() => setDensity(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              {onRefresh && (
-                <GhostButton icon={RefreshCcw} onClick={onRefresh} disabled={loading}>
-                  Refresh
-                </GhostButton>
-              )}
-
-              <GhostButton icon={Download} onClick={exportCsv} disabled={loading || rowData.length === 0}>
-                Export CSV
-              </GhostButton>
-            </div>
-          </div>
+        <div className="admin-grid-density-group" aria-label="Kepadatan tabel">
+          {[
+            ["compact", "Rapat"],
+            ["default", "Normal"],
+            ["comfortable", "Lega"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`admin-grid-density-btn ${density === value ? "active" : ""}`}
+              onClick={() => setDensity(value)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+
+        {onRefresh && (
+          <GhostButton icon={RefreshCcw} onClick={onRefresh} disabled={loading}>
+            Refresh
+          </GhostButton>
+        )}
+
+        <GhostButton
+          icon={Download}
+          onClick={exportCsv}
+          disabled={loading || rowData.length === 0}
+        >
+          Export CSV
+        </GhostButton>
+      </div>
+    </div>
+  );
+
+  return (
+    <section className="admin-grid-panel" style={{ "--admin-grid-height": height }}>
+      <div className="admin-grid-card">
+        <div className="admin-grid-toolbar">{toolbar ?? defaultToolbar}</div>
 
         <div className="admin-grid-body">
           <div className="ag-theme-quartz admin-grid-theme">
             {loading ? (
-              <div className="admin-grid-loading">
-                <span
-                  className="spinner-border spinner-border-sm"
-                  role="status"
-                  aria-hidden="true"
-                />
-                {loadingLabel}
+              <div className="admin-grid-state">
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                <span>{loadingLabel}</span>
               </div>
             ) : rowData.length === 0 ? (
-              <div className="admin-grid-empty">
-                <Inbox size={28} style={{ opacity: 0.4 }} />
-                <p
-                  className="body-font mb-0"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.84rem" }}
-                >
-                  {emptyLabel}
-                </p>
+              <div className="admin-grid-state admin-grid-state--empty">
+                <Inbox size={30} />
+                <strong>Data kosong</strong>
+                <span>{emptyLabel}</span>
               </div>
             ) : (
               <AgGridReact
@@ -384,8 +364,11 @@ export default function AdminDataGrid({
                 floatingFiltersHeight={activeDensity.floatingFiltersHeight}
                 animateRows
                 rowSelection="single"
+                domLayout="normal"
                 suppressCellFocus
-                getRowId={(params) => String(params.data.id || params.data.code)}
+                getRowId={(params) =>
+                  String(params.data?.id ?? params.data?.code ?? params.rowIndex)
+                }
                 {...gridProps}
               />
             )}

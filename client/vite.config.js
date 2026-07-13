@@ -48,26 +48,9 @@ export default defineConfig({
         ],
       },
 
-      // Workbox = library di balik layar yang generate service worker.
-      // Konfigurasi di bawah ini nentuin strategi caching.
       workbox: {
-        // Default limit Workbox adalah 2 MiB. Bundle JS SPID saat ini ~2.7 MB
-        // (belum di-code-split per halaman/role), jadi kita naikkan limitnya
-        // ke 4 MiB supaya tetap bisa di-precache utuh untuk MVP.
-        // TODO: pertimbangkan code splitting per role (admin/driver/pic/user)
-        // supaya bundle lebih kecil dan first-load lebih ringan di lokasi
-        // dengan sinyal lemah.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4 MiB
-
-        // Asset hasil build (JS, CSS, HTML, font, gambar) di-precache otomatis
-        // saat service worker pertama kali install. Ini yang bikin "app shell"
-        // (sidebar, layout) tetap muncul walau offline.
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-
-        // Untuk semua request ke API backend (origin beda dari frontend),
-        // pakai strategi Network First: coba network dulu, baru fallback ke
-        // cache kalau gagal/offline. Ini PENTING supaya data shipment yang
-        // ditampilkan selalu yang terbaru, bukan data lama dari cache.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => {
@@ -77,7 +60,7 @@ export default defineConfig({
             handler: "NetworkFirst",
             options: {
               cacheName: "spid-api-cache",
-              networkTimeoutSeconds: 5, // kalau network lebih dari 5 detik, anggap gagal & pakai cache
+              networkTimeoutSeconds: 5,
               cacheableResponse: {
                 statuses: [0, 200],
               },
@@ -86,11 +69,8 @@ export default defineConfig({
         ],
       },
 
-      // Supaya service worker juga aktif saat development (npm run dev),
-      // bukan cuma saat production build. Berguna untuk testing cepat,
-      // tapi boleh dihapus kalau dirasa mengganggu proses development.
       devOptions: {
-        enabled: false, // set true sementara kalau mau test PWA langsung dari `npm run dev`
+        enabled: false,
       },
     }),
   ],

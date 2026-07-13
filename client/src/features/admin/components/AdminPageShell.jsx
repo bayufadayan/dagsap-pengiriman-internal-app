@@ -7,14 +7,17 @@ import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 
 function AdminGreeting() {
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <p
         className="body-font mb-0"
-        style={{ color: "rgba(255,255,255,0.68)", fontSize: "0.78rem" }}
+        style={{ color: "rgba(255,255,255,0.64)", fontSize: "0.75rem" }}
       >
         Dagsap SPID
       </p>
-      <h2 className="header-font fw-bold text-white mb-0" style={{ fontSize: "1.02rem" }}>
+      <h2
+        className="header-font fw-bold text-white mb-0 text-truncate"
+        style={{ fontSize: "1rem" }}
+      >
         Super Admin
       </h2>
     </div>
@@ -40,10 +43,15 @@ export default function AdminPageShell({
   }
 
   return (
-    <div className="d-flex min-vh-100 bg-white">
+    <div className="d-flex min-vh-100" style={{ backgroundColor: "#f8fafc" }}>
       <aside
-        className="d-none d-md-flex flex-column flex-shrink-0 justify-content-between"
-        style={{ width: 248, backgroundColor: "var(--airmail-ink)" }}
+        className="d-none d-md-flex flex-column flex-shrink-0 justify-content-between position-sticky top-0"
+        style={{
+          width: 248,
+          height: "100vh",
+          backgroundColor: "var(--airmail-ink)",
+          overflowY: "auto",
+        }}
       >
         <div>
           <div className="px-3 py-4 d-flex align-items-center gap-2">
@@ -76,7 +84,9 @@ export default function AdminPageShell({
                   style={{
                     color: active ? "#ffffff" : "rgba(255,255,255,0.66)",
                     backgroundColor: active ? "rgba(255,255,255,0.08)" : "transparent",
-                    borderLeft: active ? "3px solid var(--airmail-mid)" : "3px solid transparent",
+                    borderLeft: active
+                      ? "3px solid var(--airmail-mid)"
+                      : "3px solid transparent",
                     fontWeight: active ? 700 : 500,
                   }}
                 >
@@ -100,23 +110,23 @@ export default function AdminPageShell({
 
         <div className="px-3 px-md-4 py-4 pb-5 pb-md-4">
           <div className="d-flex flex-column flex-lg-row align-items-lg-start justify-content-between gap-3 mb-4">
-            <div>
+            <div style={{ minWidth: 0 }}>
               <p
                 className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}
+                style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.78rem" }}
               >
                 {eyebrow}
               </p>
               <h1
                 className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}
+                style={{ color: "var(--airmail-ink)", fontSize: "1.42rem" }}
               >
                 {title}
               </h1>
               {subtitle && (
                 <p
                   className="body-font mb-0"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.66, fontSize: "0.88rem" }}
+                  style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.84rem" }}
                 >
                   {subtitle}
                 </p>

@@ -75,6 +75,26 @@ const useAuthStore = create(
         });
       },
 
+
+      updateProfile: (profileData) => {
+        const currentUser = get().user;
+        const accessToken = get().accessToken;
+
+        if (!currentUser) return;
+
+        const nextUser = normalizeUser(currentUser, {
+          ...profileData,
+
+          role: currentUser.role,
+          roles: currentUser.roles,
+        });
+
+        set({
+          user: nextUser,
+          isAuthenticated: Boolean(nextUser && accessToken),
+        });
+      },
+
       logout: () => {
         set({
           user: null,
