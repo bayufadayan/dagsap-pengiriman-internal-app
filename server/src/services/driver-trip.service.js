@@ -15,6 +15,7 @@ import {
   removeShipmentFromBoxService,
   createBoxService,
   scanShipmentToBoxService,
+  updateBoxByIdService,
   lockBoxService,
   validateActiveLocation,
 } from './box.service.js';
@@ -356,6 +357,48 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
 
     const activeBoxShipments = await getActiveBoxShipments(box.id, transaction);
 
+    // Tambahan Cek Kesamaan Shipment lagi:
+    const boxShipmentList = await getBoxShipmentsService(payload.box_id, { transaction });
+    const shipmentIds = boxShipmentList.box_shipments.map((item) => item.shipment_id);
+    const shipmentDriver = payload.shipments.map((item) => item.shipment_id);
+
+    const missingShipmentIds = shipmentIds.filter((id) => !shipmentDriver.includes(id));
+    const isIdentik =
+      shipmentIds.length === shipmentDriver.length && missingShipmentIds.length === 0;
+
+    if (!isIdentik && missingShipmentIds.length > 0) {
+      const reason = 'Shipment dikeluarkan oleh sistem';
+
+      // Unloack dulu Box nya
+      const openBoxPayload = {
+        status: 'open',
+        locked_at: null,
+      };
+      await updateBoxByIdService(payload.box_id, openBoxPayload, { transaction });
+      console.log('Tahap buka box berhasil');
+
+      // Keluarkan Shipment nya
+      await Promise.all(
+        missingShipmentIds.map((shipmentId) =>
+          removeShipmentFromBoxService(
+            payload.box_id,
+            actor.id,
+            { shipment_id: shipmentId, reason },
+            { transaction }
+          )
+        )
+      );
+      console.log('Tahap keluarkan shipment berhasil');
+
+      // Lock lagi
+      await lockBoxService(payload.box_id, actor.id, {}, { transaction });
+      console.log('Box Sudah dikunci lagi');
+
+      console.log('Shipment auto Keluar Dari Box');
+    }
+
+    console.log('Shipment AMAN DAN IDENTIK');
+
     if (!activeBoxShipments.length) {
       throw new AppError('Box belum memiliki shipment aktif', 400);
     }
@@ -457,11 +500,10 @@ export const createDriverTripPicLessService = async (actor, payload) => {
 
     await lockBoxService(payload.box_id, actor.id, {}, { transaction });
     console.log('Tahap 4 berhasil');
-    delete payload.shipments;
-    console.log('Tahap 5 berhasil');
 
     const driverTrips = await createDriverTripService(actor, payload, { transaction });
-    console.log('Tahap 6 berhasil');
+    console.log('ini payload dari picLess', payload);
+    console.log('Tahap 5 berhasil');
     return driverTrips;
   });
 };

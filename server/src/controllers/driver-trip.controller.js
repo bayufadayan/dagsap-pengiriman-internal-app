@@ -59,9 +59,9 @@ export const createDriverTrip = asyncHandler(async (req, res) => {
 
   const cleanValidatedData = { ...validatedData };
 
-  if (flowType !== LOCATION_FLOW_TYPE.PIC_LESS) {
-    delete cleanValidatedData.shipments;
-  }
+  // if (flowType !== LOCATION_FLOW_TYPE.PIC_LESS) {
+  //   delete cleanValidatedData.shipments;
+  // }
 
   const driverTrip =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS

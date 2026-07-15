@@ -593,16 +593,23 @@ export const lockBoxService = async (boxId, userId, payload = {}, options = {}) 
   };
 };
 
-export const updateBoxByIdService = async (id, payload) => {
-  const box = await Box.findByPk(id);
+export const updateBoxByIdService = async (id, payload, options = {}) => {
+  const run = async (transaction) => {
+    const box = await Box.findByPk(id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-  if (!box) {
-    throw new AppError('Box tidak ditemukan', 404);
-  }
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
 
-  await box.update(cleanPayload(payload));
+    await box.update(cleanPayload(payload), { transaction });
 
-  return getBoxByIdService(id);
+    return getBoxByIdService(id, { transaction });
+  };
+
+  return options.transaction ? run(options.transaction) : sequelize.transaction(run);
 };
 
 export const deleteBoxByIdService = async (id) => {

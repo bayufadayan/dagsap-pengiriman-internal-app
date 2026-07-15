@@ -1155,8 +1155,10 @@ function PickupShipmentModal({
   onClose,
   onContinue,
 }) {
+  // eslint-disable-next-line no-unused-vars
   const isPicLess = sourceFlowType === "pic_less";
-  const isSelectable = isPicLess;
+  // const isSelectable = isPicLess;
+  const isSelectable = true;
 
   const allSelected = shipments.length > 0 && selectedShipmentIds.length === shipments.length;
   const selectedCount = selectedShipmentIds.length;
@@ -1248,7 +1250,7 @@ function PickupShipmentModal({
           </div>
         </div>
 
-        {!isPicLess && (
+        {/* {!isPicLess && (
           <div
             className="mb-3 p-3"
             style={{
@@ -1265,7 +1267,7 @@ function PickupShipmentModal({
             akan otomatis ikut dibawa. Jika ada shipment yang kurang atau tidak tersedia secara fisik, silakan hubungi
             PIC lokasi tersebut sebelum melanjutkan pickup
           </div>
-        )}
+        )} */}
 
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
           <label
@@ -1943,6 +1945,8 @@ export default function DriverScanPage() {
           shipment_id: item.shipment.id,
         })),
       });
+
+      console.log("test", createResponse);
 
       const createdTrip = resolveTrip(createResponse);
       const createdTripId = createdTrip?.id;
