@@ -34,7 +34,7 @@ router.post('/:id/lock', authorize(...boxOperationalRoles), lockBox);
 router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), searchBoxes);
 router.get('/', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getAllBoxes);
 router.get('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getBoxById);
-router.patch('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), updateBoxById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER, ROLE.USER), updateBoxById);
 router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateBoxById);
 router.delete('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), deleteBoxById);
 
