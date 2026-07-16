@@ -75,7 +75,10 @@ function safeText(value, fallback = "-") {
   return value;
 }
 
-function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
+function getErrorMessage(
+  error,
+  fallback = "Terjadi kesalahan. Silakan coba lagi.",
+) {
   return error?.response?.data?.message || error?.message || fallback;
 }
 
@@ -173,7 +176,12 @@ function getShipmentStatusMeta(status) {
     completed: { label: "Selesai", variant: "done" },
     cancelled: { label: "Batal", variant: "urgent" },
   };
-  return map[normalized] || { label: normalized.replaceAll("_", " "), variant: "pending" };
+  return (
+    map[normalized] || {
+      label: normalized.replaceAll("_", " "),
+      variant: "pending",
+    }
+  );
 }
 
 function isTodayBox(box) {
@@ -203,6 +211,47 @@ function resolveRows(payload) {
   if (Array.isArray(payload?.data?.rows)) return payload.data.rows;
   if (Array.isArray(payload?.data)) return payload.data;
   return [];
+}
+
+function isBoxManagementPath(pathname = "") {
+  return /^\/pic\/boxes(?:\/[^/]+)?\/?$/.test(pathname);
+}
+
+async function fetchOpenBoxesByLocation(locationId) {
+  if (!locationId) return [];
+
+  const firstResponse = await axiosInstance.get("/boxes", {
+    params: {
+      page: 1,
+      limit: PAGE_LIMIT,
+      location_id: locationId,
+      status: "open",
+    },
+  });
+  const firstPayload = firstResponse.data?.data;
+  const rows = resolveRows(firstPayload);
+  const totalPage = Number(firstPayload?.pagination?.totalPage || 1);
+
+  if (totalPage > 1) {
+    const remainingResponses = await Promise.all(
+      Array.from({ length: totalPage - 1 }, (_, index) =>
+        axiosInstance.get("/boxes", {
+          params: {
+            page: index + 2,
+            limit: PAGE_LIMIT,
+            location_id: locationId,
+            status: "open",
+          },
+        }),
+      ),
+    );
+
+    remainingResponses.forEach((response) => {
+      rows.push(...resolveRows(response.data?.data));
+    });
+  }
+
+  return rows.filter((item) => item?.status === "open" && !item?.locked_at);
 }
 
 function getBoxShipmentsFromResponse(payload) {
@@ -333,11 +382,21 @@ function SectionTitle({ icon: Icon, title, description }) {
         <Icon size={17} />
       </div>
       <div>
-        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
+        <h2
+          className="header-font fw-bold mb-1"
+          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
+        >
           {title}
         </h2>
         {description && (
-          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+          <p
+            className="body-font mb-0"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.62,
+              fontSize: "0.8rem",
+            }}
+          >
             {description}
           </p>
         )}
@@ -348,7 +407,10 @@ function SectionTitle({ icon: Icon, title, description }) {
 
 function FieldLabel({ children }) {
   return (
-    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
+    <label
+      className="body-font fw-semibold mb-1"
+      style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
+    >
       {children}
     </label>
   );
@@ -391,7 +453,13 @@ function TextArea({ style, ...props }) {
   );
 }
 
-function PrimaryButton({ children, onClick, disabled, type = "button", style }) {
+function PrimaryButton({
+  children,
+  onClick,
+  disabled,
+  type = "button",
+  style,
+}) {
   return (
     <button
       type={type}
@@ -470,7 +538,9 @@ function SearchBox({ value, onChange, onSubmit, isLoading }) {
           boxShadow: "none",
         }}
       />
-      {isLoading && <Loader2 size={16} className="spin" style={{ opacity: 0.55 }} />}
+      {isLoading && (
+        <Loader2 size={16} className="spin" style={{ opacity: 0.55 }} />
+      )}
     </form>
   );
 }
@@ -528,7 +598,10 @@ function StatPill({ label, value, icon: Icon }) {
         <span className="tracking-code">{label}</span>
         <Icon size={15} color="var(--airmail-ink)" style={{ opacity: 0.62 }} />
       </div>
-      <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: 22 }}>
+      <div
+        className="header-font fw-bold"
+        style={{ color: "var(--airmail-ink)", fontSize: 22 }}
+      >
         {value}
       </div>
     </div>
@@ -559,7 +632,9 @@ function ModalShell({ children, maxWidth = 520, onClose, fullScreen }) {
           maxHeight: fullScreen ? "100%" : "92vh",
         }}
       >
-        {!fullScreen && <div className="airmail-stripe" style={{ height: 6 }} />}
+        {!fullScreen && (
+          <div className="airmail-stripe" style={{ height: 6 }} />
+        )}
         {children}
       </div>
     </div>
@@ -588,26 +663,155 @@ function ModalHeader({ icon: Icon, title, description, onClose }) {
   );
 }
 
+function UnlockedBoxLeaveModal({
+  boxCount,
+  boxCodes,
+  isLocking,
+  onStay,
+  onLeave,
+  onLockAndLeave,
+}) {
+  const isMultiple = boxCount > 1;
+
+  return (
+    <ModalShell
+      maxWidth={540}
+      onClose={() => {
+        if (!isLocking) onStay();
+      }}
+    >
+      <div className="p-3 p-md-4">
+        <ModalHeader
+          icon={AlertTriangle}
+          title="Box Belum Dikunci"
+          description={
+            isMultiple
+              ? `${boxCount} box masih berstatus open. Yakin ingin meninggalkan halaman ini?`
+              : "Masih ada box yang berstatus open. Yakin ingin meninggalkan halaman ini?"
+          }
+          onClose={() => {
+            if (!isLocking) onStay();
+          }}
+        />
+
+        {boxCodes.length > 0 && (
+          <div className="tracking-row mb-3" style={{ borderRadius: 8 }}>
+            <div className="tracking-code mb-1">BOX YANG BELUM DIKUNCI</div>
+            <div
+              className="body-font fw-semibold"
+              style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+            >
+              {boxCodes.slice(0, 3).join(", ")}
+              {boxCodes.length > 3 ? ` +${boxCodes.length - 3} box lain` : ""}
+            </div>
+          </div>
+        )}
+
+        <div
+          className="d-flex align-items-start gap-2"
+          style={{
+            border: "1px solid rgba(200, 72, 42, 0.28)",
+            borderRadius: 8,
+            padding: "0.85rem",
+            backgroundColor: "#fff7f4",
+            color: "#9f371f",
+          }}
+        >
+          <AlertTriangle size={18} className="flex-shrink-0 mt-1" />
+          <p
+            className="body-font mb-0"
+            style={{ fontSize: "0.82rem", lineHeight: 1.55 }}
+          >
+            Jika ditinggalkan, box berisiko terlupa dikunci sehingga driver
+            belum dapat melakukan pickup.
+          </p>
+        </div>
+
+        <div className="d-flex flex-column flex-md-row gap-2 mt-3">
+          <button
+            type="button"
+            onClick={onLeave}
+            disabled={isLocking}
+            className="btn w-100 fw-semibold"
+            style={{
+              border: "1px solid #c3c6d6",
+              color: "#c8482a",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+            }}
+          >
+            Ya, Tinggalkan
+          </button>
+
+          <button
+            type="button"
+            onClick={onLockAndLeave}
+            disabled={isLocking}
+            className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              border: "none",
+              borderRadius: 6,
+              minHeight: 44,
+              fontSize: "0.84rem",
+              opacity: isLocking ? 0.72 : 1,
+            }}
+          >
+            {isLocking ? (
+              <Loader2 size={16} className="spin" />
+            ) : (
+              <LockKeyhole size={16} />
+            )}
+            {isLocking
+              ? "Mengunci Box..."
+              : isMultiple
+                ? `Kunci Semua Box (${boxCount})`
+                : "Kunci Box Sekarang"}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
 function InfoRow({ label, value }) {
   return (
     <div className="tracking-row">
       <div className="tracking-code mb-1">{label}</div>
-      <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+      <div
+        className="body-font"
+        style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+      >
         {safeText(value)}
       </div>
     </div>
   );
 }
 
-function EmptyState({ title = "Data kosong", description = "Belum ada data untuk ditampilkan." }) {
+function EmptyState({
+  title = "Data kosong",
+  description = "Belum ada data untuk ditampilkan.",
+}) {
   return (
     <SoftCard>
       <div className="text-center py-4">
         <Boxes size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+        <h2
+          className="header-font fw-bold mt-3 mb-1"
+          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+        >
           {title}
         </h2>
-        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
+        <p
+          className="body-font mb-0"
+          style={{
+            color: "var(--airmail-ink)",
+            opacity: 0.62,
+            fontSize: "0.84rem",
+          }}
+        >
           {description}
         </p>
       </div>
@@ -620,7 +824,14 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
+        <span
+          className="body-font"
+          style={{
+            color: "var(--airmail-ink)",
+            opacity: 0.68,
+            fontSize: "0.86rem",
+          }}
+        >
           Memuat data box...
         </span>
       </div>
@@ -671,18 +882,39 @@ function MoreMenu({ box, onAction }) {
   const actions = [
     { key: "detail", label: "Detail Box", icon: Eye },
     { key: "shipments", label: "Lihat Shipment", icon: ListChecks },
-    { key: "scan", label: "Tambah Shipment", icon: ScanLine, disabled: box.status !== "open" },
+    {
+      key: "scan",
+      label: "Tambah Shipment",
+      icon: ScanLine,
+      disabled: box.status !== "open",
+    },
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
-    { key: "download", label: "Download QR", icon: Download, disabled: !box.img_qrcode_url },
+    {
+      key: "download",
+      label: "Download QR",
+      icon: Download,
+      disabled: !box.img_qrcode_url,
+    },
     { key: "print", label: "Print QR", icon: Printer },
-    { key: "empty", label: "Kosongkan Isi", icon: PackageCheck, disabled: box.status !== "open" },
+    {
+      key: "empty",
+      label: "Kosongkan Isi",
+      icon: PackageCheck,
+      disabled: box.status !== "open",
+    },
     {
       key: "lockToggle",
       label: box.status === "locked" ? "Buka Box" : "Kunci Box",
       icon: box.status === "locked" ? Unlock : LockKeyhole,
       disabled: !["open", "locked"].includes(box.status),
     },
-    { key: "delete", label: "Hapus Box", icon: Trash2, danger: true, disabled: !canTryDelete },
+    {
+      key: "delete",
+      label: "Hapus Box",
+      icon: Trash2,
+      danger: true,
+      disabled: !canTryDelete,
+    },
   ];
 
   return (
@@ -773,7 +1005,10 @@ function BoxCard({ box, onAction, shipmentCounts }) {
           className="border-0 bg-transparent p-0 text-start flex-grow-1"
           style={{ minWidth: 0 }}
         >
-          <div className="d-flex align-items-start gap-3" style={{ minWidth: 0 }}>
+          <div
+            className="d-flex align-items-start gap-3"
+            style={{ minWidth: 0 }}
+          >
             <div
               className="d-flex align-items-center justify-content-center flex-shrink-0"
               style={{
@@ -787,14 +1022,23 @@ function BoxCard({ box, onAction, shipmentCounts }) {
               <StatusIcon size={20} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div className="tracking-code mb-1">{box.location?.code || "BOX"}</div>
+              <div className="tracking-code mb-1">
+                {box.location?.code || "BOX"}
+              </div>
               <h3
                 className="body-font fw-bold text-truncate mb-1"
                 style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}
               >
                 {box.code}
               </h3>
-              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
+              <p
+                className="body-font mb-0"
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.58,
+                  fontSize: "0.76rem",
+                }}
+              >
                 {box.location?.name || "-"} · {formatDate(box.box_date)}
               </p>
             </div>
@@ -802,7 +1046,9 @@ function BoxCard({ box, onAction, shipmentCounts }) {
         </button>
 
         <div className="d-flex align-items-start gap-2 flex-shrink-0">
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
+          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
+            {statusMeta.label}
+          </span>
           <MoreMenu box={box} onAction={onAction} />
         </div>
       </div>
@@ -815,7 +1061,10 @@ function BoxCard({ box, onAction, shipmentCounts }) {
           <InfoTile label="LOCKED" value={formatDateTime(box.locked_at)} />
         </div>
         <div className="col-6 col-md-3">
-          <InfoTile label="PICKED UP" value={formatDateTime(box.picked_up_at)} />
+          <InfoTile
+            label="PICKED UP"
+            value={formatDateTime(box.picked_up_at)}
+          />
         </div>
         <div className="col-6 col-md-3">
           <InfoTile label="SELESAI" value={formatDateTime(box.completed_at)} />
@@ -827,11 +1076,18 @@ function BoxCard({ box, onAction, shipmentCounts }) {
           <QrCode size={15} />
           QR Code
         </GhostButton>
-        <GhostButton onClick={() => onAction("shipments", box)} style={{ flex: 1 }}>
+        <GhostButton
+          onClick={() => onAction("shipments", box)}
+          style={{ flex: 1 }}
+        >
           <ListChecks size={15} />
           Daftar Shipment
         </GhostButton>
-        <PrimaryButton onClick={() => onAction("scan", box)} disabled={box.status !== "open"} style={{ flex: 1 }}>
+        <PrimaryButton
+          onClick={() => onAction("scan", box)}
+          disabled={box.status !== "open"}
+          style={{ flex: 1 }}
+        >
           <ScanLine size={15} />
           Tambah Shipment
         </PrimaryButton>
@@ -852,14 +1108,25 @@ function InfoTile({ label, value }) {
       }}
     >
       <div className="tracking-code mb-1">{label}</div>
-      <div className="body-font fw-bold text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
+      <div
+        className="body-font fw-bold text-truncate"
+        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+      >
         {safeText(value, 0)}
       </div>
     </div>
   );
 }
 
-function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, onAction, shipmentCounts }) {
+function BoxSection({
+  title,
+  description,
+  boxes,
+  emptyTitle,
+  emptyDescription,
+  onAction,
+  shipmentCounts,
+}) {
   return (
     <SoftCard>
       <SectionTitle icon={Boxes} title={title} description={description} />
@@ -868,7 +1135,12 @@ function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, o
       ) : (
         <div className="d-flex flex-column gap-2">
           {boxes.map((box) => (
-            <BoxCard key={box.id} box={box} onAction={onAction} shipmentCounts={shipmentCounts} />
+            <BoxCard
+              key={box.id}
+              box={box}
+              onAction={onAction}
+              shipmentCounts={shipmentCounts}
+            />
           ))}
         </div>
       )}
@@ -881,7 +1153,10 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
 
   return (
     <ModalShell maxWidth={620} onClose={onClose}>
-      <div className="p-3 p-md-4" style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}>
+      <div
+        className="p-3 p-md-4"
+        style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}
+      >
         <ModalHeader
           icon={QrCode}
           title="Detail QR Box"
@@ -930,7 +1205,9 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
         <div className="d-flex flex-column flex-md-row gap-2">
           <PrimaryButton
             disabled={!qrUrl}
-            onClick={() => downloadAsset(qrUrl, `${box?.code || "box"}-qrcode.png`)}
+            onClick={() =>
+              downloadAsset(qrUrl, `${box?.code || "box"}-qrcode.png`)
+            }
             style={{ flex: 1 }}
           >
             <Download size={16} />
@@ -938,7 +1215,9 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
           </PrimaryButton>
           <GhostButton
             onClick={async () => {
-              const latestShipments = shipments?.length ? shipments : await onLoadShipments?.(box);
+              const latestShipments = shipments?.length
+                ? shipments
+                : await onLoadShipments?.(box);
               printQrBox(box, latestShipments || []);
             }}
             style={{ flex: 1 }}
@@ -965,17 +1244,32 @@ function ConfirmDeleteModal({ box, isSubmitting, onClose, onConfirm }) {
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">BOX</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+          <div
+            className="body-font fw-semibold"
+            style={{ color: "var(--airmail-ink)" }}
+          >
             {box?.code}
           </div>
         </div>
 
         <div className="d-flex flex-column flex-md-row gap-2">
-          <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+          <GhostButton
+            onClick={onClose}
+            disabled={isSubmitting}
+            style={{ flex: 1 }}
+          >
             Batal
           </GhostButton>
-          <PrimaryButton onClick={onConfirm} disabled={isSubmitting} style={{ flex: 1, backgroundColor: "#c8482a" }}>
-            {isSubmitting ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />}
+          <PrimaryButton
+            onClick={onConfirm}
+            disabled={isSubmitting}
+            style={{ flex: 1, backgroundColor: "#c8482a" }}
+          >
+            {isSubmitting ? (
+              <Loader2 size={16} className="spin" />
+            ) : (
+              <Trash2 size={16} />
+            )}
             Hapus Box
           </PrimaryButton>
         </div>
@@ -984,7 +1278,13 @@ function ConfirmDeleteModal({ box, isSubmitting, onClose, onConfirm }) {
   );
 }
 
-function CannotDeleteModal({ box, activeCount, isSubmitting, onClose, onEmpty }) {
+function CannotDeleteModal({
+  box,
+  activeCount,
+  isSubmitting,
+  onClose,
+  onEmpty,
+}) {
   return (
     <ModalShell onClose={onClose}>
       <div className="p-3 p-md-4">
@@ -1006,15 +1306,28 @@ function CannotDeleteModal({ box, activeCount, isSubmitting, onClose, onEmpty })
             fontSize: "0.84rem",
           }}
         >
-          {box?.code} masih memiliki {activeCount} shipment aktif. Shipment harus dikeluarkan dulu dari box open.
+          {box?.code} masih memiliki {activeCount} shipment aktif. Shipment
+          harus dikeluarkan dulu dari box open.
         </div>
 
         <div className="d-flex flex-column flex-md-row gap-2">
-          <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+          <GhostButton
+            onClick={onClose}
+            disabled={isSubmitting}
+            style={{ flex: 1 }}
+          >
             Tutup
           </GhostButton>
-          <PrimaryButton onClick={onEmpty} disabled={isSubmitting || box?.status !== "open"} style={{ flex: 1 }}>
-            {isSubmitting ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+          <PrimaryButton
+            onClick={onEmpty}
+            disabled={isSubmitting || box?.status !== "open"}
+            style={{ flex: 1 }}
+          >
+            {isSubmitting ? (
+              <Loader2 size={16} className="spin" />
+            ) : (
+              <PackageCheck size={16} />
+            )}
             Kosongkan Isi
           </PrimaryButton>
         </div>
@@ -1023,7 +1336,15 @@ function CannotDeleteModal({ box, activeCount, isSubmitting, onClose, onEmpty })
   );
 }
 
-function ConfirmEmptyModal({ box, count, reason, setReason, isSubmitting, onClose, onConfirm }) {
+function ConfirmEmptyModal({
+  box,
+  count,
+  reason,
+  setReason,
+  isSubmitting,
+  onClose,
+  onConfirm,
+}) {
   return (
     <ModalShell onClose={onClose}>
       <div className="p-3 p-md-4">
@@ -1036,20 +1357,38 @@ function ConfirmEmptyModal({ box, count, reason, setReason, isSubmitting, onClos
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">TARGET</div>
-          <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+          <div
+            className="body-font"
+            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+          >
             {box?.code} · {count} shipment aktif
           </div>
         </div>
 
         <FieldLabel>Alasan</FieldLabel>
-        <TextArea value={reason} onChange={(event) => setReason(event.target.value)} />
+        <TextArea
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        />
 
         <div className="d-flex flex-column flex-md-row gap-2 mt-3">
-          <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+          <GhostButton
+            onClick={onClose}
+            disabled={isSubmitting}
+            style={{ flex: 1 }}
+          >
             Batal
           </GhostButton>
-          <PrimaryButton onClick={onConfirm} disabled={isSubmitting || reason.trim().length < 3} style={{ flex: 1 }}>
-            {isSubmitting ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+          <PrimaryButton
+            onClick={onConfirm}
+            disabled={isSubmitting || reason.trim().length < 3}
+            style={{ flex: 1 }}
+          >
+            {isSubmitting ? (
+              <Loader2 size={16} className="spin" />
+            ) : (
+              <PackageCheck size={16} />
+            )}
             Kosongkan
           </PrimaryButton>
         </div>
@@ -1058,28 +1397,45 @@ function ConfirmEmptyModal({ box, count, reason, setReason, isSubmitting, onClos
   );
 }
 
-function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) {
+function ShipmentListModal({
+  box,
+  shipments,
+  isLoading,
+  onClose,
+  onRemoveOne,
+}) {
   return (
     <ModalShell maxWidth={760} onClose={onClose}>
-      <div className="p-3 p-md-4" style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}>
+      <div
+        className="p-3 p-md-4"
+        style={{ overflowY: "auto", maxHeight: "calc(92vh - 6px)" }}
+      >
         <ModalHeader
           icon={ListChecks}
           title="Daftar Shipment dalam Box"
-          description={box?.code || "Isi box aktif dan histori yang sedang dimuat."}
+          description={
+            box?.code || "Isi box aktif dan histori yang sedang dimuat."
+          }
           onClose={onClose}
         />
 
         {isLoading && (
           <div className="d-flex align-items-center justify-content-center gap-2 py-4">
             <Loader2 size={18} className="spin" />
-            <span className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
+            <span
+              className="body-font"
+              style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+            >
               Memuat shipment...
             </span>
           </div>
         )}
 
         {!isLoading && shipments.length === 0 && (
-          <EmptyState title="Belum ada shipment" description="Box ini belum memiliki shipment aktif." />
+          <EmptyState
+            title="Belum ada shipment"
+            description="Box ini belum memiliki shipment aktif."
+          />
         )}
 
         {!isLoading && shipments.length > 0 && (
@@ -1090,26 +1446,42 @@ function ShipmentListModal({ box, shipments, isLoading, onClose, onRemoveOne }) 
               const isActive = !entry?.removed_at;
 
               return (
-                <div key={entry.id || shipment.id || index} className="tracking-row">
+                <div
+                  key={entry.id || shipment.id || index}
+                  className="tracking-row"
+                >
                   <div className="d-flex align-items-start justify-content-between gap-3">
                     <div style={{ minWidth: 0 }}>
                       <div className="tracking-code mb-1">{shipment.code}</div>
                       <div
                         className="body-font fw-semibold text-truncate"
-                        style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
+                        style={{
+                          color: "var(--airmail-ink)",
+                          fontSize: "0.86rem",
+                        }}
                       >
-                        {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+                        {safeText(shipment.sender_name)} →{" "}
+                        {safeText(shipment.recipient_name)}
                       </div>
                       <div
                         className="body-font"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                        style={{
+                          color: "var(--airmail-ink)",
+                          opacity: 0.58,
+                          fontSize: "0.76rem",
+                        }}
                       >
-                        Ditambahkan: {formatDateTime(entry?.added_at)} · {entry?.addedBy?.name || "-"}
+                        Ditambahkan: {formatDateTime(entry?.added_at)} ·{" "}
+                        {entry?.addedBy?.name || "-"}
                       </div>
                     </div>
 
                     <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                      <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
+                      <span
+                        className={`status-stamp status-stamp--${statusMeta.variant}`}
+                      >
+                        {statusMeta.label}
+                      </span>
                       {isActive && box?.status === "open" && (
                         <button
                           type="button"
@@ -1184,10 +1556,12 @@ function ScannerOverlay({ onScan, onClose }) {
 
   useEffect(() => {
     let stream = null;
-    
+
     async function startCamera() {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+        });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
@@ -1211,30 +1585,33 @@ function ScannerOverlay({ onScan, onClose }) {
     <ModalShell fullScreen onClose={onClose}>
       <div className="position-relative w-100 h-100 bg-black d-flex flex-column align-items-center justify-content-center">
         {/* Video feed dari kamera */}
-        <video 
-          ref={videoRef} 
-          autoPlay 
-          playsInline 
-          muted 
-          className="position-absolute w-100 h-100" 
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          muted
+          className="position-absolute w-100 h-100"
           style={{ objectFit: "cover", zIndex: 1 }}
         />
 
         {/* Overlay Target Barcode */}
-        <div 
-          className="position-absolute" 
+        <div
+          className="position-absolute"
           style={{
             zIndex: 2,
             border: "2px dashed rgba(255, 255, 255, 0.7)",
             borderRadius: 16,
             width: 250,
             height: 250,
-            boxShadow: "0 0 0 4000px rgba(0,0,0,0.5)" // efek gelap di luar kotak
+            boxShadow: "0 0 0 4000px rgba(0,0,0,0.5)", // efek gelap di luar kotak
           }}
         />
 
         {/* Teks Instruksi */}
-        <div className="position-absolute text-white text-center w-100 px-4" style={{ top: 60, zIndex: 3 }}>
+        <div
+          className="position-absolute text-white text-center w-100 px-4"
+          style={{ top: 60, zIndex: 3 }}
+        >
           <ScanLine size={32} className="mb-2" />
           <h5 className="fw-bold m-0">Scan Barcode Shipment</h5>
           <p className="opacity-75 small">Arahkan barcode ke dalam kotak</p>
@@ -1301,7 +1678,10 @@ function ScanShipmentModal({
 
           <div className="tracking-row mb-3">
             <div className="tracking-code mb-1">BOX TUJUAN</div>
-            <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+            <div
+              className="body-font fw-semibold"
+              style={{ color: "var(--airmail-ink)" }}
+            >
               {box?.code}
             </div>
           </div>
@@ -1331,7 +1711,14 @@ function ScanShipmentModal({
               <div className="mb-3">
                 <div className="d-flex align-items-center justify-content-between mb-1">
                   <FieldLabel>Kode Shipment</FieldLabel>
-                  <span className="fw-semibold" style={{ fontSize: "0.75rem", color: "var(--airmail-ink)", opacity: 0.55 }}>
+                  <span
+                    className="fw-semibold"
+                    style={{
+                      fontSize: "0.75rem",
+                      color: "var(--airmail-ink)",
+                      opacity: 0.55,
+                    }}
+                  >
                     2 Digit Akhir
                   </span>
                 </div>
@@ -1341,7 +1728,9 @@ function ScanShipmentModal({
                   style={{
                     borderRadius: 8,
                     border: "1px solid #c3c6d6",
-                    backgroundColor: isSubmitting ? "var(--airmail-pale)" : "#fff",
+                    backgroundColor: isSubmitting
+                      ? "var(--airmail-pale)"
+                      : "#fff",
                     transition: "border-color 0.2s ease",
                   }}
                 >
@@ -1365,7 +1754,9 @@ function ScanShipmentModal({
                     maxLength={2}
                     value={suffixCode}
                     onChange={(event) => {
-                      const val = event.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+                      const val = event.target.value
+                        .replace(/[^a-zA-Z0-9]/g, "")
+                        .toUpperCase();
                       setSuffixCode(val);
                     }}
                     placeholder="XX"
@@ -1386,7 +1777,14 @@ function ScanShipmentModal({
                   />
                 </div>
 
-                <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+                <div
+                  className="mt-2 body-font"
+                  style={{
+                    fontSize: "0.76rem",
+                    color: "var(--airmail-ink)",
+                    opacity: 0.6,
+                  }}
+                >
                   Ketik 2 digit terakhir dan tekan <strong>Enter</strong>
                 </div>
               </div>
@@ -1400,7 +1798,13 @@ function ScanShipmentModal({
                 <TextInput
                   autoFocus
                   value={manualCode}
-                  onChange={(e) => setManualCode(e.target.value.replace(/[^a-zA-Z0-9-]/g, "").toUpperCase())}
+                  onChange={(e) =>
+                    setManualCode(
+                      e.target.value
+                        .replace(/[^a-zA-Z0-9-]/g, "")
+                        .toUpperCase(),
+                    )
+                  }
                   placeholder="SPID-XXX-..."
                   onKeyDown={handleEnter}
                   disabled={isSubmitting}
@@ -1427,18 +1831,37 @@ function ScanShipmentModal({
                   <Camera size={20} />
                 </button>
               </div>
-              <div className="mt-2 body-font" style={{ fontSize: "0.76rem", color: "var(--airmail-ink)", opacity: 0.6 }}>
+              <div
+                className="mt-2 body-font"
+                style={{
+                  fontSize: "0.76rem",
+                  color: "var(--airmail-ink)",
+                  opacity: 0.6,
+                }}
+              >
                 Ketik manual atau klik icon kamera untuk scan.
               </div>
             </div>
           )}
 
           <div className="d-flex flex-column flex-md-row gap-2 mt-3">
-            <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+            <GhostButton
+              onClick={onClose}
+              disabled={isSubmitting}
+              style={{ flex: 1 }}
+            >
               Batal
             </GhostButton>
-            <PrimaryButton onClick={onSubmit} disabled={isSubmitDisabled} style={{ flex: 1 }}>
-              {isSubmitting ? <Loader2 size={16} className="spin" /> : <ScanLine size={16} />}
+            <PrimaryButton
+              onClick={onSubmit}
+              disabled={isSubmitDisabled}
+              style={{ flex: 1 }}
+            >
+              {isSubmitting ? (
+                <Loader2 size={16} className="spin" />
+              ) : (
+                <ScanLine size={16} />
+              )}
               Tambah ke Box
             </PrimaryButton>
           </div>
@@ -1447,12 +1870,12 @@ function ScanShipmentModal({
 
       {/* Render Kamera kalau tombol icon Camera diklik */}
       {isScanning && (
-        <ScannerOverlay 
+        <ScannerOverlay
           onClose={() => setIsScanning(false)}
           onScan={(scannedText) => {
             setManualCode(scannedText);
             setIsScanning(false);
-          }} 
+          }}
         />
       )}
     </>
@@ -1475,17 +1898,31 @@ function ScanSuccessModal({ result, onScanAgain, onClose }) {
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">SHIPMENT</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+          <div
+            className="body-font fw-semibold"
+            style={{ color: "var(--airmail-ink)" }}
+          >
             {shipment?.code || "Shipment berhasil ditambahkan"}
           </div>
-          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}>
-            {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
+          <div
+            className="body-font"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.6,
+              fontSize: "0.78rem",
+            }}
+          >
+            {safeText(shipment?.sender_name)} →{" "}
+            {safeText(shipment?.recipient_name)}
           </div>
         </div>
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">BOX</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+          <div
+            className="body-font fw-semibold"
+            style={{ color: "var(--airmail-ink)" }}
+          >
             {box?.code || "-"}
           </div>
         </div>
@@ -1523,16 +1960,27 @@ function ConfirmStatusModal({ box, isSubmitting, onClose, onConfirm }) {
 
         <div className="tracking-row mb-3">
           <div className="tracking-code mb-1">BOX</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+          <div
+            className="body-font fw-semibold"
+            style={{ color: "var(--airmail-ink)" }}
+          >
             {box?.code}
           </div>
         </div>
 
         <div className="d-flex flex-column flex-md-row gap-2">
-          <GhostButton onClick={onClose} disabled={isSubmitting} style={{ flex: 1 }}>
+          <GhostButton
+            onClick={onClose}
+            disabled={isSubmitting}
+            style={{ flex: 1 }}
+          >
             Batal
           </GhostButton>
-          <PrimaryButton onClick={onConfirm} disabled={isSubmitting} style={{ flex: 1 }}>
+          <PrimaryButton
+            onClick={onConfirm}
+            disabled={isSubmitting}
+            style={{ flex: 1 }}
+          >
             {isSubmitting ? (
               <Loader2 size={16} className="spin" />
             ) : isLocked ? (
@@ -1569,11 +2017,13 @@ export default function PicBoxesPage() {
   const [cannotDeleteBox, setCannotDeleteBox] = useState(null);
   const [cannotDeleteCount, setCannotDeleteCount] = useState(0);
   const [emptyBox, setEmptyBox] = useState(null);
-  const [emptyReason, setEmptyReason] = useState("Dikosongkan oleh PIC dari halaman Kelola Box.");
+  const [emptyReason, setEmptyReason] = useState(
+    "Dikosongkan oleh PIC dari halaman Kelola Box.",
+  );
   const [shipmentsBox, setShipmentsBox] = useState(null);
   const [boxShipments, setBoxShipments] = useState([]);
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
-  
+
   // State untuk Modal Scan
   const [scanBox, setScanBox] = useState(null);
   const [scanMode, setScanMode] = useState("current"); // 'current' | 'manual'
@@ -1584,8 +2034,35 @@ export default function PicBoxesPage() {
   const [scanSuccess, setScanSuccess] = useState(null);
   const [statusBox, setStatusBox] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [unlockedBoxes, setUnlockedBoxes] = useState([]);
+  const [isLeavePromptOpen, setIsLeavePromptOpen] = useState(false);
+  const [isLockingBeforeLeave, setIsLockingBeforeLeave] = useState(false);
+
+  const bypassLeaveGuardRef = useRef(false);
+  const pendingLeaveActionRef = useRef(null);
 
   const locationName = resolveLocationName(user, boxes);
+  const knownUnlockedBoxes = useMemo(() => {
+    const boxesById = new Map();
+
+    [...unlockedBoxes, ...boxes]
+      .filter((item) => item?.status === "open" && !item?.locked_at)
+      .forEach((item) => boxesById.set(item.id, item));
+
+    return [...boxesById.values()];
+  }, [boxes, unlockedBoxes]);
+  const hasUnlockedBoxes = knownUnlockedBoxes.length > 0;
+
+  const refreshUnlockedBoxes = useCallback(async () => {
+    if (!locationId) {
+      setUnlockedBoxes([]);
+      return [];
+    }
+
+    const rows = await fetchOpenBoxesByLocation(locationId);
+    setUnlockedBoxes(rows);
+    return rows;
+  }, [locationId]);
 
   async function loadBoxShipments(box, activeOnly = true) {
     const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
@@ -1654,6 +2131,13 @@ export default function PicBoxesPage() {
 
         const rows = resolveRows(response.data?.data);
         setBoxes(rows);
+        setUnlockedBoxes((current) => {
+          const boxesById = new Map(current.map((item) => [item.id, item]));
+          rows
+            .filter((item) => item?.status === "open" && !item?.locked_at)
+            .forEach((item) => boxesById.set(item.id, item));
+          return [...boxesById.values()];
+        });
         fetchShipmentCounts(rows);
       } catch (error) {
         setIsError(true);
@@ -1671,6 +2155,167 @@ export default function PicBoxesPage() {
     fetchBoxes();
   }, [fetchBoxes]);
 
+  useEffect(() => {
+    if (!locationId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refreshUnlockedBoxes().catch(() => {});
+  }, [locationId, refreshUnlockedBoxes]);
+
+  useEffect(() => {
+    if (!hasUnlockedBoxes) return undefined;
+
+    const handleBeforeUnload = (event) => {
+      if (bypassLeaveGuardRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnlockedBoxes]);
+
+  useEffect(() => {
+    if (!hasUnlockedBoxes) return undefined;
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "hidden" &&
+        !bypassLeaveGuardRef.current
+      ) {
+        setIsLeavePromptOpen(true);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [hasUnlockedBoxes]);
+
+  useEffect(() => {
+    if (!hasUnlockedBoxes) return undefined;
+
+    const handleGuardedClick = (event) => {
+      if (bypassLeaveGuardRef.current || !(event.target instanceof Element))
+        return;
+
+      const trigger = event.target.closest("button, a, [role='button']");
+      if (!trigger) return;
+
+      const label = [
+        trigger.textContent,
+        trigger.getAttribute("aria-label"),
+        trigger.getAttribute("title"),
+        trigger.getAttribute("data-action"),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const isLogout =
+        !trigger.closest(".main-layout__content") &&
+        /\b(logout|log out|keluar)\b/i.test(label);
+      const navItem = NAV_ITEMS_PIC.find((item) =>
+        label.includes(String(item.label || "").toLowerCase()),
+      );
+      const isLayoutNavigation =
+        !trigger.closest(".main-layout__content") &&
+        Boolean(navItem) &&
+        !isBoxManagementPath(navItem.path);
+
+      let isLeavingLink = false;
+      if (trigger.matches("a[href]") && !trigger.hasAttribute("download")) {
+        try {
+          const nextUrl = new URL(trigger.href, window.location.href);
+          isLeavingLink = !isBoxManagementPath(nextUrl.pathname);
+        } catch {
+          isLeavingLink = true;
+        }
+      }
+
+      if (!isLogout && !isLayoutNavigation && !isLeavingLink) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      pendingLeaveActionRef.current = () => trigger.click();
+      setIsLeavePromptOpen(true);
+    };
+
+    document.addEventListener("click", handleGuardedClick, true);
+    return () =>
+      document.removeEventListener("click", handleGuardedClick, true);
+  }, [hasUnlockedBoxes]);
+
+  function handleStayOnPage() {
+    pendingLeaveActionRef.current = null;
+    setIsLeavePromptOpen(false);
+  }
+
+  function continuePendingLeave() {
+    const pendingAction = pendingLeaveActionRef.current;
+    pendingLeaveActionRef.current = null;
+    setIsLeavePromptOpen(false);
+
+    if (!pendingAction) return;
+
+    bypassLeaveGuardRef.current = true;
+    pendingAction();
+    window.setTimeout(() => {
+      bypassLeaveGuardRef.current = false;
+    }, 10000);
+  }
+
+  async function handleLockUnlockedBoxesAndLeave() {
+    if (knownUnlockedBoxes.length === 0) {
+      continuePendingLeave();
+      return;
+    }
+
+    try {
+      setIsLockingBeforeLeave(true);
+
+      let targets = knownUnlockedBoxes;
+      try {
+        const latestRows = await refreshUnlockedBoxes();
+        if (latestRows.length > 0) targets = latestRows;
+      } catch {
+        // Tetap gunakan data terakhir yang sudah berhasil dimuat.
+      }
+
+      const failedBoxes = [];
+      let firstError = null;
+
+      for (const targetBox of targets) {
+        try {
+          await axiosInstance.post(`/boxes/${targetBox.id}/lock`, {
+            notes: "Box dikunci oleh PIC sebelum meninggalkan halaman.",
+          });
+        } catch (error) {
+          failedBoxes.push(targetBox);
+          firstError ||= error;
+        }
+      }
+
+      let remainingBoxes = failedBoxes;
+      try {
+        remainingBoxes = await refreshUnlockedBoxes();
+      } catch {
+        setUnlockedBoxes(failedBoxes);
+      }
+
+      if (remainingBoxes.length === 0) {
+        continuePendingLeave();
+        return;
+      }
+
+      showToast(
+        `${remainingBoxes.length} box belum berhasil dikunci. ${getErrorMessage(firstError, "Silakan coba kembali.")}`,
+      );
+    } finally {
+      setIsLockingBeforeLeave(false);
+    }
+  }
+
   function showToast(message, tone = "error") {
     setToast({ message, tone });
     window.clearTimeout(showToast.timeoutId);
@@ -1685,7 +2330,10 @@ export default function PicBoxesPage() {
     try {
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
-      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
+      setShipmentCounts((previous) => ({
+        ...previous,
+        [box.id]: shipments.length,
+      }));
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal mengambil daftar shipment."));
       setShipmentsBox(null);
@@ -1714,6 +2362,7 @@ export default function PicBoxesPage() {
         setShipmentCounts((previous) => ({ ...previous, [createdBox.id]: 0 }));
       }
       await fetchBoxes({ silent: true });
+      await refreshUnlockedBoxes().catch(() => {});
       if (createdBox) setQrBox(createdBox);
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal membuat box."));
@@ -1726,7 +2375,10 @@ export default function PicBoxesPage() {
     setIsSubmitting(true);
     try {
       const shipments = await loadBoxShipments(box, true);
-      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
+      setShipmentCounts((previous) => ({
+        ...previous,
+        [box.id]: shipments.length,
+      }));
       if (shipments.length > 0) {
         setCannotDeleteBox(box);
         setCannotDeleteCount(shipments.length);
@@ -1761,6 +2413,7 @@ export default function PicBoxesPage() {
         return next;
       });
       await fetchBoxes({ silent: true });
+      await refreshUnlockedBoxes().catch(() => {});
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal menghapus box."));
     } finally {
@@ -1776,7 +2429,10 @@ export default function PicBoxesPage() {
     try {
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
-      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
+      setShipmentCounts((previous) => ({
+        ...previous,
+        [box.id]: shipments.length,
+      }));
     } catch {
       setBoxShipments([]);
     }
@@ -1787,7 +2443,9 @@ export default function PicBoxesPage() {
 
     setIsSubmitting(true);
     try {
-      const shipments = boxShipments.length ? boxShipments : await loadBoxShipments(emptyBox, true);
+      const shipments = boxShipments.length
+        ? boxShipments
+        : await loadBoxShipments(emptyBox, true);
 
       if (shipments.length === 0) {
         showToast("Box sudah kosong.", "success");
@@ -1823,12 +2481,16 @@ export default function PicBoxesPage() {
     try {
       await axiosInstance.post(`/boxes/${box.id}/remove-shipment`, {
         shipment_id: shipment.id,
-        reason: "Shipment dikeluarkan manual oleh PIC dari daftar shipment box.",
+        reason:
+          "Shipment dikeluarkan manual oleh PIC dari daftar shipment box.",
       });
       showToast("Shipment berhasil dikeluarkan dari box.", "success");
       const shipments = await loadBoxShipments(box, true);
       setBoxShipments(shipments);
-      setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
+      setShipmentCounts((previous) => ({
+        ...previous,
+        [box.id]: shipments.length,
+      }));
       await fetchBoxes({ silent: true });
     } catch (error) {
       showToast(getErrorMessage(error, "Gagal mengeluarkan shipment."));
@@ -1842,7 +2504,7 @@ export default function PicBoxesPage() {
 
     // eslint-disable-next-line no-useless-assignment
     let fullShipmentCode = "";
-    
+
     if (scanMode === "current") {
       if (scanCodeSuffix.trim().length !== 2) return;
       const formattedDate = scanDate.replace(/-/g, "");
@@ -1855,10 +2517,13 @@ export default function PicBoxesPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await axiosInstance.post(`/boxes/${scanBox.id}/scan-shipment`, {
-        shipment_code: fullShipmentCode,
-        notes: "Shipment ditambahkan melalui halaman Kelola Box PIC.",
-      });
+      const response = await axiosInstance.post(
+        `/boxes/${scanBox.id}/scan-shipment`,
+        {
+          shipment_code: fullShipmentCode,
+          notes: "Shipment ditambahkan melalui halaman Kelola Box PIC.",
+        },
+      );
 
       setScanSuccess(response.data?.data || response.data);
       // Reset input
@@ -1867,7 +2532,8 @@ export default function PicBoxesPage() {
 
       setShipmentCounts((previous) => ({
         ...previous,
-        [scanBox.id]: (previous[scanBox.id] ?? getActiveShipmentCount(scanBox)) + 1,
+        [scanBox.id]:
+          (previous[scanBox.id] ?? getActiveShipmentCount(scanBox)) + 1,
       }));
       await fetchBoxes({ silent: true });
     } catch (error) {
@@ -1899,8 +2565,14 @@ export default function PicBoxesPage() {
 
       setStatusBox(null);
       await fetchBoxes({ silent: true });
+      await refreshUnlockedBoxes().catch(() => {});
     } catch (error) {
-      showToast(getErrorMessage(error, isLocked ? "Gagal membuka box." : "Gagal mengunci box."));
+      showToast(
+        getErrorMessage(
+          error,
+          isLocked ? "Gagal membuka box." : "Gagal mengunci box.",
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1918,7 +2590,11 @@ export default function PicBoxesPage() {
   async function handleAction(action, box) {
     if (action === "detail") navigate(`/pic/boxes/${box.id}`);
     if (action === "qr") setQrBox(box);
-    if (action === "download") downloadAsset(resolveAssetUrl(box.img_qrcode_url), `${box.code}-qrcode.png`);
+    if (action === "download")
+      downloadAsset(
+        resolveAssetUrl(box.img_qrcode_url),
+        `${box.code}-qrcode.png`,
+      );
     if (action === "print") handlePrintBox(box);
     if (action === "shipments") openShipmentList(box);
     if (action === "scan") {
@@ -1939,9 +2615,17 @@ export default function PicBoxesPage() {
     return boxes.filter((box) => {
       const matchesKeyword =
         !normalizedKeyword ||
-        [box.code, box.status, box.notes, box.location?.name, box.location?.code]
+        [
+          box.code,
+          box.status,
+          box.notes,
+          box.location?.name,
+          box.location?.code,
+        ]
           .filter(Boolean)
-          .some((value) => String(value).toLowerCase().includes(normalizedKeyword));
+          .some((value) =>
+            String(value).toLowerCase().includes(normalizedKeyword),
+          );
 
       const matchesStatus = status === "all" || box.status === status;
       return matchesKeyword && matchesStatus;
@@ -1950,14 +2634,20 @@ export default function PicBoxesPage() {
 
   const activeTodayBoxes = useMemo(
     () =>
-      filteredBoxes.filter((box) => isTodayBox(box) && ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase())),
+      filteredBoxes.filter(
+        (box) =>
+          isTodayBox(box) &&
+          ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase()),
+      ),
     [filteredBoxes],
   );
 
   const historyBoxes = useMemo(
     () =>
       filteredBoxes.filter(
-        (box) => !isTodayBox(box) || !ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase()),
+        (box) =>
+          !isTodayBox(box) ||
+          !ACTIVE_BOX_STATUSES.includes(String(box.status).toLowerCase()),
       ),
     [filteredBoxes],
   );
@@ -1967,19 +2657,30 @@ export default function PicBoxesPage() {
       today: activeTodayBoxes.length,
       open: filteredBoxes.filter((box) => box.status === "open").length,
       locked: filteredBoxes.filter((box) => box.status === "locked").length,
-      shipments: filteredBoxes.reduce((total, box) => total + resolveActiveCount(box, shipmentCounts), 0),
+      shipments: filteredBoxes.reduce(
+        (total, box) => total + resolveActiveCount(box, shipmentCounts),
+        0,
+      ),
     }),
     [activeTodayBoxes.length, filteredBoxes, shipmentCounts],
   );
 
-  const activeShipmentCountForEmpty = boxShipments.length || resolveActiveCount(emptyBox || {}, shipmentCounts);
+  const activeShipmentCountForEmpty =
+    boxShipments.length || resolveActiveCount(emptyBox || {}, shipmentCounts);
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
-      <Toast message={toast?.message} tone={toast?.tone} onClose={() => setToast(null)} />
+      <Toast
+        message={toast?.message}
+        tone={toast?.tone}
+        onClose={() => setToast(null)}
+      />
 
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
+        <div
+          className="airmail-stripe airmail-stripe--top d-md-none"
+          style={{ height: "10px" }}
+        />
 
         <div className="pt-4 pb-2 d-md-none">
           <Greeting />
@@ -1988,22 +2689,51 @@ export default function PicBoxesPage() {
         <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
+              <p
+                className="body-font mb-1"
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.65,
+                  fontSize: "0.8rem",
+                }}
+              >
                 Kelola box operasional {isFetching ? "· memperbarui..." : ""}
               </p>
-              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
+              <h1
+                className="header-font fw-bold mb-1"
+                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
+              >
                 Kelola Box
               </h1>
               <div className="d-flex align-items-center gap-2">
-                <MapPin size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+                <MapPin
+                  size={15}
+                  color="var(--airmail-ink)"
+                  style={{ opacity: 0.58 }}
+                />
+                <span
+                  className="body-font"
+                  style={{
+                    color: "var(--airmail-ink)",
+                    opacity: 0.62,
+                    fontSize: "0.8rem",
+                  }}
+                >
                   {locationName}
                 </span>
               </div>
             </div>
 
-            <PrimaryButton onClick={handleCreateBox} disabled={isSubmitting || !locationId} style={{ minWidth: 164 }}>
-              {isSubmitting ? <Loader2 size={16} className="spin" /> : <PackagePlus size={16} />}
+            <PrimaryButton
+              onClick={handleCreateBox}
+              disabled={isSubmitting || !locationId}
+              style={{ minWidth: 164 }}
+            >
+              {isSubmitting ? (
+                <Loader2 size={16} className="spin" />
+              ) : (
+                <PackagePlus size={16} />
+              )}
               Buat Box Baru
             </PrimaryButton>
           </div>
@@ -2011,7 +2741,11 @@ export default function PicBoxesPage() {
           <div className="d-flex gap-3 mb-4 overflow-auto pb-1">
             <StatPill icon={Boxes} label="AKTIF HARI INI" value={stats.today} />
             <StatPill icon={Unlock} label="OPEN" value={stats.open} />
-            <StatPill icon={LockKeyhole} label="TERKUNCI" value={stats.locked} />
+            <StatPill
+              icon={LockKeyhole}
+              label="TERKUNCI"
+              value={stats.locked}
+            />
             <StatPill icon={Package} label="SHIPMENT" value={stats.shipments} />
           </div>
 
@@ -2027,7 +2761,10 @@ export default function PicBoxesPage() {
               </div>
               <div className="col-12 col-lg-5">
                 <div className="d-flex align-items-center gap-2 justify-content-lg-end">
-                  <GhostButton onClick={() => fetchBoxes({ silent: true })} disabled={isFetching}>
+                  <GhostButton
+                    onClick={() => fetchBoxes({ silent: true })}
+                    disabled={isFetching}
+                  >
                     <RefreshCcw size={15} />
                     Refresh
                   </GhostButton>
@@ -2060,16 +2797,26 @@ export default function PicBoxesPage() {
             <SoftCard>
               <div className="text-center py-4">
                 <AlertTriangle size={32} color="#c8482a" className="mb-2" />
-                <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+                <h2
+                  className="header-font fw-bold mb-1"
+                  style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+                >
                   Gagal memuat box
                 </h2>
                 <p
                   className="body-font mb-3"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+                  style={{
+                    color: "var(--airmail-ink)",
+                    opacity: 0.62,
+                    fontSize: "0.84rem",
+                  }}
                 >
                   {errorMessage}
                 </p>
-                <PrimaryButton onClick={() => fetchBoxes()} style={{ margin: "0 auto" }}>
+                <PrimaryButton
+                  onClick={() => fetchBoxes()}
+                  style={{ margin: "0 auto" }}
+                >
                   <RefreshCcw size={16} />
                   Muat Ulang
                 </PrimaryButton>
@@ -2191,6 +2938,17 @@ export default function PicBoxesPage() {
           isSubmitting={isSubmitting}
           onClose={() => setStatusBox(null)}
           onConfirm={confirmToggleStatusBox}
+        />
+      )}
+
+      {isLeavePromptOpen && hasUnlockedBoxes && (
+        <UnlockedBoxLeaveModal
+          boxCount={knownUnlockedBoxes.length}
+          boxCodes={knownUnlockedBoxes.map((item) => item.code).filter(Boolean)}
+          isLocking={isLockingBeforeLeave}
+          onStay={handleStayOnPage}
+          onLeave={continuePendingLeave}
+          onLockAndLeave={handleLockUnlockedBoxesAndLeave}
         />
       )}
     </MainLayout>
