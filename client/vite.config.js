@@ -15,13 +15,13 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "Dagsap SPID",
+        name: "Sistem Pengiriman Internal Dagsap",
         short_name: "SPID",
-        description: "Sistem Pengiriman Internal Dagsap Endura Eatore",
+        description: "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
         start_url: "/",
         display: "standalone",
-        background_color: "#FFFFFF",
-        theme_color: "#0B4DBA",
+        background_color: "#F8F9FA",
+        theme_color: "#F7F9FB",
         icons: [
           {
             src: "/icons/icon-192.png",
@@ -49,7 +49,7 @@ export default defineConfig({
       },
 
       workbox: {
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 4 MiB
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {
