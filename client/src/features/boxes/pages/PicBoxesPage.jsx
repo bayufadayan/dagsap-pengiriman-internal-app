@@ -251,7 +251,31 @@ async function fetchOpenBoxesByLocation(locationId) {
     });
   }
 
-  return rows.filter((item) => item?.status === "open" && !item?.locked_at);
+  const openBoxes = rows.filter(
+    (item) => item?.status === "open" && !item?.locked_at,
+  );
+
+  const checkedBoxes = await Promise.all(
+    openBoxes.map(async (item) => {
+      try {
+        const response = await axiosInstance.get(
+          `/boxes/${item.id}/shipments`,
+          {
+            params: { active_only: true },
+          },
+        );
+        const shipmentCount = getBoxShipmentsFromResponse(response.data).length;
+
+        return shipmentCount > 0
+          ? { ...item, active_shipments_count: shipmentCount }
+          : null;
+      } catch {
+        return getActiveShipmentCount(item) > 0 ? item : null;
+      }
+    }),
+  );
+
+  return checkedBoxes.filter(Boolean);
 }
 
 function getBoxShipmentsFromResponse(payload) {
@@ -2046,11 +2070,16 @@ export default function PicBoxesPage() {
     const boxesById = new Map();
 
     [...unlockedBoxes, ...boxes]
-      .filter((item) => item?.status === "open" && !item?.locked_at)
+      .filter(
+        (item) =>
+          item?.status === "open" &&
+          !item?.locked_at &&
+          resolveActiveCount(item, shipmentCounts) > 0,
+      )
       .forEach((item) => boxesById.set(item.id, item));
 
     return [...boxesById.values()];
-  }, [boxes, unlockedBoxes]);
+  }, [boxes, shipmentCounts, unlockedBoxes]);
   const hasUnlockedBoxes = knownUnlockedBoxes.length > 0;
 
   const refreshUnlockedBoxes = useCallback(async () => {

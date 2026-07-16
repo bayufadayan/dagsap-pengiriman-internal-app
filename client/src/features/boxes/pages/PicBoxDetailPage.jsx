@@ -136,7 +136,31 @@ async function fetchOpenBoxesByLocation(locationId) {
     });
   }
 
-  return rows.filter((item) => item?.status === "open" && !item?.locked_at);
+  const openBoxes = rows.filter(
+    (item) => item?.status === "open" && !item?.locked_at,
+  );
+
+  const checkedBoxes = await Promise.all(
+    openBoxes.map(async (item) => {
+      try {
+        const response = await axiosInstance.get(
+          `/boxes/${item.id}/shipments`,
+          {
+            params: { active_only: true },
+          },
+        );
+        const shipmentCount = getBoxShipmentsFromResponse(response).length;
+
+        return shipmentCount > 0
+          ? { ...item, active_shipments_count: shipmentCount }
+          : null;
+      } catch {
+        return getActiveShipmentCount(item) > 0 ? item : null;
+      }
+    }),
+  );
+
+  return checkedBoxes.filter(Boolean);
 }
 
 function getBoxShipmentsFromResponse(response) {
@@ -1512,16 +1536,24 @@ export default function PicBoxDetailPage() {
   const knownUnlockedBoxes = useMemo(() => {
     const boxesById = new Map(
       unlockedBoxes
-        .filter((item) => item?.status === "open" && !item?.locked_at)
+        .filter(
+          (item) =>
+            item?.status === "open" &&
+            !item?.locked_at &&
+            getActiveShipmentCount(item) > 0,
+        )
         .map((item) => [item.id, item]),
     );
 
-    if (box?.id && isOpen && !box?.locked_at) {
-      boxesById.set(box.id, box);
+    if (box?.id && isOpen && !box?.locked_at && activeShipments.length > 0) {
+      boxesById.set(box.id, {
+        ...box,
+        active_shipments_count: activeShipments.length,
+      });
     }
 
     return [...boxesById.values()];
-  }, [box, isOpen, unlockedBoxes]);
+  }, [activeShipments.length, box, isOpen, unlockedBoxes]);
 
   const hasUnlockedBoxes = knownUnlockedBoxes.length > 0;
 
@@ -1603,11 +1635,17 @@ export default function PicBoxDetailPage() {
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshUnlockedBoxes().catch(() => {
-      if (box?.status === "open" && !box?.locked_at) {
-        setUnlockedBoxes([box]);
+      if (
+        box?.status === "open" &&
+        !box?.locked_at &&
+        activeShipments.length > 0
+      ) {
+        setUnlockedBoxes([
+          { ...box, active_shipments_count: activeShipments.length },
+        ]);
       }
     });
-  }, [box, refreshUnlockedBoxes]);
+  }, [activeShipments.length, box, refreshUnlockedBoxes]);
 
   useEffect(() => {
     if (!hasUnlockedBoxes) return undefined;
