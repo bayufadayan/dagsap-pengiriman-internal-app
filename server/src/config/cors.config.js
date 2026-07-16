@@ -6,6 +6,8 @@ const allowedOrigins = [
   'https://s4cxvj4g-5173.asse.devtunnels.ms', //Tunneling Dev Tunnels Frontend
   'https://s4cxvj4g-3000.asse.devtunnels.ms', //Tunneling Dev Tunnels Backend
   'https://spid-woad.vercel.app', // Vercel Deployment
+  'https://spid-dagsap.com', // Hosting
+  'https://sdee.deeportalz.web.id', // Hosting Pak Dani
 ];
 
 export const corsOptions = {

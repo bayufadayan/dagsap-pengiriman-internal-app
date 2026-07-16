@@ -39,7 +39,7 @@ export default defineConfig({
             type: "image/png",
             purpose: "maskable",
           },
-          { 
+          {
             src: "/icons/icon-maskable-512.png",
             sizes: "512x512",
             type: "image/png",
@@ -49,7 +49,7 @@ export default defineConfig({
       },
 
       workbox: {
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4 MiB
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 4 MiB
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {
@@ -87,6 +87,8 @@ export default defineConfig({
       "spid-woad.vercel.app",
       "bl65c4t2-3000.asse.devtunnels.ms",
       "localhost",
+      "spid-dagsap.com",
+      "sdee.deeportalz.web.id",
     ],
     host: true,
   },
