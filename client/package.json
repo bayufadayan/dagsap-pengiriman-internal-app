@@ -24,6 +24,7 @@
     "framer-motion": "^12.40.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.16.0",
+    "pm2": "^7.0.3",
     "react": "^19.2.6",
     "react-bootstrap": "^2.10.10",
     "react-chartjs-2": "^5.3.1",
@@ -32,6 +33,7 @@
     "react-hook-form": "^7.75.0",
     "react-router-dom": "^7.15.1",
     "react-select": "^5.10.2",
+    "serve": "^14.2.6",
     "xlsx": "^0.18.5",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
