@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -110,9 +109,7 @@ function formatDate(value) {
 }
 
 function getErrorMessage(error) {
-  return (
-    error?.response?.data?.message || error?.message || "Dashboard gagal dimuat. Silakan coba lagi."
-  );
+  return error?.response?.data?.message || error?.message || "Dashboard gagal dimuat. Silakan coba lagi.";
 }
 
 function getToneColors(tone) {
@@ -161,18 +158,12 @@ function SectionTitle({ icon: Icon, title, description, action }) {
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <h2
-            className="header-font fw-bold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-          >
+          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
             {title}
           </h2>
 
           {description && (
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {description}
             </p>
           )}
@@ -188,10 +179,7 @@ function EmptyState({ icon: Icon, text }) {
   return (
     <div className="text-center py-4">
       <Icon size={34} color="var(--airmail-ink)" style={{ opacity: 0.35 }} />
-      <p
-        className="body-font mb-0 mt-2"
-        style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
-      >
+      <p className="body-font mb-0 mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}>
         {text}
       </p>
     </div>
@@ -213,10 +201,7 @@ function StatTile({ label, value, icon: Icon, tone }) {
     >
       <div className="d-flex align-items-center justify-content-between gap-3">
         <div style={{ minWidth: 0 }}>
-          <div
-            className="tracking-code mb-2 text-truncate"
-            style={{ color: "var(--airmail-ink)", opacity: 0.7 }}
-          >
+          <div className="tracking-code mb-2 text-truncate" style={{ color: "var(--airmail-ink)", opacity: 0.7 }}>
             {label}
           </div>
 
@@ -426,9 +411,7 @@ function RecentShipmentRow({ shipment }) {
         </div>
       </div>
 
-      <span className={`status-stamp status-stamp--${statusMeta.variant} flex-shrink-0`}>
-        {statusMeta.label}
-      </span>
+      <span className={`status-stamp status-stamp--${statusMeta.variant} flex-shrink-0`}>{statusMeta.label}</span>
     </button>
   );
 }
@@ -523,11 +506,7 @@ function QuickActionButton({ action }) {
 function QuickActions({ actions }) {
   return (
     <SoftCard>
-      <SectionTitle
-        icon={PackagePlus}
-        title="Aksi Cepat"
-        description="Pintasan utama untuk pengiriman."
-      />
+      <SectionTitle icon={PackagePlus} title="Aksi Cepat" description="Pintasan utama untuk pengiriman." />
 
       <div className="d-flex flex-column gap-2">
         {actions.map((action) => (
@@ -557,16 +536,10 @@ function InfoRow({ item }) {
       </div>
 
       <div style={{ minWidth: 0 }}>
-        <div
-          className="body-font fw-semibold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-        >
+        <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
           {item.title}
         </div>
-        <div
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-        >
+        <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
           {item.description}
         </div>
       </div>
@@ -578,11 +551,7 @@ function InfoRow({ item }) {
 function ImportantInfo({ items }) {
   return (
     <SoftCard className="d-none">
-      <SectionTitle
-        icon={Info}
-        title="Informasi"
-        description="Catatan singkat sebelum membuat pengiriman."
-      />
+      <SectionTitle icon={Info} title="Informasi" description="Catatan singkat sebelum membuat pengiriman." />
 
       <div className="d-flex flex-column gap-2">
         {items.map((item) => (
@@ -598,10 +567,7 @@ function DashboardLoading() {
     <SoftCard>
       <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
         <Loader2 size={28} className="spin" color="var(--airmail-ink)" style={{ opacity: 0.5 }} />
-        <p
-          className="body-font mb-0 mt-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.86rem" }}
-        >
+        <p className="body-font mb-0 mt-3" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.86rem" }}>
           Memuat data dashboard...
         </p>
       </div>
@@ -614,16 +580,10 @@ function DashboardError({ message, onRetry }) {
     <SoftCard>
       <div className="d-flex flex-column align-items-center justify-content-center py-5 text-center">
         <PackageX size={36} color="#c8482a" style={{ opacity: 0.7 }} />
-        <p
-          className="body-font fw-semibold mb-1 mt-3"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-        >
+        <p className="body-font fw-semibold mb-1 mt-3" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
           Gagal memuat dashboard
         </p>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}>
           {message}
         </p>
         <button
@@ -674,35 +634,25 @@ export default function UserDashboardPage() {
   }, [fetchDashboard]);
 
   const stats = dashboard?.stats || {};
-  const recentShipments = Array.isArray(dashboard?.recent_shipment)
-    ? dashboard.recent_shipment
-    : [];
-  const incomingShipments = Array.isArray(dashboard?.incoming_shipment)
-    ? dashboard.incoming_shipment
-    : [];
+  const recentShipments = Array.isArray(dashboard?.recent_shipment) ? dashboard.recent_shipment : [];
+  const incomingShipments = Array.isArray(dashboard?.incoming_shipment) ? dashboard.incoming_shipment : [];
 
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
           <div className="d-none d-md-flex align-items-end justify-content-between gap-3 mb-4">
             <div>
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}>
                 Dashboard
               </h1>
-              <p
-                className="body-font mb-0"
-                style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-              >
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
                 Ringkasan pengiriman dan aktivitas terbaru Anda.
               </p>
             </div>
@@ -710,9 +660,7 @@ export default function UserDashboardPage() {
 
           {isLoading && <DashboardLoading />}
 
-          {isError && !isLoading && (
-            <DashboardError message={errorMessage} onRetry={fetchDashboard} />
-          )}
+          {isError && !isLoading && <DashboardError message={errorMessage} onRetry={fetchDashboard} />}
 
           {!isLoading && !isError && (
             <>

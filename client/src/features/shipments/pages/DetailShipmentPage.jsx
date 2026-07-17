@@ -27,12 +27,7 @@ import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { formatDate, fallbackText } from "@/utils/formatters";
 import { resolveAssetUrl, downloadFileFromUrl } from "@/utils/assetHelpers";
 import { printShipmentQr } from "../utils/printHelpers";
-import {
-  getStatusMeta,
-  getTrackingLogs,
-  canShowCancelButton,
-  canAttemptCancel,
-} from "../utils/shipmentMeta";
+import { getStatusMeta, getTrackingLogs, canShowCancelButton, canAttemptCancel } from "../utils/shipmentMeta";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
@@ -186,7 +181,7 @@ export default function DetailShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 

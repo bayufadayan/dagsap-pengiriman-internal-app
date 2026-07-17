@@ -282,10 +282,9 @@ function BoxTripCard({ trip, onDetail, compact = false }) {
   return (
     <button
       type="button"
-      
       onClick={onDetail}
       className="tracking-row w-100 text-start"
-      style={{ backgroundColor: "#F8F9FA", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6",}}
+      style={{ backgroundColor: "#F8F9FA", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
         <div style={{ minWidth: 0 }}>
@@ -543,7 +542,7 @@ export default function DriverBoxHistoryPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 

@@ -532,7 +532,7 @@ function NativeScanner({ onDetected, disabled, helperText }) {
               .then(() => {
                 scannerRef.current.clear();
               })
-              .catch(() => { });
+              .catch(() => {});
           }
           // eslint-disable-next-line no-unused-vars
         } catch (e) {
@@ -1756,9 +1756,9 @@ export default function DriverScanPage() {
               ...box,
               location: box.location
                 ? {
-                  ...box.location,
-                  location_flow_type: flowType,
-                }
+                    ...box.location,
+                    location_flow_type: flowType,
+                  }
                 : box.location,
             });
           }),
@@ -1907,9 +1907,9 @@ export default function DriverScanPage() {
         title: "Pickup Gagal",
         message: isConflict
           ? getErrorMessage(
-            error,
-            "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
-          )
+              error,
+              "Box ini tidak bisa dipickup. Bisa jadi sudah diambil driver lain, belum ada shipment aktif, atau status box belum siap.",
+            )
           : getErrorMessage(error, "Box gagal dipickup. Coba scan ulang."),
         mode: "pickup",
       });
@@ -2079,7 +2079,7 @@ export default function DriverScanPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 

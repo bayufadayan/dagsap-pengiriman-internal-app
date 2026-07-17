@@ -67,10 +67,7 @@ function safeText(value, fallback = "-") {
   return value;
 }
 
-function getErrorMessage(
-  error,
-  fallback = "Terjadi kesalahan. Silakan coba lagi.",
-) {
+function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
   return error?.response?.data?.message || error?.message || fallback;
 }
 
@@ -136,24 +133,17 @@ async function fetchOpenBoxesByLocation(locationId) {
     });
   }
 
-  const openBoxes = rows.filter(
-    (item) => item?.status === "open" && !item?.locked_at,
-  );
+  const openBoxes = rows.filter((item) => item?.status === "open" && !item?.locked_at);
 
   const checkedBoxes = await Promise.all(
     openBoxes.map(async (item) => {
       try {
-        const response = await axiosInstance.get(
-          `/boxes/${item.id}/shipments`,
-          {
-            params: { active_only: true },
-          },
-        );
+        const response = await axiosInstance.get(`/boxes/${item.id}/shipments`, {
+          params: { active_only: true },
+        });
         const shipmentCount = getBoxShipmentsFromResponse(response).length;
 
-        return shipmentCount > 0
-          ? { ...item, active_shipments_count: shipmentCount }
-          : null;
+        return shipmentCount > 0 ? { ...item, active_shipments_count: shipmentCount } : null;
       } catch {
         return getActiveShipmentCount(item) > 0 ? item : null;
       }
@@ -219,8 +209,7 @@ function getStatusMeta(status) {
       label: "Dibawa Driver",
       variant: "transit",
       icon: Truck,
-      description:
-        "Box sudah diambil oleh driver dan tidak bisa diedit dari PIC asal.",
+      description: "Box sudah diambil oleh driver dan tidak bisa diedit dari PIC asal.",
     },
     completed: {
       label: "Selesai",
@@ -396,10 +385,7 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
@@ -469,10 +455,7 @@ function StatPill({ icon: Icon, label, value }) {
         <div className="tracking-code">{label}</div>
       </div>
 
-      <div
-        className="header-font fw-bold"
-        style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}
-      >
+      <div className="header-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}>
         {value}
       </div>
     </div>
@@ -500,15 +483,8 @@ function Toast({ toast, onClose }) {
         }}
       >
         <div className="d-flex gap-2">
-          {isError ? (
-            <XCircle size={18} color="#c8482a" />
-          ) : (
-            <CheckCircle2 size={18} color="var(--airmail-mid)" />
-          )}
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
+          {isError ? <XCircle size={18} color="#c8482a" /> : <CheckCircle2 size={18} color="var(--airmail-mid)" />}
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
             {toast.message}
           </p>
         </div>
@@ -552,10 +528,7 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <AlertTriangle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat detail box
         </h2>
 
@@ -596,10 +569,7 @@ function EmptyState() {
     <SoftCard>
       <div className="text-center py-5">
         <Box size={30} color="var(--airmail-ink)" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Detail box tidak ditemukan
         </h2>
         <p
@@ -617,14 +587,7 @@ function EmptyState() {
   );
 }
 
-function ModalShell({
-  title,
-  description,
-  icon: Icon,
-  children,
-  onClose,
-  maxWidth = 520,
-}) {
+function ModalShell({ title, description, icon: Icon, children, onClose, maxWidth = 520 }) {
   return (
     <div
       className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
@@ -684,13 +647,7 @@ function ConfirmModal({
   const isDanger = confirmTone === "danger";
 
   return (
-    <ModalShell
-      title={title}
-      description={description}
-      icon={icon}
-      onClose={onClose}
-      maxWidth={500}
-    >
+    <ModalShell title={title} description={description} icon={icon} onClose={onClose} maxWidth={500}>
       {children}
 
       <div className="d-flex flex-column flex-md-row gap-2 mt-3">
@@ -733,14 +690,7 @@ function ConfirmModal({
   );
 }
 
-function UnlockedBoxLeaveModal({
-  boxCount,
-  boxCodes,
-  isLocking,
-  onStay,
-  onLeave,
-  onLockAndLeave,
-}) {
+function UnlockedBoxLeaveModal({ boxCount, boxCodes, isLocking, onStay, onLeave, onLockAndLeave }) {
   const isMultiple = boxCount > 1;
 
   return (
@@ -760,10 +710,7 @@ function UnlockedBoxLeaveModal({
       {boxCodes.length > 0 && (
         <div className="tracking-row mb-3" style={{ borderRadius: 8 }}>
           <div className="tracking-code mb-1">BOX YANG BELUM DIKUNCI</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
             {boxCodes.slice(0, 3).join(", ")}
             {boxCodes.length > 3 ? ` +${boxCodes.length - 3} box lain` : ""}
           </div>
@@ -781,12 +728,8 @@ function UnlockedBoxLeaveModal({
         }}
       >
         <AlertTriangle size={18} className="flex-shrink-0 mt-1" />
-        <p
-          className="body-font mb-0"
-          style={{ fontSize: "0.82rem", lineHeight: 1.55 }}
-        >
-          Jika ditinggalkan, box berisiko terlupa dikunci sehingga driver belum
-          dapat melakukan pickup.
+        <p className="body-font mb-0" style={{ fontSize: "0.82rem", lineHeight: 1.55 }}>
+          Jika ditinggalkan, box berisiko terlupa dikunci sehingga driver belum dapat melakukan pickup.
         </p>
       </div>
 
@@ -822,16 +765,8 @@ function UnlockedBoxLeaveModal({
             opacity: isLocking ? 0.72 : 1,
           }}
         >
-          {isLocking ? (
-            <Loader2 size={16} className="spin" />
-          ) : (
-            <LockKeyhole size={16} />
-          )}
-          {isLocking
-            ? "Mengunci Box..."
-            : isMultiple
-              ? `Kunci Semua Box (${boxCount})`
-              : "Kunci Box Sekarang"}
+          {isLocking ? <Loader2 size={16} className="spin" /> : <LockKeyhole size={16} />}
+          {isLocking ? "Mengunci Box..." : isMultiple ? `Kunci Semua Box (${boxCount})` : "Kunci Box Sekarang"}
         </button>
       </div>
     </ModalShell>
@@ -868,11 +803,7 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
               />
             ) : (
               <div className="text-center">
-                <QrCode
-                  size={76}
-                  color="var(--airmail-ink)"
-                  strokeWidth={1.65}
-                />
+                <QrCode size={76} color="var(--airmail-ink)" strokeWidth={1.65} />
                 <div className="tracking-code mt-2">QR tidak tersedia</div>
               </div>
             )}
@@ -887,16 +818,8 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
               label="LOKASI"
               value={`${safeText(box?.location?.name)} · ${safeText(box?.location?.code)}`}
             />
-            <InfoRow
-              icon={CalendarDays}
-              label="TANGGAL BOX"
-              value={formatDate(box?.box_date)}
-            />
-            <InfoRow
-              icon={Package}
-              label="TOTAL SHIPMENT"
-              value={`${shipments.length} kiriman`}
-            />
+            <InfoRow icon={CalendarDays} label="TANGGAL BOX" value={formatDate(box?.box_date)} />
+            <InfoRow icon={Package} label="TOTAL SHIPMENT" value={`${shipments.length} kiriman`} />
           </div>
         </div>
       </div>
@@ -939,18 +862,10 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
   );
 }
 
-function ShipmentRow({
-  shipment,
-  onDetail,
-  onRemove,
-  showRemove = true,
-  isActionDisabled = false,
-}) {
+function ShipmentRow({ shipment, onDetail, onRemove, showRemove = true, isActionDisabled = false }) {
   const meta = getShipmentStatusMeta(shipment?.status);
   const destinationName =
-    shipment?.destinationLocation?.name ||
-    shipment?.destination_location ||
-    shipment?.destination_location_name;
+    shipment?.destinationLocation?.name || shipment?.destination_location || shipment?.destination_location_name;
 
   return (
     <div className="tracking-row" style={{ borderRadius: 8 }}>
@@ -961,8 +876,7 @@ function ShipmentRow({
             className="body-font fw-semibold mb-1 text-truncate"
             style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
           >
-            {safeText(shipment?.sender_name)} →{" "}
-            {safeText(shipment?.recipient_name)}
+            {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
           </div>
           <div
             className="body-font d-flex align-items-center gap-1"
@@ -974,22 +888,13 @@ function ShipmentRow({
           >
             <MapPin size={14} /> Tujuan: {safeText(destinationName)}
           </div>
-          {shipment?.added_at && (
-            <div className="tracking-code mt-1">
-              Masuk: {formatDateTime(shipment.added_at)}
-            </div>
-          )}
+          {shipment?.added_at && <div className="tracking-code mt-1">Masuk: {formatDateTime(shipment.added_at)}</div>}
         </div>
 
-        <span className={`status-stamp status-stamp--${meta.variant}`}>
-          {meta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${meta.variant}`}>{meta.label}</span>
       </div>
 
-      <div
-        className="d-flex flex-wrap gap-2 mt-3 pt-3"
-        style={{ borderTop: "1px solid var(--airmail-pale)" }}
-      >
+      <div className="d-flex flex-wrap gap-2 mt-3 pt-3" style={{ borderTop: "1px solid var(--airmail-pale)" }}>
         <button
           type="button"
           onClick={onDetail}
@@ -1030,13 +935,7 @@ function ShipmentRow({
   );
 }
 
-function ShipmentListModal({
-  shipments,
-  isLocked,
-  onDetail,
-  onRemove,
-  onClose,
-}) {
+function ShipmentListModal({ shipments, isLocked, onDetail, onRemove, onClose }) {
   return (
     <ModalShell
       title="Daftar Shipment Box"
@@ -1045,21 +944,11 @@ function ShipmentListModal({
       onClose={onClose}
       maxWidth={760}
     >
-      <div
-        className="d-flex flex-column gap-2"
-        style={{ maxHeight: "60vh", overflowY: "auto", paddingRight: 4 }}
-      >
+      <div className="d-flex flex-column gap-2" style={{ maxHeight: "60vh", overflowY: "auto", paddingRight: 4 }}>
         {shipments.length === 0 && (
           <div className="text-center py-4">
-            <Package
-              size={34}
-              color="var(--airmail-ink)"
-              style={{ opacity: 0.45 }}
-            />
-            <h3
-              className="header-font fw-bold mt-3 mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-            >
+            <Package size={34} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
+            <h3 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
               Box masih kosong
             </h3>
             <p
@@ -1121,9 +1010,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
     setCameraMessage("");
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraMessage(
-        "Browser belum mendukung akses kamera. Pakai input manual dulu ya.",
-      );
+      setCameraMessage("Browser belum mendukung akses kamera. Pakai input manual dulu ya.");
       return;
     }
 
@@ -1160,9 +1047,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
 
           if (rawValue) {
             setShipmentCode(rawValue.trim());
-            setCameraMessage(
-              "Kode terdeteksi. Cek lagi kodenya, lalu klik Tambah ke Box.",
-            );
+            setCameraMessage("Kode terdeteksi. Cek lagi kodenya, lalu klik Tambah ke Box.");
             stopCamera();
           }
         } catch {
@@ -1172,12 +1057,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
 
       setIsCameraActive(true);
     } catch (error) {
-      setCameraMessage(
-        getErrorMessage(
-          error,
-          "Kamera gagal dibuka. Cek permission browser atau pakai input manual.",
-        ),
-      );
+      setCameraMessage(getErrorMessage(error, "Kamera gagal dibuka. Cek permission browser atau pakai input manual."));
       stopCamera();
     } finally {
       setIsStartingCamera(false);
@@ -1229,16 +1109,8 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
               className="d-flex flex-column align-items-center justify-content-center text-center p-4"
               style={{ minHeight: 220 }}
             >
-              <ScanLine
-                size={58}
-                color="var(--airmail-ink)"
-                strokeWidth={1.6}
-                style={{ opacity: 0.72 }}
-              />
-              <h3
-                className="header-font fw-bold mt-3 mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-              >
+              <ScanLine size={58} color="var(--airmail-ink)" strokeWidth={1.6} style={{ opacity: 0.72 }} />
+              <h3 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
                 Scanner Shipment
               </h3>
               <p
@@ -1249,8 +1121,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
                   fontSize: "0.82rem",
                 }}
               >
-                Kamera akan mencoba membaca QR/barcode. Kalau browser belum
-                support, pakai input manual.
+                Kamera akan mencoba membaca QR/barcode. Kalau browser belum support, pakai input manual.
               </p>
               <button
                 type="button"
@@ -1266,11 +1137,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
                   padding: "0 1rem",
                 }}
               >
-                {isStartingCamera ? (
-                  <Loader2 size={16} className="spin" />
-                ) : (
-                  <QrCode size={16} />
-                )}
+                {isStartingCamera ? <Loader2 size={16} className="spin" /> : <QrCode size={16} />}
                 Aktifkan Kamera
               </button>
             </div>
@@ -1341,11 +1208,7 @@ function ScanShipmentModal({ isLoading, onSubmit, onClose }) {
               opacity: !shipmentCode.trim() || isLoading ? 0.65 : 1,
             }}
           >
-            {isLoading ? (
-              <Loader2 size={16} className="spin" />
-            ) : (
-              <PackagePlus size={16} />
-            )}
+            {isLoading ? <Loader2 size={16} className="spin" /> : <PackagePlus size={16} />}
             Tambah ke Box
           </button>
         </div>
@@ -1371,17 +1234,10 @@ function ScanSuccessModal({ shipment, onScanAgain, onClose }) {
           backgroundColor: "rgba(234, 241, 251, 0.35)",
         }}
       >
-        <div className="tracking-code mb-1">
-          {safeText(shipment?.code || shipment?.shipment?.code)}
-        </div>
-        <div
-          className="body-font fw-semibold"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
-        >
+        <div className="tracking-code mb-1">{safeText(shipment?.code || shipment?.shipment?.code)}</div>
+        <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
           {safeText(shipment?.sender_name || shipment?.shipment?.sender_name)} →{" "}
-          {safeText(
-            shipment?.recipient_name || shipment?.shipment?.recipient_name,
-          )}
+          {safeText(shipment?.recipient_name || shipment?.shipment?.recipient_name)}
         </div>
       </div>
 
@@ -1438,8 +1294,8 @@ function DeleteBlockedModal({ onEmpty, onClose, isLoading }) {
           lineHeight: 1.6,
         }}
       >
-        Kosongkan isi box terlebih dahulu. Shipment akan dikeluarkan dari box
-        dan statusnya dikembalikan ke proses yang bisa ditangani lagi oleh PIC.
+        Kosongkan isi box terlebih dahulu. Shipment akan dikeluarkan dari box dan statusnya dikembalikan ke proses yang
+        bisa ditangani lagi oleh PIC.
       </p>
 
       <div className="d-flex flex-column flex-md-row gap-2">
@@ -1472,11 +1328,7 @@ function DeleteBlockedModal({ onEmpty, onClose, isLoading }) {
             opacity: isLoading ? 0.72 : 1,
           }}
         >
-          {isLoading ? (
-            <Loader2 size={16} className="spin" />
-          ) : (
-            <RefreshCcw size={16} />
-          )}
+          {isLoading ? <Loader2 size={16} className="spin" /> : <RefreshCcw size={16} />}
           Kosongkan Isi
         </button>
       </div>
@@ -1515,33 +1367,20 @@ export default function PicBoxDetailPage() {
   const StatusIcon = statusMeta.icon;
   const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
 
-  const activeShipments = useMemo(
-    () => boxShipments.filter((shipment) => !shipment?.removed_at),
-    [boxShipments],
-  );
+  const activeShipments = useMemo(() => boxShipments.filter((shipment) => !shipment?.removed_at), [boxShipments]);
 
-  const removedShipments = useMemo(
-    () => boxShipments.filter((shipment) => shipment?.removed_at),
-    [boxShipments],
-  );
+  const removedShipments = useMemo(() => boxShipments.filter((shipment) => shipment?.removed_at), [boxShipments]);
 
   const activeShipmentCount = getActiveShipmentCount(box, activeShipments);
   const isOpen = box?.status === "open";
   const isLocked = box?.status === "locked" || Boolean(box?.locked_at);
-  const isCarriedOrDone = ["picked_up", "completed", "cancelled"].includes(
-    box?.status,
-  );
+  const isCarriedOrDone = ["picked_up", "completed", "cancelled"].includes(box?.status);
   const canMutateContent = isOpen && !box?.locked_at && !box?.picked_up_at;
 
   const knownUnlockedBoxes = useMemo(() => {
     const boxesById = new Map(
       unlockedBoxes
-        .filter(
-          (item) =>
-            item?.status === "open" &&
-            !item?.locked_at &&
-            getActiveShipmentCount(item) > 0,
-        )
+        .filter((item) => item?.status === "open" && !item?.locked_at && getActiveShipmentCount(item) > 0)
         .map((item) => [item.id, item]),
     );
 
@@ -1561,9 +1400,7 @@ export default function PicBoxDetailPage() {
     const names = activeShipments
       .map(
         (shipment) =>
-          shipment?.destinationLocation?.name ||
-          shipment?.destination_location ||
-          shipment?.destination_location_name,
+          shipment?.destinationLocation?.name || shipment?.destination_location || shipment?.destination_location_name,
       )
       .filter(Boolean);
 
@@ -1608,10 +1445,7 @@ export default function PicBoxDetailPage() {
         ]);
 
         const nextBox = resolveBoxPayload(boxResponse);
-        const nextBoxShipments =
-          getBoxShipmentsFromResponse(shipmentsResponse).map(
-            normalizeBoxShipment,
-          );
+        const nextBoxShipments = getBoxShipmentsFromResponse(shipmentsResponse).map(normalizeBoxShipment);
 
         setBox(nextBox);
         setBoxShipments(nextBoxShipments);
@@ -1635,14 +1469,8 @@ export default function PicBoxDetailPage() {
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshUnlockedBoxes().catch(() => {
-      if (
-        box?.status === "open" &&
-        !box?.locked_at &&
-        activeShipments.length > 0
-      ) {
-        setUnlockedBoxes([
-          { ...box, active_shipments_count: activeShipments.length },
-        ]);
+      if (box?.status === "open" && !box?.locked_at && activeShipments.length > 0) {
+        setUnlockedBoxes([{ ...box, active_shipments_count: activeShipments.length }]);
       }
     });
   }, [activeShipments.length, box, refreshUnlockedBoxes]);
@@ -1664,25 +1492,20 @@ export default function PicBoxDetailPage() {
     if (!hasUnlockedBoxes) return undefined;
 
     const handleVisibilityChange = () => {
-      if (
-        document.visibilityState === "hidden" &&
-        !bypassLeaveGuardRef.current
-      ) {
+      if (document.visibilityState === "hidden" && !bypassLeaveGuardRef.current) {
         setIsLeavePromptOpen(true);
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () =>
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [hasUnlockedBoxes]);
 
   useEffect(() => {
     if (!hasUnlockedBoxes) return undefined;
 
     const handleGuardedClick = (event) => {
-      if (bypassLeaveGuardRef.current || !(event.target instanceof Element))
-        return;
+      if (bypassLeaveGuardRef.current || !(event.target instanceof Element)) return;
 
       const trigger = event.target.closest("button, a, [role='button']");
       if (!trigger) return;
@@ -1697,16 +1520,10 @@ export default function PicBoxDetailPage() {
         .join(" ")
         .toLowerCase();
 
-      const isLogout =
-        !trigger.closest(".main-layout__content") &&
-        /\b(logout|log out|keluar)\b/i.test(label);
-      const navItem = NAV_ITEMS_PIC.find((item) =>
-        label.includes(String(item.label || "").toLowerCase()),
-      );
+      const isLogout = !trigger.closest(".main-layout__content") && /\b(logout|log out|keluar)\b/i.test(label);
+      const navItem = NAV_ITEMS_PIC.find((item) => label.includes(String(item.label || "").toLowerCase()));
       const isLayoutNavigation =
-        !trigger.closest(".main-layout__content") &&
-        Boolean(navItem) &&
-        !isBoxManagementPath(navItem.path);
+        !trigger.closest(".main-layout__content") && Boolean(navItem) && !isBoxManagementPath(navItem.path);
 
       let isLeavingLink = false;
       if (trigger.matches("a[href]") && !trigger.hasAttribute("download")) {
@@ -1728,8 +1545,7 @@ export default function PicBoxDetailPage() {
     };
 
     document.addEventListener("click", handleGuardedClick, true);
-    return () =>
-      document.removeEventListener("click", handleGuardedClick, true);
+    return () => document.removeEventListener("click", handleGuardedClick, true);
   }, [hasUnlockedBoxes]);
 
   function handleStayOnPage() {
@@ -1752,11 +1568,7 @@ export default function PicBoxDetailPage() {
   }
 
   function requestNavigation(path, options) {
-    if (
-      !hasUnlockedBoxes ||
-      bypassLeaveGuardRef.current ||
-      (typeof path === "string" && isBoxManagementPath(path))
-    ) {
+    if (!hasUnlockedBoxes || bypassLeaveGuardRef.current || (typeof path === "string" && isBoxManagementPath(path))) {
       navigate(path, options);
       return;
     }
@@ -1823,32 +1635,23 @@ export default function PicBoxDetailPage() {
     try {
       setIsSubmitting(true);
 
-      const response = await axiosInstance.post(
-        `/boxes/${box.id}/scan-shipment`,
-        {
-          shipment_code: shipmentCode.trim(),
-          notes: "Shipment ditambahkan ke box dari detail box PIC",
-        },
-      );
+      const response = await axiosInstance.post(`/boxes/${box.id}/scan-shipment`, {
+        shipment_code: shipmentCode.trim(),
+        notes: "Shipment ditambahkan ke box dari detail box PIC",
+      });
 
       const result = response?.data?.data;
       setIsScanOpen(false);
       setScanSuccessData(result?.shipment || result);
       await fetchDetail({ silent: true });
     } catch (error) {
-      showToast(
-        getErrorMessage(error, "Gagal menambahkan shipment ke box."),
-        "error",
-      );
+      showToast(getErrorMessage(error, "Gagal menambahkan shipment ke box."), "error");
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleRemoveShipment(
-    shipment,
-    reason = "Shipment dikeluarkan dari box oleh PIC",
-  ) {
+  async function handleRemoveShipment(shipment, reason = "Shipment dikeluarkan dari box oleh PIC") {
     if (!shipment?.id || !box?.id) return;
 
     try {
@@ -1859,15 +1662,10 @@ export default function PicBoxDetailPage() {
         reason,
       });
 
-      showToast(
-        `Shipment ${shipment.code || ""} berhasil dikeluarkan dari box.`,
-      );
+      showToast(`Shipment ${shipment.code || ""} berhasil dikeluarkan dari box.`);
       await fetchDetail({ silent: true });
     } catch (error) {
-      showToast(
-        getErrorMessage(error, "Gagal mengeluarkan shipment dari box."),
-        "error",
-      );
+      showToast(getErrorMessage(error, "Gagal mengeluarkan shipment dari box."), "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -1925,13 +1723,7 @@ export default function PicBoxDetailPage() {
       await fetchDetail({ silent: true });
       await refreshUnlockedBoxes().catch(() => {});
     } catch (error) {
-      showToast(
-        getErrorMessage(
-          error,
-          lockAction === "lock" ? "Gagal mengunci box." : "Gagal membuka box.",
-        ),
-        "error",
-      );
+      showToast(getErrorMessage(error, lockAction === "lock" ? "Gagal mengunci box." : "Gagal membuka box."), "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -1953,10 +1745,7 @@ export default function PicBoxDetailPage() {
       navigate("/pic/boxes");
     } catch (error) {
       const message = getErrorMessage(error, "Gagal menghapus box.");
-      if (
-        message.toLowerCase().includes("digunakan") ||
-        message.toLowerCase().includes("foreign")
-      ) {
+      if (message.toLowerCase().includes("digunakan") || message.toLowerCase().includes("foreign")) {
         setIsDeleteConfirmOpen(false);
         setIsDeleteBlockedOpen(true);
       } else {
@@ -1978,12 +1767,9 @@ export default function PicBoxDetailPage() {
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div
-          className="airmail-stripe airmail-stripe--top d-md-none"
-          style={{ height: "10px" }}
-        />
+        <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
@@ -2014,25 +1800,15 @@ export default function PicBoxDetailPage() {
                   fontSize: "0.8rem",
                 }}
               >
-                Detail box PIC{" "}
-                {isFetching && !isLoading ? "· memperbarui..." : ""}
+                Detail box PIC {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h1
-                  className="header-font fw-bold mb-0"
-                  style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-                >
+                <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                   {safeText(box?.code, "Detail Box")}
                 </h1>
 
-                {box && (
-                  <span
-                    className={`status-stamp status-stamp--${statusMeta.variant}`}
-                  >
-                    {statusMeta.label}
-                  </span>
-                )}
+                {box && <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>}
               </div>
             </div>
 
@@ -2079,9 +1855,7 @@ export default function PicBoxDetailPage() {
           </div>
 
           {isLoading && <LoadingState />}
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={() => fetchDetail()} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchDetail()} />}
           {!isLoading && !errorMessage && !box && <EmptyState />}
 
           {!isLoading && !errorMessage && box && (
@@ -2130,31 +1904,19 @@ export default function PicBoxDetailPage() {
                     {!isCarriedOrDone && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setLockAction(isLocked ? "unlock" : "lock")
-                        }
+                        onClick={() => setLockAction(isLocked ? "unlock" : "lock")}
                         className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
                         style={{
-                          backgroundColor: isLocked
-                            ? "#fff"
-                            : "var(--airmail-mid)",
-                          color: isLocked
-                            ? "var(--airmail-ink)"
-                            : "var(--airmail-white)",
-                          border: isLocked
-                            ? "1px solid var(--airmail-pale)"
-                            : "none",
+                          backgroundColor: isLocked ? "#fff" : "var(--airmail-mid)",
+                          color: isLocked ? "var(--airmail-ink)" : "var(--airmail-white)",
+                          border: isLocked ? "1px solid var(--airmail-pale)" : "none",
                           borderRadius: 6,
                           minHeight: 40,
                           padding: "0 0.9rem",
                           fontSize: "0.82rem",
                         }}
                       >
-                        {isLocked ? (
-                          <Unlock size={15} />
-                        ) : (
-                          <LockKeyhole size={15} />
-                        )}
+                        {isLocked ? <Unlock size={15} /> : <LockKeyhole size={15} />}
                         {isLocked ? "Buka Box" : "Kunci Box"}
                       </button>
                     )}
@@ -2173,10 +1935,7 @@ export default function PicBoxDetailPage() {
                         fontSize: "0.82rem",
                       }}
                     >
-                      <RefreshCcw
-                        size={15}
-                        className={isFetching ? "spin" : ""}
-                      />
+                      <RefreshCcw size={15} className={isFetching ? "spin" : ""} />
                       Refresh
                     </button>
                   </div>
@@ -2185,10 +1944,7 @@ export default function PicBoxDetailPage() {
 
               <div className="row g-4">
                 <div className="col-12 col-lg-4">
-                  <div
-                    className="d-flex flex-column gap-3 position-sticky"
-                    style={{ top: 24 }}
-                  >
+                  <div className="d-flex flex-column gap-3 position-sticky" style={{ top: 24 }}>
                     <SoftCard>
                       <BoxIllustration
                         boxCode={box.code}
@@ -2205,18 +1961,10 @@ export default function PicBoxDetailPage() {
                           />
                         </div>
                         <div className="col-12 col-sm-6 col-lg-12">
-                          <InfoRow
-                            icon={CalendarDays}
-                            label="TANGGAL BOX"
-                            value={formatDate(box.box_date)}
-                          />
+                          <InfoRow icon={CalendarDays} label="TANGGAL BOX" value={formatDate(box.box_date)} />
                         </div>
                         <div className="col-12 d-none">
-                          <InfoRow
-                            icon={FileText}
-                            label="CATATAN"
-                            value={safeText(box.notes, "Tidak ada catatan")}
-                          />
+                          <InfoRow icon={FileText} label="CATATAN" value={safeText(box.notes, "Tidak ada catatan")} />
                         </div>
                       </div>
                     </SoftCard>
@@ -2251,9 +1999,7 @@ export default function PicBoxDetailPage() {
                         ) : (
                           <div className="text-center">
                             <QrCode size={72} strokeWidth={1.8} />
-                            <div className="tracking-code mt-2">
-                              QR tidak tersedia
-                            </div>
+                            <div className="tracking-code mt-2">QR tidak tersedia</div>
                           </div>
                         )}
                       </div>
@@ -2331,25 +2077,13 @@ export default function PicBoxDetailPage() {
 
                       <div className="row g-2">
                         <div className="col-12 col-md-6">
-                          <StatPill
-                            icon={Package}
-                            label="SHIPMENT AKTIF"
-                            value={`${activeShipmentCount} kiriman`}
-                          />
+                          <StatPill icon={Package} label="SHIPMENT AKTIF" value={`${activeShipmentCount} kiriman`} />
                         </div>
                         <div className="col-12 col-md-4 d-none">
-                          <StatPill
-                            icon={Clock3}
-                            label="RIWAYAT KELUAR"
-                            value={`${removedShipments.length} kiriman`}
-                          />
+                          <StatPill icon={Clock3} label="RIWAYAT KELUAR" value={`${removedShipments.length} kiriman`} />
                         </div>
                         <div className="col-12 col-md-6">
-                          <StatPill
-                            icon={MapPin}
-                            label="TUJUAN"
-                            value={destinationSummary}
-                          />
+                          <StatPill icon={MapPin} label="TUJUAN" value={destinationSummary} />
                         </div>
                       </div>
                     </SoftCard>
@@ -2405,9 +2139,7 @@ export default function PicBoxDetailPage() {
                           <button
                             type="button"
                             onClick={() => setIsEmptyConfirmOpen(true)}
-                            disabled={
-                              !canMutateContent || activeShipments.length === 0
-                            }
+                            disabled={!canMutateContent || activeShipments.length === 0}
                             className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
                             style={{
                               border: "1px solid var(--airmail-pale)",
@@ -2415,10 +2147,7 @@ export default function PicBoxDetailPage() {
                               borderRadius: 6,
                               minHeight: 44,
                               fontSize: "0.84rem",
-                              opacity:
-                                canMutateContent && activeShipments.length > 0
-                                  ? 1
-                                  : 0.55,
+                              opacity: canMutateContent && activeShipments.length > 0 ? 1 : 0.55,
                             }}
                           >
                             <RefreshCcw size={16} />
@@ -2429,9 +2158,7 @@ export default function PicBoxDetailPage() {
                         <div className="col-12 col-md-6 col-xl-4">
                           <button
                             type="button"
-                            onClick={() =>
-                              setLockAction(isLocked ? "unlock" : "lock")
-                            }
+                            onClick={() => setLockAction(isLocked ? "unlock" : "lock")}
                             disabled={isCarriedOrDone}
                             className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
                             style={{
@@ -2443,11 +2170,7 @@ export default function PicBoxDetailPage() {
                               opacity: isCarriedOrDone ? 0.55 : 1,
                             }}
                           >
-                            {isLocked ? (
-                              <Unlock size={16} />
-                            ) : (
-                              <LockKeyhole size={16} />
-                            )}
+                            {isLocked ? <Unlock size={16} /> : <LockKeyhole size={16} />}
                             {isLocked ? "Buka Box" : "Kunci Box"}
                           </button>
                         </div>
@@ -2482,8 +2205,7 @@ export default function PicBoxDetailPage() {
                               borderRadius: 6,
                               minHeight: 44,
                               fontSize: "0.84rem",
-                              opacity:
-                                isSubmitting || isCarriedOrDone ? 0.55 : 1,
+                              opacity: isSubmitting || isCarriedOrDone ? 0.55 : 1,
                             }}
                           >
                             <Trash2 size={16} />
@@ -2503,11 +2225,7 @@ export default function PicBoxDetailPage() {
                       <div className="d-flex flex-column gap-2">
                         {activeShipments.length === 0 && (
                           <div className="text-center py-4">
-                            <Package
-                              size={34}
-                              color="var(--airmail-ink)"
-                              style={{ opacity: 0.45 }}
-                            />
+                            <Package size={34} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
                             <h3
                               className="header-font fw-bold mt-3 mb-1"
                               style={{
@@ -2534,9 +2252,7 @@ export default function PicBoxDetailPage() {
                           <ShipmentRow
                             key={shipment.id || shipment.boxShipmentId}
                             shipment={shipment}
-                            onDetail={() =>
-                              requestNavigation(`/pic/shipments/${shipment.id}`)
-                            }
+                            onDetail={() => requestNavigation(`/pic/shipments/${shipment.id}`)}
                             onRemove={() => handleRemoveShipment(shipment)}
                             isActionDisabled={!canMutateContent || isSubmitting}
                           />
@@ -2553,42 +2269,23 @@ export default function PicBoxDetailPage() {
 
                       <div className="row g-2">
                         <div className="col-12 col-md-6">
-                          <InfoRow
-                            icon={Truck}
-                            label="TRIP"
-                            value={box.driverTrip?.code || "Belum ada trip"}
-                          />
+                          <InfoRow icon={Truck} label="TRIP" value={box.driverTrip?.code || "Belum ada trip"} />
                         </div>
                         <div className="col-12 col-md-6">
                           <InfoRow
                             icon={UserRound}
                             label="DRIVER"
-                            value={
-                              box.driverTrip?.driver?.name ||
-                              "Belum diambil driver"
-                            }
+                            value={box.driverTrip?.driver?.name || "Belum diambil driver"}
                           />
                         </div>
                         <div className="col-12 col-md-4">
-                          <InfoRow
-                            icon={LockKeyhole}
-                            label="DIKUNCI"
-                            value={formatDateTime(box.locked_at)}
-                          />
+                          <InfoRow icon={LockKeyhole} label="DIKUNCI" value={formatDateTime(box.locked_at)} />
                         </div>
                         <div className="col-12 col-md-4">
-                          <InfoRow
-                            icon={Truck}
-                            label="DIPICKUP"
-                            value={formatDateTime(box.picked_up_at)}
-                          />
+                          <InfoRow icon={Truck} label="DIPICKUP" value={formatDateTime(box.picked_up_at)} />
                         </div>
                         <div className="col-12 col-md-4">
-                          <InfoRow
-                            icon={CheckCircle2}
-                            label="SELESAI"
-                            value={formatDateTime(box.completed_at)}
-                          />
+                          <InfoRow icon={CheckCircle2} label="SELESAI" value={formatDateTime(box.completed_at)} />
                         </div>
                       </div>
                     </SoftCard>
@@ -2616,9 +2313,7 @@ export default function PicBoxDetailPage() {
             shipments={activeShipments}
             isLocked={!canMutateContent || isSubmitting}
             onClose={() => setIsShipmentListOpen(false)}
-            onDetail={(shipment) =>
-              requestNavigation(`/pic/shipments/${shipment.id}`)
-            }
+            onDetail={(shipment) => requestNavigation(`/pic/shipments/${shipment.id}`)}
             onRemove={(shipment) => handleRemoveShipment(shipment)}
           />
         )}
@@ -2644,30 +2339,21 @@ export default function PicBoxDetailPage() {
 
         {lockAction && (
           <ConfirmModal
-            title={
-              lockAction === "lock"
-                ? "Konfirmasi Kunci Box"
-                : "Konfirmasi Buka Box"
-            }
+            title={lockAction === "lock" ? "Konfirmasi Kunci Box" : "Konfirmasi Buka Box"}
             description={
               lockAction === "lock"
                 ? "Setelah dikunci, shipment tidak bisa ditambah atau dikeluarkan dari box."
                 : "Box akan dibuka kembali supaya PIC bisa mengubah isi shipment."
             }
             icon={lockAction === "lock" ? LockKeyhole : Unlock}
-            confirmLabel={
-              lockAction === "lock" ? "Ya, Kunci Box" : "Ya, Buka Box"
-            }
+            confirmLabel={lockAction === "lock" ? "Ya, Kunci Box" : "Ya, Buka Box"}
             isLoading={isSubmitting}
             onConfirm={handleLockOrUnlockBox}
             onClose={() => setLockAction(null)}
           >
             <div className="tracking-row" style={{ borderRadius: 8 }}>
               <div className="tracking-code mb-1">BOX</div>
-              <div
-                className="body-font fw-semibold"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
-              >
+              <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
                 {safeText(box?.code)} · {activeShipments.length} shipment aktif
               </div>
             </div>
@@ -2693,8 +2379,7 @@ export default function PicBoxDetailPage() {
                 lineHeight: 1.6,
               }}
             >
-              Aksi ini hanya bisa dilakukan selama box masih open dan belum
-              dipickup driver.
+              Aksi ini hanya bisa dilakukan selama box masih open dan belum dipickup driver.
             </p>
           </ConfirmModal>
         )}
@@ -2712,10 +2397,7 @@ export default function PicBoxDetailPage() {
           >
             <div className="tracking-row" style={{ borderRadius: 8 }}>
               <div className="tracking-code mb-1">KONDISI BOX</div>
-              <div
-                className="body-font"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-              >
+              <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                 {activeShipments.length > 0
                   ? `Masih ada ${activeShipments.length} shipment aktif. Hapus akan ditolak sampai isi dikosongkan.`
                   : "Box kosong dan bisa dihapus."}
@@ -2735,9 +2417,7 @@ export default function PicBoxDetailPage() {
         {isLeavePromptOpen && hasUnlockedBoxes && (
           <UnlockedBoxLeaveModal
             boxCount={knownUnlockedBoxes.length}
-            boxCodes={knownUnlockedBoxes
-              .map((item) => item.code)
-              .filter(Boolean)}
+            boxCodes={knownUnlockedBoxes.map((item) => item.code).filter(Boolean)}
             isLocking={isLockingBeforeLeave}
             onStay={handleStayOnPage}
             onLeave={continuePendingLeave}

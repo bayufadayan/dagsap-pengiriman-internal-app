@@ -209,18 +209,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -232,19 +226,10 @@ function SectionTitle({ icon: Icon, title, description }) {
 function InfoRow({ label, value, icon: Icon }) {
   return (
     <div className="tracking-row d-flex align-items-start gap-2">
-      {Icon && (
-        <Icon
-          size={15}
-          color="var(--airmail-ink)"
-          style={{ opacity: 0.62, flexShrink: 0, marginTop: 2 }}
-        />
-      )}
+      {Icon && <Icon size={15} color="var(--airmail-ink)" style={{ opacity: 0.62, flexShrink: 0, marginTop: 2 }} />}
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{label}</div>
-        <div
-          className="body-font text-truncate"
-          style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-        >
+        <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
           {safeText(value)}
         </div>
       </div>
@@ -329,17 +314,11 @@ function InitialState() {
       <div className="text-center py-4">
         <PackageSearch size={46} color="var(--airmail-ink)" style={{ opacity: 0.38 }} />
 
-        <h3
-          className="header-font fw-bold mt-3 mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h3 className="header-font fw-bold mt-3 mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Belum Ada Pencarian
         </h3>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}>
           Kode shipment biasanya diawali dengan SHP dan bisa dilihat di label atau detail kiriman.
         </p>
       </div>
@@ -353,17 +332,11 @@ function NotFoundState({ code }) {
       <div className="text-center py-4">
         <SearchX size={46} color="var(--airmail-ink)" style={{ opacity: 0.38 }} />
 
-        <h3
-          className="header-font fw-bold mt-3 mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h3 className="header-font fw-bold mt-3 mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Shipment Tidak Ditemukan
         </h3>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.82rem" }}>
           Tidak ada shipment dengan kode {code ? `“${code}”` : "tersebut"} pada daftar kiriman Anda.
         </p>
       </div>
@@ -377,17 +350,11 @@ function ErrorState({ message }) {
       <div className="text-center py-4">
         <XCircle size={42} color="#c8482a" style={{ opacity: 0.85 }} />
 
-        <h3
-          className="header-font fw-bold mt-3 mb-2"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h3 className="header-font fw-bold mt-3 mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Pencarian Gagal
         </h3>
 
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
           {message || "Silakan coba lagi beberapa saat lagi."}
         </p>
       </div>
@@ -413,9 +380,7 @@ function ResultCard({ shipment, onOpenVerify }) {
           </h2>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant} flex-shrink-0`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant} flex-shrink-0`}>{statusMeta.label}</span>
       </div>
 
       <div
@@ -492,12 +457,8 @@ function ResultCard({ shipment, onOpenVerify }) {
         }}
       >
         <StatusIcon size={17} color="var(--airmail-ink)" style={{ opacity: 0.68, marginTop: 1 }} />
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-        >
-          {statusMeta.description} Untuk membuka tracking lengkap, lakukan verifikasi singkat
-          terlebih dahulu.
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}>
+          {statusMeta.description} Untuk membuka tracking lengkap, lakukan verifikasi singkat terlebih dahulu.
         </p>
       </div>
 
@@ -567,10 +528,7 @@ function VerifyPhoneModal({ shipment, value, setValue, onClose, onConfirm }) {
 
           <div className="tracking-row mb-3">
             <div className="tracking-code mb-1">SHIPMENT</div>
-            <div
-              className="body-font fw-semibold"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-            >
+            <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
               {safeText(shipment?.code)}
             </div>
           </div>
@@ -591,10 +549,7 @@ function VerifyPhoneModal({ shipment, value, setValue, onClose, onConfirm }) {
             </div>
           )}
 
-          <label
-            className="body-font fw-semibold mb-1"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-          >
+          <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
             4 Digit Nomor Telepon
           </label>
 
@@ -690,17 +645,11 @@ function WrongPhoneModal({ onRetry, onCancel }) {
             <XCircle size={25} />
           </div>
 
-          <h2
-            className="header-font fw-bold mb-2"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
-          >
+          <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
             Nomor Telepon Salah
           </h2>
 
-          <p
-            className="body-font mb-4"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-          >
+          <p className="body-font mb-4" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
             4 digit yang Anda masukkan tidak cocok dengan data shipment ini.
           </p>
 
@@ -802,9 +751,7 @@ export default function TrackingShipmentPage() {
       setIsVerifyOpen(true);
     } catch (error) {
       setSearchState("error");
-      setErrorMessage(
-        error?.response?.data?.message || "Gagal mencari shipment. Silakan coba lagi.",
-      );
+      setErrorMessage(error?.response?.data?.message || "Gagal mencari shipment. Silakan coba lagi.");
     } finally {
       setIsSearching(false);
     }
@@ -836,23 +783,17 @@ export default function TrackingShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
           <div className="mt-3 mt-md-0 mb-4">
-            <p
-              className="body-font mb-1"
-              style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
               Lacak status pengiriman
             </p>
 
-            <h1
-              className="header-font fw-bold mb-0"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-            >
+            <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
               Tracking Shipment
             </h1>
           </div>
@@ -908,16 +849,8 @@ export default function TrackingShipmentPage() {
 
                     <div className="d-flex flex-column gap-2">
                       <InfoRow label="LANGKAH 1" value="Masukkan kode shipment" icon={Search} />
-                      <InfoRow
-                        label="LANGKAH 2"
-                        value="Cek ringkasan shipment"
-                        icon={PackageSearch}
-                      />
-                      <InfoRow
-                        label="LANGKAH 3"
-                        value="Verifikasi 4 digit nomor telepon"
-                        icon={LockKeyhole}
-                      />
+                      <InfoRow label="LANGKAH 2" value="Cek ringkasan shipment" icon={PackageSearch} />
+                      <InfoRow label="LANGKAH 3" value="Verifikasi 4 digit nomor telepon" icon={LockKeyhole} />
                     </div>
                   </SoftCard>
                 </div>

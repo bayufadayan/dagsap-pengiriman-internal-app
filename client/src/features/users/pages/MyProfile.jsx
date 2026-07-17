@@ -5,8 +5,12 @@ import {
   Building2,
   CalendarDays,
   Edit3,
+  Eye,
+  EyeOff,
   IdCard,
+  KeyRound,
   Loader2,
+  LockKeyhole,
   LogOut,
   Mail,
   MapPin,
@@ -96,17 +100,18 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
           <p
             className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.62,
+              fontSize: "0.8rem",
+            }}
           >
             {description}
           </p>
@@ -118,10 +123,7 @@ function SectionTitle({ icon: Icon, title, description }) {
 
 function FieldLabel({ children }) {
   return (
-    <label
-      className="body-font fw-semibold mb-1"
-      style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}
-    >
+    <label className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.78rem" }}>
       {children}
     </label>
   );
@@ -142,6 +144,39 @@ function TextInput({ style, ...props }) {
         ...style,
       }}
     />
+  );
+}
+
+function PasswordInput({ value, onChange, placeholder, isVisible, onToggle, autoComplete, disabled }) {
+  return (
+    <div className="position-relative">
+      <TextInput
+        type={isVisible ? "text" : "password"}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        disabled={disabled}
+        style={{ paddingRight: 46 }}
+      />
+
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={disabled}
+        aria-label={isVisible ? "Sembunyikan password" : "Tampilkan password"}
+        className="btn position-absolute top-50 end-0 translate-middle-y d-flex align-items-center justify-content-center p-0"
+        style={{
+          width: 42,
+          height: 42,
+          color: "var(--airmail-ink)",
+          opacity: 0.65,
+          border: "none",
+        }}
+      >
+        {isVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
   );
 }
 
@@ -191,9 +226,7 @@ function ToastMessage({ message, type = "error", onClose }) {
       <div
         className="d-flex align-items-start justify-content-between gap-3 body-font"
         style={{
-          border: isError
-            ? "1px solid rgba(200, 72, 42, 0.25)"
-            : "1px solid rgba(46, 125, 90, 0.22)",
+          border: isError ? "1px solid rgba(200, 72, 42, 0.25)" : "1px solid rgba(46, 125, 90, 0.22)",
           backgroundColor: isError ? "#fff7f4" : "#f4fbf7",
           color: isError ? "#c8482a" : "#2e7d5a",
           borderRadius: 8,
@@ -223,7 +256,11 @@ function LoadingState() {
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
         <span
           className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
+          style={{
+            color: "var(--airmail-ink)",
+            opacity: 0.68,
+            fontSize: "0.86rem",
+          }}
         >
           Memuat profil...
         </span>
@@ -238,16 +275,17 @@ function ErrorState({ message, onRetry }) {
       <div className="text-center py-5">
         <XCircle size={30} color="#c8482a" className="mb-2" />
 
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat profil
         </h2>
 
         <p
           className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+          style={{
+            color: "var(--airmail-ink)",
+            opacity: 0.62,
+            fontSize: "0.84rem",
+          }}
         >
           {message || "Silakan coba muat ulang halaman."}
         </p>
@@ -309,7 +347,11 @@ function EditProfileModal({ profile, isSaving, errorMessage, onClose, onSave }) 
   return (
     <div
       className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-      style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
+      style={{
+        backgroundColor: "rgba(26,43,76,0.28)",
+        zIndex: 1050,
+        padding: "1rem",
+      }}
     >
       <div
         className="bg-white w-100"
@@ -458,21 +500,214 @@ function EditProfileModal({ profile, isSaving, errorMessage, onClose, onSave }) 
   );
 }
 
+function ChangePasswordModal({ isSaving, errorMessage, onClose, onSave }) {
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [localError, setLocalError] = useState("");
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    if (!oldPassword) {
+      setLocalError("Password lama wajib diisi.");
+      return;
+    }
+
+    if (!newPassword) {
+      setLocalError("Password baru wajib diisi.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setLocalError("Konfirmasi password baru tidak sama.");
+      return;
+    }
+
+    setLocalError("");
+    onSave({ oldPassword, newPassword });
+  }
+
+  return (
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+      style={{
+        backgroundColor: "rgba(26,43,76,0.28)",
+        zIndex: 1050,
+        padding: "1rem",
+      }}
+    >
+      <div
+        className="bg-white w-100"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="change-password-title"
+        style={{
+          maxWidth: 520,
+          maxHeight: "calc(100vh - 2rem)",
+          borderRadius: 10,
+          border: "1px solid var(--airmail-pale)",
+          overflowY: "auto",
+        }}
+      >
+        <div className="airmail-stripe" style={{ height: 6 }} />
+
+        <form onSubmit={handleSubmit} className="p-3 p-md-4">
+          <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <div id="change-password-title">
+              <SectionTitle
+                icon={LockKeyhole}
+                title="Ubah Password"
+                description="Masukkan password lama dan tentukan password baru untuk akun Anda."
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSaving}
+              aria-label="Tutup modal"
+              className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 6,
+                border: "1px solid var(--airmail-pale)",
+                color: "var(--airmail-ink)",
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {(localError || errorMessage) && (
+            <div
+              className="body-font mb-3"
+              style={{
+                color: "#c8482a",
+                backgroundColor: "rgba(200, 72, 42, 0.08)",
+                border: "1px solid rgba(200, 72, 42, 0.25)",
+                borderRadius: 8,
+                padding: "0.75rem 1rem",
+                fontSize: "0.84rem",
+              }}
+            >
+              {localError || errorMessage}
+            </div>
+          )}
+
+          <div className="d-flex flex-column gap-3">
+            <div>
+              <FieldLabel>Password Lama</FieldLabel>
+              <PasswordInput
+                value={oldPassword}
+                onChange={(event) => setOldPassword(event.target.value)}
+                placeholder="Masukkan password lama"
+                autoComplete="current-password"
+                isVisible={showOldPassword}
+                onToggle={() => setShowOldPassword((value) => !value)}
+                disabled={isSaving}
+              />
+            </div>
+
+            <div>
+              <FieldLabel>Password Baru</FieldLabel>
+              <PasswordInput
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                placeholder="Masukkan password baru"
+                autoComplete="new-password"
+                isVisible={showNewPassword}
+                onToggle={() => setShowNewPassword((value) => !value)}
+                disabled={isSaving}
+              />
+            </div>
+
+            <div>
+              <FieldLabel>Konfirmasi Password Baru</FieldLabel>
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="Ulangi password baru"
+                autoComplete="new-password"
+                isVisible={showConfirmPassword}
+                onToggle={() => setShowConfirmPassword((value) => !value)}
+                disabled={isSaving}
+              />
+            </div>
+          </div>
+
+          <p
+            className="body-font mb-0 mt-3"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.58,
+              fontSize: "0.78rem",
+              lineHeight: 1.55,
+            }}
+          >
+            Gunakan password yang tidak mudah ditebak dan jangan membagikannya kepada siapa pun.
+          </p>
+
+          <div className="d-flex flex-column flex-md-row gap-2 mt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSaving}
+              className="btn fw-semibold w-100"
+              style={{
+                border: "1px solid var(--airmail-pale)",
+                color: "var(--airmail-ink)",
+                borderRadius: 6,
+                minHeight: 46,
+                opacity: isSaving ? 0.65 : 1,
+              }}
+            >
+              Batal
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+              style={{
+                backgroundColor: "var(--airmail-mid)",
+                color: "var(--airmail-white)",
+                borderRadius: 6,
+                border: "none",
+                minHeight: 46,
+                opacity: isSaving ? 0.7 : 1,
+              }}
+            >
+              {isSaving ? <Loader2 size={16} className="spin" /> : <KeyRound size={16} />}
+              {isSaving ? "Mengubah..." : "Ubah Password"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function MyProfile({ navItems = [] }) {
   const navigate = useNavigate();
-  const updateProfile = useAuthStore(
-    (state) => state.updateProfile,
-  );
+  const updateProfile = useAuthStore((state) => state.updateProfile);
   const logoutStore = useAuthStore((state) => state.logout);
 
   const [profile, setProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [modalError, setModalError] = useState("");
+  const [changePasswordError, setChangePasswordError] = useState("");
   const [toast, setToast] = useState({ message: "", type: "error" });
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const initials = useMemo(() => getInitials(profile?.name), [profile?.name]);
 
@@ -535,6 +770,25 @@ export default function MyProfile({ navItems = [] }) {
     }
   }
 
+  async function handleChangePassword(payload) {
+    setIsChangingPassword(true);
+    setChangePasswordError("");
+
+    try {
+      const response = await axiosInstance.post("/auth/change-password", payload);
+
+      setIsChangePasswordOpen(false);
+      setToast({
+        message: response.data?.message || "Password berhasil diubah.",
+        type: "success",
+      });
+    } catch (error) {
+      setChangePasswordError(getApiMessage(error, "Gagal mengubah password."));
+    } finally {
+      setIsChangingPassword(false);
+    }
+  }
+
   return (
     <MainLayout navItems={navItems} greeting={<Greeting />}>
       <ToastMessage
@@ -555,15 +809,16 @@ export default function MyProfile({ navItems = [] }) {
             <div>
               <p
                 className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.65,
+                  fontSize: "0.8rem",
+                }}
               >
                 Informasi akun Anda
               </p>
 
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 My Profile
               </h1>
             </div>
@@ -590,9 +845,7 @@ export default function MyProfile({ navItems = [] }) {
 
           {isLoading && <LoadingState />}
 
-          {!isLoading && errorMessage && (
-            <ErrorState message={errorMessage} onRetry={fetchProfile} />
-          )}
+          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchProfile} />}
 
           {!isLoading && !errorMessage && profile && (
             <>
@@ -618,14 +871,21 @@ export default function MyProfile({ navItems = [] }) {
 
                       <h2
                         className="header-font fw-bold mb-1"
-                        style={{ color: "var(--airmail-ink)", fontSize: "1.15rem" }}
+                        style={{
+                          color: "var(--airmail-ink)",
+                          fontSize: "1.15rem",
+                        }}
                       >
                         {safeText(profile.name)}
                       </h2>
 
                       <p
                         className="body-font mb-0"
-                        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
+                        style={{
+                          color: "var(--airmail-ink)",
+                          opacity: 0.62,
+                          fontSize: "0.84rem",
+                        }}
                       >
                         {safeText(profile.position)} · {getRoleLabel(profile.role)}
                       </p>
@@ -633,8 +893,9 @@ export default function MyProfile({ navItems = [] }) {
                   </div>
 
                   <span
-                    className={`status-stamp ${profile.is_active ? "status-stamp--done" : "status-stamp--urgent"
-                      } align-self-start align-self-md-center`}
+                    className={`status-stamp ${
+                      profile.is_active ? "status-stamp--done" : "status-stamp--urgent"
+                    } align-self-start align-self-md-center`}
                   >
                     {profile.is_active ? "Aktif" : "Nonaktif"}
                   </span>
@@ -669,11 +930,7 @@ export default function MyProfile({ navItems = [] }) {
                         </div>
 
                         <div className="col-12 col-md-6">
-                          <InfoRow
-                            icon={ShieldCheck}
-                            label="ROLE"
-                            value={getRoleLabel(profile.role)}
-                          />
+                          <InfoRow icon={ShieldCheck} label="ROLE" value={getRoleLabel(profile.role)} />
                         </div>
 
                         <div className="col-12 col-md-6">
@@ -713,13 +970,14 @@ export default function MyProfile({ navItems = [] }) {
                           </div>
 
                           <div style={{ minWidth: 0 }}>
-                            <div className="tracking-code mb-1">
-                              {safeText(profile.defaultLocation?.code)}
-                            </div>
+                            <div className="tracking-code mb-1">{safeText(profile.defaultLocation?.code)}</div>
 
                             <h3
                               className="header-font fw-bold mb-1"
-                              style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
+                              style={{
+                                color: "var(--airmail-ink)",
+                                fontSize: "1rem",
+                              }}
                             >
                               {safeText(profile.defaultLocation?.name)}
                             </h3>
@@ -745,10 +1003,7 @@ export default function MyProfile({ navItems = [] }) {
                 <div className="col-12 col-lg-4">
                   <div className="position-sticky" style={{ top: 24 }}>
                     <SoftContainer>
-                      <div
-                        className="airmail-stripe mb-3"
-                        style={{ height: 6, borderRadius: 999 }}
-                      />
+                      <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
                       <SectionTitle
                         icon={ShieldCheck}
@@ -762,15 +1017,19 @@ export default function MyProfile({ navItems = [] }) {
                             <div className="tracking-code">STATUS</div>
                             <div
                               className="body-font"
-                              style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                              style={{
+                                color: "var(--airmail-ink)",
+                                fontSize: "0.84rem",
+                              }}
                             >
                               Akun sistem
                             </div>
                           </div>
 
                           <span
-                            className={`status-stamp ${profile.is_active ? "status-stamp--done" : "status-stamp--urgent"
-                              }`}
+                            className={`status-stamp ${
+                              profile.is_active ? "status-stamp--done" : "status-stamp--urgent"
+                            }`}
                           >
                             {profile.is_active ? "Aktif" : "Nonaktif"}
                           </span>
@@ -780,7 +1039,10 @@ export default function MyProfile({ navItems = [] }) {
                           <div className="tracking-code mb-1">ROLE</div>
                           <div
                             className="body-font"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                            style={{
+                              color: "var(--airmail-ink)",
+                              fontSize: "0.84rem",
+                            }}
                           >
                             {getRoleLabel(profile.role)}
                           </div>
@@ -790,7 +1052,10 @@ export default function MyProfile({ navItems = [] }) {
                           <div className="tracking-code mb-1">LOKASI DEFAULT</div>
                           <div
                             className="body-font"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                            style={{
+                              color: "var(--airmail-ink)",
+                              fontSize: "0.84rem",
+                            }}
                           >
                             {safeText(profile.defaultLocation?.name)}
                           </div>
@@ -800,7 +1065,10 @@ export default function MyProfile({ navItems = [] }) {
                           <div className="tracking-code mb-1">DIBUAT</div>
                           <div
                             className="d-flex align-items-center gap-2 body-font"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                            style={{
+                              color: "var(--airmail-ink)",
+                              fontSize: "0.84rem",
+                            }}
                           >
                             <CalendarDays size={14} />
                             {formatDate(profile.created_at)}
@@ -811,7 +1079,10 @@ export default function MyProfile({ navItems = [] }) {
                           <div className="tracking-code mb-1">DIPERBARUI</div>
                           <div
                             className="d-flex align-items-center gap-2 body-font"
-                            style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
+                            style={{
+                              color: "var(--airmail-ink)",
+                              fontSize: "0.84rem",
+                            }}
                           >
                             <CalendarDays size={14} />
                             {formatDate(profile.updated_at)}
@@ -824,7 +1095,7 @@ export default function MyProfile({ navItems = [] }) {
                       <SectionTitle
                         icon={Edit3}
                         title="Aksi Akun"
-                        description="Kelola data personal atau keluar dari sesi."
+                        description="Kelola data personal, keamanan, atau keluar dari sesi."
                       />
 
                       <div className="d-flex flex-column gap-2">
@@ -847,6 +1118,26 @@ export default function MyProfile({ navItems = [] }) {
 
                         <button
                           type="button"
+                          onClick={() => {
+                            setChangePasswordError("");
+                            setIsChangePasswordOpen(true);
+                          }}
+                          className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
+                          style={{
+                            border: "1px solid var(--airmail-pale)",
+                            color: "var(--airmail-ink)",
+                            backgroundColor: "#fff",
+                            borderRadius: 6,
+                            minHeight: 46,
+                            fontSize: "0.86rem",
+                          }}
+                        >
+                          <KeyRound size={16} />
+                          Ubah Password
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={handleLogout}
                           disabled={isLoggingOut}
                           className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
@@ -860,20 +1151,13 @@ export default function MyProfile({ navItems = [] }) {
                             opacity: isLoggingOut ? 0.7 : 1,
                           }}
                         >
-                          {isLoggingOut ? (
-                            <Loader2 size={16} className="spin" />
-                          ) : (
-                            <LogOut size={16} />
-                          )}
+                          {isLoggingOut ? <Loader2 size={16} className="spin" /> : <LogOut size={16} />}
                           {isLoggingOut ? "Keluar..." : "Logout Akun"}
                         </button>
                       </div>
                     </SoftContainer>
 
-                    <SoftContainer
-                      className="mt-3"
-                      style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                    >
+                    <SoftContainer className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                       <div className="tracking-code mb-2">CATATAN</div>
 
                       <p
@@ -885,8 +1169,8 @@ export default function MyProfile({ navItems = [] }) {
                           lineHeight: 1.55,
                         }}
                       >
-                        Perubahan lokasi default, role, posisi, atau status akun tetap mengikuti
-                        pengaturan admin sistem.
+                        Perubahan lokasi default, role, posisi, atau status akun tetap mengikuti pengaturan admin
+                        sistem.
                       </p>
                     </SoftContainer>
                   </div>
@@ -908,6 +1192,20 @@ export default function MyProfile({ navItems = [] }) {
               }
             }}
             onSave={handleSaveProfile}
+          />
+        )}
+
+        {isChangePasswordOpen && (
+          <ChangePasswordModal
+            isSaving={isChangingPassword}
+            errorMessage={changePasswordError}
+            onClose={() => {
+              if (!isChangingPassword) {
+                setIsChangePasswordOpen(false);
+                setChangePasswordError("");
+              }
+            }}
+            onSave={handleChangePassword}
           />
         )}
       </div>

@@ -146,17 +146,11 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -293,16 +287,10 @@ function TargetSummary({ mode, box, trip, shipments, onChange }) {
 
           <div style={{ minWidth: 0 }}>
             <div className="tracking-code mb-1">{modeMeta.badge}</div>
-            <h2
-              className="header-font fw-bold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}
-            >
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.08rem" }}>
               {modeMeta.label}
             </h2>
-            <p
-              className="body-font mb-0"
-              style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-            >
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
               {modeMeta.description}
             </p>
           </div>
@@ -319,11 +307,7 @@ function TargetSummary({ mode, box, trip, shipments, onChange }) {
           <InfoRow icon={Package} label="BOX" value={box?.code || "Belum tersedia"} />
         </div>
         <div className="col-12 col-md-6">
-          <InfoRow
-            icon={PackageCheck}
-            label="ISI BOX"
-            value={`${getBoxShipmentCount(box, shipments)} shipment`}
-          />
+          <InfoRow icon={PackageCheck} label="ISI BOX" value={`${getBoxShipmentCount(box, shipments)} shipment`} />
         </div>
         <div className="col-12 col-md-6">
           <InfoRow
@@ -542,11 +526,7 @@ function ManualInput({ value, onChange, onSubmit, disabled, mode }) {
             }}
           />
         </div>
-        <PrimaryButton
-          type="submit"
-          disabled={disabled || value.trim().length < 2}
-          style={{ minWidth: 160 }}
-        >
+        <PrimaryButton type="submit" disabled={disabled || value.trim().length < 2} style={{ minWidth: 160 }}>
           <ScanLine size={16} />
           Proses Scan
         </PrimaryButton>
@@ -576,26 +556,17 @@ function ResultModal({ type, title, message, detail, isSubmitting, onScanAgain, 
             <Icon size={30} />
           </div>
 
-          <h2
-            className="header-font fw-bold mb-2"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}
-          >
+          <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.12rem" }}>
             {title}
           </h2>
-          <p
-            className="body-font mb-3"
-            style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.84rem" }}
-          >
+          <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.64, fontSize: "0.84rem" }}>
             {message}
           </p>
 
           {detail && (
             <div className="tracking-row text-start mb-3" style={{ borderRadius: 8 }}>
               <div className="tracking-code mb-1">DETAIL</div>
-              <div
-                className="body-font"
-                style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}
-              >
+              <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
                 {detail}
               </div>
             </div>
@@ -621,10 +592,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat target scan...
         </span>
       </div>
@@ -637,16 +605,10 @@ function ErrorState({ message, onRetry, onBack }) {
     <SoftCard>
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Target scan tidak bisa dimuat
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Pilih ulang target scan."}
         </p>
         <div className="d-flex flex-column flex-md-row gap-2 justify-content-center">
@@ -703,18 +665,13 @@ function ShipmentMiniList({ shipments }) {
                     {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
                   </div>
                 </div>
-                <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-                  {statusMeta.label}
-                </span>
+                <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
               </div>
             );
           })}
 
           {shipments.length > 6 && (
-            <div
-              className="body-font text-center"
-              style={{ color: "var(--airmail-mid)", fontSize: "0.8rem" }}
-            >
+            <div className="body-font text-center" style={{ color: "var(--airmail-mid)", fontSize: "0.8rem" }}>
               +{shipments.length - 6} shipment lainnya
             </div>
           )}
@@ -925,17 +882,13 @@ export default function PicScanExecutePage() {
   }
 
   const isScanDisabled =
-    isSubmitting ||
-    Boolean(successModal) ||
-    Boolean(failedModal) ||
-    isLoading ||
-    Boolean(errorMessage);
+    isSubmitting || Boolean(successModal) || Boolean(failedModal) || isLoading || Boolean(errorMessage);
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
@@ -958,18 +911,12 @@ export default function PicScanExecutePage() {
                 Kembali
               </button>
 
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Pure scan page {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
 
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h1
-                  className="header-font fw-bold mb-0"
-                  style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-                >
+                <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                   {modeMeta.label}
                 </h1>
                 <span className="status-stamp status-stamp--transit">{modeMeta.badge}</span>
@@ -1045,10 +992,7 @@ export default function PicScanExecutePage() {
                 <div className="position-sticky" style={{ top: 24 }}>
                   <ShipmentMiniList shipments={shipments} />
 
-                  <SoftCard
-                    className="mt-3"
-                    style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                  >
+                  <SoftCard className="mt-3" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                     <div className="d-flex align-items-center gap-2 mb-2">
                       <ScanLine size={16} color="var(--airmail-ink)" />
                       <div className="tracking-code">CATATAN SCAN</div>

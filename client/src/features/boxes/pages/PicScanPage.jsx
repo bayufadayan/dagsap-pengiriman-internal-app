@@ -34,13 +34,7 @@ function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi
 }
 
 function resolveLocationId(user) {
-  return (
-    user?.default_location_id ||
-    user?.location_id ||
-    user?.location?.id ||
-    user?.defaultLocation?.id ||
-    ""
-  );
+  return user?.default_location_id || user?.location_id || user?.location?.id || user?.defaultLocation?.id || "";
 }
 
 function resolveLocationName(user) {
@@ -136,17 +130,11 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -256,10 +244,7 @@ function LoadingBlock({ text }) {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           {text}
         </span>
       </div>
@@ -271,16 +256,10 @@ function EmptyBox({ icon: Icon, title, description }) {
   return (
     <div className="text-center py-4">
       <Icon size={34} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-      <h3
-        className="header-font fw-bold mt-3 mb-1"
-        style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-      >
+      <h3 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
         {title}
       </h3>
-      <p
-        className="body-font mb-0"
-        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-      >
+      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
         {description}
       </p>
     </div>
@@ -317,10 +296,7 @@ function ActionCard({ icon: Icon, title, description, badge, onClick, tone = "no
           </div>
           <div style={{ minWidth: 0 }}>
             <div className="tracking-code mb-1">{badge}</div>
-            <h2
-              className="header-font fw-bold mb-1"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-            >
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
               {title}
             </h2>
             <p
@@ -372,9 +348,7 @@ function BoxOption({ box, isSelected, onClick }) {
             <StatusIcon size={18} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <div className="tracking-code mb-1">
-              {box.location?.code || box.location_code || "BOX"}
-            </div>
+            <div className="tracking-code mb-1">{box.location?.code || box.location_code || "BOX"}</div>
             <div
               className="body-font fw-bold text-truncate"
               style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
@@ -385,14 +359,11 @@ function BoxOption({ box, isSelected, onClick }) {
               className="body-font text-truncate"
               style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
             >
-              {safeText(box.location?.name || box.location_name)} · {getBoxShipmentCount(box)}{" "}
-              shipment
+              {safeText(box.location?.name || box.location_name)} · {getBoxShipmentCount(box)} shipment
             </div>
           </div>
         </div>
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
     </button>
   );
@@ -445,18 +416,13 @@ function IncomingBoxOption({ box, isSelected, onClick }) {
             </div>
           </div>
         </div>
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
 
       <div className="row g-2">
         <div className="col-6">
           <div className="tracking-code">SHIPMENT</div>
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}>
             {getBoxShipmentCount(box)} item
           </div>
         </div>
@@ -474,16 +440,7 @@ function IncomingBoxOption({ box, isSelected, onClick }) {
   );
 }
 
-function SelectBoxModal({
-  boxes,
-  selectedId,
-  onSelect,
-  onNext,
-  onClose,
-  isLoading,
-  isFetching,
-  onRefresh,
-}) {
+function SelectBoxModal({ boxes, selectedId, onSelect, onNext, onClose, isLoading, isFetching, onRefresh }) {
   return (
     <ModalShell onClose={onClose} maxWidth={680}>
       <div className="p-3 p-md-4">
@@ -497,10 +454,7 @@ function SelectBoxModal({
         {isLoading ? (
           <div className="py-4 d-flex justify-content-center align-items-center gap-2">
             <Loader2 size={17} className="spin" color="var(--airmail-ink)" />
-            <span
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.84rem" }}
-            >
+            <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.84rem" }}>
               Memuat box open...
             </span>
           </div>
@@ -511,17 +465,9 @@ function SelectBoxModal({
             description="Buat atau buka box terlebih dahulu dari menu Kelola Box."
           />
         ) : (
-          <div
-            className="d-flex flex-column gap-2"
-            style={{ maxHeight: "56vh", overflowY: "auto" }}
-          >
+          <div className="d-flex flex-column gap-2" style={{ maxHeight: "56vh", overflowY: "auto" }}>
             {boxes.map((box) => (
-              <BoxOption
-                key={box.id}
-                box={box}
-                isSelected={selectedId === box.id}
-                onClick={() => onSelect(box.id)}
-              />
+              <BoxOption key={box.id} box={box} isSelected={selectedId === box.id} onClick={() => onSelect(box.id)} />
             ))}
           </div>
         )}
@@ -541,16 +487,7 @@ function SelectBoxModal({
   );
 }
 
-function SelectIncomingModal({
-  boxes,
-  selectedId,
-  onSelect,
-  onNext,
-  onClose,
-  isLoading,
-  isFetching,
-  onRefresh,
-}) {
+function SelectIncomingModal({ boxes, selectedId, onSelect, onNext, onClose, isLoading, isFetching, onRefresh }) {
   return (
     <ModalShell onClose={onClose} maxWidth={720}>
       <div className="p-3 p-md-4">
@@ -564,10 +501,7 @@ function SelectIncomingModal({
         {isLoading ? (
           <div className="py-4 d-flex justify-content-center align-items-center gap-2">
             <Loader2 size={17} className="spin" color="var(--airmail-ink)" />
-            <span
-              className="body-font"
-              style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.84rem" }}
-            >
+            <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.84rem" }}>
               Memuat incoming box...
             </span>
           </div>
@@ -578,10 +512,7 @@ function SelectIncomingModal({
             description="Trip yang menuju lokasi ini akan muncul di sini."
           />
         ) : (
-          <div
-            className="d-flex flex-column gap-2"
-            style={{ maxHeight: "56vh", overflowY: "auto" }}
-          >
+          <div className="d-flex flex-column gap-2" style={{ maxHeight: "56vh", overflowY: "auto" }}>
             {boxes.map((box) => (
               <IncomingBoxOption
                 key={box.id}
@@ -627,22 +558,12 @@ function Toast({ toast, onClose }) {
           boxShadow: "0 14px 34px rgba(26,43,76,0.12)",
         }}
       >
-        {isSuccess ? (
-          <CheckCircle2 size={20} color="var(--airmail-mid)" />
-        ) : (
-          <AlertCircle size={20} color="#c8482a" />
-        )}
+        {isSuccess ? <CheckCircle2 size={20} color="var(--airmail-mid)" /> : <AlertCircle size={20} color="#c8482a" />}
         <div className="flex-grow-1">
-          <div
-            className="body-font fw-semibold"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}
-          >
+          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
             {toast.title}
           </div>
-          <div
-            className="body-font"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
-          >
+          <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {toast.message}
           </div>
         </div>
@@ -676,10 +597,7 @@ export default function PicScanPage() {
   const [isIncomingFetching, setIsIncomingFetching] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const selectedBox = useMemo(
-    () => openBoxes.find((box) => box.id === selectedBoxId),
-    [openBoxes, selectedBoxId],
-  );
+  const selectedBox = useMemo(() => openBoxes.find((box) => box.id === selectedBoxId), [openBoxes, selectedBoxId]);
   const selectedIncomingBox = useMemo(
     () => incomingBoxes.find((box) => box.id === selectedIncomingBoxId),
     [incomingBoxes, selectedIncomingBoxId],
@@ -814,31 +732,22 @@ export default function PicScanPage() {
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Scan operasional PIC
               </p>
-              <h1
-                className="header-font fw-bold mb-1"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Scan Cepat
               </h1>
               <div className="d-flex align-items-center gap-2">
                 <MapPin size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span
-                  className="body-font"
-                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-                >
+                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
                   {locationName}
                 </span>
               </div>
@@ -935,8 +844,7 @@ export default function PicScanPage() {
                         className="body-font"
                         style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
                       >
-                        Kamera native browser dipakai jika support, input manual tetap disediakan
-                        sebagai fallback.
+                        Kamera native browser dipakai jika support, input manual tetap disediakan sebagai fallback.
                       </div>
                     </div>
                   </div>

@@ -496,7 +496,7 @@ function ShipmentCard({
   const originName = getLocationName(shipment.origin_location || shipment.originLocation);
   const destinationName = getLocationName(shipment.destination_location || shipment.destinationLocation);
   const currentName = getLocationName(shipment.current_location || shipment.currentLocation);
-  console.log("ya ini bang", shipment.origin_location)
+  console.log("ya ini bang", shipment.origin_location);
 
   return (
     <div
@@ -805,7 +805,7 @@ export default function MyShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 

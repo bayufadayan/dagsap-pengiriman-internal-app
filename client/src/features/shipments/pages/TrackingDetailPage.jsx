@@ -438,15 +438,24 @@ function PersonCard({ label, name, phone, location }) {
         </div>
 
         <div style={{ minWidth: 0 }}>
-          <div className="body-font fw-semibold text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}>
+          <div
+            className="body-font fw-semibold text-truncate"
+            style={{ color: "var(--airmail-ink)", fontSize: "0.9rem" }}
+          >
             {safeText(name)}
           </div>
 
-          <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}>
+          <div
+            className="body-font text-truncate"
+            style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
+          >
             {safeText(phone, "No. HP tidak tersedia")}
           </div>
 
-          <div className="body-font text-truncate mt-1" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
+          <div
+            className="body-font text-truncate mt-1"
+            style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+          >
             {safeText(locationTitle(location))}
           </div>
         </div>
@@ -593,7 +602,11 @@ function TimelineEvent({ item, isLast, shipment }) {
             <div className="col-12 col-md-6 d-none">
               <MiniInfo
                 label="AKTOR"
-                value={item.actor?.name ? `${item.actor.name} · ${getReadableRole(item.actor.role)}` : "Sistem / tidak tercatat"}
+                value={
+                  item.actor?.name
+                    ? `${item.actor.name} · ${getReadableRole(item.actor.role)}`
+                    : "Sistem / tidak tercatat"
+                }
               />
             </div>
 
@@ -643,7 +656,11 @@ function TrackingStep({ icon: Icon, title, description, isDone, isActive, isCanc
             width: 26,
             height: 26,
             borderRadius: "50%",
-            backgroundColor: isCancelled ? "rgba(200, 72, 42, 0.12)" : isDone || isActive ? "var(--airmail-mid)" : "#fff",
+            backgroundColor: isCancelled
+              ? "rgba(200, 72, 42, 0.12)"
+              : isDone || isActive
+                ? "var(--airmail-mid)"
+                : "#fff",
             color: isCancelled ? "#c8482a" : isDone || isActive ? "var(--airmail-white)" : "var(--airmail-ink)",
             border: isDone || isActive || isCancelled ? "none" : "1px solid var(--airmail-pale)",
             opacity: isDone || isActive || isCancelled ? 1 : 0.5,
@@ -745,7 +762,9 @@ export default function TrackingDetailPage() {
 
   const progressSteps = useMemo(() => {
     const hasCreated = timeline.some((item) => item.event_type === "created");
-    const hasBoxed = timeline.some((item) => ["added_to_box", "re_added_to_box", "box_locked"].includes(item.event_type));
+    const hasBoxed = timeline.some((item) =>
+      ["added_to_box", "re_added_to_box", "box_locked"].includes(item.event_type),
+    );
     const hasDeparted = timeline.some((item) => ["pickup_scanned_by_driver", "departed"].includes(item.event_type));
     const hasArrived = timeline.some((item) =>
       [
@@ -839,7 +858,7 @@ export default function TrackingDetailPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
@@ -871,7 +890,9 @@ export default function TrackingDetailPage() {
                   {safeText(shipment?.code, "Tracking Detail")}
                 </h1>
 
-                {shipment && <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>}
+                {shipment && (
+                  <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
+                )}
               </div>
             </div>
 
@@ -912,7 +933,8 @@ export default function TrackingDetailPage() {
                         width: 44,
                         height: 44,
                         borderRadius: 8,
-                        backgroundColor: statusMeta.variant === "urgent" ? "rgba(200, 72, 42, 0.08)" : "var(--airmail-pale)",
+                        backgroundColor:
+                          statusMeta.variant === "urgent" ? "rgba(200, 72, 42, 0.08)" : "var(--airmail-pale)",
                         color: statusMeta.variant === "urgent" ? "#c8482a" : "var(--airmail-ink)",
                       }}
                     >
@@ -922,11 +944,17 @@ export default function TrackingDetailPage() {
                     <div>
                       <div className="tracking-code mb-1">STATUS TRACKING</div>
 
-                      <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
+                      <h2
+                        className="header-font fw-bold mb-1"
+                        style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}
+                      >
                         {statusMeta.label}
                       </h2>
 
-                      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
+                      <p
+                        className="body-font mb-0"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
+                      >
                         {lastTimeline?.location?.name
                           ? `Update terakhir tercatat di ${lastTimeline.location.name}.`
                           : statusMeta.description}
@@ -987,10 +1015,16 @@ export default function TrackingDetailPage() {
                   <div className="row g-3 align-items-center">
                     <div className="col-12 col-md-5">
                       <div className="tracking-code mb-1">ASAL</div>
-                      <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
+                      <div
+                        className="body-font fw-semibold"
+                        style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
+                      >
                         {locationTitle(shipment.originLocation || firstTimeline?.location)}
                       </div>
-                      <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
+                      <div
+                        className="body-font"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                      >
                         {locationSubtitle(shipment.originLocation || firstTimeline?.location)}
                       </div>
                     </div>
@@ -1001,10 +1035,16 @@ export default function TrackingDetailPage() {
 
                     <div className="col-12 col-md-5">
                       <div className="tracking-code mb-1">TUJUAN</div>
-                      <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
+                      <div
+                        className="body-font fw-semibold"
+                        style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
+                      >
                         {locationTitle(shipment.destinationLocation || firstTimeline?.toLocation)}
                       </div>
-                      <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
+                      <div
+                        className="body-font"
+                        style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
+                      >
                         {locationSubtitle(shipment.destinationLocation || firstTimeline?.toLocation)}
                       </div>
                     </div>
@@ -1050,13 +1090,23 @@ export default function TrackingDetailPage() {
                     <SoftCard>
                       <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
-                      <SectionTitle icon={MapPin} title="Ringkasan Tracking" description="Informasi terakhir dari perjalanan shipment." />
+                      <SectionTitle
+                        icon={MapPin}
+                        title="Ringkasan Tracking"
+                        description="Informasi terakhir dari perjalanan shipment."
+                      />
 
                       <div className="d-flex flex-column gap-2">
                         <InfoRow label="KODE SHIPMENT" value={shipment.code} />
                         <InfoRow label="STATUS" value={statusMeta.label} />
-                        <InfoRow label="LOKASI SAAT INI" value={locationTitle(shipment.currentLocation || lastTimeline?.location)} />
-                        <InfoRow label="BOX TERAKHIR" value={latestBox?.code || shipment.currentBox?.code || "Tidak ada box aktif"} />
+                        <InfoRow
+                          label="LOKASI SAAT INI"
+                          value={locationTitle(shipment.currentLocation || lastTimeline?.location)}
+                        />
+                        <InfoRow
+                          label="BOX TERAKHIR"
+                          value={latestBox?.code || shipment.currentBox?.code || "Tidak ada box aktif"}
+                        />
                         <InfoRow
                           label="TRIP TERAKHIR"
                           value={latestTrip?.code || shipment.currentDriverTrip?.code || "Tidak ada trip aktif"}

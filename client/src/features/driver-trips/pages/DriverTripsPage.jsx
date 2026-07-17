@@ -201,18 +201,12 @@ function SectionTitle({ icon: Icon, title, description }) {
       </div>
 
       <div>
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
           {title}
         </h2>
 
         {description && (
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
             {description}
           </p>
         )}
@@ -303,16 +297,10 @@ function StatTile({ icon: Icon, label, value, description }) {
     <div className="tracking-row d-flex align-items-start justify-content-between gap-3">
       <div>
         <div className="tracking-code mb-1">{label}</div>
-        <div
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-        >
+        <div className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
           {value || 0}
         </div>
-        <div
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}
-        >
+        <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: "0.76rem" }}>
           {description}
         </div>
       </div>
@@ -356,17 +344,12 @@ function TripCard({ trip, onClick }) {
             {getLocationName(trip.fromLocation)} → {getLocationName(trip.toLocation)}
           </h3>
 
-          <p
-            className="body-font mb-0"
-            style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}
-          >
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.6, fontSize: "0.78rem" }}>
             {getBoxCode(trip)} · {safeText(trip.driver?.name, "Driver")}
           </p>
         </div>
 
-        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>
-          {statusMeta.label}
-        </span>
+        <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
       </div>
 
       <div
@@ -390,10 +373,7 @@ function TripCard({ trip, onClick }) {
             }}
           >
             <div className="tracking-code mb-1">SHIPMENT</div>
-            <div
-              className="body-font fw-bold"
-              style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}
-            >
+            <div className="body-font fw-bold" style={{ color: "var(--airmail-ink)", fontSize: "0.88rem" }}>
               {shipmentCount} barang
             </div>
           </div>
@@ -482,10 +462,7 @@ function LoadingState() {
     <SoftCard>
       <div className="d-flex align-items-center justify-content-center gap-2 py-5">
         <Loader2 size={18} className="spin" color="var(--airmail-ink)" />
-        <span
-          className="body-font"
-          style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}
-        >
+        <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.86rem" }}>
           Memuat riwayat trip...
         </span>
       </div>
@@ -498,16 +475,10 @@ function ErrorState({ message, onRetry }) {
     <SoftCard>
       <div className="text-center py-5">
         <AlertCircle size={30} color="#c8482a" className="mb-2" />
-        <h2
-          className="header-font fw-bold mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           Gagal memuat riwayat trip
         </h2>
-        <p
-          className="body-font mb-3"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {message || "Silakan coba muat ulang."}
         </p>
         <button
@@ -536,16 +507,10 @@ function EmptyState({ isFiltered }) {
     <SoftCard>
       <div className="text-center py-5">
         <Route size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2
-          className="header-font fw-bold mt-3 mb-1"
-          style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-        >
+        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
           {isFiltered ? "Trip tidak ditemukan" : "Belum ada riwayat trip"}
         </h2>
-        <p
-          className="body-font mb-0"
-          style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}
-        >
+        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
           {isFiltered
             ? "Coba ubah kata kunci atau filter status."
             : "Trip yang pernah dilakukan driver akan muncul di sini."}
@@ -604,9 +569,7 @@ export default function DriverTripsPage() {
     } catch (error) {
       setTrips([]);
       setPagination({ page, limit: PAGE_LIMIT, totalData: 0, totalPage: 1 });
-      setErrorMessage(
-        error?.response?.data?.message || error?.message || "Gagal memuat data trip.",
-      );
+      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat data trip.");
     } finally {
       setIsLoading(false);
       setIsFetching(false);
@@ -638,8 +601,7 @@ export default function DriverTripsPage() {
   const summary = useMemo(() => {
     return {
       total: pagination.totalData || 0,
-      active: trips.filter((item) => ["preparing", "departed", "arrived"].includes(item.status))
-        .length,
+      active: trips.filter((item) => ["preparing", "departed", "arrived"].includes(item.status)).length,
       completed: trips.filter((item) => item.status === "completed").length,
       cancelled: trips.filter((item) => item.status === "cancelled").length,
     };
@@ -651,23 +613,17 @@ export default function DriverTripsPage() {
     <MainLayout navItems={NAV_ITEMS_DRIVER} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
           <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
-              <p
-                className="body-font mb-1"
-                style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}
-              >
+              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Riwayat perjalanan box {isFetching && !isLoading ? "· memperbarui..." : ""}
               </p>
-              <h1
-                className="header-font fw-bold mb-0"
-                style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}
-              >
+              <h1 className="header-font fw-bold mb-0" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
                 Riwayat Trip
               </h1>
             </div>
@@ -729,23 +685,15 @@ export default function DriverTripsPage() {
 
               {isLoading && <LoadingState />}
 
-              {!isLoading && errorMessage && (
-                <ErrorState message={errorMessage} onRetry={fetchTrips} />
-              )}
+              {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={fetchTrips} />}
 
-              {!isLoading && !errorMessage && trips.length === 0 && (
-                <EmptyState isFiltered={isFiltered} />
-              )}
+              {!isLoading && !errorMessage && trips.length === 0 && <EmptyState isFiltered={isFiltered} />}
 
               {!isLoading && !errorMessage && trips.length > 0 && (
                 <>
                   <div className="d-flex flex-column gap-2">
                     {trips.map((trip) => (
-                      <TripCard
-                        key={trip.id}
-                        trip={trip}
-                        onClick={() => navigate(`/driver/trips/${trip.id}`)}
-                      />
+                      <TripCard key={trip.id} trip={trip} onClick={() => navigate(`/driver/trips/${trip.id}`)} />
                     ))}
                   </div>
 
@@ -835,10 +783,7 @@ export default function DriverTripsPage() {
                   </div>
                 </SoftCard>
 
-                <SoftCard
-                  className="mt-3 d-none"
-                  style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}
-                >
+                <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
                   <div className="d-flex align-items-center gap-2 mb-2">
                     <RefreshCcw size={16} color="var(--airmail-ink)" />
                     <div className="tracking-code">CATATAN</div>
@@ -847,8 +792,7 @@ export default function DriverTripsPage() {
                     className="body-font mb-0"
                     style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
                   >
-                    Klik salah satu trip untuk melihat detail perjalanan, box, shipment, dan
-                    timeline operasionalnya.
+                    Klik salah satu trip untuk melihat detail perjalanan, box, shipment, dan timeline operasionalnya.
                   </p>
                 </SoftCard>
 

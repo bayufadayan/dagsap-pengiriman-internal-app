@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -156,14 +155,14 @@ function getLocationName(user) {
 function getTripShipmentCount(trip) {
   return Number(
     trip?.shipment_count ||
-    trip?.shipments_count ||
-    trip?.box?.shipment_count ||
-    trip?.box?.shipments_count ||
-    trip?.box?.box_shipments_count ||
-    trip?.box?.active_shipments_count ||
-    trip?.box?.boxShipments?.filter((item) => !item.removed_at).length ||
-    trip?.currentShipments?.length ||
-    0,
+      trip?.shipments_count ||
+      trip?.box?.shipment_count ||
+      trip?.box?.shipments_count ||
+      trip?.box?.box_shipments_count ||
+      trip?.box?.active_shipments_count ||
+      trip?.box?.boxShipments?.filter((item) => !item.removed_at).length ||
+      trip?.currentShipments?.length ||
+      0,
   );
 }
 
@@ -633,9 +632,7 @@ function TripCard({ trip, onDetail, onShowShipments, onScan, shipmentCounts, isS
           }}
         >
           <ListChecks size={16} />
-          {trip?.status === "completed"
-            ? "Riwayat Shipment"
-            : "Detail Shipment"}
+          {trip?.status === "completed" ? "Riwayat Shipment" : "Detail Shipment"}
         </button>
 
         <button
@@ -1009,19 +1006,10 @@ function ScanSuccessModal({ boxCode, onClose, onScanAgain }) {
   );
 }
 
-function ShipmentListModal({
-  trip,
-  box,
-  shipments,
-  isLoading,
-  errorMessage,
-  onClose,
-  onRetry,
-}) {
+function ShipmentListModal({ trip, box, shipments, isLoading, errorMessage, onClose, onRetry }) {
   const statusMeta = getStatusMeta(trip?.status);
 
-  const isCompleted =
-    String(trip?.status || "").toLowerCase() === "completed";
+  const isCompleted = String(trip?.status || "").toLowerCase() === "completed";
 
   return (
     <ModalShell maxWidth={820} onClose={onClose}>
@@ -1034,19 +1022,13 @@ function ShipmentListModal({
       >
         <ModalHeader
           icon={isCompleted ? CheckCircle2 : ListChecks}
-          title={
-            isCompleted
-              ? "Riwayat Shipment Box"
-              : "Daftar Shipment Incoming"
-          }
+          title={isCompleted ? "Riwayat Shipment Box" : "Daftar Shipment Incoming"}
           description={
             isCompleted
               ? `Trip telah selesai. Berikut shipment yang sebelumnya dibawa dan sudah dikeluarkan dari box ${safeText(
-                box?.code,
-              )}.`
-              : `Shipment yang sedang dibawa dalam box ${safeText(
-                box?.code,
-              )}.`
+                  box?.code,
+                )}.`
+              : `Shipment yang sedang dibawa dalam box ${safeText(box?.code)}.`
           }
           onClose={onClose}
         />
@@ -1061,10 +1043,7 @@ function ShipmentListModal({
           </div>
 
           <div className="col-12 col-md-4">
-            <InfoRow
-              label="STATUS TRIP"
-              value={statusMeta.label}
-            />
+            <InfoRow label="STATUS TRIP" value={statusMeta.label} />
           </div>
         </div>
 
@@ -1078,11 +1057,7 @@ function ShipmentListModal({
               backgroundColor: "rgba(46, 125, 90, 0.06)",
             }}
           >
-            <CheckCircle2
-              size={18}
-              color="#2e7d5a"
-              className="flex-shrink-0 mt-1"
-            />
+            <CheckCircle2 size={18} color="#2e7d5a" className="flex-shrink-0 mt-1" />
 
             <div>
               <div
@@ -1103,8 +1078,7 @@ function ShipmentListModal({
                   fontSize: "0.78rem",
                 }}
               >
-                Daftar berikut merupakan riwayat shipment yang
-                telah dikeluarkan dari box di lokasi tujuan.
+                Daftar berikut merupakan riwayat shipment yang telah dikeluarkan dari box di lokasi tujuan.
               </p>
             </div>
           </div>
@@ -1129,11 +1103,7 @@ function ShipmentListModal({
         {!isLoading && errorMessage && (
           <div className="tracking-row">
             <div className="d-flex align-items-start gap-2">
-              <AlertCircle
-                size={18}
-                color="#c8482a"
-                className="mt-1"
-              />
+              <AlertCircle size={18} color="#c8482a" className="mt-1" />
 
               <div>
                 <div
@@ -1178,143 +1148,97 @@ function ShipmentListModal({
           </div>
         )}
 
-        {!isLoading &&
-          !errorMessage &&
-          shipments.length === 0 && (
-            <div className="text-center py-4">
-              {isCompleted ? (
-                <CheckCircle2
-                  size={36}
-                  color="var(--airmail-ink)"
-                  style={{ opacity: 0.45 }}
-                />
-              ) : (
-                <Package
-                  size={36}
-                  color="var(--airmail-ink)"
-                  style={{ opacity: 0.45 }}
-                />
-              )}
+        {!isLoading && !errorMessage && shipments.length === 0 && (
+          <div className="text-center py-4">
+            {isCompleted ? (
+              <CheckCircle2 size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
+            ) : (
+              <Package size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
+            )}
 
-              <h2
-                className="header-font fw-bold mt-3 mb-1"
-                style={{
-                  color: "var(--airmail-ink)",
-                  fontSize: "1rem",
-                }}
-              >
-                {isCompleted
-                  ? "Riwayat shipment tidak ditemukan"
-                  : "Belum ada shipment dalam box"}
-              </h2>
+            <h2
+              className="header-font fw-bold mt-3 mb-1"
+              style={{
+                color: "var(--airmail-ink)",
+                fontSize: "1rem",
+              }}
+            >
+              {isCompleted ? "Riwayat shipment tidak ditemukan" : "Belum ada shipment dalam box"}
+            </h2>
 
-              <p
-                className="body-font mb-0"
-                style={{
-                  color: "var(--airmail-ink)",
-                  opacity: 0.62,
-                  fontSize: "0.84rem",
-                }}
-              >
-                {isCompleted
-                  ? "Trip sudah selesai, tetapi data shipment yang sebelumnya dibawa belum tersedia."
-                  : "Box ini belum memiliki shipment aktif."}
-              </p>
-            </div>
-          )}
+            <p
+              className="body-font mb-0"
+              style={{
+                color: "var(--airmail-ink)",
+                opacity: 0.62,
+                fontSize: "0.84rem",
+              }}
+            >
+              {isCompleted
+                ? "Trip sudah selesai, tetapi data shipment yang sebelumnya dibawa belum tersedia."
+                : "Box ini belum memiliki shipment aktif."}
+            </p>
+          </div>
+        )}
 
-        {!isLoading &&
-          !errorMessage &&
-          shipments.length > 0 && (
-            <div className="d-flex flex-column gap-2">
-              {shipments.map((entry, index) => {
-                const shipment =
-                  normalizeBoxShipment(entry);
+        {!isLoading && !errorMessage && shipments.length > 0 && (
+          <div className="d-flex flex-column gap-2">
+            {shipments.map((entry, index) => {
+              const shipment = normalizeBoxShipment(entry);
 
-                const shipmentStatusMeta =
-                  getShipmentStatusMeta(shipment.status);
+              const shipmentStatusMeta = getShipmentStatusMeta(shipment.status);
 
-                const removedAt =
-                  entry?.removed_at ||
-                  entry?.boxShipment?.removed_at ||
-                  shipment?.removed_at ||
-                  null;
+              const removedAt = entry?.removed_at || entry?.boxShipment?.removed_at || shipment?.removed_at || null;
 
-                const isRemoved = Boolean(removedAt);
+              const isRemoved = Boolean(removedAt);
 
-                return (
-                  <div
-                    key={entry.id || shipment.id || index}
-                    className="tracking-row"
-                  >
-                    <div className="d-flex align-items-start justify-content-between gap-3">
-                      <div style={{ minWidth: 0 }}>
-                        <div className="tracking-code mb-1">
-                          {safeText(
-                            shipment.code,
-                            `SHIPMENT-${index + 1}`,
-                          )}
-                        </div>
+              return (
+                <div key={entry.id || shipment.id || index} className="tracking-row">
+                  <div className="d-flex align-items-start justify-content-between gap-3">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="tracking-code mb-1">{safeText(shipment.code, `SHIPMENT-${index + 1}`)}</div>
 
-                        <div
-                          className="body-font fw-semibold text-truncate"
-                          style={{
-                            color: "var(--airmail-ink)",
-                            fontSize: "0.86rem",
-                          }}
-                        >
-                          {safeText(shipment.sender_name)}
-                          {" → "}
-                          {safeText(
-                            shipment.recipient_name,
-                          )}
-                        </div>
-
-                        <div
-                          className="body-font mt-1"
-                          style={{
-                            color: "var(--airmail-ink)",
-                            opacity: 0.58,
-                            fontSize: "0.76rem",
-                          }}
-                        >
-                          {isRemoved ? (
-                            <>
-                              Dikeluarkan dari box:{" "}
-                              {formatDate(removedAt)}
-                            </>
-                          ) : (
-                            <>
-                              Dimasukkan ke box:{" "}
-                              {formatDate(
-                                entry?.added_at ||
-                                shipment?.added_at,
-                              )}
-                              {" · "}
-                              {entry?.addedBy?.name ||
-                                shipment?.addedBy?.name ||
-                                "-"}
-                            </>
-                          )}
-                        </div>
+                      <div
+                        className="body-font fw-semibold text-truncate"
+                        style={{
+                          color: "var(--airmail-ink)",
+                          fontSize: "0.86rem",
+                        }}
+                      >
+                        {safeText(shipment.sender_name)}
+                        {" → "}
+                        {safeText(shipment.recipient_name)}
                       </div>
 
-                      <span
-                        className={`status-stamp status-stamp--${isRemoved
-                          ? "done"
-                          : shipmentStatusMeta.variant
-                          }`}
+                      <div
+                        className="body-font mt-1"
+                        style={{
+                          color: "var(--airmail-ink)",
+                          opacity: 0.58,
+                          fontSize: "0.76rem",
+                        }}
                       >
-                        {isRemoved
-                          ? "Sudah Dikeluarkan"
-                          : shipmentStatusMeta.label}
-                      </span>
+                        {isRemoved ? (
+                          <>Dikeluarkan dari box: {formatDate(removedAt)}</>
+                        ) : (
+                          <>
+                            Dimasukkan ke box: {formatDate(entry?.added_at || shipment?.added_at)}
+                            {" · "}
+                            {entry?.addedBy?.name || shipment?.addedBy?.name || "-"}
+                          </>
+                        )}
+                      </div>
                     </div>
+
+                    <span className={`status-stamp status-stamp--${isRemoved ? "done" : shipmentStatusMeta.variant}`}>
+                      {isRemoved ? "Sudah Dikeluarkan" : shipmentStatusMeta.label}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </ModalShell>
   );
@@ -1439,25 +1363,19 @@ export default function PicIncomingBoxPage() {
     };
   }, [activeStatus, locationId, page, searchKeyword]);
 
-  const loadBoxShipments = useCallback(
-    async (box, activeOnly = true) => {
-      if (!box?.id) {
-        return [];
-      }
+  const loadBoxShipments = useCallback(async (box, activeOnly = true) => {
+    if (!box?.id) {
+      return [];
+    }
 
-      const response = await axiosInstance.get(
-        `/boxes/${box.id}/shipments`,
-        {
-          params: {
-            active_only: activeOnly,
-          },
-        },
-      );
+    const response = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+      params: {
+        active_only: activeOnly,
+      },
+    });
 
-      return getBoxShipmentsFromResponse(response.data);
-    },
-    [],
-  );
+    return getBoxShipmentsFromResponse(response.data);
+  }, []);
 
   const fetchShipmentCounts = useCallback(
     async (tripList) => {
@@ -1549,14 +1467,9 @@ export default function PicIncomingBoxPage() {
     setIsShipmentListLoading(true);
 
     try {
-      const isCompleted =
-        String(trip?.status || "").toLowerCase() ===
-        "completed";
+      const isCompleted = String(trip?.status || "").toLowerCase() === "completed";
 
-      const shipments = await loadBoxShipments(
-        box,
-        !isCompleted,
-      );
+      const shipments = await loadBoxShipments(box, !isCompleted);
       setBoxShipments(shipments);
       setShipmentCounts((previous) => ({ ...previous, [box.id]: shipments.length }));
     } catch (error) {
@@ -1642,7 +1555,7 @@ export default function PicIncomingBoxPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
@@ -1899,4 +1812,3 @@ export default function PicIncomingBoxPage() {
     </MainLayout>
   );
 }
-

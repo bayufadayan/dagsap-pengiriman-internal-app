@@ -3,22 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
-import {
-  ChevronDown,
-  Filter,
-  RefreshCw,
-} from "lucide-react";
+import { ChevronDown, Filter, RefreshCw } from "lucide-react";
 
 // LIB, STATE, & HOOKS
 import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { getErrorMessage } from "@/utils/formatters";
-import {
-  resolveShipmentRows,
-  getTrackingData,
-  getDetailData,
-  isConfirmable,
-} from "../utils/shipmentFormatters";
+import { resolveShipmentRows, getTrackingData, getDetailData, isConfirmable } from "../utils/shipmentFormatters";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
@@ -226,11 +217,11 @@ export default function MyIncomingShipmentPage() {
         notes: returnNotes.trim() || `Return shipment dari ${detail.code}`,
         items: Array.isArray(detail.items)
           ? detail.items.map((item) => ({
-            item_name: item.item_name,
-            quantity: item.quantity || 1,
-            description: item.description || null,
-            img_item_url: item.img_item_url || null,
-          }))
+              item_name: item.item_name,
+              quantity: item.quantity || 1,
+              description: item.description || null,
+              img_item_url: item.img_item_url || null,
+            }))
           : [],
       };
 
@@ -299,7 +290,7 @@ export default function MyIncomingShipmentPage() {
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
-        <div className="pt-4 pb-2 d-md-none">
+        <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
