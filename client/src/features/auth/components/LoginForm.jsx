@@ -87,7 +87,7 @@ export default function LoginForm() {
                 loginMutation.reset();
               }}
               disabled={loginMutation.isPending}
-              autoComplete="ID"
+              autoComplete="off"
             />
           )}
         />
@@ -118,7 +118,7 @@ export default function LoginForm() {
                 loginMutation.reset();
               }}
               disabled={loginMutation.isPending}
-              autoComplete="current-password"
+              autoComplete="off"
             />
           )}
         />

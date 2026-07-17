@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Modal, Table } from "react-bootstrap";
 import * as XLSX from "xlsx";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from "lucide-react";
 
 import axiosInstance from "@/lib/api/axiosInstance";
 
@@ -9,7 +9,17 @@ import axiosInstance from "@/lib/api/axiosInstance";
  * Konfigurasi kolom yang diharapkan dari file Excel.
  * Urutan ini juga dipakai untuk generate template download.
  * =========================================================== */
-const EXPECTED_HEADERS = ["employee_id", "name", "email", "password", "role", "phone", "position", "default_location", "status"];
+const EXPECTED_HEADERS = [
+  "employee_id",
+  "name",
+  "email",
+  "password",
+  "role",
+  "phone",
+  "position",
+  "default_location",
+  "status",
+];
 
 const ROLE_VALUES = ["user", "pic", "driver", "super_admin"];
 
@@ -119,7 +129,9 @@ function validateRow(rawRow, rowIndex, locationsByName, existingEmployeeIds) {
 }
 
 function downloadTemplate() {
-  const worksheet = XLSX.utils.json_to_sheet(TEMPLATE_SAMPLE_ROWS, { header: EXPECTED_HEADERS });
+  const worksheet = XLSX.utils.json_to_sheet(TEMPLATE_SAMPLE_ROWS, {
+    header: EXPECTED_HEADERS,
+  });
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
   XLSX.writeFile(workbook, "template-import-user-spid.xlsx");
@@ -141,6 +153,107 @@ function StepBadge({ active, done, children }) {
   );
 }
 
+function ImportLoadingOverlay({ done, total, isTakingLong }) {
+  const progress = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  return (
+    <div
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      style={{
+        zIndex: 2000,
+        padding: "1rem",
+        backgroundColor: "rgba(26, 43, 76, 0.52)",
+        backdropFilter: "blur(2px)",
+        cursor: "wait",
+      }}
+    >
+      <div
+        className="bg-white w-100 text-center"
+        style={{
+          maxWidth: 440,
+          borderRadius: 12,
+          border: "1px solid var(--airmail-pale)",
+          boxShadow: "0 18px 50px rgba(26, 43, 76, 0.22)",
+          overflow: "hidden",
+        }}
+      >
+        <div className="airmail-stripe" style={{ height: 6 }} />
+
+        <div className="p-4 p-md-5">
+          <div
+            className="d-inline-flex align-items-center justify-content-center mb-3"
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: 12,
+              color: "var(--airmail-mid)",
+              backgroundColor: "var(--airmail-pale)",
+            }}
+          >
+            <Loader2 size={27} className="spin" />
+          </div>
+
+          <h2 className="header-font fw-bold mb-2" style={{ color: "var(--airmail-ink)", fontSize: "1.1rem" }}>
+            {isTakingLong ? "Proses Impor Masih Berlangsung" : "Mengimpor Data User"}
+          </h2>
+
+          <p
+            className="body-font mb-4"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.68,
+              fontSize: "0.86rem",
+              lineHeight: 1.6,
+            }}
+          >
+            {isTakingLong ? (
+              <>
+                Impor <strong>{total} data user</strong> membutuhkan waktu lebih lama. Mohon tetap bersabar dan jangan
+                menutup halaman.
+              </>
+            ) : (
+              <>
+                Mohon tunggu, sedang mengimpor <strong>{total} data user</strong>. Waktu proses menyesuaikan jumlah data
+                dan kecepatan server.
+              </>
+            )}
+          </p>
+
+          <div className="d-flex justify-content-between body-font mb-2" style={{ fontSize: "0.78rem" }}>
+            <span style={{ color: "var(--airmail-ink)", opacity: 0.65 }}>
+              {done} dari {total} data diproses
+            </span>
+            <span className="fw-semibold" style={{ color: "var(--airmail-mid)" }}>
+              {progress}%
+            </span>
+          </div>
+
+          <div
+            className="progress"
+            role="progressbar"
+            aria-valuenow={done}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            style={{ height: 7, backgroundColor: "var(--airmail-pale)" }}
+          >
+            <div
+              className="progress-bar progress-bar-striped progress-bar-animated"
+              style={{
+                width: `${progress}%`,
+                backgroundColor: "var(--airmail-mid)",
+                transition: "width 0.2s ease",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function UserImportModal({ show, onClose, locations, existingEmployeeIds, onImportDone }) {
   const fileInputRef = useRef(null);
 
@@ -150,10 +263,33 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
   const [parseError, setParseError] = useState("");
   const [parsedRows, setParsedRows] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTakingLong, setIsTakingLong] = useState(false);
   const [submitProgress, setSubmitProgress] = useState({ done: 0, total: 0 });
   const [results, setResults] = useState([]);
 
   const locationsByName = new Map(locations.map((location) => [normalizeText(location.name).toLowerCase(), location]));
+
+  useEffect(() => {
+    if (!isSubmitting) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      setIsTakingLong(true);
+    }, 5000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isSubmitting]);
+
+  useEffect(() => {
+    if (!isSubmitting) return undefined;
+
+    function handleBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isSubmitting]);
 
   function resetState() {
     setStep("select");
@@ -161,6 +297,7 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
     setParseError("");
     setParsedRows([]);
     setIsSubmitting(false);
+    setIsTakingLong(false);
     setSubmitProgress({ done: 0, total: 0 });
     setResults([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -246,6 +383,7 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
   const invalidRows = parsedRows.filter((row) => !row.isValid);
 
   async function handleSubmitImport() {
+    setIsTakingLong(false);
     setIsSubmitting(true);
     setSubmitProgress({ done: 0, total: validRows.length });
 
@@ -264,10 +402,20 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
           default_location_id: row.payload.default_location_id,
         });
 
-        nextResults.push({ rowNumber: row.rowNumber, name: row.payload.name, success: true, message: "Berhasil dibuat" });
+        nextResults.push({
+          rowNumber: row.rowNumber,
+          name: row.payload.name,
+          success: true,
+          message: "Berhasil dibuat",
+        });
       } catch (err) {
         const message = err?.response?.data?.message || err?.message || "Gagal membuat user";
-        nextResults.push({ rowNumber: row.rowNumber, name: row.payload.name, success: false, message });
+        nextResults.push({
+          rowNumber: row.rowNumber,
+          name: row.payload.name,
+          success: false,
+          message,
+        });
       }
 
       setSubmitProgress((current) => ({ ...current, done: current.done + 1 }));
@@ -276,6 +424,7 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
     setResults(nextResults);
     setStep("result");
     setIsSubmitting(false);
+    setIsTakingLong(false);
   }
 
   function handleFinish() {
@@ -286,237 +435,309 @@ export default function UserImportModal({ show, onClose, locations, existingEmpl
   }
 
   return (
-    <Modal show={show} onHide={handleClose} size="xl" centered scrollable backdrop={isSubmitting ? "static" : true}>
-      <Modal.Header closeButton={!isSubmitting}>
-        <Modal.Title className="header-font fw-bold d-flex align-items-center gap-2" style={{ color: "var(--airmail-ink)" }}>
-          <FileSpreadsheet size={20} />
-          Import User dari Excel
-        </Modal.Title>
-      </Modal.Header>
+    <>
+      {isSubmitting && (
+        <ImportLoadingOverlay done={submitProgress.done} total={submitProgress.total} isTakingLong={isTakingLong} />
+      )}
 
-      <Modal.Body>
-        <div className="d-flex flex-wrap align-items-center gap-3 mb-4 pb-3" style={{ borderBottom: "1px solid var(--airmail-pale)" }}>
-          <StepBadge active={step === "select"} done={step !== "select"}>
-            1. Pilih File
-          </StepBadge>
-          <span style={{ opacity: 0.3 }}>→</span>
-          <StepBadge active={step === "preview"} done={step === "result"}>
-            2. Periksa Data
-          </StepBadge>
-          <span style={{ opacity: 0.3 }}>→</span>
-          <StepBadge active={step === "result"} done={false}>
-            3. Hasil Import
-          </StepBadge>
-        </div>
+      <Modal show={show} onHide={handleClose} size="xl" centered scrollable backdrop={isSubmitting ? "static" : true}>
+        <Modal.Header closeButton={!isSubmitting}>
+          <Modal.Title
+            className="header-font fw-bold d-flex align-items-center gap-2"
+            style={{ color: "var(--airmail-ink)" }}
+          >
+            <FileSpreadsheet size={20} />
+            Import User dari Excel
+          </Modal.Title>
+        </Modal.Header>
 
-        {step === "select" && (
-          <div className="text-center py-4">
-            <p className="body-font mb-3" style={{ color: "var(--airmail-ink)", opacity: 0.7, fontSize: "0.88rem" }}>
-              Unggah file Excel (.xlsx) berisi data user yang akan dibuat. Kolom wajib: <strong>{EXPECTED_HEADERS.join(", ")}</strong>.
-            </p>
-
-            <div className="d-flex flex-column flex-sm-row justify-content-center gap-2 mb-3">
-              <Button
-                variant="outline-secondary"
-                className="d-inline-flex align-items-center justify-content-center gap-2"
-                onClick={downloadTemplate}
-              >
-                <Download size={15} />
-                Download Template
-              </Button>
-
-              <Button
-                onClick={() => fileInputRef.current?.click()}
-                className="d-inline-flex align-items-center justify-content-center gap-2"
-                style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
-              >
-                <Upload size={15} />
-                Pilih File Excel
-              </Button>
-            </div>
-
-            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="d-none" onChange={handleFileChange} />
-
-            {fileName && !parseError && <p className="small text-muted mb-0">File terakhir dipilih: {fileName}</p>}
-
-            {parseError && (
-              <Alert variant="danger" className="text-start mt-3 mb-0">
-                <AlertTriangle size={15} className="me-2" />
-                {parseError}
-              </Alert>
-            )}
-
-            <Alert variant="light" className="text-start mt-4 mb-0" style={{ backgroundColor: "var(--airmail-pale)", border: "none" }}>
-              <div className="fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}>
-                Catatan kolom:
-              </div>
-              <ul className="mb-0 ps-3" style={{ color: "var(--airmail-ink)", opacity: 0.75, fontSize: "0.78rem" }}>
-                <li>
-                  <code>role</code> harus salah satu dari: {ROLE_VALUES.join(", ")}
-                </li>
-                <li>
-                  <code>default_location</code> diisi <strong>nama lokasi</strong> persis seperti di Manajemen Lokasi (huruf besar/kecil
-                  tidak masalah)
-                </li>
-                <li>
-                  <code>status</code> diisi <code>aktif</code> atau <code>nonaktif</code> (kosongkan untuk default aktif)
-                </li>
-              </ul>
-            </Alert>
+        <Modal.Body>
+          <div
+            className="d-flex flex-wrap align-items-center gap-3 mb-4 pb-3"
+            style={{ borderBottom: "1px solid var(--airmail-pale)" }}
+          >
+            <StepBadge active={step === "select"} done={step !== "select"}>
+              1. Pilih File
+            </StepBadge>
+            <span style={{ opacity: 0.3 }}>→</span>
+            <StepBadge active={step === "preview"} done={step === "result"}>
+              2. Periksa Data
+            </StepBadge>
+            <span style={{ opacity: 0.3 }}>→</span>
+            <StepBadge active={step === "result"} done={false}>
+              3. Hasil Import
+            </StepBadge>
           </div>
-        )}
 
-        {step === "preview" && (
-          <div>
-            <div className="d-flex flex-wrap gap-3 mb-3">
-              <Alert variant="success" className="mb-0 py-2 px-3 d-flex align-items-center gap-2" style={{ fontSize: "0.84rem" }}>
-                <CheckCircle2 size={16} />
-                <strong>{validRows.length}</strong> baris siap diimpor
-              </Alert>
-              {invalidRows.length > 0 && (
-                <Alert variant="danger" className="mb-0 py-2 px-3 d-flex align-items-center gap-2" style={{ fontSize: "0.84rem" }}>
-                  <AlertTriangle size={16} />
-                  <strong>{invalidRows.length}</strong> baris bermasalah (tidak akan diimpor)
+          {step === "select" && (
+            <div className="text-center py-4">
+              <p
+                className="body-font mb-3"
+                style={{
+                  color: "var(--airmail-ink)",
+                  opacity: 0.7,
+                  fontSize: "0.88rem",
+                }}
+              >
+                Unggah file Excel (.xlsx) berisi data user yang akan dibuat. Kolom wajib:{" "}
+                <strong>{EXPECTED_HEADERS.join(", ")}</strong>.
+              </p>
+
+              <div className="d-flex flex-column flex-sm-row justify-content-center gap-2 mb-3">
+                <Button
+                  variant="outline-secondary"
+                  className="d-inline-flex align-items-center justify-content-center gap-2"
+                  onClick={downloadTemplate}
+                >
+                  <Download size={15} />
+                  Download Template
+                </Button>
+
+                <Button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="d-inline-flex align-items-center justify-content-center gap-2"
+                  style={{
+                    backgroundColor: "var(--airmail-mid)",
+                    borderColor: "var(--airmail-mid)",
+                  }}
+                >
+                  <Upload size={15} />
+                  Pilih File Excel
+                </Button>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="d-none"
+                onChange={handleFileChange}
+              />
+
+              {fileName && !parseError && <p className="small text-muted mb-0">File terakhir dipilih: {fileName}</p>}
+
+              {parseError && (
+                <Alert variant="danger" className="text-start mt-3 mb-0">
+                  <AlertTriangle size={15} className="me-2" />
+                  {parseError}
                 </Alert>
               )}
-            </div>
 
-            <div style={{ maxHeight: 420, overflowY: "auto", border: "1px solid var(--airmail-pale)", borderRadius: 8 }}>
-              <Table responsive size="sm" className="mb-0" style={{ fontSize: "0.8rem" }}>
-                <thead style={{ position: "sticky", top: 0, backgroundColor: "var(--airmail-pale)" }}>
-                  <tr>
-                    <th>Baris</th>
-                    <th>Status</th>
-                    <th>ID Pegawai</th>
-                    <th>Nama</th>
-                    <th>Role</th>
-                    <th>Lokasi</th>
-                    <th>Catatan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {parsedRows.map((row) => (
-                    <tr key={row.rowNumber} style={{ backgroundColor: row.isValid ? "transparent" : "#fff5f3" }}>
-                      <td>{row.rowNumber}</td>
-                      <td>
-                        {row.isValid ? (
-                          <span className="status-stamp status-stamp--done">Valid</span>
-                        ) : (
-                          <span className="status-stamp status-stamp--urgent">Error</span>
-                        )}
-                      </td>
-                      <td>{row.payload.employee_id || "-"}</td>
-                      <td>{row.payload.name || "-"}</td>
-                      <td>{row.payload.role || "-"}</td>
-                      <td>{row.payload._locationLabel}</td>
-                      <td style={{ color: "#c8482a" }}>{row.errors.length > 0 ? row.errors.join("; ") : "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-
-            {isSubmitting && (
-              <div className="mt-3">
-                <div className="d-flex justify-content-between small text-muted mb-1">
-                  <span>Mengimpor user...</span>
-                  <span>
-                    {submitProgress.done} / {submitProgress.total}
-                  </span>
+              <Alert
+                variant="light"
+                className="text-start mt-4 mb-0"
+                style={{
+                  backgroundColor: "var(--airmail-pale)",
+                  border: "none",
+                }}
+              >
+                <div className="fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.82rem" }}>
+                  Catatan kolom:
                 </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div
-                    className="progress-bar"
+                <ul
+                  className="mb-0 ps-3"
+                  style={{
+                    color: "var(--airmail-ink)",
+                    opacity: 0.75,
+                    fontSize: "0.78rem",
+                  }}
+                >
+                  <li>
+                    <code>role</code> harus salah satu dari: {ROLE_VALUES.join(", ")}
+                  </li>
+                  <li>
+                    <code>default_location</code> diisi <strong>nama lokasi</strong> persis seperti di Manajemen Lokasi
+                    (huruf besar/kecil tidak masalah)
+                  </li>
+                  <li>
+                    <code>status</code> diisi <code>aktif</code> atau <code>nonaktif</code> (kosongkan untuk default
+                    aktif)
+                  </li>
+                </ul>
+              </Alert>
+            </div>
+          )}
+
+          {step === "preview" && (
+            <div>
+              <div className="d-flex flex-wrap gap-3 mb-3">
+                <Alert
+                  variant="success"
+                  className="mb-0 py-2 px-3 d-flex align-items-center gap-2"
+                  style={{ fontSize: "0.84rem" }}
+                >
+                  <CheckCircle2 size={16} />
+                  <strong>{validRows.length}</strong> baris siap diimpor
+                </Alert>
+                {invalidRows.length > 0 && (
+                  <Alert
+                    variant="danger"
+                    className="mb-0 py-2 px-3 d-flex align-items-center gap-2"
+                    style={{ fontSize: "0.84rem" }}
+                  >
+                    <AlertTriangle size={16} />
+                    <strong>{invalidRows.length}</strong> baris bermasalah (tidak akan diimpor)
+                  </Alert>
+                )}
+              </div>
+
+              <div
+                style={{
+                  maxHeight: 420,
+                  overflowY: "auto",
+                  border: "1px solid var(--airmail-pale)",
+                  borderRadius: 8,
+                }}
+              >
+                <Table responsive size="sm" className="mb-0" style={{ fontSize: "0.8rem" }}>
+                  <thead
                     style={{
-                      width: `${submitProgress.total ? (submitProgress.done / submitProgress.total) * 100 : 0}%`,
-                      backgroundColor: "var(--airmail-mid)",
+                      position: "sticky",
+                      top: 0,
+                      backgroundColor: "var(--airmail-pale)",
                     }}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {step === "result" && (
-          <div>
-            <div className="d-flex flex-wrap gap-3 mb-3">
-              <Alert variant="success" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
-                <strong>{results.filter((r) => r.success).length}</strong> user berhasil dibuat
-              </Alert>
-              {results.some((r) => !r.success) && (
-                <Alert variant="danger" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
-                  <strong>{results.filter((r) => !r.success).length}</strong> user gagal dibuat
-                </Alert>
-              )}
-              {invalidRows.length > 0 && (
-                <Alert variant="secondary" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
-                  <strong>{invalidRows.length}</strong> baris dilewati (tidak valid)
-                </Alert>
-              )}
-            </div>
-
-            <div style={{ maxHeight: 380, overflowY: "auto", border: "1px solid var(--airmail-pale)", borderRadius: 8 }}>
-              <Table responsive size="sm" className="mb-0" style={{ fontSize: "0.8rem" }}>
-                <thead style={{ position: "sticky", top: 0, backgroundColor: "var(--airmail-pale)" }}>
-                  <tr>
-                    <th>Baris</th>
-                    <th>Nama</th>
-                    <th>Status</th>
-                    <th>Keterangan</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((result) => (
-                    <tr key={result.rowNumber}>
-                      <td>{result.rowNumber}</td>
-                      <td>{result.name}</td>
-                      <td>
-                        {result.success ? (
-                          <span className="status-stamp status-stamp--done">Berhasil</span>
-                        ) : (
-                          <span className="status-stamp status-stamp--urgent">Gagal</span>
-                        )}
-                      </td>
-                      <td>{result.message}</td>
+                  >
+                    <tr>
+                      <th>Baris</th>
+                      <th>Status</th>
+                      <th>ID Pegawai</th>
+                      <th>Nama</th>
+                      <th>Role</th>
+                      <th>Lokasi</th>
+                      <th>Catatan</th>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
+                  </thead>
+                  <tbody>
+                    {parsedRows.map((row) => (
+                      <tr
+                        key={row.rowNumber}
+                        style={{
+                          backgroundColor: row.isValid ? "transparent" : "#fff5f3",
+                        }}
+                      >
+                        <td>{row.rowNumber}</td>
+                        <td>
+                          {row.isValid ? (
+                            <span className="status-stamp status-stamp--done">Valid</span>
+                          ) : (
+                            <span className="status-stamp status-stamp--urgent">Error</span>
+                          )}
+                        </td>
+                        <td>{row.payload.employee_id || "-"}</td>
+                        <td>{row.payload.name || "-"}</td>
+                        <td>{row.payload.role || "-"}</td>
+                        <td>{row.payload._locationLabel}</td>
+                        <td style={{ color: "#c8482a" }}>{row.errors.length > 0 ? row.errors.join("; ") : "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
             </div>
-          </div>
-        )}
-      </Modal.Body>
+          )}
 
-      <Modal.Footer>
-        {step === "select" && (
-          <Button variant="light" onClick={handleClose}>
-            <X size={15} className="me-1" />
-            Tutup
-          </Button>
-        )}
+          {step === "result" && (
+            <div>
+              <div className="d-flex flex-wrap gap-3 mb-3">
+                <Alert variant="success" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
+                  <strong>{results.filter((r) => r.success).length}</strong> user berhasil dibuat
+                </Alert>
+                {results.some((r) => !r.success) && (
+                  <Alert variant="danger" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
+                    <strong>{results.filter((r) => !r.success).length}</strong> user gagal dibuat
+                  </Alert>
+                )}
+                {invalidRows.length > 0 && (
+                  <Alert variant="secondary" className="mb-0 py-2 px-3" style={{ fontSize: "0.84rem" }}>
+                    <strong>{invalidRows.length}</strong> baris dilewati (tidak valid)
+                  </Alert>
+                )}
+              </div>
 
-        {step === "preview" && (
-          <>
-            <Button variant="light" onClick={resetState} disabled={isSubmitting}>
-              Ganti File
+              <div
+                style={{
+                  maxHeight: 380,
+                  overflowY: "auto",
+                  border: "1px solid var(--airmail-pale)",
+                  borderRadius: 8,
+                }}
+              >
+                <Table responsive size="sm" className="mb-0" style={{ fontSize: "0.8rem" }}>
+                  <thead
+                    style={{
+                      position: "sticky",
+                      top: 0,
+                      backgroundColor: "var(--airmail-pale)",
+                    }}
+                  >
+                    <tr>
+                      <th>Baris</th>
+                      <th>Nama</th>
+                      <th>Status</th>
+                      <th>Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {results.map((result) => (
+                      <tr key={result.rowNumber}>
+                        <td>{result.rowNumber}</td>
+                        <td>{result.name}</td>
+                        <td>
+                          {result.success ? (
+                            <span className="status-stamp status-stamp--done">Berhasil</span>
+                          ) : (
+                            <span className="status-stamp status-stamp--urgent">Gagal</span>
+                          )}
+                        </td>
+                        <td>{result.message}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            </div>
+          )}
+        </Modal.Body>
+
+        <Modal.Footer>
+          {step === "select" && (
+            <Button variant="light" onClick={handleClose}>
+              <X size={15} className="me-1" />
+              Tutup
             </Button>
+          )}
+
+          {step === "preview" && (
+            <>
+              <Button variant="light" onClick={resetState} disabled={isSubmitting}>
+                Ganti File
+              </Button>
+              <Button
+                onClick={handleSubmitImport}
+                disabled={isSubmitting || validRows.length === 0}
+                style={{
+                  backgroundColor: "var(--airmail-mid)",
+                  borderColor: "var(--airmail-mid)",
+                }}
+              >
+                {isSubmitting ? "Mengimpor..." : `Impor ${validRows.length} User`}
+              </Button>
+            </>
+          )}
+
+          {step === "result" && (
             <Button
-              onClick={handleSubmitImport}
-              disabled={isSubmitting || validRows.length === 0}
-              style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
+              onClick={handleFinish}
+              style={{
+                backgroundColor: "var(--airmail-mid)",
+                borderColor: "var(--airmail-mid)",
+              }}
             >
-              {isSubmitting ? "Mengimpor..." : `Impor ${validRows.length} User`}
+              Selesai
             </Button>
-          </>
-        )}
-
-        {step === "result" && (
-          <Button onClick={handleFinish} style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}>
-            Selesai
-          </Button>
-        )}
-      </Modal.Footer>
-    </Modal>
+          )}
+        </Modal.Footer>
+      </Modal>
+    </>
   );
 }
