@@ -24,9 +24,8 @@ import UserRolesModal from "../components/UserRolesModal";
 import {
   createAdminUser,
   deleteAdminUser,
+  getAllAdminUsers,
   getAdminLocations,
-  getAdminUsers,
-  getAllUserRoleAssignments,
   getApiErrorMessage,
   unwrapRows,
   updateAdminUser,
@@ -46,32 +45,26 @@ const EMPTY_FORM = {
   is_active: true,
 };
 
-function mergeUsersWithRoles(users, assignments) {
-  const rolesByUserId = new Map();
-
-  assignments.forEach((assignment) => {
-    const userId = assignment.user_id || assignment.user?.id;
-    if (!userId) return;
-
-    if (!rolesByUserId.has(userId)) rolesByUserId.set(userId, []);
-    rolesByUserId.get(userId).push(assignment.role);
-  });
-
+function normalizeUsersWithRoles(users) {
   return users.map((user) => ({
     ...user,
     roles: [
-      ...new Set([
-        user.role,
-        ...(Array.isArray(user.roles) ? user.roles : []),
-        ...(Array.isArray(user.userRoles) ? user.userRoles.map((item) => item.role) : []),
-        ...(rolesByUserId.get(user.id) || []),
-      ].filter(Boolean)),
+      ...new Set(
+        [
+          user.role,
+          ...(Array.isArray(user.roles) ? user.roles : []),
+          ...(Array.isArray(user.userRoles)
+            ? user.userRoles.map((item) => item.role)
+            : []),
+        ].filter(Boolean),
+      ),
     ],
   }));
 }
 
 export default function AdminUsersPage() {
   const [rows, setRows] = useState([]);
+  const [totalUsers, setTotalUsers] = useState(0);
   const [locations, setLocations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -85,12 +78,23 @@ export default function AdminUsersPage() {
   const [showRolesModal, setShowRolesModal] = useState(false);
 
   const locationNameById = useMemo(
-    () => new Map(locations.map((location) => [location.id, `${location.code || "-"} — ${location.name}`])),
+    () =>
+      new Map(
+        locations.map((location) => [
+          location.id,
+          `${location.code || "-"} — ${location.name}`,
+        ]),
+      ),
     [locations],
   );
 
   const existingEmployeeIds = useMemo(
-    () => new Set(rows.map((row) => String(row.employee_id || "").toLowerCase()).filter(Boolean)),
+    () =>
+      new Set(
+        rows
+          .map((row) => String(row.employee_id || "").toLowerCase())
+          .filter(Boolean),
+      ),
     [rows],
   );
 
@@ -99,17 +103,16 @@ export default function AdminUsersPage() {
     setPageError("");
 
     try {
-      const [usersResponse, locationsResponse, roleAssignmentsResponse] = await Promise.all([
-        getAdminUsers(),
+      const [usersResult, locationsResponse] = await Promise.all([
+        getAllAdminUsers(),
         getAdminLocations({ is_active: true }),
-        getAllUserRoleAssignments(),
       ]);
 
-      setRows(
-        mergeUsersWithRoles(
-          unwrapRows(usersResponse),
-          unwrapRows(roleAssignmentsResponse),
-        ),
+      const normalizedUsers = normalizeUsersWithRoles(usersResult.rows);
+
+      setRows(normalizedUsers);
+      setTotalUsers(
+        usersResult.pagination?.totalData ?? normalizedUsers.length,
       );
       setLocations(unwrapRows(locationsResponse));
     } catch (error) {
@@ -149,7 +152,8 @@ export default function AdminUsersPage() {
       role: row.role || "user",
       phone: row.phone || "",
       position: row.position || "",
-      default_location_id: row.default_location_id || row.defaultLocation?.id || "",
+      default_location_id:
+        row.default_location_id || row.defaultLocation?.id || "",
       is_active: row.is_active !== false,
     });
     setModalMode("edit");
@@ -282,9 +286,13 @@ export default function AdminUsersPage() {
         field: "roles",
         minWidth: 280,
         cellRenderer: (params) => (
-          <RoleBadges roles={params.data?.roles} defaultRole={params.data?.role} />
+          <RoleBadges
+            roles={params.data?.roles}
+            defaultRole={params.data?.role}
+          />
         ),
-        filterValueGetter: (params) => params.data?.roles?.join(" ") || params.data?.role || "",
+        filterValueGetter: (params) =>
+          params.data?.roles?.join(" ") || params.data?.role || "",
       },
       {
         headerName: "Telepon",
@@ -352,7 +360,10 @@ export default function AdminUsersPage() {
       subtitle="Kelola akun, role default, multi-role, lokasi, dan status akses pengguna."
       actions={
         <div className="d-flex flex-wrap gap-2">
-          <GhostButton icon={FileSpreadsheet} onClick={() => setShowImportModal(true)}>
+          <GhostButton
+            icon={FileSpreadsheet}
+            onClick={() => setShowImportModal(true)}
+          >
             Import Excel
           </GhostButton>
           <PrimaryButton icon={Plus} onClick={openCreateModal}>
@@ -366,7 +377,7 @@ export default function AdminUsersPage() {
           <AdminMetricCard
             icon={Users}
             label="Total Pengguna"
-            value={rows.length}
+            value={totalUsers}
             helper="Semua akun terdaftar"
           />
         </div>
@@ -484,7 +495,11 @@ export default function AdminUsersPage() {
 
               <div className="col-12 col-md-6">
                 <Form.Label>Role Default</Form.Label>
-                <Form.Select name="role" value={form.role} onChange={handleChange}>
+                <Form.Select
+                  name="role"
+                  value={form.role}
+                  onChange={handleChange}
+                >
                   {ROLE_OPTIONS.map((role) => (
                     <option key={role} value={role}>
                       {humanize(role)}
@@ -555,7 +570,10 @@ export default function AdminUsersPage() {
             <Button
               type="submit"
               disabled={saving}
-              style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
+              style={{
+                backgroundColor: "var(--airmail-mid)",
+                borderColor: "var(--airmail-mid)",
+              }}
             >
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
@@ -563,7 +581,12 @@ export default function AdminUsersPage() {
         </Form>
       </Modal>
 
-      <Modal show={modalMode === "detail"} onHide={closeModal} centered size="lg">
+      <Modal
+        show={modalMode === "detail"}
+        onHide={closeModal}
+        centered
+        size="lg"
+      >
         <Modal.Header closeButton>
           <Modal.Title className="header-font fw-bold">Detail User</Modal.Title>
         </Modal.Header>
@@ -581,15 +604,21 @@ export default function AdminUsersPage() {
                 [
                   "Lokasi Default",
                   selectedRow.defaultLocation?.name ||
-                  locationNameById.get(selectedRow.default_location_id),
+                    locationNameById.get(selectedRow.default_location_id),
                 ],
-                ["Status", selectedRow.is_active !== false ? "Aktif" : "Nonaktif"],
+                [
+                  "Status",
+                  selectedRow.is_active !== false ? "Aktif" : "Nonaktif",
+                ],
                 ["Dibuat", formatDateTime(selectedRow.created_at)],
                 ["Diperbarui", formatDateTime(selectedRow.updated_at)],
               ].map(([label, value]) => (
                 <div className="col-12 col-md-6" key={label}>
                   <div className="small text-muted">{label}</div>
-                  <div className="fw-semibold" style={{ color: "var(--airmail-ink)" }}>
+                  <div
+                    className="fw-semibold"
+                    style={{ color: "var(--airmail-ink)" }}
+                  >
                     {value || "-"}
                   </div>
                 </div>
@@ -611,8 +640,9 @@ export default function AdminUsersPage() {
         <Modal.Body>
           {modalError && <Alert variant="danger">{modalError}</Alert>}
           <p className="mb-0">
-            Data <strong>{selectedRow?.name}</strong> akan dihapus permanen. Backend dapat menolak
-            penghapusan apabila akun masih terhubung ke data operasional.
+            Data <strong>{selectedRow?.name}</strong> akan dihapus permanen.
+            Backend dapat menolak penghapusan apabila akun masih terhubung ke
+            data operasional.
           </p>
         </Modal.Body>
         <Modal.Footer>

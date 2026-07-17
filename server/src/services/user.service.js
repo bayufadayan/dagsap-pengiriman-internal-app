@@ -38,12 +38,17 @@ const buildUserSearchWhere = (q = '') => {
 };
 
 const serializeUser = (model) => {
-  const plainUser = typeof model?.toJSON === 'function' ? model.toJSON() : model;
+  const plainUser =
+    typeof model?.toJSON === 'function' ? model.toJSON() : model;
   if (!plainUser) return null;
 
-  const userRoles = Array.isArray(plainUser.userRoles) ? plainUser.userRoles : [];
+  const userRoles = Array.isArray(plainUser.userRoles)
+    ? plainUser.userRoles
+    : [];
   const roles = [
-    ...new Set([plainUser.role, ...userRoles.map((item) => item.role)].filter(Boolean)),
+    ...new Set(
+      [plainUser.role, ...userRoles.map((item) => item.role)].filter(Boolean),
+    ),
   ];
 
   return {
@@ -91,7 +96,11 @@ export const getProfileService = async (userId) => {
   ]);
 
   const roles = [
-    ...new Set([plainUser.role, ...userRolesData.map((item) => item.role)].filter(Boolean)),
+    ...new Set(
+      [plainUser.role, ...userRolesData.map((item) => item.role)].filter(
+        Boolean,
+      ),
+    ),
   ];
 
   return {
@@ -195,7 +204,13 @@ export const searchUsersService = async ({
   return users.map(serializeUser);
 };
 
-export const getAllUsersService = async ({ q, role, is_active, page, limit }) => {
+export const getAllUsersService = async ({
+  q,
+  role,
+  is_active,
+  page,
+  limit,
+}) => {
   const offset = (page - 1) * limit;
   const where = {
     ...buildUserSearchWhere(q),
@@ -215,7 +230,10 @@ export const getAllUsersService = async ({ q, role, is_active, page, limit }) =>
     attributes: USER_SAFE_ATTRIBUTES,
     include: USER_LIST_INCLUDE,
     distinct: true,
-    order: [['created_at', 'DESC']],
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
     limit,
     offset,
   });
