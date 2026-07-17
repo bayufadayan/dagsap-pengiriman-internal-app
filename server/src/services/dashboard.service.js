@@ -87,6 +87,172 @@ const mapIncomingShipment = (shipment) => {
   };
 };
 
+const ADMIN_ACTIVE_TRIP_STATUSES = [
+  DRIVER_TRIP_STATUS.PREPARING,
+  DRIVER_TRIP_STATUS.DEPARTED,
+  DRIVER_TRIP_STATUS.ARRIVED,
+];
+
+const ADMIN_NON_ACTIVE_SHIPMENT_STATUSES = [
+  SHIPMENT_STATUS.CONFIRMED,
+  SHIPMENT_STATUS.COMPLETED,
+  SHIPMENT_STATUS.CANCELLED,
+];
+
+const ADMIN_COMPLETED_SHIPMENT_STATUSES = [SHIPMENT_STATUS.CONFIRMED, SHIPMENT_STATUS.COMPLETED];
+
+const adminUserAttributes = ['id', 'employee_id', 'name'];
+const adminBoxAttributes = ['id', 'code', 'status'];
+
+const adminRecentShipmentInclude = [
+  {
+    model: Location,
+    as: 'originLocation',
+    attributes: locationAttributes,
+    required: false,
+  },
+  {
+    model: Location,
+    as: 'destinationLocation',
+    attributes: locationAttributes,
+    required: false,
+  },
+];
+
+const adminRecentTripInclude = [
+  {
+    model: User,
+    as: 'driver',
+    attributes: adminUserAttributes,
+    required: false,
+  },
+  {
+    model: Box,
+    as: 'box',
+    attributes: adminBoxAttributes,
+    required: false,
+  },
+  {
+    model: Location,
+    as: 'fromLocation',
+    attributes: locationAttributes,
+    required: false,
+  },
+  {
+    model: Location,
+    as: 'toLocation',
+    attributes: locationAttributes,
+    required: false,
+  },
+];
+
+export const getAdminDashboardDataService = async () => {
+  const [
+    totalUsers,
+    activeShipments,
+    completedShipments,
+    activeTrips,
+    openBoxes,
+    activeLocations,
+    totalBoxes,
+    recentShipmentRows,
+    recentTripRows,
+  ] = await Promise.all([
+    User.count(),
+
+    Shipment.count({
+      where: {
+        status: {
+          [Op.notIn]: ADMIN_NON_ACTIVE_SHIPMENT_STATUSES,
+        },
+      },
+    }),
+
+    Shipment.count({
+      where: {
+        status: {
+          [Op.in]: ADMIN_COMPLETED_SHIPMENT_STATUSES,
+        },
+      },
+    }),
+
+    DriverTrip.count({
+      where: {
+        status: {
+          [Op.in]: ADMIN_ACTIVE_TRIP_STATUSES,
+        },
+      },
+    }),
+
+    Box.count({
+      where: {
+        status: BOXES_STATUS.OPEN,
+      },
+    }),
+
+    Location.count({
+      where: {
+        is_active: true,
+      },
+    }),
+
+    Box.count(),
+
+    Shipment.findAll({
+      attributes: [
+        'id',
+        'code',
+        'sender_name',
+        'recipient_name',
+        'origin_location_id',
+        'destination_location_id',
+        'status',
+        'created_at',
+      ],
+      include: adminRecentShipmentInclude,
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
+      limit: 20,
+    }),
+
+    DriverTrip.findAll({
+      attributes: [
+        'id',
+        'code',
+        'driver_id',
+        'box_id',
+        'from_location_id',
+        'to_location_id',
+        'status',
+        'departed_at',
+        'created_at',
+      ],
+      include: adminRecentTripInclude,
+      order: [
+        ['created_at', 'DESC'],
+        ['id', 'DESC'],
+      ],
+      limit: 20,
+    }),
+  ]);
+
+  return {
+    stats: {
+      total_users: totalUsers,
+      active_shipments: activeShipments,
+      completed_shipments: completedShipments,
+      active_trips: activeTrips,
+      open_boxes: openBoxes,
+      active_locations: activeLocations,
+      total_boxes: totalBoxes,
+    },
+    recent_shipments: recentShipmentRows.map((shipment) => shipment.get({ plain: true })),
+    recent_trips: recentTripRows.map((trip) => trip.get({ plain: true })),
+  };
+};
+
 export const getUserDashboardDataService = async (userId) => {
   const [
     activeShipments,

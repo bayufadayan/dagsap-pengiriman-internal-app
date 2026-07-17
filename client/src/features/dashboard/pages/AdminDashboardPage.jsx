@@ -5,15 +5,9 @@ import { AgGridReact } from "ag-grid-react";
 import { Alert, Spinner } from "react-bootstrap";
 import { Boxes, ClipboardList, Download, MapPinned, Package, RefreshCcw, Route, Users } from "lucide-react";
 
-import axiosInstance from "@/lib/api/axiosInstance";
 import AdminPageShell from "@/features/admin/components/AdminPageShell";
+import { getDashboardAdminRequest } from "../api/dashboardApi";
 
-function normalizeRows(response) {
-  const data = response?.data?.data;
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.rows)) return data.rows;
-  return [];
-}
 function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
   return error?.response?.data?.message || error?.message || fallback;
 }
@@ -64,16 +58,31 @@ function MetricCard({ icon: Icon, label, value, helper, tone = "default" }) {
   return (
     <div
       className="h-100 bg-white"
-      style={{ border: "1px solid var(--airmail-pale)", borderRadius: 12, padding: "1rem" }}
+      style={{
+        border: "1px solid var(--airmail-pale)",
+        borderRadius: 12,
+        padding: "1rem",
+      }}
     >
       <div className="d-flex align-items-start justify-content-between gap-3">
         <div>
-          <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: ".78rem" }}>
+          <p
+            className="body-font mb-1"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.62,
+              fontSize: ".78rem",
+            }}
+          >
             {label}
           </p>
           <div
             className="header-font fw-bold"
-            style={{ color: "var(--airmail-ink)", fontSize: "1.4rem", lineHeight: 1.1 }}
+            style={{
+              color: "var(--airmail-ink)",
+              fontSize: "1.4rem",
+              lineHeight: 1.1,
+            }}
           >
             {value}
           </div>
@@ -81,14 +90,27 @@ function MetricCard({ icon: Icon, label, value, helper, tone = "default" }) {
         {Icon && (
           <div
             className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: s.bg, color: s.color }}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              backgroundColor: s.bg,
+              color: s.color,
+            }}
           >
             <Icon size={18} />
           </div>
         )}
       </div>
       {helper && (
-        <p className="body-font mb-0 mt-2" style={{ color: "var(--airmail-ink)", opacity: 0.58, fontSize: ".76rem" }}>
+        <p
+          className="body-font mb-0 mt-2"
+          style={{
+            color: "var(--airmail-ink)",
+            opacity: 0.58,
+            fontSize: ".76rem",
+          }}
+        >
           {helper}
         </p>
       )}
@@ -123,7 +145,14 @@ function GridCard({ title, subtitle, rows, columns, loading, gridRef, fileName }
           <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.04rem" }}>
             {title}
           </h2>
-          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: ".8rem" }}>
+          <p
+            className="body-font mb-0"
+            style={{
+              color: "var(--airmail-ink)",
+              opacity: 0.62,
+              fontSize: ".8rem",
+            }}
+          >
             {subtitle}
           </p>
         </div>
@@ -159,7 +188,12 @@ function GridCard({ title, subtitle, rows, columns, loading, gridRef, fileName }
             ref={gridRef}
             rowData={rows}
             columnDefs={columns}
-            defaultColDef={{ sortable: true, filter: true, resizable: true, minWidth: 130 }}
+            defaultColDef={{
+              sortable: true,
+              filter: true,
+              resizable: true,
+              minWidth: 130,
+            }}
             pagination
             paginationPageSize={5}
             paginationPageSizeSelector={[5, 10, 20]}
@@ -174,33 +208,39 @@ function GridCard({ title, subtitle, rows, columns, loading, gridRef, fileName }
   );
 }
 
+const EMPTY_ADMIN_STATS = {
+  total_users: 0,
+  active_shipments: 0,
+  completed_shipments: 0,
+  active_trips: 0,
+  open_boxes: 0,
+  active_locations: 0,
+  total_boxes: 0,
+};
+
 export default function AdminDashboardPage() {
   const shipmentGridRef = useRef(null);
   const tripGridRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [users, setUsers] = useState([]);
-  const [locations, setLocations] = useState([]);
+  const [stats, setStats] = useState(EMPTY_ADMIN_STATS);
   const [shipments, setShipments] = useState([]);
   const [trips, setTrips] = useState([]);
-  const [boxes, setBoxes] = useState([]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
+
     try {
-      const [usersRes, locationsRes, shipmentsRes, tripsRes, boxesRes] = await Promise.all([
-        axiosInstance.get("/users", { params: { page: 1, limit: 100 } }),
-        axiosInstance.get("/locations", { params: { page: 1, limit: 100 } }),
-        axiosInstance.get("/shipments", { params: { page: 1, limit: 100 } }),
-        axiosInstance.get("/driver-trips", { params: { page: 1, limit: 100 } }),
-        axiosInstance.get("/boxes", { params: { page: 1, limit: 100 } }),
-      ]);
-      setUsers(normalizeRows(usersRes));
-      setLocations(normalizeRows(locationsRes));
-      setShipments(normalizeRows(shipmentsRes));
-      setTrips(normalizeRows(tripsRes));
-      setBoxes(normalizeRows(boxesRes));
+      const response = await getDashboardAdminRequest();
+      const data = response?.data ?? {};
+
+      setStats({
+        ...EMPTY_ADMIN_STATS,
+        ...(data.stats ?? {}),
+      });
+      setShipments(Array.isArray(data.recent_shipments) ? data.recent_shipments : []);
+      setTrips(Array.isArray(data.recent_trips) ? data.recent_trips : []);
     } catch (err) {
       setError(getErrorMessage(err, "Gagal mengambil data dashboard admin."));
     } finally {
@@ -212,12 +252,6 @@ export default function AdminDashboardPage() {
     loadData();
   }, [loadData]);
 
-  const locationNameById = useMemo(() => new Map(locations.map((l) => [l.id, l.name])), [locations]);
-  const activeShipments = shipments.filter((s) => !["completed", "confirmed", "cancelled"].includes(s.status)).length;
-  const doneShipments = shipments.filter((s) => ["completed", "confirmed"].includes(s.status)).length;
-  const activeTrips = trips.filter((t) => ["preparing", "departed", "arrived"].includes(t.status)).length;
-  const openBoxes = boxes.filter((b) => b.status === "open").length;
-
   const shipmentColumns = useMemo(
     () => [
       { headerName: "Kode", field: "code", pinned: "left", minWidth: 170 },
@@ -226,39 +260,62 @@ export default function AdminDashboardPage() {
       {
         headerName: "Asal",
         field: "origin_location_id",
-        valueGetter: (p) => p.data?.originLocation?.name || locationNameById.get(p.data?.origin_location_id) || "-",
+        valueGetter: (p) => p.data?.originLocation?.name || "-",
       },
       {
         headerName: "Tujuan",
         field: "destination_location_id",
-        valueGetter: (p) =>
-          p.data?.destinationLocation?.name || locationNameById.get(p.data?.destination_location_id) || "-",
+        valueGetter: (p) => p.data?.destinationLocation?.name || "-",
       },
-      { headerName: "Status", field: "status", cellRenderer: (p) => <StatusBadge value={p.value} /> },
-      { headerName: "Dibuat", field: "created_at", valueFormatter: (p) => formatDateTime(p.value) },
+      {
+        headerName: "Status",
+        field: "status",
+        cellRenderer: (p) => <StatusBadge value={p.value} />,
+      },
+      {
+        headerName: "Dibuat",
+        field: "created_at",
+        valueFormatter: (p) => formatDateTime(p.value),
+      },
     ],
-    [locationNameById],
+    [],
   );
 
   const tripColumns = useMemo(
     () => [
       { headerName: "Kode", field: "code", pinned: "left", minWidth: 160 },
-      { headerName: "Driver", field: "driver_id", valueGetter: (p) => p.data?.driver?.name || "-" },
-      { headerName: "Box", field: "box_id", valueGetter: (p) => p.data?.box?.code || "-" },
+      {
+        headerName: "Driver",
+        field: "driver_id",
+        valueGetter: (p) => p.data?.driver?.name || "-",
+      },
+      {
+        headerName: "Box",
+        field: "box_id",
+        valueGetter: (p) => p.data?.box?.code || "-",
+      },
       {
         headerName: "Dari",
         field: "from_location_id",
-        valueGetter: (p) => p.data?.fromLocation?.name || locationNameById.get(p.data?.from_location_id) || "-",
+        valueGetter: (p) => p.data?.fromLocation?.name || "-",
       },
       {
         headerName: "Ke",
         field: "to_location_id",
-        valueGetter: (p) => p.data?.toLocation?.name || locationNameById.get(p.data?.to_location_id) || "-",
+        valueGetter: (p) => p.data?.toLocation?.name || "-",
       },
-      { headerName: "Status", field: "status", cellRenderer: (p) => <StatusBadge value={p.value} /> },
-      { headerName: "Berangkat", field: "departed_at", valueFormatter: (p) => formatDateTime(p.value) },
+      {
+        headerName: "Status",
+        field: "status",
+        cellRenderer: (p) => <StatusBadge value={p.value} />,
+      },
+      {
+        headerName: "Berangkat",
+        field: "departed_at",
+        valueFormatter: (p) => formatDateTime(p.value),
+      },
     ],
-    [locationNameById],
+    [],
   );
 
   return (
@@ -282,7 +339,7 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={Package}
             label="Kiriman Aktif"
-            value={loading ? "..." : activeShipments}
+            value={loading ? "..." : stats.active_shipments}
             helper="Belum selesai/confirmed"
             tone="primary"
           />
@@ -291,7 +348,7 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={Route}
             label="Trip Berjalan"
-            value={loading ? "..." : activeTrips}
+            value={loading ? "..." : stats.active_trips}
             helper="Preparing sampai arrived"
           />
         </div>
@@ -299,7 +356,7 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={Boxes}
             label="Box Open"
-            value={loading ? "..." : openBoxes}
+            value={loading ? "..." : stats.open_boxes}
             helper="Masih bisa diisi"
             tone="warning"
           />
@@ -308,20 +365,20 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={ClipboardList}
             label="Kiriman Selesai"
-            value={loading ? "..." : doneShipments}
+            value={loading ? "..." : stats.completed_shipments}
             helper="Confirmed/completed"
           />
         </div>
       </div>
       <div className="row g-3 mb-4">
         <div className="col-12 col-md-4">
-          <MetricCard icon={Users} label="Pengguna" value={loading ? "..." : users.length} helper="Semua role" />
+          <MetricCard icon={Users} label="Pengguna" value={loading ? "..." : stats.total_users} helper="Semua role" />
         </div>
         <div className="col-12 col-md-4">
           <MetricCard
             icon={MapPinned}
             label="Lokasi Aktif"
-            value={loading ? "..." : locations.filter((l) => l.is_active !== false).length}
+            value={loading ? "..." : stats.active_locations}
             helper="Office, factory, other"
           />
         </div>
@@ -329,7 +386,7 @@ export default function AdminDashboardPage() {
           <MetricCard
             icon={Boxes}
             label="Total Box"
-            value={loading ? "..." : boxes.length}
+            value={loading ? "..." : stats.total_boxes}
             helper="Box operasional"
             tone="primary"
           />
@@ -339,8 +396,8 @@ export default function AdminDashboardPage() {
         <div className="col-12 col-xl-7">
           <GridCard
             title="Kiriman Terbaru"
-            subtitle="Data terakhir dari endpoint /shipments."
-            rows={shipments.slice(0, 20)}
+            subtitle="20 kiriman terbaru dari seluruh data."
+            rows={shipments}
             columns={shipmentColumns}
             loading={loading}
             gridRef={shipmentGridRef}
@@ -350,8 +407,8 @@ export default function AdminDashboardPage() {
         <div className="col-12 col-xl-5">
           <GridCard
             title="Trip Driver Terbaru"
-            subtitle="Perjalanan driver terbaru dari endpoint /driver-trips."
-            rows={trips.slice(0, 20)}
+            subtitle="20 perjalanan driver terbaru dari seluruh data."
+            rows={trips}
             columns={tripColumns}
             loading={loading}
             gridRef={tripGridRef}
