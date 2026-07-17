@@ -640,14 +640,14 @@ export default function UserDashboardPage() {
   return (
     <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div className="airmail-stripe airmail-stripe--top d-md-none" />
+        <div className="airmail-stripe airmail-stripe--top d-md-none mb-3" />
 
         <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
-          <div className="d-none d-md-flex align-items-end justify-content-between gap-3 mb-4">
+          <div className="d-flex d-md-flex align-items-end justify-content-between gap-3 mb-4">
             <div>
               <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.4rem" }}>
                 Dashboard
