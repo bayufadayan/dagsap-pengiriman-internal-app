@@ -1,50 +1,45 @@
-import { asyncHandler } from '#utils/async-handler';
+import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
+
+import { locationFlowTypeCheckService } from '#services/location.service';
 import {
-  shipmentIdParamSchema,
-  shipmentQuerySchema,
-  searchShipmentQuerySchema,
-  createShipmentSchema,
-  confirmShipmentReceivedSchema,
-  updateShipmentSchema,
-  cancelShipmentSchema,
-  createReturnShipmentSchema,
-  createComplaintSchema,
-  createDeliveryProofSchema,
-} from '#validations/shipment.validation';
-import {
-  searchShipmentsService,
   getAllShipmentsService,
+  searchShipmentsService,
+  getMyShipmentsService,
+  getMyIncomingShipmentsService,
   createShipmentStandardService,
   createShipmentPicLessService,
   getShipmentByIdService,
   getShipmentDetailByIdService,
   getShipmentTrackingByIdService,
-  confirmShipmentReceivedService,
   updateShipmentByIdService,
-  deleteShipmentByIdService,
+  confirmShipmentReceivedService,
   cancelShipmentService,
-  createReturnShipmentService,
+  deleteShipmentByIdService,
   getReturnShipmentsService,
+  createReturnShipmentService,
   createComplaintService,
-  createDeliveryProofService,
   getDeliveryProofsByShipmentService,
-  getMyShipmentsService,
-  getMyIncomingShipmentsService,
-} from '#services/shipment.service';
-import { locationFlowTypeCheckService } from '#services/location.service';
-import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
+  createDeliveryProofService,
+} from '#services/shipment/shipment.service';
 
-export const searchShipments = asyncHandler(async (req, res) => {
-  const validatedQuery = searchShipmentQuerySchema.parse(req.query);
+import { asyncHandler } from '#utils/async-handler';
 
-  const shipments = await searchShipmentsService(validatedQuery);
+import {
+  shipmentIdParamSchema,
+  shipmentQuerySchema,
+  searchShipmentQuerySchema,
+  createShipmentSchema,
+  updateShipmentSchema,
+  confirmShipmentReceivedSchema,
+  cancelShipmentSchema,
+  createReturnShipmentSchema,
+  createComplaintSchema,
+  createDeliveryProofSchema,
+} from '#validations/shipment.validation';
 
-  return res.status(200).json({
-    success: true,
-    message: 'Hasil pencarian shipment berhasil diambil',
-    data: shipments,
-  });
-});
+// ==============================
+// SHIPMENT COLLECTION
+// ==============================
 
 export const getAllShipments = asyncHandler(async (req, res) => {
   const validatedQuery = shipmentQuerySchema.parse(req.query);
@@ -58,9 +53,52 @@ export const getAllShipments = asyncHandler(async (req, res) => {
   });
 });
 
+export const searchShipments = asyncHandler(async (req, res) => {
+  const validatedQuery = searchShipmentQuerySchema.parse(req.query);
+
+  const shipments = await searchShipmentsService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Hasil pencarian shipment berhasil diambil',
+    data: shipments,
+  });
+});
+
+export const getMyShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const validatedQuery = shipmentQuerySchema.parse(req.query);
+
+  const result = await getMyShipmentsService(userId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment saya berhasil diambil',
+    data: result,
+  });
+});
+
+export const getMyIncomingShipments = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const validatedQuery = shipmentQuerySchema.parse(req.query);
+
+  const result = await getMyIncomingShipmentsService(userId, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment saya berhasil diambil',
+    data: result,
+  });
+});
+
+// ==============================
+// CREATE SHIPMENT
+// ==============================
+
 export const createShipment = asyncHandler(async (req, res) => {
   const validatedData = createShipmentSchema.parse(req.body);
   const userId = req.user.id;
+
   const flowType = await locationFlowTypeCheckService(validatedData.origin_location_id);
 
   const shipment =
@@ -74,6 +112,10 @@ export const createShipment = asyncHandler(async (req, res) => {
     data: shipment,
   });
 });
+
+// ==============================
+// SHIPMENT DETAIL
+// ==============================
 
 export const getShipmentById = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
@@ -111,19 +153,9 @@ export const getShipmentTrackingById = asyncHandler(async (req, res) => {
   });
 });
 
-export const confirmShipmentReceived = asyncHandler(async (req, res) => {
-  const { id } = shipmentIdParamSchema.parse(req.params);
-  const validatedData = confirmShipmentReceivedSchema.parse(req.body);
-  const userId = req.user.id;
-
-  const shipment = await confirmShipmentReceivedService(id, userId, validatedData);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Shipment berhasil dikonfirmasi diterima',
-    data: shipment,
-  });
-});
+// ==============================
+// UPDATE & SHIPMENT ACTIONS
+// ==============================
 
 export const updateShipmentById = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
@@ -138,15 +170,17 @@ export const updateShipmentById = asyncHandler(async (req, res) => {
   });
 });
 
-export const deleteShipmentById = asyncHandler(async (req, res) => {
+export const confirmShipmentReceived = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = confirmShipmentReceivedSchema.parse(req.body);
+  const userId = req.user.id;
 
-  await deleteShipmentByIdService(id);
+  const shipment = await confirmShipmentReceivedService(id, userId, validatedData);
 
   return res.status(200).json({
     success: true,
-    message: 'Shipment berhasil dihapus permanen',
-    data: null,
+    message: 'Shipment berhasil dikonfirmasi diterima',
+    data: shipment,
   });
 });
 
@@ -164,6 +198,34 @@ export const cancelShipment = asyncHandler(async (req, res) => {
   });
 });
 
+export const deleteShipmentById = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  await deleteShipmentByIdService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil dihapus permanen',
+    data: null,
+  });
+});
+
+// ==============================
+// RETURN SHIPMENT
+// ==============================
+
+export const getReturnShipments = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const returns = await getReturnShipmentsService(id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar return shipment berhasil diambil',
+    data: returns,
+  });
+});
+
 export const createReturnShipment = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
   const validatedData = createReturnShipmentSchema.parse(req.body);
@@ -178,17 +240,9 @@ export const createReturnShipment = asyncHandler(async (req, res) => {
   });
 });
 
-export const getReturnShipments = asyncHandler(async (req, res) => {
-  const { id } = shipmentIdParamSchema.parse(req.params);
-
-  const returns = await getReturnShipmentsService(id);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Daftar return shipment berhasil diambil',
-    data: returns,
-  });
-});
+// ==============================
+// COMPLAINT
+// ==============================
 
 export const createComplaint = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
@@ -204,19 +258,9 @@ export const createComplaint = asyncHandler(async (req, res) => {
   });
 });
 
-export const createDeliveryProof = asyncHandler(async (req, res) => {
-  const { id } = shipmentIdParamSchema.parse(req.params);
-  const validatedData = createDeliveryProofSchema.parse(req.body);
-  const userId = req.user.id;
-
-  const deliveryProof = await createDeliveryProofService(id, userId, validatedData);
-
-  return res.status(201).json({
-    success: true,
-    message: 'Bukti pengiriman berhasil disimpan',
-    data: deliveryProof,
-  });
-});
+// ==============================
+// DELIVERY PROOF
+// ==============================
 
 export const getDeliveryProofsByShipment = asyncHandler(async (req, res) => {
   const { id } = shipmentIdParamSchema.parse(req.params);
@@ -230,28 +274,16 @@ export const getDeliveryProofsByShipment = asyncHandler(async (req, res) => {
   });
 });
 
-export const getMyShipments = asyncHandler(async (req, res) => {
+export const createDeliveryProof = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+  const validatedData = createDeliveryProofSchema.parse(req.body);
   const userId = req.user.id;
-  const validatedQuery = shipmentQuerySchema.parse(req.query);
 
-  const result = await getMyShipmentsService(userId, validatedQuery);
+  const deliveryProof = await createDeliveryProofService(id, userId, validatedData);
 
-  return res.status(200).json({
+  return res.status(201).json({
     success: true,
-    message: 'Daftar shipment saya berhasil diambil',
-    data: result,
-  });
-});
-
-export const getMyIncomingShipments = asyncHandler(async (req, res) => {
-  const userId = req.user.id;
-  const validatedQuery = shipmentQuerySchema.parse(req.query);
-
-  const result = await getMyIncomingShipmentsService(userId, validatedQuery);
-
-  return res.status(200).json({
-    success: true,
-    message: 'Daftar shipment saya berhasil diambil',
-    data: result,
+    message: 'Bukti pengiriman berhasil disimpan',
+    data: deliveryProof,
   });
 });

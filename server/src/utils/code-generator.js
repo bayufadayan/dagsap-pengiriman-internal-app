@@ -25,7 +25,7 @@ function generateRandomSuffix(length) {
   return result;
 }
 
-export function generateCode(prefix,location, date) {
+export default function generateCode(prefix, location, date) {
   const locationCode = sanitizeCodeSegment(location?.code || 'LOC');
   const dateStamp = normalizeDateStamp(date);
   const randomSuffix = generateRandomSuffix(2);
