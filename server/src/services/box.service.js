@@ -7,8 +7,8 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
-import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { generateCode } from '#utils/codeGenerator';
+import { generateAndSaveQRCode } from '#utils/qr-code-generator';
+import { generateCode } from '#utils/code-generator';
 import { CODE_PREFIX } from '#constants/enums.constants';
 
 const cleanPayload = (payload = {}) => {

@@ -1,4 +1,4 @@
-import { asyncHandler } from '#utils/asyncHandler';
+import { asyncHandler } from '#utils/async-handler';
 import {
   shipmentItemIdParamSchema,
   shipmentItemQuerySchema,

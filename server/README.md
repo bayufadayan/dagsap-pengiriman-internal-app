@@ -1,3 +1,8 @@
+Nama file → kebab-case
+Nama fungsi / variabel → camelCase
+Nama class → PascalCase
+Nama konstanta tetap → UPPER_SNAKE_CASE
+
 # Backend API - Dagsap JNT Internal App
 
 REST API Backend untuk aplikasi Dagsap JNT Internal menggunakan Express.js, Sequelize, dan MySQL.

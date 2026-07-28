@@ -1,4 +1,4 @@
-import { asyncHandler } from '#utils/asyncHandler';
+import { asyncHandler } from '#utils/async-handler';
 import {
   shipmentIdParamSchema,
   shipmentQuerySchema,
@@ -34,7 +34,6 @@ import {
 import { locationFlowTypeCheckService } from '#services/location.service';
 import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
 
-
 export const searchShipments = asyncHandler(async (req, res) => {
   const validatedQuery = searchShipmentQuerySchema.parse(req.query);
 
@@ -67,7 +66,7 @@ export const createShipment = asyncHandler(async (req, res) => {
   const shipment =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS
       ? await createShipmentPicLessService(userId, validatedData)
-      : await createShipmentStandardService(userId, validatedData)
+      : await createShipmentStandardService(userId, validatedData);
 
   return res.status(201).json({
     success: true,

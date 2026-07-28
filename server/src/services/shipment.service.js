@@ -1,10 +1,20 @@
 import { Op } from 'sequelize';
 import { AppError } from '#errors/app.error';
-import { ROLE, SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT_TYPE, BOXES_STATUS, COMPLAINT_STATUS, } from '#constants/enums.constants';
-import { generateCode } from '#utils/codeGenerator';
+import {
+  ROLE,
+  SHIPMENT_STATUS,
+  SHIPMENT_TRACKING_EVENT_TYPE,
+  BOXES_STATUS,
+  COMPLAINT_STATUS,
+} from '#constants/enums.constants';
+import { generateCode } from '#utils/code-generator';
 import { CODE_PREFIX } from '#constants/enums.constants';
-import { generateAndSaveQRCode } from '#utils/qrCodeGenerator';
-import { createBoxService, scanShipmentToBoxService, getOpenBoxService } from '#services/box.service';
+import { generateAndSaveQRCode } from '#utils/qr-code-generator';
+import {
+  createBoxService,
+  scanShipmentToBoxService,
+  getOpenBoxService,
+} from '#services/box.service';
 import db from '#database/models/index';
 
 // HELPER FUNCTION
@@ -277,7 +287,11 @@ export const getAllShipmentsService = async (query) => {
 
 export const createShipmentStandardService = async (userId, payload, options = {}) => {
   const run = async (transaction) => {
-    const originLocation = await validateActiveLocation(payload.origin_location_id, 'Lokasi asal', transaction);
+    const originLocation = await validateActiveLocation(
+      payload.origin_location_id,
+      'Lokasi asal',
+      transaction
+    );
     await validateActiveLocation(payload.destination_location_id, 'Lokasi tujuan', transaction);
     await validateActiveUser(payload.sender_id, 'Pengirim', transaction);
     await validateActiveUser(payload.recipient_id, 'Penerima', transaction);
@@ -290,7 +304,7 @@ export const createShipmentStandardService = async (userId, payload, options = {
     }
 
     const date = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date)
+    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const shipment = await Shipment.create(
@@ -363,52 +377,65 @@ export const createShipmentStandardService = async (userId, payload, options = {
 };
 
 export const createShipmentPicLessService = async (userId, payload) => {
-  return await sequelize.transaction(async (transaction) => {
-    const shipment = await createShipmentStandardService(userId, payload, { transaction });
-    const shipmentOriginLocation = shipment.origin_location_id;
-    const shipmentCategory = shipment.shipment_category;
-    const date = new Date().toLocaleDateString('en-CA');
+  return await sequelize
+    .transaction(async (transaction) => {
+      const shipment = await createShipmentStandardService(userId, payload, { transaction });
+      const shipmentOriginLocation = shipment.origin_location_id;
+      const shipmentCategory = shipment.shipment_category;
+      const date = new Date().toLocaleDateString('en-CA');
 
-    const openBoxes = await getOpenBoxService({
-      location_id: shipmentOriginLocation,
-      date: date,
-    }, { transaction });
+      const openBoxes = await getOpenBoxService(
+        {
+          location_id: shipmentOriginLocation,
+          date: date,
+        },
+        { transaction }
+      );
 
-    let targetBoxId = null;
+      let targetBoxId = null;
 
-    if (openBoxes.length > 0) {
-      for (const box of openBoxes) {
-        if (box.boxShipments.length === 0) {
-          targetBoxId = box.id;
-          break;
-        } else {
-          const existingCategory = box.boxShipments[0].shipment.shipment_category;
-
-          if (existingCategory === shipmentCategory) {
+      if (openBoxes.length > 0) {
+        for (const box of openBoxes) {
+          if (box.boxShipments.length === 0) {
             targetBoxId = box.id;
             break;
+          } else {
+            const existingCategory = box.boxShipments[0].shipment.shipment_category;
+
+            if (existingCategory === shipmentCategory) {
+              targetBoxId = box.id;
+              break;
+            }
           }
         }
       }
-    }
 
-    if (!targetBoxId) {
-      const newBoxResult = await createBoxService({
-        location_id: shipmentOriginLocation,
-        box_date: date,
-        notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
-      }, { transaction });
+      if (!targetBoxId) {
+        const newBoxResult = await createBoxService(
+          {
+            location_id: shipmentOriginLocation,
+            box_date: date,
+            notes: `Auto-generated for PIC-less flow (${shipmentCategory})`,
+          },
+          { transaction }
+        );
 
-      targetBoxId = newBoxResult.box.id;
-    }
+        targetBoxId = newBoxResult.box.id;
+      }
 
-    await scanShipmentToBoxService(targetBoxId, userId, {
-      shipment_id: shipment.id,
-      notes: 'Auto-added from PIC-less flow',
-    }, { transaction });
+      await scanShipmentToBoxService(
+        targetBoxId,
+        userId,
+        {
+          shipment_id: shipment.id,
+          notes: 'Auto-added from PIC-less flow',
+        },
+        { transaction }
+      );
 
-    return shipment.id;
-  }).then((shipmentId) => getShipmentDetailByIdService(shipmentId));
+      return shipment.id;
+    })
+    .then((shipmentId) => getShipmentDetailByIdService(shipmentId));
 };
 
 export const getShipmentByIdService = async (id) => {
@@ -707,9 +734,13 @@ export const createReturnShipmentService = async (shipmentId, userId, payload) =
       throw new AppError('Return shipment untuk pengiriman ini sudah ada', 409);
     }
 
-    const originLocation = await validateActiveLocation(parentShipment.destination_location_id, 'Lokasi asal', transaction);
+    const originLocation = await validateActiveLocation(
+      parentShipment.destination_location_id,
+      'Lokasi asal',
+      transaction
+    );
     const date = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date)
+    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, date);
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const returnShipment = await Shipment.create(

@@ -1,4 +1,4 @@
-import { asyncHandler } from '#utils/asyncHandler';
+import { asyncHandler } from '#utils/async-handler';
 import {
   driverTripIdParamSchema,
   driverTripQuerySchema,
@@ -111,7 +111,7 @@ export const arriveDriverTrip = asyncHandler(async (req, res) => {
   const result =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS
       ? await arriveDriverTripPicLessService(id, req.user, validatedData)
-      : await arriveDriverTripService(id, req.user, validatedData)
+      : await arriveDriverTripService(id, req.user, validatedData);
 
   return res.status(200).json({
     success: true,

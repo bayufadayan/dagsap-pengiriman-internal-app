@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import db from '#database/models/index';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#utils/jwt';
 import { AppError } from '#errors/app.error';
-import { sendEmail } from '#utils/sendEmail';
+import { sendEmail } from '#utils/send-email';
 
 const { User, Location, UserRole } = db;
 
