@@ -8,7 +8,7 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
-import { generateCode } from '#utils/code-generator';
+import generateCode from '#utils/code-generator';
 import { CODE_PREFIX } from '#constants/enums.constants';
 import {
   getBoxShipmentsService,

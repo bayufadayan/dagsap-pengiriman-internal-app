@@ -8,7 +8,7 @@ import {
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
-} from '#constants/enums.constants';
+} from '#constants/enums.constants';  
 import {
   createBoxService,
   getOpenBoxService,
@@ -17,13 +17,13 @@ import {
 import generateCode from '#utils/code-generator';
 import generateAndSaveQRCode from '#utils/qr-code-generator';
 
-import { buildShipmentWhere, validateActiveRecord } from './shipment.helpers';
+import { buildShipmentWhere, validateActiveRecord } from './shipment.helpers.js';
 import {
   shipmentDetailInclude,
   shipmentListInclude,
   trackingTimelineInclude,
   userSafeAttributes,
-} from './shipment.includes';
+} from './shipment.includes.js';
 
 const {
   sequelize,

@@ -12,7 +12,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'PABRIK SENTUL',
-        code: 'FAC-STL',
+        code: 'STL',
         type: 'factory',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: 'Leuwinutug, Jl. Olympic Raya No.Kav. H-3, Kawasan Industri, Sentul, Kec. Citeureup, Kabupaten Bogor, Jawa Barat 16810',
@@ -24,7 +24,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'PABRIK BANTUL',
-        code: 'FAC-BTL',
+        code: 'BTL',
         type: 'factory',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -36,7 +36,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'BATANG BOGA LESTARI',
-        code: 'FAC-BTG',
+        code: 'BBL',
         type: 'factory',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -48,7 +48,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'GRAND WIJAYA',
-        code: 'OFC-GWJ',
+        code: 'GW',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.PIC_LESS,
         address: 'Grand Wijaya Center, Jl. Wijaya II Blok F 83 B, RT.6/RW.1, Pulo, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160',
@@ -60,7 +60,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE BANDUNG',
-        code: 'OFC-BDG',
+        code: 'BDG',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -72,7 +72,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE BANJARMASIN',
-        code: 'OFC-BJM',
+        code: 'BJM',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -84,7 +84,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE JEMBER',
-        code: 'OFC-JBR',
+        code: 'JBR',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -96,7 +96,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE LAMPUNG',
-        code: 'OFC-LPG',
+        code: 'LPG',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -108,7 +108,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE LOMBOK',
-        code: 'OFC-LBK',
+        code: 'LBK',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -120,7 +120,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE MADIUN',
-        code: 'OFC-MDN',
+        code: 'MDN',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -132,7 +132,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE SEMARANG',
-        code: 'OFC-SMR',
+        code: 'SMR',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -144,7 +144,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE SERANG',
-        code: 'OFC-SRG',
+        code: 'SRG',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -156,7 +156,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE SUBANG',
-        code: 'OFC-SBG',
+        code: 'SBG',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -168,7 +168,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'OFFICE SURABAYA',
-        code: 'OFC-SBY',
+        code: 'SBY',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',
@@ -180,7 +180,7 @@ module.exports = {
       {
         id: uuidv4(),
         name: 'BALAI KARANTINA SURABAYA',
-        code: 'OTH-BKS',
+        code: 'BKS',
         type: 'other',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
         address: '',

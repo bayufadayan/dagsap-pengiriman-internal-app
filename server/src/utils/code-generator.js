@@ -1,3 +1,5 @@
+import { CODE_PREFIX } from '#constants/enums.constants';
+
 function sanitizeCodeSegment(value = '') {
   return String(value)
     .trim()
@@ -7,8 +9,9 @@ function sanitizeCodeSegment(value = '') {
     .replace(/^-|-$/g, '');
 }
 
-function normalizeDateStamp(boxDate) {
-  return String(boxDate).replace(/-/g, '');
+function normalizeDateStamp(date) {
+  // return String(boxDate).replace(/-/g, '');
+  return String(date).replace(/-/g, '').slice(2);
 }
 
 /**
@@ -30,5 +33,9 @@ export default function generateCode(prefix, location, date) {
   const dateStamp = normalizeDateStamp(date);
   const randomSuffix = generateRandomSuffix(2);
 
-  return `${prefix}-${locationCode}-${dateStamp}-${randomSuffix}`;
+  if (prefix === CODE_PREFIX.SHIPMENT) {
+    return `${dateStamp}-${locationCode}-${randomSuffix}`;
+  }
+
+  return `${prefix}-${dateStamp}-${locationCode}-${randomSuffix}`;
 }
