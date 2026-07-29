@@ -4,6 +4,7 @@ import { AppError } from '#errors/app.error';
 import {
   BOXES_STATUS,
   CODE_PREFIX,
+  CODE_SEQUENCE_TYPE,
   COMPLAINT_STATUS,
   ROLE,
   SHIPMENT_STATUS,
@@ -14,6 +15,7 @@ import {
   getOpenBoxService,
   scanShipmentToBoxService,
 } from '#services/box.service';
+import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateCode from '#utils/code-generator';
 import generateAndSaveQRCode from '#utils/qr-code-generator';
 
@@ -232,8 +234,19 @@ export const createShipmentStandardService = async (userId, payload) => {
       }
     }
 
-    const shipmentDate = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, shipmentDate);
+    const operationalDate = new Date().toLocaleDateString('en-CA');
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
+      locationId: originLocation.id,
+      sequenceDate: operationalDate,
+      transaction,
+    });
+    const code = generateCode(
+      CODE_PREFIX.SHIPMENT,
+      originLocation,
+      operationalDate,
+      sequenceNumber
+    );
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const shipment = await Shipment.create(
@@ -350,8 +363,19 @@ export const createShipmentPicLessService = async (userId, payload) => {
       }
     }
 
-    const shipmentDate = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, shipmentDate);
+    const operationalDate = new Date().toLocaleDateString('en-CA');
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
+      locationId: originLocation.id,
+      sequenceDate: operationalDate,
+      transaction,
+    });
+    const code = generateCode(
+      CODE_PREFIX.SHIPMENT,
+      originLocation,
+      operationalDate,
+      sequenceNumber
+    );
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const shipment = await Shipment.create(
@@ -416,7 +440,7 @@ export const createShipmentPicLessService = async (userId, payload) => {
     const openBoxes = await getOpenBoxService(
       {
         location_id: shipment.origin_location_id,
-        date: shipmentDate,
+        date: operationalDate,
       },
       { transaction }
     );
@@ -433,7 +457,7 @@ export const createShipmentPicLessService = async (userId, payload) => {
       const { box } = await createBoxService(
         {
           location_id: shipment.origin_location_id,
-          box_date: shipmentDate,
+          box_date: operationalDate,
           notes: `Auto-generated for PIC-less flow (${shipment.shipment_category})`,
         },
         { transaction }
@@ -857,8 +881,19 @@ export const createReturnShipmentService = async (shipmentId, userId, payload) =
       'Lokasi asal',
       { transaction }
     );
-    const shipmentDate = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, shipmentDate);
+    const operationalDate = new Date().toLocaleDateString('en-CA');
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
+      locationId: originLocation.id,
+      sequenceDate: operationalDate,
+      transaction,
+    });
+    const code = generateCode(
+      CODE_PREFIX.SHIPMENT,
+      originLocation,
+      operationalDate,
+      sequenceNumber
+    );
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const returnShipment = await Shipment.create(

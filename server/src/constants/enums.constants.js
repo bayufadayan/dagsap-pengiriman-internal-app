@@ -105,3 +105,9 @@ export const CODE_PREFIX = Object.freeze({
   COMPLAINT: 'CMP',
   TRIP: 'TRIP',
 });
+
+export const CODE_SEQUENCE_TYPE = Object.freeze({
+  SHIPMENT: 'shipment',
+  BOX: 'box',
+  TRIP: 'trip',
+});

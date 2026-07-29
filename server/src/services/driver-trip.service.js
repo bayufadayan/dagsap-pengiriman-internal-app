@@ -4,12 +4,14 @@ import { AppError } from '#errors/app.error';
 import {
   ROLE,
   BOXES_STATUS,
+  CODE_PREFIX,
+  CODE_SEQUENCE_TYPE,
   DRIVER_TRIP_STATUS,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
+import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateCode from '#utils/code-generator';
-import { CODE_PREFIX } from '#constants/enums.constants';
 import {
   getBoxShipmentsService,
   removeShipmentFromBoxService,
@@ -19,7 +21,6 @@ import {
   lockBoxService,
   validateActiveLocation,
 } from './box.service.js';
-// import { findOrCreateOpenBoxService } from './box.service.js';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
@@ -411,10 +412,15 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
       throw new AppError('Box berisi shipment yang sudah completed/cancelled', 409);
     }
 
-    // const code = await generateDriverTripCode(DriverTrip, { transaction });
     const fromLocation = await validateActiveLocation(payload.from_location_id, transaction);
-    const date = new Date().toLocaleDateString('en-CA');
-    const code = generateCode(CODE_PREFIX.TRIP, fromLocation, date);
+    const operationalDate = new Date().toLocaleDateString('en-CA');
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.TRIP,
+      locationId: fromLocation.id,
+      sequenceDate: operationalDate,
+      transaction,
+    });
+    const code = generateCode(CODE_PREFIX.TRIP, fromLocation, operationalDate, sequenceNumber);
 
     const driverTrip = await DriverTrip.create(
       {

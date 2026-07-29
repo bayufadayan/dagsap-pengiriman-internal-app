@@ -4,12 +4,14 @@ import { AppError } from '#errors/app.error';
 import {
   BOXES_STATUS,
   BOX_SHIPMENT_STATUS,
+  CODE_PREFIX,
+  CODE_SEQUENCE_TYPE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
+import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateAndSaveQRCode from '#utils/qr-code-generator';
 import generateCode from '#utils/code-generator';
-import { CODE_PREFIX } from '#constants/enums.constants';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
@@ -36,30 +38,6 @@ const safeDestroy = async (record, message) => {
       throw new AppError(message, 409);
     }
     throw error;
-  }
-};
-
-const MAX_RETRY = 5;
-
-// Ini fungsi ngga di pakai (kalau mau pake di cek dlu, soalnya paramnya berubah)
-const createBoxWithRetryService = async ({ location_id, category }, transaction) => {
-  for (let attempt = 0; attempt < MAX_RETRY; attempt++) {
-    try {
-      const code = await generateCode({ location_id, category });
-      return await Box.create(
-        {
-          code,
-          location_id,
-          category,
-          status: BOXES_STATUS.OPEN,
-        },
-        { transaction }
-      );
-    } catch (err) {
-      const isUniqueViolation = err.name === 'SequelizeUniqueConstraintError';
-      if (!isUniqueViolation || attempt === MAX_RETRY - 1) throw err;
-      // collision di code -> retry dengan suffix baru
-    }
   }
 };
 
@@ -299,15 +277,22 @@ export const getAllBoxesService = async (query) => {
 export const createBoxService = async (payload, options = {}) => {
   const run = async (transaction) => {
     const location = await validateActiveLocation(payload.location_id, transaction);
+    const boxDate = payload.box_date;
 
-    const code = generateCode(CODE_PREFIX.BOX, location, payload.box_date);
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.BOX,
+      locationId: location.id,
+      sequenceDate: boxDate,
+      transaction,
+    });
+    const code = generateCode(CODE_PREFIX.BOX, location, boxDate, sequenceNumber);
     const img_qrcode_url = await generateAndSaveQRCode(code);
 
     const box = await Box.create(
       {
         code,
         location_id: payload.location_id,
-        box_date: payload.box_date,
+        box_date: boxDate,
         status: BOXES_STATUS.OPEN,
         img_qrcode_url,
         locked_at: null,
@@ -880,31 +865,4 @@ export const getIncomingBoxesService = async (query = {}) => {
     ],
     limit: 10,
   });
-};
-
-export const findOrCreateOpenBoxService = async (
-  { location_id, category, exclude_box_id },
-  transaction
-) => {
-  const whereClause = {
-    location_id,
-    category,
-    status: BOXES_STATUS.OPEN,
-  };
-
-  if (exclude_box_id) {
-    whereClause.id = { [Op.ne]: exclude_box_id };
-  }
-
-  const existingOpenBox = await Box.findOne({
-    where: whereClause,
-    transaction,
-    lock: transaction.LOCK.UPDATE,
-  });
-
-  if (existingOpenBox) {
-    return existingOpenBox;
-  }
-
-  return createBoxWithRetryService({ location_id, category }, transaction);
 };

@@ -13,6 +13,7 @@ import DeliveryProof from './delivery-proof.js';
 import Complaint from './complaint.js';
 import NotificationLog from './notification-log.js';
 import UserRole from './user-role.js';
+import CodeSequence from './code-sequence.js';
 
 const db = {};
 
@@ -28,6 +29,7 @@ db.DeliveryProof = DeliveryProof(sequelize, DataTypes);
 db.Complaint = Complaint(sequelize, DataTypes);
 db.NotificationLog = NotificationLog(sequelize, DataTypes);
 db.UserRole = UserRole(sequelize, DataTypes);
+db.CodeSequence = CodeSequence(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {
