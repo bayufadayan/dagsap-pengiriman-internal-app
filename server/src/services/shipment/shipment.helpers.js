@@ -10,6 +10,10 @@ import {
 
 const { Shipment } = db;
 
+// ======================================================
+// QUERY CONFIGURATION
+// ======================================================
+
 const SEARCH_FIELDS = [
   'code',
   'sender_name',
@@ -31,30 +35,56 @@ const FILTER_FIELDS = [
   'current_driver_trip_id',
 ];
 
-export const buildShipmentWhere = ({ q, is_round_trip, ...filters } = {}) => {
+// ======================================================
+// PRIVATE HELPERS
+// ======================================================
+
+const hasFilterValue = (value) =>
+  value !== undefined && value !== null && value !== '';
+
+const isDefined = (value) => value !== undefined;
+
+const buildKeywordSearch = (keyword) =>
+  SEARCH_FIELDS.map((field) => ({
+    [field]: {
+      [Op.like]: `%${keyword}%`,
+    },
+  }));
+
+// ======================================================
+// QUERY BUILDERS
+// ======================================================
+
+export const buildShipmentWhere = ({
+  q,
+  is_round_trip: isRoundTrip,
+  ...filters
+} = {}) => {
   const keyword = typeof q === 'string' ? q.trim() : '';
   const where = {};
 
   if (keyword) {
-    where[Op.or] = SEARCH_FIELDS.map((field) => ({
-      [field]: { [Op.like]: `%${keyword}%` },
-    }));
+    where[Op.or] = buildKeywordSearch(keyword);
   }
 
   for (const field of FILTER_FIELDS) {
     const value = filters[field];
 
-    if (value !== undefined && value !== null && value !== '') {
+    if (hasFilterValue(value)) {
       where[field] = value;
     }
   }
 
-  if (typeof is_round_trip === 'boolean') {
-    where.is_round_trip = is_round_trip;
+  if (typeof isRoundTrip === 'boolean') {
+    where.is_round_trip = isRoundTrip;
   }
 
   return where;
 };
+
+// ======================================================
+// VALIDATION HELPERS
+// ======================================================
 
 export const validateActiveRecord = async (
   model,
@@ -62,10 +92,15 @@ export const validateActiveRecord = async (
   label,
   { attributes, optional = false, transaction } = {}
 ) => {
-  if (!id && optional) return null;
+  if (!id && optional) {
+    return null;
+  }
 
   const record = await model.findOne({
-    where: { id, is_active: true },
+    where: {
+      id,
+      is_active: true,
+    },
     attributes,
     transaction,
   });
@@ -77,8 +112,18 @@ export const validateActiveRecord = async (
   return record;
 };
 
+// ======================================================
+// PAYLOAD HELPERS
+// ======================================================
+
 export const sanitizePayload = (payload = {}) =>
-  Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
+  Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => isDefined(value))
+  );
+
+// ======================================================
+// PAGINATION HELPERS
+// ======================================================
 
 export const buildPagination = ({ page, limit, totalData }) => ({
   page,
@@ -87,21 +132,41 @@ export const buildPagination = ({ page, limit, totalData }) => ({
   totalPage: Math.ceil(totalData / limit),
 });
 
+// ======================================================
+// RESPONSE MAPPERS
+// ======================================================
+
 export const mapShipmentSummary = (shipment) => {
-  const data = shipment.get({ plain: true });
+  const {
+    id,
+    code,
+    status,
+    sender_name,
+    recipient_name,
+    originLocation,
+    destinationLocation,
+    currentLocation,
+    created_at,
+  } = shipment.get({
+    plain: true,
+  });
 
   return {
-    id: data.id,
-    code: data.code,
-    status: data.status,
-    sender_name: data.sender_name,
-    recipient_name: data.recipient_name,
-    origin_location: data.originLocation?.name ?? null,
-    destination_location: data.destinationLocation?.name ?? null,
-    current_location: data.currentLocation?.name ?? null,
-    created_at: data.created_at,
+    id,
+    code,
+    status,
+    sender_name,
+    recipient_name,
+    origin_location: originLocation?.name ?? null,
+    destination_location: destinationLocation?.name ?? null,
+    current_location: currentLocation?.name ?? null,
+    created_at,
   };
 };
+
+// ======================================================
+// SHIPMENT ITEM BUILDERS
+// ======================================================
 
 export const buildShipmentItemRows = (shipmentId, items = []) =>
   items.map((item) => ({
@@ -112,7 +177,15 @@ export const buildShipmentItemRows = (shipmentId, items = []) =>
     img_item_url: item.img_item_url || null,
   }));
 
+// ======================================================
+// DATE HELPERS
+// ======================================================
+
 export const getOperationalDate = () => new Date().toLocaleDateString('en-CA');
+
+// ======================================================
+// DATABASE HELPERS
+// ======================================================
 
 export const findShipmentDetail = async (shipmentId) => {
   const shipment = await Shipment.findByPk(shipmentId, {

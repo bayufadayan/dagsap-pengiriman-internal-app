@@ -12,6 +12,10 @@ const {
   Complaint,
 } = db;
 
+// ======================================================
+// ATTRIBUTES
+// ======================================================
+
 export const userSafeAttributes = [
   'id',
   'employee_id',
@@ -68,170 +72,150 @@ export const shipmentSummaryAttributes = [
   'created_at',
 ];
 
-export const shipmentSummaryLocationInclude = [
-  {
-    model: Location,
-    as: 'originLocation',
-    attributes: ['name'],
-    required: false,
-  },
-  {
-    model: Location,
-    as: 'destinationLocation',
-    attributes: ['name'],
-    required: false,
-  },
-  {
-    model: Location,
-    as: 'currentLocation',
-    attributes: ['name'],
-    required: false,
-  },
+const shipmentReferenceAttributes = [
+  'id',
+  'code',
+  'status',
+  'sender_name',
+  'recipient_name',
 ];
+
+const returnShipmentAttributes = [...shipmentReferenceAttributes, 'created_at'];
+
+// ======================================================
+// INCLUDE FACTORIES
+// ======================================================
+
+const createUserInclude = (
+  as,
+  { attributes = userSafeAttributes, required = false, include } = {}
+) => ({
+  model: User,
+  as,
+  attributes,
+  required,
+  ...(include ? { include } : {}),
+});
+
+const createLocationInclude = (
+  as,
+  { attributes = locationAttributes, required = false, include } = {}
+) => ({
+  model: Location,
+  as,
+  attributes,
+  required,
+  ...(include ? { include } : {}),
+});
+
+const createBoxInclude = (
+  as,
+  { attributes = boxAttributes, required = false, include } = {}
+) => ({
+  model: Box,
+  as,
+  attributes,
+  required,
+  ...(include ? { include } : {}),
+});
+
+const createDriverTripInclude = (
+  as,
+  { attributes = driverTripAttributes, required = false, include } = {}
+) => ({
+  model: DriverTrip,
+  as,
+  attributes,
+  required,
+  ...(include ? { include } : {}),
+});
+
+// ======================================================
+// REUSABLE INCLUDE BUILDERS
+// ======================================================
+
+const buildShipmentBaseInclude = () => [
+  createUserInclude('createdBy'),
+  createUserInclude('sender'),
+  createUserInclude('recipient'),
+  createLocationInclude('originLocation'),
+  createLocationInclude('destinationLocation'),
+  createLocationInclude('currentLocation'),
+  createBoxInclude('currentBox'),
+];
+
+const buildDriverTripDetailInclude = () => [
+  createUserInclude('driver'),
+  createBoxInclude('box'),
+  createLocationInclude('fromLocation'),
+  createLocationInclude('toLocation'),
+];
+
+const buildDeliveryProofUploaderInclude = () => [
+  createUserInclude('uploadedBy'),
+];
+
+const buildComplaintUserInclude = () => [
+  createUserInclude('reportedBy'),
+  createUserInclude('assignedTo'),
+];
+
+// ======================================================
+// SHIPMENT SUMMARY
+// ======================================================
+
+export const shipmentSummaryLocationInclude = [
+  createLocationInclude('originLocation', {
+    attributes: ['name'],
+  }),
+  createLocationInclude('destinationLocation', {
+    attributes: ['name'],
+  }),
+  createLocationInclude('currentLocation', {
+    attributes: ['name'],
+  }),
+];
+
+// ======================================================
+// SHIPMENT LIST
+// ======================================================
 
 export const shipmentListInclude = [
-  {
-    model: User,
-    as: 'createdBy',
-    attributes: userSafeAttributes,
-    required: false,
-  },
-  {
-    model: User,
-    as: 'sender',
-    attributes: userSafeAttributes,
-    required: false,
-  },
-  {
-    model: User,
-    as: 'recipient',
-    attributes: userSafeAttributes,
-    required: false,
-  },
-  {
-    model: Location,
-    as: 'originLocation',
-    attributes: locationAttributes,
-  },
-  {
-    model: Location,
-    as: 'destinationLocation',
-    attributes: locationAttributes,
-  },
-  {
-    model: Location,
-    as: 'currentLocation',
-    attributes: locationAttributes,
-    required: false,
-  },
-  {
-    model: Box,
-    as: 'currentBox',
-    attributes: boxAttributes,
-    required: false,
-  },
-  {
-    model: DriverTrip,
-    as: 'currentDriverTrip',
-    attributes: driverTripAttributes,
-    required: false,
-  },
+  ...buildShipmentBaseInclude(),
+  createDriverTripInclude('currentDriverTrip'),
 ];
+
+// ======================================================
+// TRACKING TIMELINE
+// ======================================================
 
 export const trackingTimelineInclude = [
-  {
-    model: Location,
-    as: 'location',
-    attributes: locationAttributes,
-    required: false,
-  },
-  {
-    model: Location,
-    as: 'fromLocation',
-    attributes: locationAttributes,
-    required: false,
-  },
-  {
-    model: Location,
-    as: 'toLocation',
-    attributes: locationAttributes,
-    required: false,
-  },
-  {
-    model: Box,
-    as: 'box',
-    attributes: boxAttributes,
-    required: false,
-  },
-  {
-    model: DriverTrip,
-    as: 'driverTrip',
-    attributes: driverTripAttributes,
-    required: false,
-  },
-  {
-    model: User,
-    as: 'actor',
-    attributes: userSafeAttributes,
-    required: false,
-  },
+  createLocationInclude('location'),
+  createLocationInclude('fromLocation'),
+  createLocationInclude('toLocation'),
+  createBoxInclude('box'),
+  createDriverTripInclude('driverTrip'),
+  createUserInclude('actor'),
 ];
 
-const shipmentDetailBaseInclude = shipmentListInclude.filter(
-  ({ as }) => as !== 'currentDriverTrip'
-);
+// ======================================================
+// SHIPMENT DETAIL
+// ======================================================
 
-export const shipmentDetailInclude = [
-  ...shipmentDetailBaseInclude,
-  {
-    model: DriverTrip,
-    as: 'currentDriverTrip',
-    attributes: driverTripAttributes,
-    required: false,
-    include: [
-      {
-        model: User,
-        as: 'driver',
-        attributes: userSafeAttributes,
-        required: false,
-      },
-      {
-        model: Box,
-        as: 'box',
-        attributes: boxAttributes,
-        required: false,
-      },
-      {
-        model: Location,
-        as: 'fromLocation',
-        attributes: locationAttributes,
-        required: false,
-      },
-      {
-        model: Location,
-        as: 'toLocation',
-        attributes: locationAttributes,
-        required: false,
-      },
-    ],
-  },
+const shipmentDetailRelationInclude = [
+  createDriverTripInclude('currentDriverTrip', {
+    include: buildDriverTripDetailInclude(),
+  }),
   {
     model: Shipment,
     as: 'parentShipment',
-    attributes: ['id', 'code', 'status', 'sender_name', 'recipient_name'],
+    attributes: shipmentReferenceAttributes,
     required: false,
   },
   {
     model: Shipment,
     as: 'returnShipments',
-    attributes: [
-      'id',
-      'code',
-      'status',
-      'sender_name',
-      'recipient_name',
-      'created_at',
-    ],
+    attributes: returnShipmentAttributes,
     required: false,
   },
   {
@@ -249,34 +233,19 @@ export const shipmentDetailInclude = [
     model: DeliveryProof,
     as: 'deliveryProofs',
     required: false,
-    include: [
-      {
-        model: User,
-        as: 'uploadedBy',
-        attributes: userSafeAttributes,
-        required: false,
-      },
-    ],
+    include: buildDeliveryProofUploaderInclude(),
   },
   {
     model: Complaint,
     as: 'complaints',
     required: false,
-    include: [
-      {
-        model: User,
-        as: 'reportedBy',
-        attributes: userSafeAttributes,
-        required: false,
-      },
-      {
-        model: User,
-        as: 'assignedTo',
-        attributes: userSafeAttributes,
-        required: false,
-      },
-    ],
+    include: buildComplaintUserInclude(),
   },
+];
+
+export const shipmentDetailInclude = [
+  ...buildShipmentBaseInclude(),
+  ...shipmentDetailRelationInclude,
 ];
 
 export const shipmentDetailIncludeWithoutTracking =
@@ -290,44 +259,33 @@ export const shipmentDetailOrder = [
   [{ model: Shipment, as: 'returnShipments' }, 'created_at', 'DESC'],
 ];
 
+// ======================================================
+// COMPLAINT DETAIL
+// ======================================================
+
 export const complaintDetailInclude = [
   {
     model: Shipment,
     as: 'shipment',
-    attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+    attributes: shipmentReferenceAttributes,
   },
-  {
-    model: User,
-    as: 'reportedBy',
-    attributes: userSafeAttributes,
-  },
-  {
-    model: User,
-    as: 'assignedTo',
-    attributes: userSafeAttributes,
-    required: false,
-  },
+  createUserInclude('reportedBy', {
+    required: true,
+  }),
+  createUserInclude('assignedTo'),
 ];
+
+// ======================================================
+// DELIVERY PROOF DETAIL
+// ======================================================
 
 export const deliveryProofInclude = [
   {
     model: Shipment,
     as: 'shipment',
-    attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'],
+    attributes: shipmentReferenceAttributes,
   },
-  {
-    model: User,
-    as: 'uploadedBy',
-    attributes: userSafeAttributes,
-    required: false,
-  },
+  createUserInclude('uploadedBy'),
 ];
 
-export const deliveryProofUploaderInclude = [
-  {
-    model: User,
-    as: 'uploadedBy',
-    attributes: userSafeAttributes,
-    required: false,
-  },
-];
+export const deliveryProofUploaderInclude = buildDeliveryProofUploaderInclude();

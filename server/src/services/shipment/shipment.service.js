@@ -1,29 +1,32 @@
 export {
   getAllShipmentsService,
+  getShipmentByIdService,
+  updateShipmentByIdService,
+  deleteShipmentByIdService,
+} from './shipment-base.service.js';
+
+export {
   searchShipmentsService,
   getMyShipmentsService,
   getMyIncomingShipmentsService,
-  getShipmentByIdService,
   getShipmentDetailByIdService,
   getShipmentTrackingByIdService,
+  getReturnShipmentsService,
+  getDeliveryProofsByShipmentService,
 } from './shipment-query.service.js';
 
 export {
   createShipmentStandardService,
   createShipmentPicLessService,
-} from './shipment-create.service.js';
+} from './workflows/shipment-create.workflow.js';
 
 export {
-  updateShipmentByIdService,
   confirmShipmentReceivedService,
   cancelShipmentService,
-  deleteShipmentByIdService,
-  createComplaintService,
-  getDeliveryProofsByShipmentService,
-  createDeliveryProofService,
-} from './shipment-action.service.js';
+  createReturnShipmentService,
+} from './workflows/shipment-lifecycle.workflow.js';
 
 export {
-  getReturnShipmentsService,
-  createReturnShipmentService,
-} from './shipment-return.service.js';
+  createComplaintService,
+  createDeliveryProofService,
+} from './workflows/shipment-support.workflow.js';

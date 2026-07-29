@@ -1,5 +1,6 @@
 import {
   CODE_PREFIX,
+  CODE_SEQUENCE_TYPE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
@@ -10,31 +11,39 @@ import {
   getOpenBoxService,
   scanShipmentToBoxService,
 } from '#services/box.service';
+import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateCode from '#utils/code-generator';
 import generateAndSaveQRCode from '#utils/qr-code-generator';
 
 import {
   buildShipmentItemRows,
+  findShipmentDetail,
   getOperationalDate,
   validateActiveRecord,
-} from './shipment.helpers.js';
-import {
-  shipmentDetailInclude,
-  shipmentDetailOrder,
-  userSafeAttributes,
-} from './shipment.includes.js';
+} from '../shipment.helpers.js';
+import { userSafeAttributes } from '../shipment.includes.js';
 
-const { sequelize, Shipment, User, Location, ShipmentItem, ShipmentTracking } = db;
+const {
+  sequelize,
+  Shipment,
+  User,
+  Location,
+  ShipmentItem,
+  ShipmentTracking,
+} = db;
 
 /**
  * Functions:
  * - validateShipmentRelations
  * - createShipmentWithinTransaction
  * - addShipmentToPicLessBox
- * - findCreatedShipment
  * - createShipmentStandardService
  * - createShipmentPicLessService
  */
+
+// ======================================================
+// RELATION VALIDATION
+// ======================================================
 
 const validateShipmentRelations = async (payload, transaction) => {
   const originLocation = await validateActiveRecord(
@@ -44,9 +53,12 @@ const validateShipmentRelations = async (payload, transaction) => {
     { transaction }
   );
 
-  await validateActiveRecord(Location, payload.destination_location_id, 'Lokasi tujuan', {
-    transaction,
-  });
+  await validateActiveRecord(
+    Location,
+    payload.destination_location_id,
+    'Lokasi tujuan',
+    { transaction }
+  );
 
   await validateActiveRecord(User, payload.sender_id, 'Pengirim', {
     attributes: userSafeAttributes,
@@ -61,7 +73,10 @@ const validateShipmentRelations = async (payload, transaction) => {
   });
 
   if (payload.parent_shipment_id) {
-    const parentShipment = await Shipment.findByPk(payload.parent_shipment_id, { transaction });
+    const parentShipment = await Shipment.findByPk(
+      payload.parent_shipment_id,
+      { transaction }
+    );
 
     if (!parentShipment) {
       throw new AppError('Parent shipment tidak ditemukan', 404);
@@ -71,11 +86,35 @@ const validateShipmentRelations = async (payload, transaction) => {
   return originLocation;
 };
 
-const createShipmentWithinTransaction = async ({ userId, payload, transaction }) => {
-  const originLocation = await validateShipmentRelations(payload, transaction);
-  const shipmentDate = getOperationalDate();
-  const code = generateCode(CODE_PREFIX.SHIPMENT, originLocation, shipmentDate);
-  const img_qrcode_url = await generateAndSaveQRCode(code);
+// ======================================================
+// SHIPMENT CREATION
+// ======================================================
+
+const createShipmentWithinTransaction = async ({
+  userId,
+  payload,
+  transaction,
+}) => {
+  const originLocation = await validateShipmentRelations(
+    payload,
+    transaction
+  );
+  const operationalDate = getOperationalDate();
+
+  const sequenceNumber = await getNextCodeSequence({
+    entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
+    locationId: originLocation.id,
+    sequenceDate: operationalDate,
+    transaction,
+  });
+
+  const code = generateCode(
+    CODE_PREFIX.SHIPMENT,
+    originLocation,
+    operationalDate,
+    sequenceNumber
+  );
+  const qrCodeUrl = await generateAndSaveQRCode(code);
 
   const shipment = await Shipment.create(
     {
@@ -97,16 +136,17 @@ const createShipmentWithinTransaction = async ({ userId, payload, transaction })
       status: SHIPMENT_STATUS.PENDING,
       is_round_trip: payload.is_round_trip || false,
       parent_shipment_id: payload.parent_shipment_id || null,
-      img_qrcode_url,
+      img_qrcode_url: qrCodeUrl,
       notes: payload.notes || null,
     },
     { transaction }
   );
 
   if (payload.items?.length) {
-    await ShipmentItem.bulkCreate(buildShipmentItemRows(shipment.id, payload.items), {
-      transaction,
-    });
+    await ShipmentItem.bulkCreate(
+      buildShipmentItemRows(shipment.id, payload.items),
+      { transaction }
+    );
   }
 
   await ShipmentTracking.create(
@@ -129,22 +169,39 @@ const createShipmentWithinTransaction = async ({ userId, payload, transaction })
     { transaction }
   );
 
-  return { shipment, shipmentDate };
+  return {
+    shipment,
+    operationalDate,
+  };
 };
 
-const addShipmentToPicLessBox = async ({ shipment, shipmentDate, userId, transaction }) => {
+// ======================================================
+// PIC-LESS BOX HANDLING
+// ======================================================
+
+const addShipmentToPicLessBox = async ({
+  shipment,
+  operationalDate,
+  userId,
+  transaction,
+}) => {
   const openBoxes = await getOpenBoxService(
     {
       location_id: shipment.origin_location_id,
-      date: shipmentDate,
+      date: operationalDate,
     },
     { transaction }
   );
 
   const matchingBox = openBoxes.find((box) => {
-    if (box.boxShipments.length === 0) return true;
+    if (box.boxShipments.length === 0) {
+      return true;
+    }
 
-    return box.boxShipments[0].shipment.shipment_category === shipment.shipment_category;
+    return (
+      box.boxShipments[0].shipment.shipment_category ===
+      shipment.shipment_category
+    );
   });
 
   let targetBoxId = matchingBox?.id;
@@ -153,7 +210,7 @@ const addShipmentToPicLessBox = async ({ shipment, shipmentDate, userId, transac
     const { box } = await createBoxService(
       {
         location_id: shipment.origin_location_id,
-        box_date: shipmentDate,
+        box_date: operationalDate,
         notes: `Auto-generated for PIC-less flow (${shipment.shipment_category})`,
       },
       { transaction }
@@ -173,19 +230,9 @@ const addShipmentToPicLessBox = async ({ shipment, shipmentDate, userId, transac
   );
 };
 
-const findCreatedShipment = async (shipmentId) => {
-  const shipment = await Shipment.findByPk(shipmentId, {
-    include: shipmentDetailInclude,
-    distinct: true,
-    order: shipmentDetailOrder,
-  });
-
-  if (!shipment) {
-    throw new AppError('Shipment tidak ditemukan', 404);
-  }
-
-  return shipment;
-};
+// ======================================================
+// PUBLIC SERVICES
+// ======================================================
 
 export const createShipmentStandardService = async (userId, payload) => {
   const shipmentId = await sequelize.transaction(async (transaction) => {
@@ -198,20 +245,21 @@ export const createShipmentStandardService = async (userId, payload) => {
     return shipment.id;
   });
 
-  return findCreatedShipment(shipmentId);
+  return findShipmentDetail(shipmentId);
 };
 
 export const createShipmentPicLessService = async (userId, payload) => {
   const shipmentId = await sequelize.transaction(async (transaction) => {
-    const { shipment, shipmentDate } = await createShipmentWithinTransaction({
-      userId,
-      payload,
-      transaction,
-    });
+    const { shipment, operationalDate } =
+      await createShipmentWithinTransaction({
+        userId,
+        payload,
+        transaction,
+      });
 
     await addShipmentToPicLessBox({
       shipment,
-      shipmentDate,
+      operationalDate,
       userId,
       transaction,
     });
@@ -219,5 +267,5 @@ export const createShipmentPicLessService = async (userId, payload) => {
     return shipment.id;
   });
 
-  return findCreatedShipment(shipmentId);
+  return findShipmentDetail(shipmentId);
 };

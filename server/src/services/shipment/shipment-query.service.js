@@ -6,39 +6,65 @@ import { AppError } from '#errors/app.error';
 import {
   buildPagination,
   buildShipmentWhere,
+  findShipmentDetail,
   mapShipmentSummary,
 } from './shipment.helpers.js';
 import {
-  shipmentDetailInclude,
-  shipmentDetailIncludeWithoutTracking,
-  shipmentDetailOrder,
+  deliveryProofUploaderInclude,
   shipmentListInclude,
   shipmentSummaryAttributes,
   shipmentSummaryLocationInclude,
   trackingTimelineInclude,
 } from './shipment.includes.js';
 
-const { Shipment, ShipmentTracking } = db;
+const { Shipment, ShipmentTracking, DeliveryProof } = db;
 
 /**
  * Functions:
+ * - findShipmentReferenceOrFail
  * - getUserShipmentCollection
- * - getAllShipmentsService
  * - searchShipmentsService
  * - getMyShipmentsService
  * - getMyIncomingShipmentsService
- * - getShipmentByIdService
  * - getShipmentDetailByIdService
  * - getShipmentTrackingByIdService
+ * - getReturnShipmentsService
+ * - getDeliveryProofsByShipmentService
  */
 
-const getUserShipmentCollection = async ({ userId, relationField, query }) => {
+// ======================================================
+// PRIVATE HELPERS
+// ======================================================
+
+const findShipmentReferenceOrFail = async (
+  shipmentId,
+  attributes = ['id', 'code']
+) => {
+  const shipment = await Shipment.findByPk(shipmentId, {
+    attributes,
+  });
+
+  if (!shipment) {
+    throw new AppError('Shipment tidak ditemukan', 404);
+  }
+
+  return shipment;
+};
+
+const getUserShipmentCollection = async ({
+  userId,
+  relationField,
+  query,
+}) => {
   const { page, limit } = query;
   const offset = (page - 1) * limit;
 
   const { rows, count } = await Shipment.findAndCountAll({
     where: {
-      [Op.and]: [{ [relationField]: userId }, buildShipmentWhere(query)],
+      [Op.and]: [
+        { [relationField]: userId },
+        buildShipmentWhere(query),
+      ],
     },
     attributes: shipmentSummaryAttributes,
     include: shipmentSummaryLocationInclude,
@@ -50,28 +76,17 @@ const getUserShipmentCollection = async ({ userId, relationField, query }) => {
 
   return {
     rows: rows.map(mapShipmentSummary),
-    pagination: buildPagination({ page, limit, totalData: count }),
+    pagination: buildPagination({
+      page,
+      limit,
+      totalData: count,
+    }),
   };
 };
 
-export const getAllShipmentsService = async (query) => {
-  const { page, limit } = query;
-  const offset = (page - 1) * limit;
-
-  const { rows, count } = await Shipment.findAndCountAll({
-    where: buildShipmentWhere(query),
-    include: shipmentListInclude,
-    distinct: true,
-    order: [['created_at', 'DESC']],
-    limit,
-    offset,
-  });
-
-  return {
-    rows,
-    pagination: buildPagination({ page, limit, totalData: count }),
-  };
-};
+// ======================================================
+// COLLECTION QUERIES
+// ======================================================
 
 export const searchShipmentsService = (query) =>
   Shipment.findAll({
@@ -96,47 +111,54 @@ export const getMyIncomingShipmentsService = (userId, query) =>
     query,
   });
 
-export const getShipmentByIdService = async (id) => {
-  const shipment = await Shipment.findByPk(id, {
-    include: shipmentDetailIncludeWithoutTracking,
-    distinct: true,
-  });
+// ======================================================
+// DETAIL QUERIES
+// ======================================================
 
-  if (!shipment) {
-    throw new AppError('Shipment tidak ditemukan', 404);
-  }
-
-  return shipment;
-};
-
-export const getShipmentDetailByIdService = async (id) => {
-  const shipment = await Shipment.findByPk(id, {
-    include: shipmentDetailInclude,
-    distinct: true,
-    order: shipmentDetailOrder,
-  });
-
-  if (!shipment) {
-    throw new AppError('Shipment tidak ditemukan', 404);
-  }
-
-  return shipment;
-};
+export const getShipmentDetailByIdService = (id) =>
+  findShipmentDetail(id);
 
 export const getShipmentTrackingByIdService = async (id) => {
-  const shipment = await Shipment.findByPk(id, {
-    attributes: ['id', 'code', 'status'],
-  });
-
-  if (!shipment) {
-    throw new AppError('Shipment tidak ditemukan', 404);
-  }
+  const shipment = await findShipmentReferenceOrFail(id, [
+    'id',
+    'code',
+    'status',
+  ]);
 
   const timeline = await ShipmentTracking.findAll({
-    where: { shipment_id: id },
+    where: {
+      shipment_id: id,
+    },
     include: trackingTimelineInclude,
     order: [['created_at', 'ASC']],
   });
 
-  return { shipment, timeline };
+  return {
+    shipment,
+    timeline,
+  };
+};
+
+export const getReturnShipmentsService = async (shipmentId) => {
+  await findShipmentReferenceOrFail(shipmentId);
+
+  return Shipment.findAll({
+    where: {
+      parent_shipment_id: shipmentId,
+    },
+    include: shipmentListInclude,
+    order: [['created_at', 'DESC']],
+  });
+};
+
+export const getDeliveryProofsByShipmentService = async (shipmentId) => {
+  await findShipmentReferenceOrFail(shipmentId);
+
+  return DeliveryProof.findAll({
+    where: {
+      shipment_id: shipmentId,
+    },
+    include: deliveryProofUploaderInclude,
+    order: [['created_at', 'DESC']],
+  });
 };
