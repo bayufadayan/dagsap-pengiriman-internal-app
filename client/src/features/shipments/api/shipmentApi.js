@@ -1,9 +1,5 @@
 import axiosInstance from "@/lib/api/axiosInstance";
-
-import {
-  resolveShipmentDetailResponse,
-  resolveShipmentListResponse,
-} from "../utils/shipmentResponse";
+import { resolveShipmentDetailResponse, resolveShipmentListResponse } from "../utils/shipmentResponse";
 
 export async function createShipmentRequest(payload) {
   const response = await axiosInstance.post("/shipments", payload);
@@ -34,42 +30,25 @@ export async function getShipmentDetailRequest(shipmentId) {
 }
 
 export async function getShipmentTrackingRequest(shipmentId) {
-  const response = await axiosInstance.get(
-    `/shipments/${shipmentId}/tracking`,
-  );
+  const response = await axiosInstance.get(`/shipments/${shipmentId}/tracking`);
 
   return response.data;
 }
 
-export async function confirmShipmentReceivedRequest({
-  shipmentId,
-  notes,
-}) {
-  const response = await axiosInstance.post(
-    `/shipments/${shipmentId}/confirm-received`,
-    { notes },
-  );
+export async function confirmShipmentReceivedRequest({ shipmentId, notes }) {
+  const response = await axiosInstance.post(`/shipments/${shipmentId}/confirm-received`, { notes });
 
   return response.data;
 }
 
 export async function cancelShipmentRequest({ shipmentId, reason }) {
-  const response = await axiosInstance.post(
-    `/shipments/${shipmentId}/cancel`,
-    { reason },
-  );
+  const response = await axiosInstance.post(`/shipments/${shipmentId}/cancel`, { reason });
 
   return response.data;
 }
 
-export async function createReturnShipmentRequest({
-  shipmentId,
-  payload,
-}) {
-  const response = await axiosInstance.post(
-    `/shipments/${shipmentId}/create-return`,
-    payload,
-  );
+export async function createReturnShipmentRequest({ shipmentId, payload }) {
+  const response = await axiosInstance.post(`/shipments/${shipmentId}/create-return`, payload);
 
   return response.data;
 }
@@ -87,18 +66,12 @@ export async function uploadShipmentItemImagesRequest(formData) {
 export async function findShipmentByCodeRequest(code) {
   const query = code.trim().toUpperCase();
   const params = { page: 1, limit: 10, q: query };
-  const results = await Promise.allSettled([
-    getMyShipmentsRequest(params),
-    getIncomingShipmentsRequest(params),
-  ]);
+  const results = await Promise.allSettled([getMyShipmentsRequest(params), getIncomingShipmentsRequest(params)]);
   const rows = results.flatMap((result) => {
     if (result.status !== "fulfilled") return [];
     return resolveShipmentListResponse(result.value).rows;
   });
-  const exactMatch = rows.find(
-    (shipment) =>
-      String(shipment?.code || "").toUpperCase() === query,
-  );
+  const exactMatch = rows.find((shipment) => String(shipment?.code || "").toUpperCase() === query);
 
   if (!exactMatch?.id) return null;
 
