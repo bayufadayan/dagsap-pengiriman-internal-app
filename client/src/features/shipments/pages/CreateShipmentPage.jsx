@@ -1,9 +1,6 @@
-// REACT ECOSYSTEM
-import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
-import imageCompression from "browser-image-compression";
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -20,19 +17,14 @@ import {
 } from "lucide-react";
 
 // LIB, STATE, & HOOKS
-import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import useAuthStore from "@/stores/authStore";
-import createEmptyItem from "../utils/itemGenerator";
-import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 import {
-  getLocationId,
-  getLocationName,
   getLocationSubtitle,
   getUserSubtitle,
 } from "@/features/shipments/utils/shipmentFormatters";
-import { searchLocations } from "@/features/shipments/api/locationApi";
-import { searchUsers } from "../api/userApi";
+import { searchShipmentLocations } from "../api/shipmentLookupApi";
+import useCreateShipmentForm from "../hooks/useCreateShipmentForm";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
@@ -45,189 +37,58 @@ import MyButton from "@/components/ui/MyButton";
 // SHARED AND LOCAL COMPONENTS
 import SectionTitle from "@/components/shared/SectionTitle";
 import Greeting from "@/features/dashboard/components/Greeting";
-import DisabledNotice from "../components/DisabledNotice";
-import ItemModal from "../components/ItemModal";
-import SearchSelect from "../components/SearchSelect";
-import SuccessModal from "../components/SuccessModal";
-import ToastNotice from "../components/ToastNotice";
+import SearchSelect from "../components/common/SearchSelect";
+import ToastNotice from "../components/common/ToastNotice";
+import CategoryOption from "../components/create/CategoryOption";
+import DisabledNotice from "../components/create/DisabledNotice";
+import ItemModal from "../components/create/ItemModal";
+import SuccessModal from "../components/create/SuccessModal";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-import CategoryOption from "../components/CategoryOption";
 
 export default function CreateShipmentPage() {
   const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
-
-  const [isRoundTrip, setIsRoundTrip] = useState(false);
-  const [isOriginEditable, setIsOriginEditable] = useState(false);
-  const [overrideOrigin, setOverrideOrigin] = useState(null);
-  const [destination, setDestination] = useState(null);
-  const [recipient, setRecipient] = useState(null);
-  const [notes, setNotes] = useState("");
-  const [items, setItems] = useState([]);
-  const [editingItem, setEditingItem] = useState(null);
-  const [formError, setFormError] = useState("");
-  const [toastError, setToastError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdShipment, setCreatedShipment] = useState(null);
-  const [recipientPrefix, setRecipientPrefix] = useState("");
-  const [recipientAlias, setRecipientAlias] = useState("");
-  const [shipmentCategory, setShipmentCategory] = useState("document");
-
-  const originLocationName = getLocationName(currentUser, overrideOrigin);
-  const originLocationId = getLocationId(currentUser, overrideOrigin);
-
-  const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
-  const totalQuantity = useMemo(() => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0), [items]);
-  const canManageRecipient = Boolean(destination?.id);
-  const canManageItems = Boolean(destination?.id && recipient?.id);
-
-  const searchUsersByDestination = useMemo(() => {
-    const locationId = destination?.id;
-    console.log("Creating searchUsersByDestination with locationId:", locationId);
-
-    return async (keyword) => {
-      return searchUsers(keyword, locationId);
-    };
-  }, [destination?.id]);
-
-  useEffect(() => {
-    console.log("Destination changed:", destination);
-  }, [destination]);
-
-  function showError(message) {
-    setFormError(message);
-    setToastError(message);
-  }
-
-  function openAddItemModal() {
-    if (!canManageItems) return;
-    setEditingItem(createEmptyItem());
-  }
-
-  function openEditItemModal(item) {
-    if (!canManageItems) return;
-    setEditingItem(item);
-  }
-
-  function handleSaveItem(updatedItem) {
-    setItems((current) => {
-      const exists = current.some((item) => item.id === updatedItem.id);
-      if (exists) {
-        return current.map((item) => (item.id === updatedItem.id ? updatedItem : item));
-      }
-      return [...current, updatedItem];
-    });
-    setEditingItem(null);
-  }
-
-  function removeItem(itemId) {
-    setItems((current) => current.filter((item) => item.id !== itemId));
-  }
-
-  function validateForm() {
-    if (!currentUser?.id) return "Data user login belum tersedia.";
-    if (!originLocationId) return "Lokasi asal belum tersedia. Pilih lokasi asal secara manual.";
-    if (!destination?.id) return "Pilih lokasi tujuan terlebih dahulu.";
-    if (destination.id === originLocationId) return "Lokasi tujuan tidak boleh sama dengan lokasi asal.";
-    if (!recipient?.id) return "Pilih penerima terlebih dahulu.";
-    if (recipient.id === currentUser.id) return "Penerima tidak boleh sama dengan pengirim.";
-    if (items.length === 0) return "Tambahkan minimal satu barang.";
-
-    const emptyItem = items.find((item) => !item.item_name?.trim());
-    if (emptyItem) return "Nama barang tidak boleh kosong.";
-
-    const invalidQuantity = items.find((item) => Number(item.quantity) < 1);
-    if (invalidQuantity) return "Jumlah barang minimal 1.";
-
-    // const oversizedFile = items.find((item) => item.imageFile && item.imageFile.size > 5 * 1024 * 1024);
-    // if (oversizedFile) return `Foto ${oversizedFile.item_name} lebih dari 5MB.`;
-
-    return "";
-  }
-
-  async function uploadItemImages() {
-    if (itemsWithPhoto.length === 0) return {};
-
-    const formData = new FormData();
-    const options = {
-      maxSizeMB: 1, // Target ukuran maksimal
-      maxWidthOrHeight: 1920, // Resolusi maksimal
-      useWebWorker: true,
-    };
-
-    await Promise.all(
-      itemsWithPhoto.map(async (item) => {
-        try {
-          const compressedFile = await imageCompression(item.imageFile, options);
-          formData.append(item.fieldName, compressedFile);
-        } catch (error) {
-          console.error(`Gagal kompres foto ${item.item_name}:`, error);
-          formData.append(item.fieldName, item.imageFile);
-        }
-      }),
-    );
-
-    const response = await axiosInstance.post("/uploads/", formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
-
-    return response.data?.data || {};
-  }
-
-  async function handleSubmit() {
-    if (isSubmitting) return;
-
-    const validationError = validateForm();
-    if (validationError) {
-      showError(validationError);
-      return;
-    }
-
-    setFormError("");
-    setToastError("");
-    setIsSubmitting(true);
-
-    try {
-      const uploadedUrls = await uploadItemImages();
-      console.log("TESTI", uploadedUrls);
-
-      const payload = {
-        shipment_category: shipmentCategory,
-        sender_id: currentUser.id,
-        sender_name: currentUser.name,
-        sender_phone: currentUser.phone || null,
-        recipient_id: recipient.id,
-        recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
-        recipient_alias: recipientPrefix ? `${recipientPrefix} ${recipientAlias}` : recipientAlias || null,
-        recipient_phone: recipient.phone || null,
-        origin_location_id: originLocationId,
-        destination_location_id: destination.id,
-        is_round_trip: isRoundTrip,
-        notes: notes.trim() || null,
-        items: items.map((item) => {
-          console.log("ini 1", uploadedUrls[item.fieldName.trim()]);
-          console.log("ini 2", uploadedUrls[item.fieldName]);
-          return {
-            item_name: item.item_name.trim(),
-            quantity: Number(item.quantity) || 1,
-            description: item.description?.trim() || null,
-            img_item_url: uploadedUrls[item.fieldName.trim()] || null,
-          };
-        }),
-      };
-
-      const response = await axiosInstance.post("/shipments", payload);
-      const shipment = response.data?.data || response.data;
-
-      setCreatedShipment(shipment);
-    } catch (error) {
-      showError(getApiErrorMessage(error, "Gagal membuat pengiriman. Silakan coba lagi."));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const {
+    isRoundTrip,
+    setIsRoundTrip,
+    isOriginEditable,
+    setIsOriginEditable,
+    overrideOrigin,
+    setOverrideOrigin,
+    destination,
+    setDestination,
+    recipient,
+    setRecipient,
+    notes,
+    setNotes,
+    items,
+    editingItem,
+    setEditingItem,
+    formError,
+    toastError,
+    setToastError,
+    isSubmitting,
+    createdShipment,
+    recipientPrefix,
+    setRecipientPrefix,
+    recipientAlias,
+    setRecipientAlias,
+    shipmentCategory,
+    setShipmentCategory,
+    originLocationName,
+    originLocationId,
+    itemsWithPhoto,
+    totalQuantity,
+    canManageRecipient,
+    canManageItems,
+    searchUsersByDestination,
+    openAddItemModal,
+    openEditItemModal,
+    handleSaveItem,
+    removeItem,
+    clearItems,
+    handleSubmit,
+  } = useCreateShipmentForm(currentUser);
 
   function goToCreatedShipmentDetail() {
     const shipmentId = createdShipment?.id || createdShipment?.data?.id;
@@ -347,7 +208,7 @@ export default function CreateShipmentPage() {
                     <SearchSelect
                       label="Pilih Lokasi Asal Baru"
                       placeholder="Cari lokasi asal..."
-                      searchFn={searchLocations}
+                      searchFn={searchShipmentLocations}
                       selectedOption={overrideOrigin}
                       getSubtitle={getLocationSubtitle}
                       onChange={(item) => {
@@ -365,7 +226,7 @@ export default function CreateShipmentPage() {
                   <SearchSelect
                     label="Lokasi Tujuan"
                     placeholder="Cari lokasi tujuan..."
-                    searchFn={searchLocations}
+                    searchFn={searchShipmentLocations}
                     selectedOption={destination}
                     getSubtitle={getLocationSubtitle}
                     disabledOptionId={originLocationId}
@@ -373,8 +234,7 @@ export default function CreateShipmentPage() {
                     onChange={(item) => {
                       setDestination(item);
                       setRecipient(null);
-                      setItems([]);
-                      setEditingItem(null);
+                      clearItems();
                     }}
                   />
 
@@ -516,8 +376,7 @@ export default function CreateShipmentPage() {
                           onChange={(item) => {
                             setRecipient(item);
                             if (!item?.id) {
-                              setItems([]);
-                              setEditingItem(null);
+                              clearItems();
                             }
                           }}
                           disabled={!canManageRecipient}

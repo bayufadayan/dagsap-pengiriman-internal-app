@@ -1,33 +1,49 @@
 import { useQuery } from "@tanstack/react-query";
+
 import {
-  myShipmentsRequest,
-  myShipmentsIncomingRequest,
-  getShipmentsDetailsRequest,
+  getIncomingShipmentsRequest,
+  getMyShipmentsRequest,
+  getShipmentDetailRequest,
+  getShipmentTrackingRequest,
 } from "../api/shipmentApi";
+import { shipmentQueryKeys } from "../constants/shipmentConstants";
 
 export function useMyShipmentsQuery(params = {}, options = {}) {
   return useQuery({
-    queryKey: ["shipments", "my", params],
-    queryFn: () => myShipmentsRequest(params),
+    queryKey: shipmentQueryKeys.my(params),
+    queryFn: () => getMyShipmentsRequest(params),
     placeholderData: (previousData) => previousData,
+    retry: false,
     ...options,
   });
 }
 
-export function useMyShipmentsIncomingQuery(params = {}, options = {}) {
+export function useIncomingShipmentsQuery(params = {}, options = {}) {
   return useQuery({
-    queryKey: ["shipments", "incoming", "my", params],
-    queryFn: () => myShipmentsIncomingRequest(params),
+    queryKey: shipmentQueryKeys.incoming(params),
+    queryFn: () => getIncomingShipmentsRequest(params),
     placeholderData: (previousData) => previousData,
+    retry: false,
     ...options,
   });
 }
 
-export function useShipmentDetailsQuery(shipmentId, options = {}) {
+export function useShipmentDetailQuery(shipmentId, options = {}) {
   return useQuery({
-    queryKey: ["shipments", shipmentId],
-    queryFn: () => getShipmentsDetailsRequest(shipmentId),
-    placeholderData: (previousData) => previousData,
+    queryKey: shipmentQueryKeys.detail(shipmentId),
+    queryFn: () => getShipmentDetailRequest(shipmentId),
+    enabled: Boolean(shipmentId),
+    retry: false,
+    ...options,
+  });
+}
+
+export function useShipmentTrackingQuery(shipmentId, options = {}) {
+  return useQuery({
+    queryKey: shipmentQueryKeys.tracking(shipmentId),
+    queryFn: () => getShipmentTrackingRequest(shipmentId),
+    enabled: Boolean(shipmentId),
+    retry: false,
     ...options,
   });
 }

@@ -1,6 +1,7 @@
 export default function ModalShell({
     children,
     maxWidth = 520,
+    maxHeight = "90vh",
     onClose,
 }) {
     return (
@@ -21,7 +22,7 @@ export default function ModalShell({
                 className="bg-white w-100 d-flex flex-column"
                 style={{
                     maxWidth,
-                    maxHeight: "90vh",
+                    maxHeight,
                     borderRadius: 10,
                     border: "1px solid var(--airmail-pale)",
                     overflow: "hidden",

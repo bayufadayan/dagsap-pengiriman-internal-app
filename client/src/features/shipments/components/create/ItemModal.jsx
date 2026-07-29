@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import ModalShell from "@/components/shared/ModalShell";
 import SectionTitle from "@/components/shared/SectionTitle";
 import TextField from "@/components/ui/TextField";
 import TextAreaField from "@/components/ui/TextAreaField";
@@ -12,6 +13,16 @@ export default
     const [description, setDescription] = useState(initialItem.description);
     const [imageFile, setImageFile] = useState(initialItem.imageFile);
     const [imagePreviewUrl, setImagePreviewUrl] = useState(initialItem.imagePreviewUrl);
+    const createdPreviewUrlRef = useRef("");
+    const isSavedRef = useRef(false);
+
+    useEffect(() => {
+        return () => {
+            if (!isSavedRef.current && createdPreviewUrlRef.current) {
+                URL.revokeObjectURL(createdPreviewUrlRef.current);
+            }
+        };
+    }, []);
 
     function handleFileChange(event) {
         const file = event.target.files?.[0];
@@ -19,12 +30,27 @@ export default
 
         if (!file.type.startsWith("image/")) return;
 
+        if (createdPreviewUrlRef.current) {
+            URL.revokeObjectURL(createdPreviewUrlRef.current);
+        }
+
+        const nextPreviewUrl = URL.createObjectURL(file);
+        createdPreviewUrlRef.current = nextPreviewUrl;
         setImageFile(file);
-        setImagePreviewUrl(URL.createObjectURL(file));
+        setImagePreviewUrl(nextPreviewUrl);
     }
 
     function handleSave() {
         if (!itemName.trim()) return;
+
+        isSavedRef.current = true;
+
+        if (
+            initialItem.imagePreviewUrl?.startsWith("blob:") &&
+            initialItem.imagePreviewUrl !== imagePreviewUrl
+        ) {
+            URL.revokeObjectURL(initialItem.imagePreviewUrl);
+        }
 
         onSave({
             ...initialItem,
@@ -37,25 +63,7 @@ export default
     }
 
     return (
-        <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-            style={{
-                backgroundColor: "rgba(26,43,76,0.28)",
-                zIndex: 1050,
-                padding: "1rem",
-            }}
-        >
-            <div
-                className="bg-white w-100"
-                style={{
-                    maxWidth: 620,
-                    borderRadius: 10,
-                    border: "1px solid var(--airmail-pale)",
-                    overflow: "hidden",
-                }}
-            >
-                <div className="airmail-stripe" style={{ height: 6 }} />
-
+        <ModalShell maxWidth={620} maxHeight="none">
                 <div className="p-3 p-md-4">
                     <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                         <SectionTitle
@@ -198,7 +206,6 @@ export default
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 }

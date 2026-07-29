@@ -1,8 +1,8 @@
 import { MoreHorizontal, Eye, PackageSearch, RotateCcw } from "lucide-react";
 import {
-  isFinished,
   canShowReturnAction,
-} from "../utils/shipmentFormatters";
+  isFinishedShipment,
+} from "../../utils/shipmentPermissions";
 
 export default function MoreMenu({ shipment, isOpen, onToggle, onDetail, onTracking, onReturn }) {
     return (
@@ -64,7 +64,8 @@ export default function MoreMenu({ shipment, isOpen, onToggle, onDetail, onTrack
                         <PackageSearch size={15} />
                         Lacak Shipment
                     </button>
-                    {canShowReturnAction(shipment) && !isFinished(shipment) && (
+                    {canShowReturnAction(shipment) &&
+                      !isFinishedShipment(shipment) && (
                         <button
                             type="button"
                             onClick={onReturn}

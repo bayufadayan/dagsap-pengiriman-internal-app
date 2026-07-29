@@ -1,6 +1,10 @@
-import { getEventMeta, getStatusMeta, getArrivalLocationLabel } from "../utils/shipmentMeta";
+import {
+  getArrivalLocationLabel,
+  getEventMeta,
+  getStatusMeta,
+} from "../../utils/shipmentMeta";
 import { fallbackText } from "@/utils/formatters";
-import { getLocationName } from "../utils/locationHelpers";
+import { getLocationName } from "../../utils/locationHelpers";
 import { formatDate } from "@/utils/formatters";
 import { UserRound } from "lucide-react";
 

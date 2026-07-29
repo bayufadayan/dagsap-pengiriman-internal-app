@@ -1,16 +1,20 @@
-import { getStatusMeta } from "../utils/shipmentMeta";
-import { isConfirmable } from "../utils/shipmentFormatters";
+import { getStatusMeta } from "../../utils/shipmentMeta";
 import { safeText, formatDate } from "@/utils/formatters";
-import { canShowReturnAction, isFinished } from "../utils/shipmentFormatters";
-import MoreMenu from "../components/MoreMenu";
+import {
+  canConfirmShipmentFromList,
+  canShowReturnAction,
+  isFinishedShipment,
+} from "../../utils/shipmentPermissions";
+import MoreMenu from "./MoreMenu";
 
 import { RotateCcw, MapPin, ArrowRight, CalendarDays, CheckCircle2 } from "lucide-react";
 
 export default function ShipmentCard({ shipment, menuOpen, onToggleMenu, onDetail, onTracking, onConfirm, onReturn }) {
     const statusMeta = getStatusMeta(shipment.status);
     const StatusIcon = statusMeta.icon;
-    const confirmable = isConfirmable(shipment);
-    const showReturn = canShowReturnAction(shipment) && !isFinished(shipment);
+    const confirmable = canConfirmShipmentFromList(shipment);
+    const showReturn =
+      canShowReturnAction(shipment) && !isFinishedShipment(shipment);
 
     return (
         <div

@@ -11,10 +11,140 @@ import {
     PackageSearchIcon,
     Box,
     UserRound,
-    MessageSquareWarning
+    MessageSquareWarning,
+    LockKeyhole,
+    RefreshCcw,
 } from "lucide-react";
 
-export function getStatusMeta(status) {
+const TRACKING_SEARCH_STATUS_OVERRIDES = {
+    pending: {
+        label: "Menunggu",
+        description: "Shipment sudah dibuat dan menunggu diproses.",
+    },
+    boxed: {
+        label: "Masuk Box",
+        description: "Shipment sudah masuk ke dalam box.",
+    },
+    ready_for_pickup: {
+        icon: PackageSearchIcon,
+        description: "Shipment sudah siap dijemput driver.",
+    },
+    picked_up: {
+        description: "Shipment sudah dijemput driver.",
+    },
+    in_transit: {
+        description: "Shipment sedang dalam perjalanan.",
+    },
+    at_location: {
+        description: "Shipment sudah tiba di salah satu lokasi.",
+    },
+    delivered: {
+        description: "Shipment sudah diterima penerima.",
+    },
+    completed: {
+        description: "Shipment sudah selesai.",
+    },
+    return_requested: {
+        description: "Shipment sedang menunggu proses retur.",
+    },
+    returning: {
+        description: "Shipment sedang dikembalikan.",
+    },
+    cancelled: {
+        description: "Shipment sudah dibatalkan.",
+    },
+};
+
+const TRACKING_DETAIL_STATUS_OVERRIDES = {
+    pending: {
+        description: "Shipment sudah dibuat dan menunggu proses berikutnya.",
+    },
+    boxed: {
+        icon: Box,
+        description: "Shipment sudah dimasukkan ke dalam box.",
+    },
+    ready_for_pickup: {
+        description: "Shipment sudah siap dijemput driver.",
+    },
+    picked_up: {
+        description: "Shipment sudah dijemput driver.",
+    },
+    in_transit: {
+        description: "Shipment sedang dalam perjalanan.",
+    },
+    at_location: {
+        description: "Shipment sudah tiba di salah satu lokasi.",
+    },
+    delivered: {
+        description: "Shipment sudah diserahkan ke penerima.",
+    },
+    completed: {
+        description: "Shipment sudah selesai diproses.",
+    },
+    return_requested: {
+        description: "Shipment menunggu proses pengiriman balik.",
+    },
+    returning: {
+        description: "Shipment sedang dikirim kembali.",
+    },
+    cancelled: {
+        description: "Shipment sudah dibatalkan dan tidak dilanjutkan.",
+    },
+};
+
+const TRACKING_DETAIL_EVENT_OVERRIDES = {
+    created: { label: "Shipment Dibuat", variant: "pending" },
+    scanned_by_origin_pic: { label: "Scan PIC Asal", variant: "pending" },
+    added_to_box: { label: "Proses Packing", variant: "transit" },
+    re_added_to_box: { label: "Masuk Ulang Box", variant: "transit" },
+    box_locked: {
+        label: "Menunggu Pengiriman",
+        icon: LockKeyhole,
+        variant: "transit",
+    },
+    pickup_scanned_by_driver: {
+        label: "Pickup Driver",
+        variant: "transit",
+    },
+    driver_destination_set: {
+        label: "Tujuan Driver Diset",
+        variant: "transit",
+    },
+    departed: { label: "Dalam pengiriman driver", variant: "transit" },
+    arrived_at_location: { label: "Tiba di Lokasi", variant: "transit" },
+    scanned_by_pic_at_location: {
+        label: "Scan PIC Lokasi",
+        variant: "done",
+    },
+    sorted_at_location: { label: "Disortir di Lokasi", variant: "done" },
+    forwarded_to_next_box: {
+        label: "Diteruskan ke Box Berikutnya",
+        variant: "transit",
+    },
+    arrived_at_destination: { label: "Tiba di Tujuan", variant: "done" },
+    handed_to_recipient: {
+        label: "Diserahkan ke Penerima",
+        variant: "done",
+    },
+    confirmed_by_recipient: {
+        label: "Dikonfirmasi Penerima",
+        variant: "done",
+    },
+    return_requested: { label: "Retur Diminta", variant: "urgent" },
+    return_shipment_created: {
+        label: "Shipment Retur Dibuat",
+        variant: "transit",
+    },
+    complaint_created: { label: "Komplain Dibuat", variant: "urgent" },
+    status_changed: {
+        label: "Status Berubah",
+        icon: RefreshCcw,
+        variant: "pending",
+    },
+    cancelled: { label: "Shipment Dibatalkan", variant: "urgent" },
+};
+
+export function getStatusMeta(status, context = "default") {
     const normalizedStatus = String(status || "pending").toLowerCase();
 
     const map = {
@@ -98,17 +228,30 @@ export function getStatusMeta(status) {
         },
     };
 
-    return (
-        map[normalizedStatus] || {
+    const fallback = {
             label: normalizedStatus.replaceAll("_", " ") || "Tidak Diketahui",
             variant: "pending",
             icon: Clock3,
-            description: "Status shipment belum dikenali oleh tampilan.",
-        }
-    );
+            description:
+                context === "tracking-search"
+                    ? "Status shipment belum dikenali."
+                    : "Status shipment belum dikenali oleh tampilan.",
+        };
+    const baseMeta = map[normalizedStatus] || fallback;
+    const overrides =
+        context === "tracking-search"
+            ? TRACKING_SEARCH_STATUS_OVERRIDES
+            : context === "tracking-detail"
+              ? TRACKING_DETAIL_STATUS_OVERRIDES
+              : null;
+
+    return {
+        ...baseMeta,
+        ...(overrides?.[normalizedStatus] || {}),
+    };
 }
 
-export function getEventMeta(eventType) {
+export function getEventMeta(eventType, context = "default") {
     const normalizedType = String(eventType || "").toLowerCase();
 
     const map = {
@@ -215,15 +358,22 @@ export function getEventMeta(eventType) {
         },
     };
 
-    return (
+    const baseMeta =
         map[normalizedType] || {
             label: normalizedType
                 ? normalizedType.replaceAll("_", " ")
                 : "Aktivitas shipment",
             icon: Clock3,
             description: "Aktivitas tercatat pada shipment.",
-        }
-    );
+        };
+
+    if (context !== "tracking-detail") return baseMeta;
+
+    return {
+        ...baseMeta,
+        variant: "pending",
+        ...(TRACKING_DETAIL_EVENT_OVERRIDES[normalizedType] || {}),
+    };
 }
 
 export function getArrivalLocationLabel(log, shipment) {
@@ -250,30 +400,4 @@ export function getArrivalLocationLabel(log, shipment) {
     }
 
     return `Tiba di ${locationName} (${isFinalDestination ? "Sampai Tujuan" : "Transit"})`;
-}
-
-export function getTrackingLogs(shipment, trackingResponse) {
-    if (Array.isArray(trackingResponse?.timeline)) return trackingResponse.timeline;
-    if (Array.isArray(trackingResponse?.data?.timeline)) return trackingResponse.data.timeline;
-    if (Array.isArray(shipment?.trackingLogs)) return shipment.trackingLogs;
-    return [];
-}
-
-export function canShowCancelButton(status) {
-    const normalizedStatus = String(status || "").toLowerCase();
-
-    return ![
-        "cancelled",
-        "completed",
-        "confirmed",
-        "delivered",
-        "returning",
-        "return_requested",
-    ].includes(normalizedStatus);
-}
-
-export function canAttemptCancel(status) {
-    const normalizedStatus = String(status || "").toLowerCase();
-
-    return ["pending", "at_origin", "boxed", "ready_for_pickup"].includes(normalizedStatus);
 }

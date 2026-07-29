@@ -1,28 +1,12 @@
 import { CheckCircle2 } from "lucide-react";
 
+import ModalShell from "@/components/shared/ModalShell";
+
 export default function SuccessModal({ shipment, onDetail, onDashboard }) {
     if (!shipment) return null;
 
     return (
-        <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-            style={{
-                backgroundColor: "rgba(26,43,76,0.28)",
-                zIndex: 1050,
-                padding: "1rem",
-            }}
-        >
-            <div
-                className="bg-white w-100"
-                style={{
-                    maxWidth: 460,
-                    borderRadius: 10,
-                    border: "1px solid var(--airmail-pale)",
-                    overflow: "hidden",
-                }}
-            >
-                <div className="airmail-stripe" style={{ height: 6 }} />
-
+        <ModalShell maxWidth={460} maxHeight="none">
                 <div className="p-3 p-md-4 text-center">
                     <div
                         className="d-flex align-items-center justify-content-center mx-auto mb-3"
@@ -86,8 +70,6 @@ export default function SuccessModal({ shipment, onDetail, onDashboard }) {
                         </button>
                     </div>
                 </div>
-            </div>
-        </div>
+        </ModalShell>
     );
 }
-

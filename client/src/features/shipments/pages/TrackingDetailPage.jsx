@@ -1,20 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
   Box,
   CheckCircle2,
-  Clock3,
   Loader2,
-  LockKeyhole,
   MapPin,
-  MessageSquareWarning,
   Package,
-  PackageCheck,
   RefreshCcw,
-  RotateCcw,
-  Send,
   Truck,
   UserRound,
   XCircle,
@@ -23,217 +16,23 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
+import SectionTitle from "@/components/shared/SectionTitle";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
-import axiosInstance from "@/lib/api/axiosInstance";
+import { formatDate, safeText } from "@/utils/formatters";
+import {
+  useShipmentDetailQuery,
+  useShipmentTrackingQuery,
+} from "../hooks/useShipmentQueries";
+import {
+  getEventMeta as getShipmentEventMeta,
+  getStatusMeta as getShipmentStatusMeta,
+} from "../utils/shipmentMeta";
 
-function getStatusMeta(status) {
-  const normalizedStatus = String(status || "pending").toLowerCase();
+const getTrackingDetailStatusMeta = (status) =>
+  getShipmentStatusMeta(status, "tracking-detail");
 
-  const map = {
-    pending: {
-      label: "Menunggu Diproses",
-      variant: "pending",
-      icon: Clock3,
-      description: "Shipment sudah dibuat dan menunggu proses berikutnya.",
-    },
-    at_origin: {
-      label: "Di Lokasi Asal",
-      variant: "pending",
-      icon: MapPin,
-      description: "Shipment masih berada di lokasi asal.",
-    },
-    boxed: {
-      label: "Proses Packing",
-      variant: "transit",
-      icon: Box,
-      description: "Shipment sudah dimasukkan ke dalam box.",
-    },
-    ready_for_pickup: {
-      label: "Siap Pickup",
-      variant: "transit",
-      icon: PackageCheck,
-      description: "Shipment sudah siap dijemput driver.",
-    },
-    picked_up: {
-      label: "Dipickup",
-      variant: "transit",
-      icon: Truck,
-      description: "Shipment sudah dijemput driver.",
-    },
-    in_transit: {
-      label: "Dalam Perjalanan",
-      variant: "transit",
-      icon: Send,
-      description: "Shipment sedang dalam perjalanan.",
-    },
-    at_location: {
-      label: "Tiba di Lokasi",
-      variant: "transit",
-      icon: MapPin,
-      description: "Shipment sudah tiba di salah satu lokasi.",
-    },
-    delivered: {
-      label: "Terkirim",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Shipment sudah diserahkan ke penerima.",
-    },
-    confirmed: {
-      label: "Dikonfirmasi",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Shipment sudah dikonfirmasi diterima.",
-    },
-    completed: {
-      label: "Selesai",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Shipment sudah selesai diproses.",
-    },
-    return_requested: {
-      label: "Retur Diminta",
-      variant: "urgent",
-      icon: RotateCcw,
-      description: "Shipment menunggu proses pengiriman balik.",
-    },
-    returning: {
-      label: "Retur Berjalan",
-      variant: "transit",
-      icon: RotateCcw,
-      description: "Shipment sedang dikirim kembali.",
-    },
-    cancelled: {
-      label: "Dibatalkan",
-      variant: "urgent",
-      icon: XCircle,
-      description: "Shipment sudah dibatalkan dan tidak dilanjutkan.",
-    },
-  };
-
-  return (
-    map[normalizedStatus] || {
-      label: normalizedStatus.replaceAll("_", " ") || "Tidak Diketahui",
-      variant: "pending",
-      icon: Clock3,
-      description: "Status shipment belum dikenali oleh tampilan.",
-    }
-  );
-}
-
-function getEventMeta(eventType) {
-  const normalizedEvent = String(eventType || "created").toLowerCase();
-
-  const map = {
-    created: {
-      label: "Shipment Dibuat",
-      icon: Package,
-      variant: "pending",
-    },
-    scanned_by_origin_pic: {
-      label: "Scan PIC Asal",
-      icon: PackageCheck,
-      variant: "pending",
-    },
-    added_to_box: {
-      label: "Proses Packing",
-      icon: Box,
-      variant: "transit",
-    },
-    re_added_to_box: {
-      label: "Masuk Ulang Box",
-      icon: Box,
-      variant: "transit",
-    },
-    box_locked: {
-      label: "Menunggu Pengiriman",
-      icon: LockKeyhole,
-      variant: "transit",
-    },
-    pickup_scanned_by_driver: {
-      label: "Pickup Driver",
-      icon: Truck,
-      variant: "transit",
-    },
-    driver_destination_set: {
-      label: "Tujuan Driver Diset",
-      icon: MapPin,
-      variant: "transit",
-    },
-    departed: {
-      label: "Dalam pengiriman driver",
-      icon: Truck,
-      variant: "transit",
-    },
-    arrived_at_location: {
-      label: "Tiba di Lokasi",
-      icon: MapPin,
-      variant: "transit",
-    },
-    scanned_by_pic_at_location: {
-      label: "Scan PIC Lokasi",
-      icon: PackageCheck,
-      variant: "done",
-    },
-    sorted_at_location: {
-      label: "Disortir di Lokasi",
-      icon: PackageCheck,
-      variant: "done",
-    },
-    forwarded_to_next_box: {
-      label: "Diteruskan ke Box Berikutnya",
-      icon: Box,
-      variant: "transit",
-    },
-    arrived_at_destination: {
-      label: "Tiba di Tujuan",
-      icon: MapPin,
-      variant: "done",
-    },
-    handed_to_recipient: {
-      label: "Diserahkan ke Penerima",
-      icon: UserRound,
-      variant: "done",
-    },
-    confirmed_by_recipient: {
-      label: "Dikonfirmasi Penerima",
-      icon: CheckCircle2,
-      variant: "done",
-    },
-    return_requested: {
-      label: "Retur Diminta",
-      icon: RotateCcw,
-      variant: "urgent",
-    },
-    return_shipment_created: {
-      label: "Shipment Retur Dibuat",
-      icon: RotateCcw,
-      variant: "transit",
-    },
-    complaint_created: {
-      label: "Komplain Dibuat",
-      icon: MessageSquareWarning,
-      variant: "urgent",
-    },
-    status_changed: {
-      label: "Status Berubah",
-      icon: RefreshCcw,
-      variant: "pending",
-    },
-    cancelled: {
-      label: "Shipment Dibatalkan",
-      icon: XCircle,
-      variant: "urgent",
-    },
-  };
-
-  return (
-    map[normalizedEvent] || {
-      label: normalizedEvent.replaceAll("_", " "),
-      icon: Clock3,
-      variant: "pending",
-    }
-  );
-}
+const getTrackingDetailEventMeta = (eventType) =>
+  getShipmentEventMeta(eventType, "tracking-detail");
 
 // [BARU] Menghasilkan label seperti "Tiba di Sentul (Transit)" atau
 // "Tiba di Sentul (Sampai Tujuan)" khusus untuk event kedatangan di lokasi.
@@ -260,26 +59,6 @@ function getArrivalLocationLabel(log, shipment) {
   }
 
   return `Tiba di ${locationName} (${isFinalDestination ? "Sampai Tujuan" : "Transit"})`;
-}
-
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function safeText(value, fallback = "-") {
-  if (value === null || value === undefined || value === "") return fallback;
-  return value;
 }
 
 function getReadableRole(role) {
@@ -341,41 +120,6 @@ function SoftCard({ children, className = "", style }) {
       }}
     >
       {children}
-    </div>
-  );
-}
-
-function SectionTitle({ icon: Icon, title, description, action }) {
-  return (
-    <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-      <div className="d-flex align-items-start gap-2">
-        <div
-          className="d-flex align-items-center justify-content-center flex-shrink-0"
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 6,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <Icon size={17} strokeWidth={2.1} />
-        </div>
-
-        <div>
-          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.02rem" }}>
-            {title}
-          </h2>
-
-          {description && (
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
-              {description}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {action}
     </div>
   );
 }
@@ -531,8 +275,8 @@ function EmptyState() {
 }
 
 function TimelineEvent({ item, isLast, shipment }) {
-  const eventMeta = getEventMeta(item.event_type);
-  const statusMeta = getStatusMeta(item.shipment_status);
+  const eventMeta = getTrackingDetailEventMeta(item.event_type);
+  const statusMeta = getTrackingDetailStatusMeta(item.shipment_status);
   const Icon = eventMeta.icon;
 
   // [BARU] Override label default dengan label lokasi (Transit/Sampai Tujuan) jika relevan
@@ -713,46 +457,36 @@ function TrackingStep({ icon: Icon, title, description, isDone, isActive, isCanc
 export default function TrackingDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams();
-
-  const [shipment, setShipment] = useState(null);
-  const [timeline, setTimeline] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
+  const detailQuery = useShipmentDetailQuery(id);
+  const trackingQuery = useShipmentTrackingQuery(id);
+  const detailData = unwrapResponse(detailQuery.data);
+  const trackingData = unwrapResponse(trackingQuery.data);
+  const shipment = detailData || trackingData?.shipment || null;
+  const trackingTimeline = getTimelineFromResponse(
+    trackingData,
+    detailData,
+  );
+  const timeline = Array.isArray(trackingTimeline)
+    ? trackingTimeline
+    : [];
+  const isLoading = detailQuery.isPending || trackingQuery.isPending;
+  const queryError = detailQuery.error || trackingQuery.error;
+  const errorMessage = queryError
+    ? queryError?.response?.data?.message ||
+      queryError?.message ||
+      "Gagal memuat detail tracking."
+    : "";
 
   async function fetchTrackingDetail() {
     if (!id) return;
 
-    setIsLoading(true);
-    setErrorMessage("");
-
-    try {
-      const [detailResponse, trackingResponse] = await Promise.all([
-        axiosInstance.get(`/shipments/${id}/detail`),
-        axiosInstance.get(`/shipments/${id}/tracking`),
-      ]);
-
-      const detailData = unwrapResponse(detailResponse);
-      const trackingData = unwrapResponse(trackingResponse);
-      const trackingTimeline = getTimelineFromResponse(trackingData, detailData);
-
-      setShipment(detailData || trackingData?.shipment || null);
-      setTimeline(Array.isArray(trackingTimeline) ? trackingTimeline : []);
-    } catch (error) {
-      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail tracking.");
-      setShipment(null);
-      setTimeline([]);
-    } finally {
-      setIsLoading(false);
-    }
+    await Promise.all([
+      detailQuery.refetch(),
+      trackingQuery.refetch(),
+    ]);
   }
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchTrackingDetail();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  const statusMeta = getStatusMeta(shipment?.status);
+  const statusMeta = getTrackingDetailStatusMeta(shipment?.status);
   const StatusIcon = statusMeta.icon;
 
   const firstTimeline = timeline[0] || null;
@@ -760,7 +494,7 @@ export default function TrackingDetailPage() {
   const latestBox = getLatestValue(timeline, "box");
   const latestTrip = getLatestValue(timeline, "driverTrip");
 
-  const progressSteps = useMemo(() => {
+  const progressSteps = (() => {
     const hasCreated = timeline.some((item) => item.event_type === "created");
     const hasBoxed = timeline.some((item) =>
       ["added_to_box", "re_added_to_box", "box_locked"].includes(item.event_type),
@@ -849,7 +583,7 @@ export default function TrackingDetailPage() {
         isDone: hasCompleted,
       },
     ];
-  }, [lastTimeline?.metadata?.reason, shipment?.status, timeline]);
+  })();
 
   const activeStepIndex = getLastDoneIndex(progressSteps);
 

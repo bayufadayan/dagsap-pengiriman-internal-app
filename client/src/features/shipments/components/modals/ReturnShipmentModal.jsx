@@ -1,4 +1,4 @@
-import BaseModal from "./BaseModal";
+import ModalShell from "@/components/shared/ModalShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import SectionTitle from "@/components/shared/SectionTitle";
 import { safeText } from "@/utils/formatters";
@@ -37,7 +37,7 @@ export default function ReturnShipmentModal({
             : items.length;
 
     return (
-        <BaseModal maxWidth={560}>
+        <ModalShell maxWidth={560} maxHeight="92vh">
             <div className="p-3 p-md-4">
                 <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
@@ -199,6 +199,6 @@ export default function ReturnShipmentModal({
                     </button>
                 </div>
             </div>
-        </BaseModal>
+        </ModalShell>
     );
 }

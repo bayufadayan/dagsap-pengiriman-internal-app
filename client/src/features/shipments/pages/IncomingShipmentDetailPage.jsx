@@ -1,5 +1,5 @@
 // REACT ECOSYSTEM
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
@@ -17,13 +17,26 @@ import {
 } from "lucide-react";
 
 // LIB, STATE, & HOOKS
-import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { getStatusMeta } from "../utils/shipmentMeta";
 import { formatDate, safeText } from "@/utils/formatters";
-import { resolveShipmentResponse } from "@/utils/assetHelpers";
-import { normalizeTrackingData, canCreateReturnShipment } from "../utils/incomingDetailHelper";
-import { canConfirmShipment } from "../utils/incomingDetailHelper";
+import {
+  useShipmentDetailQuery,
+  useShipmentTrackingQuery,
+} from "../hooks/useShipmentQueries";
+import {
+  useConfirmShipmentReceivedMutation,
+  useCreateReturnShipmentMutation,
+} from "../hooks/useShipmentMutations";
+import {
+  canConfirmIncomingShipment,
+  canCreateReturnShipment,
+} from "../utils/shipmentPermissions";
+import {
+  resolveShipmentDetailResponse,
+  resolveShipmentTimeline,
+} from "../utils/shipmentResponse";
+import { buildReturnShipmentItems } from "../utils/shipmentItems";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
@@ -38,101 +51,82 @@ import SectionTitle from "@/components/shared/SectionTitle";
 import InfoRow from "@/components/shared/InfoRow";
 import RoutePoint from "@/components/shared/RoutePoint";
 import ToastApp from "@/components/shared/ToastApp";
-import ItemCard from "../components/ItemCard";
-import DeliveryProofCard from "../components/DeliveryProofCard";
-import TrackingTimelineItem from "../components/TrackingTimelineItem";
-import ConfirmReceivedModal from "../components/ConfirmReceivedModal";
-import ReturnShipmentModal from "../components/ReturnShipmentModa";
+import DeliveryProofCard from "../components/detail/DeliveryProofCard";
+import ItemCard from "../components/detail/ItemCard";
+import ConfirmReceivedModal from "../components/modals/ConfirmReceivedModal";
+import ReturnShipmentModal from "../components/modals/ReturnShipmentModal";
+import TrackingTimelineItem from "../components/tracking/TrackingTimelineItem";
 
 export default function IncomingShipmentDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const detailQuery = useShipmentDetailQuery(id);
+  const trackingQuery = useShipmentTrackingQuery(id);
+  const confirmShipmentMutation = useConfirmShipmentReceivedMutation();
+  const createReturnMutation = useCreateReturnShipmentMutation();
 
-  const [shipment, setShipment] = useState(null);
-  const [trackingLogs, setTrackingLogs] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const shipment = resolveShipmentDetailResponse(detailQuery.data);
+  const trackingLogs = resolveShipmentTimeline(
+    trackingQuery.data,
+    shipment,
+  );
+  const isLoading = detailQuery.isPending;
+  const isRefreshing =
+    !isLoading && (detailQuery.isFetching || trackingQuery.isFetching);
+  const errorMessage = detailQuery.error
+    ? detailQuery.error?.response?.data?.message ||
+      detailQuery.error?.message ||
+      "Gagal memuat detail incoming shipment."
+    : "";
   const [toast, setToast] = useState({ message: "", tone: "danger" });
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
   const [confirmNote, setConfirmNote] = useState("Barang sudah diterima lengkap.");
   const [returnNote, setReturnNote] = useState("");
-  const [isActionLoading, setIsActionLoading] = useState(false);
+  const isActionLoading =
+    confirmShipmentMutation.isPending || createReturnMutation.isPending;
 
-  async function fetchDetail({ silent = false } = {}) {
+  async function fetchDetail() {
     if (!id) return;
 
-    if (silent) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-
-    setErrorMessage("");
-
-    try {
-      const [detailResponse, trackingResponse] = await Promise.allSettled([
-        axiosInstance.get(`/shipments/${id}/detail`),
-        axiosInstance.get(`/shipments/${id}/tracking`),
-      ]);
-
-      if (detailResponse.status === "rejected") {
-        throw detailResponse.reason;
-      }
-
-      const detail = resolveShipmentResponse(detailResponse.value?.data);
-      const tracking =
-        trackingResponse.status === "fulfilled"
-          ? normalizeTrackingData(trackingResponse.value?.data, detail)
-          : normalizeTrackingData(null, detail);
-
-      setShipment(detail);
-      setTrackingLogs(tracking);
-    } catch (error) {
-      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail incoming shipment.");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
+    await Promise.allSettled([
+      detailQuery.refetch(),
+      trackingQuery.refetch(),
+    ]);
   }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchDetail();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
 
   const statusMeta = getStatusMeta(shipment?.status);
   const StatusIcon = statusMeta.icon;
   const items = Array.isArray(shipment?.items) ? shipment.items : [];
   const deliveryProofs = Array.isArray(shipment?.deliveryProofs) ? shipment.deliveryProofs : [];
 
-  const tracking = useMemo(() => {
-    if (trackingLogs.length > 0) return trackingLogs;
-    if (Array.isArray(shipment?.trackingLogs)) return shipment.trackingLogs;
-    return [];
-  }, [trackingLogs, shipment]);
+  const tracking =
+    trackingLogs.length > 0
+      ? trackingLogs
+      : Array.isArray(shipment?.trackingLogs)
+        ? shipment.trackingLogs
+        : [];
 
-  const isConfirmDisabled = !canConfirmShipment(shipment) || isActionLoading;
+  const isConfirmDisabled =
+    !canConfirmIncomingShipment(shipment) || isActionLoading;
   const isReturnDisabled = !canCreateReturnShipment(shipment) || isActionLoading;
 
   async function handleConfirmReceived() {
     if (!shipment) return;
 
-    setIsActionLoading(true);
     setToast({ message: "", tone: "danger" });
 
     try {
-      const response = await axiosInstance.post(`/shipments/${shipment.id}/confirm-received`, {
-        notes: confirmNote.trim() || "Shipment dikonfirmasi diterima.",
+      await confirmShipmentMutation.mutateAsync({
+        shipmentId: shipment.id,
+        notes:
+          confirmNote.trim() || "Shipment dikonfirmasi diterima.",
       });
 
-      setShipment(resolveShipmentResponse(response.data));
       setIsConfirmModalOpen(false);
       setToast({ message: "Shipment berhasil dikonfirmasi selesai.", tone: "success" });
-      await fetchDetail({ silent: true });
+      await fetchDetail();
     } catch (error) {
       setToast({
         message:
@@ -140,15 +134,12 @@ export default function IncomingShipmentDetailPage() {
           "Shipment belum bisa dikonfirmasi. Pastikan shipment sudah berada di tujuan dan tidak ada box/trip aktif.",
         tone: "danger",
       });
-    } finally {
-      setIsActionLoading(false);
     }
   }
 
   async function handleCreateReturnShipment() {
     if (!shipment) return;
 
-    setIsActionLoading(true);
     setToast({ message: "", tone: "danger" });
 
     try {
@@ -158,16 +149,14 @@ export default function IncomingShipmentDetailPage() {
         recipient_name: shipment.sender_name || undefined,
         recipient_phone: shipment.sender_phone || null,
         notes: returnNote.trim() || `Return shipment dari ${shipment.code}`,
-        items: items.map((item) => ({
-          item_name: item.item_name,
-          quantity: Number(item.quantity) || 1,
-          description: item.description || null,
-          img_item_url: item.img_item_url || null,
-        })),
+        items: buildReturnShipmentItems(items),
       };
 
-      const response = await axiosInstance.post(`/shipments/${shipment.id}/create-return`, payload);
-      const returnShipment = resolveShipmentResponse(response.data);
+      const response = await createReturnMutation.mutateAsync({
+        shipmentId: shipment.id,
+        payload,
+      });
+      const returnShipment = resolveShipmentDetailResponse(response);
 
       setIsReturnModalOpen(false);
       setToast({ message: "Shipment balik berhasil dibuat.", tone: "success" });
@@ -177,7 +166,7 @@ export default function IncomingShipmentDetailPage() {
         return;
       }
 
-      await fetchDetail({ silent: true });
+      await fetchDetail();
     } catch (error) {
       setToast({
         message:
@@ -185,8 +174,6 @@ export default function IncomingShipmentDetailPage() {
           "Shipment balik gagal dibuat. Pastikan shipment sudah tiba dan belum pernah dibuatkan return.",
         tone: "danger",
       });
-    } finally {
-      setIsActionLoading(false);
     }
   }
 

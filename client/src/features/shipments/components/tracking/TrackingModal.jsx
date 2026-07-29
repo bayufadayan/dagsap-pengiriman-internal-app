@@ -1,9 +1,9 @@
-import BaseModal from "./BaseModal";
+import ModalShell from "@/components/shared/ModalShell";
 import SectionTitle from "@/components/shared/SectionTitle";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { PackageSearch, X, AlertCircle, Clock3  } from "lucide-react";
 import { safeText, formatDate } from "@/utils/formatters";
-import { getStatusMeta } from "../utils/shipmentMeta";
+import { getStatusMeta } from "../../utils/shipmentMeta";
 
 export default function TrackingModal({ state, onClose }) {
     if (!state.open) return null;
@@ -11,7 +11,7 @@ export default function TrackingModal({ state, onClose }) {
     const timeline = state.data?.timeline || [];
 
     return (
-        <BaseModal maxWidth={720}>
+        <ModalShell maxWidth={720} maxHeight="92vh">
             <div className="p-3 p-md-4">
                 <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
@@ -117,6 +117,6 @@ export default function TrackingModal({ state, onClose }) {
                     </div>
                 )}
             </div>
-        </BaseModal>
+        </ModalShell>
     );
 }

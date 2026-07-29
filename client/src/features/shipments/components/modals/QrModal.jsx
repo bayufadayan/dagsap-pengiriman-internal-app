@@ -4,7 +4,7 @@ import SectionTitle from "@/components/shared/SectionTitle";
 import { QrCode, X, Download, Printer } from "lucide-react";
 import { fallbackText } from "@/utils/formatters";
 import InfoRow from "@/components/shared/InfoRow";
-import { getLocationName } from "../utils/locationHelpers";
+import { getLocationName } from "../../utils/locationHelpers";
 
 export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
     const qrUrl = resolveAssetUrl(shipment?.img_qrcode_url);

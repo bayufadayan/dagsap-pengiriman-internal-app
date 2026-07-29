@@ -1,5 +1,5 @@
 // REACT ECOSYSTEM
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 // THIRD-PARTY LIBRARIES
@@ -22,12 +22,24 @@ import {
 } from "lucide-react";
 
 // LIB, STATE, & HOOKS
-import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { formatDate, fallbackText } from "@/utils/formatters";
 import { resolveAssetUrl, downloadFileFromUrl } from "@/utils/assetHelpers";
-import { printShipmentQr } from "../utils/printHelpers";
-import { getStatusMeta, getTrackingLogs, canShowCancelButton, canAttemptCancel } from "../utils/shipmentMeta";
+import {
+  useShipmentDetailQuery,
+  useShipmentTrackingQuery,
+} from "../hooks/useShipmentQueries";
+import { useCancelShipmentMutation } from "../hooks/useShipmentMutations";
+import { printShipmentQr } from "../utils/shipmentPrint";
+import { getStatusMeta } from "../utils/shipmentMeta";
+import {
+  canCancelShipment,
+  canShowCancelButton,
+} from "../utils/shipmentPermissions";
+import {
+  resolveShipmentDetailResponse,
+  resolveShipmentTimeline,
+} from "../utils/shipmentResponse";
 
 // LAYOUT & UI COMPONENTS
 import MainLayout from "@/layouts/MainLayout";
@@ -42,75 +54,49 @@ import RoutePoint from "@/components/shared/RoutePoint";
 import InfoRow from "@/components/shared/InfoRow";
 import ToastMessage from "@/components/shared/ToastMessage";
 import Greeting from "@/features/dashboard/components/Greeting";
-import ItemCard from "../components/ItemCard";
-import TrackingTimelineItem from "../components/TrackingTimelineItem";
-import DeliveryProofCard from "../components/DeliveryProofCard";
-import QrModal from "../components/QrModal";
-import CancelConfirmModal from "../components/CancelConfirmModal";
-import CannotCancelModal from "../components/CannotCancelModal";
+import DeliveryProofCard from "../components/detail/DeliveryProofCard";
+import ItemCard from "../components/detail/ItemCard";
+import CancelConfirmModal from "../components/modals/CancelConfirmModal";
+import CannotCancelModal from "../components/modals/CannotCancelModal";
+import QrModal from "../components/modals/QrModal";
+import TrackingTimelineItem from "../components/tracking/TrackingTimelineItem";
 
 // ------------------------
 
 export default function DetailShipmentPage() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const detailQuery = useShipmentDetailQuery(id);
+  const trackingQuery = useShipmentTrackingQuery(id);
+  const cancelShipmentMutation = useCancelShipmentMutation();
 
-  const [shipment, setShipment] = useState(null);
-  const [trackingResponse, setTrackingResponse] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const shipment = resolveShipmentDetailResponse(detailQuery.data);
+  const trackingResponse = trackingQuery.data;
+  const isLoading = detailQuery.isPending;
+  const isCancelling = cancelShipmentMutation.isPending;
+  const isRefreshing =
+    !isLoading && (detailQuery.isFetching || trackingQuery.isFetching);
+  const errorMessage = detailQuery.error
+    ? detailQuery.error?.response?.data?.message ||
+      detailQuery.error?.message ||
+      "Gagal memuat detail shipment."
+    : "";
 
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isCannotCancelOpen, setIsCannotCancelOpen] = useState(false);
   const [cannotCancelMessage, setCannotCancelMessage] = useState("");
   const [cancelReason, setCancelReason] = useState("");
-  const [isCancelling, setIsCancelling] = useState(false);
   const [toast, setToast] = useState("");
 
-  async function fetchShipmentDetail({ silent = false } = {}) {
+  async function fetchShipmentDetail() {
     if (!id) return;
 
-    try {
-      if (silent) {
-        setIsRefreshing(true);
-      } else {
-        setIsLoading(true);
-      }
-
-      setErrorMessage("");
-
-      const [detailResult, trackingResult] = await Promise.allSettled([
-        axiosInstance.get(`/shipments/${id}/detail`),
-        axiosInstance.get(`/shipments/${id}/tracking`),
-      ]);
-
-      if (detailResult.status === "rejected") {
-        throw detailResult.reason;
-      }
-
-      const detailPayload = detailResult.value?.data;
-      const detailData = detailPayload?.data || detailPayload || null;
-
-      setShipment(detailData);
-
-      if (trackingResult.status === "fulfilled") {
-        setTrackingResponse(trackingResult.value?.data?.data || trackingResult.value?.data || null);
-      }
-    } catch (error) {
-      setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail shipment.");
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
+    await Promise.allSettled([
+      detailQuery.refetch(),
+      trackingQuery.refetch(),
+    ]);
   }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchShipmentDetail();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
 
   const statusMeta = getStatusMeta(shipment?.status);
   const StatusIcon = statusMeta.icon;
@@ -118,21 +104,22 @@ export default function DetailShipmentPage() {
   const items = Array.isArray(shipment?.items) ? shipment.items : [];
   const deliveryProofs = Array.isArray(shipment?.deliveryProofs) ? shipment.deliveryProofs : [];
 
-  const trackingLogs = useMemo(() => {
-    return getTrackingLogs(shipment, trackingResponse)
-      .slice()
-      .sort((a, b) => {
-        const aTime = new Date(a?.created_at || 0).getTime();
-        const bTime = new Date(b?.created_at || 0).getTime();
-        return aTime - bTime;
-      });
-  }, [shipment, trackingResponse]);
+  const trackingLogs = resolveShipmentTimeline(
+    trackingResponse,
+    shipment,
+  )
+    .slice()
+    .sort((a, b) => {
+      const aTime = new Date(a?.created_at || 0).getTime();
+      const bTime = new Date(b?.created_at || 0).getTime();
+      return aTime - bTime;
+    });
 
   const qrUrl = resolveAssetUrl(shipment?.img_qrcode_url);
   const showCancelButton = canShowCancelButton(shipment?.status);
 
   function openCancelModal() {
-    if (!canAttemptCancel(shipment?.status)) {
+    if (!canCancelShipment(shipment?.status)) {
       setCannotCancelMessage(
         "Shipment sudah masuk ke proses lanjut. Jika ada masalah, gunakan komplain atau hubungi PIC terkait.",
       );
@@ -148,22 +135,20 @@ export default function DetailShipmentPage() {
     if (!shipment?.id || !cancelReason.trim()) return;
 
     try {
-      setIsCancelling(true);
-      await axiosInstance.post(`/shipments/${shipment.id}/cancel`, {
+      await cancelShipmentMutation.mutateAsync({
+        shipmentId: shipment.id,
         reason: cancelReason.trim(),
       });
 
       setIsCancelModalOpen(false);
       setCancelReason("");
       setToast("Shipment berhasil dibatalkan.");
-      await fetchShipmentDetail({ silent: true });
+      await fetchShipmentDetail();
     } catch (error) {
       const message = error?.response?.data?.message || "Shipment sudah tidak bisa dibatalkan.";
       setIsCancelModalOpen(false);
       setCannotCancelMessage(message);
       setIsCannotCancelOpen(true);
-    } finally {
-      setIsCancelling(false);
     }
   }
 
