@@ -9,6 +9,16 @@ export const LOCATION_FLOW_TYPE = Object.freeze({
   PIC_LESS: 'pic_less',
 });
 
+export const LOCATION_PICKUP_ASSIGNMENT_MODE = Object.freeze({
+  PIC_ASSIGNED: 'pic_assigned',
+  DRIVER_SELF_SERVICE: 'DRIVER_SELF_SERVICE',
+});
+
+export const PICKUP_ASSIGNMENT_MODE = Object.freeze({
+  PIC_ASSIGNED: 'pic_assigned',
+  DRIVER_SELF_SERVICE: 'driver_self_service',
+});
+
 export const ROLE = Object.freeze({
   USER: 'user',
   DRIVER: 'driver',
@@ -50,8 +60,8 @@ export const SHIPMENT_STATUS = Object.freeze({
 
 export const SHIPMENT_CATEGORY = Object.freeze({
   DOCUMENT: 'document',
-  GOODS: 'goods'
-})
+  GOODS: 'goods',
+});
 
 export const BOX_SHIPMENT_STATUS = Object.freeze({
   PIC_SCAN: 'pic_scan',
