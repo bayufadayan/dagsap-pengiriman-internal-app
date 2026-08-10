@@ -549,3 +549,5 @@ export const removeShipmentFromBoxService = async (
 };
 
 export { validateActiveLocation };
+
+export const assignDriverService = async (payload = {}) => {};

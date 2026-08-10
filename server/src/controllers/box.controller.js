@@ -177,7 +177,9 @@ export const getIncomingBoxes = asyncHandler(async (req, res) => {
   const validatedQuery = searchBoxQuerySchema.parse(req.query);
 
   const locationId =
-    validatedQuery.location_id || req.user?.default_location_id || req.user?.location_id;
+    validatedQuery.location_id ||
+    req.user?.default_location_id ||
+    req.user?.location_id;
 
   const boxes = await getIncomingBoxesService({
     ...validatedQuery,
@@ -188,5 +190,15 @@ export const getIncomingBoxes = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar box incoming berhasil diambil',
     data: boxes,
+  });
+});
+
+export const assignDriver = asyncHandler(async (req, res) => {
+  const result = await assignDriverService(req.body);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil di plotting kepada driver',
+    data: result,
   });
 });
