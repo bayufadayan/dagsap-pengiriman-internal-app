@@ -7,12 +7,14 @@ import {
   updateUserByIdService,
   deleteUserByIdService,
   searchUsersService,
+  getDriversByPicLocationService,
 } from '#services/user.service';
 import {
   updateProfileSchema,
   userQuerySchema,
   updateUserByAdminSchema,
   searchUserQuerySchema,
+  driverByLocationQuerySchema,
 } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
@@ -89,7 +91,9 @@ export const deleteUserById = asyncHandler(async (req, res) => {
 });
 
 export const searchUsers = asyncHandler(async (req, res) => {
-  const { q, location_id, role, exclude_self } = searchUserQuerySchema.parse(req.query);
+  const { q, location_id, role, exclude_self } = searchUserQuerySchema.parse(
+    req.query
+  );
   const currentUserId = req.user?.id;
 
   const users = await searchUsersService({
@@ -104,5 +108,19 @@ export const searchUsers = asyncHandler(async (req, res) => {
     success: true,
     message: 'Hasil pencarian pengguna berhasil diambil',
     data: users,
+  });
+});
+
+export const getDrivers = asyncHandler(async (req, res) => {
+  const validatedQuery = driverByLocationQuerySchema.parse(req.query);
+  const drivers = await getDriversByPicLocationService(
+    req.user,
+    validatedQuery
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar driver berhasil diambil',
+    data: drivers,
   });
 });
