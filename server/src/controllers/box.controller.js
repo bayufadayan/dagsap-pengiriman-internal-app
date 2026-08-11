@@ -10,6 +10,7 @@ import {
   openBoxQuerySchema,
   boxShipmentsQuerySchema,
   removeShipmentFromBoxSchema,
+  assignDriverSchema,
 } from '#validations/box.validation';
 import {
   searchBoxesService,
@@ -24,6 +25,7 @@ import {
   getBoxShipmentsService,
   removeShipmentFromBoxService,
   getIncomingBoxesService,
+  assignDriverService,
 } from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
@@ -194,11 +196,13 @@ export const getIncomingBoxes = asyncHandler(async (req, res) => {
 });
 
 export const assignDriver = asyncHandler(async (req, res) => {
-  const result = await assignDriverService(req.body);
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedData = assignDriverSchema.parse(req.body);
+  const result = await assignDriverService(id, req.user, validatedData);
 
-  return res.status(200).json({
+  return res.status(201).json({
     success: true,
-    message: 'Box berhasil di plotting kepada driver',
+    message: 'Driver berhasil ditugaskan ke box',
     data: result,
   });
 });

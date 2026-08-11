@@ -3,6 +3,9 @@ import {
   BOX_SHIPMENT_STATUS,
   CODE_PREFIX,
   CODE_SEQUENCE_TYPE,
+  DRIVER_TRIP_STATUS,
+  PICKUP_ASSIGNMENT_MODE,
+  ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
@@ -18,6 +21,7 @@ import generateAndSaveQRCode from '#utils/qr-code-generator';
 
 import { getBoxByIdService } from './box-base.service.js';
 import { validateActiveLocation } from './box.helpers.js';
+import { driverTripListInclude } from '../driver-trip/driver-trip.includes.js';
 import {
   activeBoxShipmentReferenceInclude,
   activeShipmentInclude,
@@ -25,7 +29,17 @@ import {
   shipmentScanInclude,
 } from './box.includes.js';
 
-const { sequelize, Box, BoxShipment, Shipment, ShipmentTracking } = db;
+const {
+  sequelize,
+  Box,
+  BoxShipment,
+  Shipment,
+  ShipmentTracking,
+  DriverTrip,
+  Location,
+  User,
+  UserRole,
+} = db;
 
 /**
  * Functions:
@@ -550,5 +564,210 @@ export const removeShipmentFromBoxService = async (
 
 export { validateActiveLocation };
 
-// eslint-disable-next-line no-unused-vars
-export const assignDriverService = async (payload = {}) => {};
+export const assignDriverService = async (boxId, actor, payload) => {
+  if (![ROLE.SUPER_ADMIN, ROLE.PIC].includes(actor?.role)) {
+    throw new AppError('Anda tidak berhak melakukan assignment driver', 403);
+  }
+
+  let driverTripId;
+
+  try {
+    driverTripId = await sequelize.transaction(async (transaction) => {
+      const box = await Box.findByPk(boxId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!box) {
+        throw new AppError('Box tidak ditemukan', 404);
+      }
+
+      const sourceLocation = await Location.findOne({
+        where: {
+          id: box.location_id,
+          is_active: true,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!sourceLocation) {
+        throw new AppError('Lokasi box tidak ditemukan atau tidak aktif', 404);
+      }
+
+      if (
+        sourceLocation.pickup_assignment_mode !==
+        PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED
+      ) {
+        throw new AppError(
+          'Lokasi box tidak menggunakan mode assignment oleh PIC',
+          409
+        );
+      }
+
+      if (actor.role === ROLE.PIC) {
+        const pic = await User.findOne({
+          where: {
+            id: actor.id,
+            is_active: true,
+          },
+          attributes: ['default_location_id'],
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!pic) {
+          throw new AppError('Data PIC tidak ditemukan atau tidak aktif', 404);
+        }
+
+        if (!pic.default_location_id) {
+          throw new AppError('PIC belum memiliki lokasi default', 400);
+        }
+
+        if (pic.default_location_id !== box.location_id) {
+          throw new AppError('PIC hanya dapat assign box dari lokasinya', 403);
+        }
+      }
+
+      if (box.status !== BOXES_STATUS.LOCKED || !box.locked_at) {
+        throw new AppError(
+          'Box harus berstatus locked sebelum driver ditugaskan',
+          409
+        );
+      }
+
+      if (box.picked_up_at) {
+        throw new AppError('Box sudah dipickup driver', 409);
+      }
+
+      const existingDriverTrip = await DriverTrip.findOne({
+        where: { box_id: box.id },
+        attributes: ['id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (existingDriverTrip) {
+        throw new AppError('Box sudah memiliki assignment driver', 409);
+      }
+
+      const activeBoxShipments = await BoxShipment.findAll({
+        where: {
+          box_id: box.id,
+          removed_at: null,
+        },
+        include: activeShipmentInclude,
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!activeBoxShipments.length) {
+        throw new AppError('Box tidak memiliki shipment aktif', 400);
+      }
+
+      const hasInvalidShipment = activeBoxShipments.some(
+        ({ shipment }) =>
+          !shipment ||
+          shipment.current_box_id !== box.id ||
+          [SHIPMENT_STATUS.COMPLETED, SHIPMENT_STATUS.CANCELLED].includes(
+            shipment.status
+          )
+      );
+
+      if (hasInvalidShipment) {
+        throw new AppError('Box memiliki shipment yang tidak valid', 409);
+      }
+
+      const driver = await User.findOne({
+        where: {
+          id: payload.driver_id,
+          default_location_id: box.location_id,
+          is_active: true,
+        },
+        include: [
+          {
+            model: UserRole,
+            as: 'userRoles',
+            attributes: ['id'],
+            required: true,
+            where: { role: ROLE.DRIVER },
+          },
+        ],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!driver) {
+        throw new AppError(
+          'Driver tidak ditemukan, tidak aktif, atau bukan dari lokasi box',
+          404
+        );
+      }
+
+      if (payload.to_location_id === box.location_id) {
+        throw new AppError(
+          'Lokasi tujuan tidak boleh sama dengan lokasi asal',
+          400
+        );
+      }
+
+      const destinationLocation = await Location.findOne({
+        where: {
+          id: payload.to_location_id,
+          is_active: true,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!destinationLocation) {
+        throw new AppError(
+          'Lokasi tujuan tidak ditemukan atau tidak aktif',
+          404
+        );
+      }
+
+      const operationalDate = new Date().toLocaleDateString('en-CA');
+      const sequenceNumber = await getNextCodeSequence({
+        entityType: CODE_SEQUENCE_TYPE.TRIP,
+        locationId: sourceLocation.id,
+        sequenceDate: operationalDate,
+        transaction,
+      });
+      const code = generateCode(
+        CODE_PREFIX.TRIP,
+        sourceLocation,
+        operationalDate,
+        sequenceNumber
+      );
+
+      const driverTrip = await DriverTrip.create(
+        {
+          code,
+          driver_id: driver.id,
+          box_id: box.id,
+          from_location_id: box.location_id,
+          to_location_id: destinationLocation.id,
+          status: DRIVER_TRIP_STATUS.PREPARING,
+          departed_at: null,
+          arrived_at: null,
+          completed_at: null,
+          notes: payload.notes || null,
+        },
+        { transaction }
+      );
+
+      return driverTrip.id;
+    });
+  } catch (error) {
+    if (error?.name === 'SequelizeUniqueConstraintError') {
+      throw new AppError('Box sudah memiliki assignment driver', 409);
+    }
+
+    throw error;
+  }
+
+  return DriverTrip.findByPk(driverTripId, {
+    include: driverTripListInclude,
+  });
+};

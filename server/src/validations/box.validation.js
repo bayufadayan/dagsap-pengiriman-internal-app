@@ -96,6 +96,12 @@ export const lockBoxSchema = z.object({
   notes: nullableStringSchema,
 });
 
+export const assignDriverSchema = z.object({
+  driver_id: z.string().uuid('ID driver tidak valid'),
+  to_location_id: z.string().uuid('ID lokasi tujuan tidak valid'),
+  notes: nullableStringSchema,
+});
+
 export const updateBoxSchema = z.object({
   code: z.string().trim().min(2, 'Kode box minimal 2 karakter').max(80).optional(),
   location_id: optionalUuidSchema('ID lokasi tidak valid'),

@@ -22,6 +22,8 @@ export const locationAttributes = [
   'name',
   'code',
   'type',
+  'location_flow_type',
+  'pickup_assignment_mode',
   'address',
   'phone',
   'is_active',
@@ -74,6 +76,7 @@ const boxListLocationAttributes = [
   'type',
   'address',
   'location_flow_type',
+  'pickup_assignment_mode',
 ];
 
 // ======================================================
