@@ -9,11 +9,6 @@ export const LOCATION_FLOW_TYPE = Object.freeze({
   PIC_LESS: 'pic_less',
 });
 
-export const LOCATION_PICKUP_ASSIGNMENT_MODE = Object.freeze({
-  PIC_ASSIGNED: 'pic_assigned',
-  DRIVER_SELF_SERVICE: 'DRIVER_SELF_SERVICE',
-});
-
 export const PICKUP_ASSIGNMENT_MODE = Object.freeze({
   PIC_ASSIGNED: 'pic_assigned',
   DRIVER_SELF_SERVICE: 'driver_self_service',

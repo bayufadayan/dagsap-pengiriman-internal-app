@@ -21,11 +21,15 @@ import {
 } from "../api/adminApi";
 
 const LOCATION_TYPES = ["office", "factory", "other"];
+const FLOW_TYPE = ["standard", "pic_less"];
+const PICKUP_MODE = ["pic_assigned", "driver_self_service"];
 
 const EMPTY_FORM = {
   name: "",
   code: "",
   type: "other",
+  location_flow_type: "standard",
+  pickup_assignment_mode: "driver_self_service",
   address: "",
   phone: "",
   is_active: true,
@@ -82,6 +86,8 @@ export default function AdminLocationsPage() {
       name: row.name || "",
       code: row.code || "",
       type: row.type || "other",
+      location_flow_type: row.location_flow_type || "standard",
+      pickup_assignment_mode: row.pickup_assignment_mode || "driver_self_service",
       address: row.address || "",
       phone: row.phone || "",
       is_active: row.is_active !== false,
@@ -128,7 +134,9 @@ export default function AdminLocationsPage() {
     const payload = {
       name: form.name.trim(),
       code: form.code.trim(),
-      type: form.type,
+      type: form.type.trim(),
+      location_flow_type: form.location_flow_type.trim(),
+      pickup_assignment_mode: form.pickup_assignment_mode.trim(),
       address: form.address.trim(),
       phone: form.phone.trim() || undefined,
       is_active: Boolean(form.is_active),
@@ -183,6 +191,18 @@ export default function AdminLocationsPage() {
         cellRenderer: (params) => <StatusBadge value={params.value} />,
       },
       {
+        headerName: "Tipe ALur Lokasi",
+        field: "location_flow_type",
+        minWidth: 135,
+        valueFormatter: (params) => params.value || "-",
+      },
+      {
+        headerName: "Mode Pickup",
+        field: "pickup_assignment_mode",
+        minWidth: 135,
+        valueFormatter: (params) => params.value || "-",
+      },
+      {
         headerName: "Alamat",
         field: "address",
         minWidth: 320,
@@ -195,20 +215,11 @@ export default function AdminLocationsPage() {
         valueFormatter: (params) => params.value || "-",
       },
       {
-        headerName: "Alur",
-        field: "location_flow_type",
-        minWidth: 145,
-        valueFormatter: (params) => humanize(params.value),
-      },
-      {
         headerName: "Status",
         field: "is_active",
         minWidth: 125,
         cellRenderer: (params) => (
-          <StatusBadge
-            value={params.value ? "active" : "inactive"}
-            label={params.value ? "Aktif" : "Nonaktif"}
-          />
+          <StatusBadge value={params.value ? "active" : "inactive"} label={params.value ? "Aktif" : "Nonaktif"} />
         ),
       },
       {
@@ -224,9 +235,7 @@ export default function AdminLocationsPage() {
         sortable: false,
         filter: false,
         floatingFilter: false,
-        cellRenderer: (params) => (
-          <RowActions onAction={(label) => handleRowAction(label, params.data)} />
-        ),
+        cellRenderer: (params) => <RowActions onAction={(label) => handleRowAction(label, params.data)} />,
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,20 +267,10 @@ export default function AdminLocationsPage() {
           />
         </div>
         <div className="col-12 col-md-4">
-          <AdminMetricCard
-            icon={Building2}
-            label="Kantor"
-            value={officeCount}
-            helper="Lokasi bertipe office"
-          />
+          <AdminMetricCard icon={Building2} label="Kantor" value={officeCount} helper="Lokasi bertipe office" />
         </div>
         <div className="col-12 col-md-4">
-          <AdminMetricCard
-            icon={Factory}
-            label="Pabrik"
-            value={factoryCount}
-            helper="Lokasi bertipe factory"
-          />
+          <AdminMetricCard icon={Factory} label="Pabrik" value={factoryCount} helper="Lokasi bertipe factory" />
         </div>
       </div>
 
@@ -354,12 +353,29 @@ export default function AdminLocationsPage() {
 
               <div className="col-12 col-md-6">
                 <Form.Label>Telepon</Form.Label>
-                <Form.Control
-                  name="phone"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="021-xxxxxxx"
-                />
+                <Form.Control name="phone" value={form.phone} onChange={handleChange} placeholder="021-xxxxxxx" />
+              </div>
+
+              <div className="col-12 col-md-6">
+                <Form.Label>Tipe Alur</Form.Label>
+                <Form.Select name="location_flow_type" value={form.location_flow_type} onChange={handleChange}>
+                  {FLOW_TYPE.map((flow) => (
+                    <option key={flow} value={flow}>
+                      {humanize(flow)}
+                    </option>
+                  ))}
+                </Form.Select>
+              </div>
+
+              <div className="col-12 col-md-6">
+                <Form.Label>Mode Pickup</Form.Label>
+                <Form.Select name="pickup_assignment_mode" value={form.pickup_assignment_mode} onChange={handleChange}>
+                  {PICKUP_MODE.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {humanize(mode)}
+                    </option>
+                  ))}
+                </Form.Select>
               </div>
 
               <div className="col-12">
@@ -412,9 +428,10 @@ export default function AdminLocationsPage() {
                 ["Kode", selectedRow.code],
                 ["Nama", selectedRow.name],
                 ["Tipe", humanize(selectedRow.type)],
-                ["Alur Lokasi", humanize(selectedRow.location_flow_type)],
-                ["Telepon", selectedRow.phone],
                 ["Status", selectedRow.is_active !== false ? "Aktif" : "Nonaktif"],
+                ["Tipe Alur Lokasi", humanize(selectedRow.location_flow_type)],
+                ["Mode Pickup", humanize(selectedRow.pickup_assignment_mode)],
+                ["Telepon", selectedRow.phone],
                 ["Alamat", selectedRow.address],
                 ["Dibuat", formatDateTime(selectedRow.created_at)],
                 ["Diperbarui", formatDateTime(selectedRow.updated_at)],
@@ -431,20 +448,15 @@ export default function AdminLocationsPage() {
         </Modal.Body>
       </Modal>
 
-      <Modal
-        show={modalMode === "delete"}
-        onHide={closeModal}
-        centered
-        backdrop={saving ? "static" : true}
-      >
+      <Modal show={modalMode === "delete"} onHide={closeModal} centered backdrop={saving ? "static" : true}>
         <Modal.Header closeButton={!saving}>
           <Modal.Title className="header-font fw-bold">Nonaktifkan Lokasi?</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {modalError && <Alert variant="danger">{modalError}</Alert>}
           <p className="mb-0">
-            Lokasi <strong>{selectedRow?.name}</strong> akan dinonaktifkan, bukan dihapus permanen.
-            Lokasi dapat diaktifkan kembali melalui menu Edit.
+            Lokasi <strong>{selectedRow?.name}</strong> akan dinonaktifkan, bukan dihapus permanen. Lokasi dapat
+            diaktifkan kembali melalui menu Edit.
           </p>
         </Modal.Body>
         <Modal.Footer>
