@@ -550,4 +550,5 @@ export const removeShipmentFromBoxService = async (
 
 export { validateActiveLocation };
 
+// eslint-disable-next-line no-unused-vars
 export const assignDriverService = async (payload = {}) => {};
