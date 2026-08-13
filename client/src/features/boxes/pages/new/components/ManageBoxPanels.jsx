@@ -1,0 +1,415 @@
+import {
+  ArrowDownToLine,
+  Box,
+  Boxes,
+  CheckCircle2,
+  FileCheck2,
+  Inbox,
+  LockKeyhole,
+  PackageCheck,
+  Route,
+  Truck,
+  Unlock,
+  UserRoundCheck,
+  X,
+} from "lucide-react";
+
+import BoxCard from "./BoxCard";
+import { DriverAvatar, DriverPool } from "./DriverRoster";
+import styles from "../PicManageBoxPage.module.css";
+
+function StatCard({ icon: Icon, label, value, helper, tone = "blue" }) {
+  return (
+    <article className={`${styles.statCard} ${styles[`statCard${tone}`]}`}>
+      <div className={styles.statIcon}>
+        <Icon size={20} />
+      </div>
+      <div>
+        <span>{label}</span>
+        <strong>{value}</strong>
+        {helper && <small>{helper}</small>}
+      </div>
+    </article>
+  );
+}
+
+function SectionHeader({ title, description, count, icon: Icon, action }) {
+  return (
+    <div className={styles.sectionHeadingRow}>
+      <div className={styles.sectionHeadingWithIcon}>
+        {Icon && (
+          <span>
+            <Icon size={17} />
+          </span>
+        )}
+        <div>
+          <h2 className={styles.sectionTitle}>{title}</h2>
+          {description && <p className={styles.sectionDescription}>{description}</p>}
+        </div>
+      </div>
+      <div className={styles.sectionHeaderActions}>
+        {action}
+        {typeof count === "number" && <span className={styles.countPill}>{count} box</span>}
+      </div>
+    </div>
+  );
+}
+
+function BoxSection({
+  title,
+  description,
+  boxes,
+  icon,
+  onBoxClick,
+  showAssignAction = false,
+  onAssignDriver,
+  showShipmentAction = false,
+  onAddShipment,
+  headerAction,
+}) {
+  return (
+    <section className={styles.boxSection}>
+      <SectionHeader title={title} description={description} count={boxes.length} icon={icon} action={headerAction} />
+      <div className={styles.boxGrid}>
+        {boxes.map((item) => (
+          <BoxCard
+            key={item.id}
+            box={item}
+            onClick={onBoxClick}
+            showAssignAction={showAssignAction}
+            onAssignDriver={onAssignDriver}
+            showShipmentAction={showShipmentAction}
+            onAddShipment={onAddShipment}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LocationPanel({ boxes, onBoxClick, onAssignDriver, onOpenShipmentQueue, shipmentQueueCount }) {
+  return (
+    <div className={styles.panelStack}>
+      <div className={styles.statsGridThree}>
+        <StatCard icon={Boxes} label="Box aktif" value={boxes.active.length} />
+        <StatCard
+          icon={Unlock}
+          label="Box open"
+          value={boxes.active.filter((item) => item.status === "open").length}
+          tone="pale"
+        />
+        <StatCard
+          icon={Truck}
+          label="Di pickup hari ini"
+          value={boxes.pickedUp.length}
+          tone="warm"
+        />
+      </div>
+
+      <BoxSection
+        title="Box operasional hari ini"
+        description="Pantau kapasitas dan kesiapan setiap box di lokasi."
+        boxes={boxes.active}
+        icon={Box}
+        onBoxClick={onOpenShipmentQueue}
+        showAssignAction
+        onAssignDriver={onAssignDriver}
+        showShipmentAction
+        onAddShipment={onOpenShipmentQueue}
+        headerAction={(
+          <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
+            <Inbox size={16} />
+            Antrean Shipment
+            <span>{shipmentQueueCount}</span>
+          </button>
+        )}
+      />
+      <BoxSection
+        title="Dalam perjalanan"
+        description="Box telah diserahkan dan sedang dibawa oleh driver."
+        boxes={boxes.pickedUp}
+        icon={Truck}
+        onBoxClick={onBoxClick}
+        showAssignAction
+        onAssignDriver={onAssignDriver}
+      />
+      <BoxSection
+        title="Box selesai"
+        description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
+        boxes={boxes.completed}
+        icon={CheckCircle2}
+        onBoxClick={onBoxClick}
+        showAssignAction
+        onAssignDriver={onAssignDriver}
+      />
+    </div>
+  );
+}
+
+function ShipmentManifest({ box, onClose }) {
+  return (
+    <section className={styles.manifestCard}>
+      <div className="airmail-stripe" />
+      <div className={styles.manifestHeader}>
+        <div>
+          <span>MANIFEST BOX</span>
+          <h2>{box.code}</h2>
+          <p>{box.origin} → {box.destination}</p>
+        </div>
+        <div className={styles.manifestHeaderActions}>
+          <span className={styles.manifestCount}>{box.shipmentCount} shipment</span>
+          <button type="button" className={styles.manifestClose} onClick={onClose} aria-label="Tutup manifest box">
+            <X size={15} />
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.manifestDriver}>
+        <div className={styles.driverAvatarFallback}>{box.driverName?.split(" ").map((part) => part[0]).slice(0, 2).join("")}</div>
+        <div>
+          <span>Driver</span>
+          <strong>{box.driverName}</strong>
+        </div>
+        <div>
+          <span>Estimasi tiba</span>
+          <strong>{box.eta || box.updatedAt}</strong>
+        </div>
+      </div>
+
+      <div className={styles.manifestList}>
+        {box.shipments.map((shipment, index) => (
+          <div key={shipment.id} className={styles.manifestRow}>
+            <span className={styles.manifestNumber}>{String(index + 1).padStart(2, "0")}</span>
+            <div>
+              <strong>{shipment.code}</strong>
+              <small>{shipment.recipient} · {shipment.type}</small>
+            </div>
+            <FileCheck2 size={16} />
+          </div>
+        ))}
+        {box.shipmentCount > box.shipments.length && (
+          <div className={styles.moreShipments}>+{box.shipmentCount - box.shipments.length} shipment lainnya</div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function IncomingPanel({ boxes, selectedBox, onSelectBox }) {
+  return (
+    <div className={styles.panelStack}>
+      <div className={styles.statsGridTwo}>
+        <StatCard
+          icon={ArrowDownToLine}
+          label="Dalam perjalanan"
+          value={boxes.arriving.length}
+          helper="Menuju lokasi Anda hari ini"
+        />
+        <StatCard
+          icon={PackageCheck}
+          label="Box diterima hari ini"
+          value={boxes.completed.length}
+          helper="Sudah diverifikasi PIC"
+          tone="pale"
+        />
+      </div>
+
+      <div className={`${styles.incomingWorkspace} ${selectedBox ? "" : styles.incomingWorkspaceFull}`}>
+        <div className={styles.incomingLists}>
+          <BoxSection
+            title="Sedang menuju lokasi"
+            description="Lihat estimasi tiba dan manifest setiap box."
+            boxes={boxes.arriving}
+            icon={Truck}
+            onBoxClick={onSelectBox}
+          />
+          <BoxSection
+            title="Sudah diterima"
+            description="Box yang sudah diperiksa dan dikonfirmasi oleh PIC."
+            boxes={boxes.completed}
+            icon={CheckCircle2}
+            onBoxClick={onSelectBox}
+          />
+        </div>
+        {selectedBox && <ShipmentManifest box={selectedBox} onClose={() => onSelectBox(null)} />}
+      </div>
+    </div>
+  );
+}
+
+function PlottingBoard({
+  driver,
+  boxIds,
+  boxesById,
+  onDropBox,
+  onRemoveBox,
+  onRemoveDriver,
+  onBoxClick,
+  onDragStart,
+}) {
+  return (
+    <section
+      className={`${styles.plottingBoard} ${boxIds.length === 0 ? styles.plottingBoardEmpty : ""}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        event.currentTarget.classList.add(styles.plottingBoardOver);
+      }}
+      onDragLeave={(event) => event.currentTarget.classList.remove(styles.plottingBoardOver)}
+      onDrop={(event) => {
+        event.preventDefault();
+        event.currentTarget.classList.remove(styles.plottingBoardOver);
+        onDropBox(event.dataTransfer.getData("text/plain"), driver.id);
+      }}
+    >
+      <div className={styles.plottingDriverHeader}>
+        <DriverAvatar driver={driver} />
+        <div>
+          <span>DRIVER · {driver.vehicle}</span>
+          <h3>{driver.name}</h3>
+        </div>
+        <span className={styles.plottingBoxCount}>{boxIds.length} box</span>
+        {boxIds.length === 0 && (
+          <button
+            type="button"
+            className={styles.removePlottingDriver}
+            onClick={() => onRemoveDriver(driver.id)}
+            aria-label={`Tutup area penugasan ${driver.name}`}
+            title="Tutup area penugasan"
+          >
+            <X size={15} />
+          </button>
+        )}
+      </div>
+
+      {boxIds.length === 0 ? (
+        <div className={styles.dropHint}>
+          <ArrowDownToLine size={24} />
+          <strong>Letakkan box di sini</strong>
+          <span>Tarik box yang siap dijemput ke area driver ini.</span>
+        </div>
+      ) : (
+        <div className={styles.plottedBoxes}>
+          {boxIds.map((boxId) => {
+            const item = boxesById[boxId];
+            if (!item) return null;
+
+            return (
+              <div key={boxId} className={styles.plottedBoxWrap}>
+                <BoxCard box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+                <button
+                  type="button"
+                  className={styles.removePlottedBox}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRemoveBox(boxId);
+                  }}
+                  aria-label={`Keluarkan ${item.code} dari plotting`}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, embedded = false }) {
+  const plottedBoxIds = Object.values(plotting).flat();
+  const availableBoxes = boxes.filter((item) => !plottedBoxIds.includes(item.id));
+  const readyBoxes = availableBoxes.filter((item) => item.status === "locked");
+  const unlockedBoxes = availableBoxes.filter((item) => item.status === "open");
+
+  return (
+    <aside className={`${styles.availableBoxesPanel} ${embedded ? styles.availableBoxesPanelEmbedded : ""}`}>
+      <SectionHeader
+        title="Box tersedia"
+        description="Tarik box ke area driver untuk menugaskan."
+        count={availableBoxes.length}
+        icon={Box}
+      />
+      <div className={styles.availableGroup}>
+        <h3><LockKeyhole size={15} /> Siap dijemput</h3>
+        <div className={styles.availableBoxGrid}>
+          {readyBoxes.map((item) => (
+            <BoxCard key={item.id} box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+          ))}
+        </div>
+      </div>
+      <div className={styles.availableGroup}>
+        <h3><Unlock size={15} /> Belum dikunci</h3>
+        <div className={styles.availableBoxGrid}>
+          {unlockedBoxes.map((item) => (
+            <BoxCard key={item.id} box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export function PlottingPanel({
+  drivers,
+  boxes,
+  plotting,
+  onAddDriver,
+  onDropBox,
+  onRemoveBox,
+  onRemoveDriver,
+  onBoxClick,
+  onDragStart,
+}) {
+  const plottedDriverIds = Object.keys(plotting);
+  const plottedBoxIds = Object.values(plotting).flat();
+  const availableBoxes = boxes.filter((item) => !plottedBoxIds.includes(item.id));
+  const readyBoxes = availableBoxes.filter((item) => item.status === "locked");
+  const boxesById = Object.fromEntries(boxes.map((item) => [item.id, item]));
+
+  return (
+    <div className={styles.panelStack}>
+      <div className={styles.statsGridTwo}>
+        <StatCard icon={LockKeyhole} label="Siap dijemput" value={readyBoxes.length} helper="Terkunci dan siap ditugaskan" />
+        <StatCard
+          icon={UserRoundCheck}
+          label="Driver tersedia"
+          value={drivers.filter((driver) => driver.status === "available").length}
+          helper="Siap menerima penugasan"
+          tone="pale"
+        />
+      </div>
+
+      <DriverPool drivers={drivers} plottedDriverIds={plottedDriverIds} onAddDriver={onAddDriver} />
+
+      <section>
+        <SectionHeader
+          title="Rencana penugasan"
+          description="Tarik box dari panel kanan ke area driver yang akan membawanya."
+          count={plottedDriverIds.length}
+          icon={Route}
+        />
+        <div className={styles.plottingBoards}>
+          {plottedDriverIds.map((driverId) => {
+            const driver = drivers.find((item) => item.id === driverId);
+            if (!driver) return null;
+
+            return (
+              <PlottingBoard
+                key={driverId}
+                driver={driver}
+                boxIds={plotting[driverId]}
+                boxesById={boxesById}
+                onDropBox={onDropBox}
+                onRemoveBox={onRemoveBox}
+                onRemoveDriver={onRemoveDriver}
+                onBoxClick={onBoxClick}
+                onDragStart={onDragStart}
+              />
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
