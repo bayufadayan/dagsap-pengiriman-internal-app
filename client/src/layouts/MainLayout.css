@@ -1,6 +1,8 @@
 /* Cegah flex child maksa lebar keluar dari parent (default min-width flex child = auto) */
 .main-layout {
-    overflow-x: hidden;
+    /* Tetap cegah overflow horizontal tanpa membentuk scroll container
+       yang memutus perilaku position: sticky pada child. */
+    overflow-x: clip;
 }
 
 .main-layout__wrapper {

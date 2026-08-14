@@ -104,12 +104,12 @@ export const INCOMING_BOXES = {
       origin: "Plant Sentul",
       eta: "11:20 WIB",
     }),
-    box("inc-02", "BOX-CKR-0813-02", "Box dari Cikarang", "in_transit", 10, {
+    box("inc-02", "BOX-CKR-0813-02", "Box dari Cikarang", "arrived", 10, {
       driverId: "driver-raka",
       driverName: "Raka Prasetyo",
       destination: "Lokasi Jakarta",
       origin: "Plant Cikarang",
-      eta: "12:05 WIB",
+      updatedAt: "10:48 WIB",
     }),
   ],
   completed: [

@@ -7,7 +7,10 @@ import {
   Inbox,
   LockKeyhole,
   PackageCheck,
+  PackagePlus,
+  RefreshCcw,
   Route,
+  Search,
   Truck,
   Unlock,
   UserRoundCheck,
@@ -65,7 +68,15 @@ function BoxSection({
   onAssignDriver,
   showShipmentAction = false,
   onAddShipment,
+  showViewShipmentAction = false,
+  onViewShipments,
+  showIncomingActions = false,
+  onUnloadShipments,
+  highlightCards = false,
+  showMoreMenu = false,
+  onBoxAction,
   headerAction,
+  footer,
 }) {
   return (
     <section className={styles.boxSection}>
@@ -80,14 +91,41 @@ function BoxSection({
             onAssignDriver={onAssignDriver}
             showShipmentAction={showShipmentAction}
             onAddShipment={onAddShipment}
+            showViewShipmentAction={showViewShipmentAction}
+            onViewShipments={onViewShipments}
+            showIncomingActions={showIncomingActions}
+            onUnloadShipments={onUnloadShipments}
+            highlighted={highlightCards || item.status === "arrived"}
+            showMoreMenu={showMoreMenu}
+            onBoxAction={onBoxAction}
           />
         ))}
       </div>
+      {footer}
     </section>
   );
 }
 
-export function LocationPanel({ boxes, onBoxClick, onAssignDriver, onOpenShipmentQueue, shipmentQueueCount }) {
+export function LocationPanel({
+  boxes,
+  onCreateBox,
+  onRefresh,
+  searchValue,
+  onSearchChange,
+  onBoxAction,
+  onViewBoxHistory,
+  onBoxClick,
+  onAssignDriver,
+  onOpenShipmentQueue,
+  shipmentQueueCount,
+}) {
+  const normalizedSearch = searchValue.trim().toLowerCase();
+  const filteredActiveBoxes = boxes.active.filter((box) =>
+    [box.code, box.name, box.status, box.destination]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(normalizedSearch)),
+  );
+
   return (
     <div className={styles.panelStack}>
       <div className={styles.statsGridThree}>
@@ -106,16 +144,47 @@ export function LocationPanel({ boxes, onBoxClick, onAssignDriver, onOpenShipmen
         />
       </div>
 
+      <div className={styles.locationToolbar}>
+        <label className={styles.locationSearch}>
+          <Search size={16} />
+          <input
+            type="search"
+            value={searchValue}
+            onChange={(event) => onSearchChange(event.target.value)}
+            placeholder="Cari kode atau nama box..."
+            aria-label="Cari box operasional"
+          />
+        </label>
+        <div className={styles.locationToolbarActions}>
+          <button
+            type="button"
+            className={styles.refreshBoxButton}
+            onClick={onRefresh}
+            title="Refresh daftar box"
+            aria-label="Refresh daftar box"
+          >
+            <RefreshCcw size={16} />
+          </button>
+          <button type="button" className={styles.createBoxButton} onClick={onCreateBox}>
+            <PackagePlus size={16} />
+            Buat Box Baru
+          </button>
+        </div>
+      </div>
+
       <BoxSection
         title="Box operasional hari ini"
         description="Pantau kapasitas dan kesiapan setiap box di lokasi."
-        boxes={boxes.active}
+        boxes={filteredActiveBoxes}
         icon={Box}
         onBoxClick={onOpenShipmentQueue}
         showAssignAction
         onAssignDriver={onAssignDriver}
         showShipmentAction
         onAddShipment={onOpenShipmentQueue}
+        onViewShipments={onBoxClick}
+        showMoreMenu
+        onBoxAction={onBoxAction}
         headerAction={(
           <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
             <Inbox size={16} />
@@ -130,8 +199,10 @@ export function LocationPanel({ boxes, onBoxClick, onAssignDriver, onOpenShipmen
         boxes={boxes.pickedUp}
         icon={Truck}
         onBoxClick={onBoxClick}
-        showAssignAction
-        onAssignDriver={onAssignDriver}
+        showViewShipmentAction
+        onViewShipments={onBoxClick}
+        showMoreMenu
+        onBoxAction={onBoxAction}
       />
       <BoxSection
         title="Box selesai"
@@ -139,8 +210,17 @@ export function LocationPanel({ boxes, onBoxClick, onAssignDriver, onOpenShipmen
         boxes={boxes.completed}
         icon={CheckCircle2}
         onBoxClick={onBoxClick}
-        showAssignAction
-        onAssignDriver={onAssignDriver}
+        showViewShipmentAction
+        onViewShipments={onBoxClick}
+        showMoreMenu
+        onBoxAction={onBoxAction}
+        footer={(
+          <div className={styles.boxHistoryLinkRow}>
+            <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
+              Lihat riwayat box sebelumnya
+            </button>
+          </div>
+        )}
       />
     </div>
   );
@@ -195,14 +275,18 @@ function ShipmentManifest({ box, onClose }) {
   );
 }
 
-export function IncomingPanel({ boxes, selectedBox, onSelectBox }) {
+export function IncomingPanel({ boxes, selectedBox, onSelectBox, onUnloadShipments }) {
+  const inTransitBoxes = boxes.arriving.filter((box) => box.status === "in_transit");
+  const arrivedBoxes = boxes.arriving.filter((box) => box.status === "arrived");
+  const activeIncomingBoxes = [...arrivedBoxes, ...inTransitBoxes];
+
   return (
     <div className={styles.panelStack}>
       <div className={styles.statsGridTwo}>
         <StatCard
           icon={ArrowDownToLine}
           label="Dalam perjalanan"
-          value={boxes.arriving.length}
+          value={inTransitBoxes.length}
           helper="Menuju lokasi Anda hari ini"
         />
         <StatCard
@@ -219,9 +303,12 @@ export function IncomingPanel({ boxes, selectedBox, onSelectBox }) {
           <BoxSection
             title="Sedang menuju lokasi"
             description="Lihat estimasi tiba dan manifest setiap box."
-            boxes={boxes.arriving}
+            boxes={activeIncomingBoxes}
             icon={Truck}
             onBoxClick={onSelectBox}
+            showIncomingActions
+            onViewShipments={onSelectBox}
+            onUnloadShipments={onUnloadShipments}
           />
           <BoxSection
             title="Sudah diterima"
@@ -229,6 +316,9 @@ export function IncomingPanel({ boxes, selectedBox, onSelectBox }) {
             boxes={boxes.completed}
             icon={CheckCircle2}
             onBoxClick={onSelectBox}
+            showIncomingActions
+            onViewShipments={onSelectBox}
+            onUnloadShipments={onUnloadShipments}
           />
         </div>
         {selectedBox && <ShipmentManifest box={selectedBox} onClose={() => onSelectBox(null)} />}

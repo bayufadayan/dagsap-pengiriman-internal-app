@@ -36,6 +36,11 @@ function Toast({ toast, onClose }) {
 
 export default function PicManageBoxPage() {
   const [activeTab, setActiveTab] = useState("location");
+  const [locationSearch, setLocationSearch] = useState("");
+  const [locationBoxes, setLocationBoxes] = useState(() => ({
+    ...LOCATION_BOXES,
+    active: [...LOCATION_BOXES.active],
+  }));
   const [readyBoxShipments, setReadyBoxShipments] = useState(READY_BOX_SHIPMENTS);
   const [readyReceiveShipments, setReadyReceiveShipments] = useState(READY_RECEIVE_SHIPMENTS);
   const [selectedIncomingBox, setSelectedIncomingBox] = useState(null);
@@ -46,7 +51,7 @@ export default function PicManageBoxPage() {
   const [plotting, setPlotting] = useState(INITIAL_PLOTTING);
   const [toast, setToast] = useState(null);
 
-  const activeBoxes = LOCATION_BOXES.active.filter((item) => item.status === "open" || item.status === "locked");
+  const activeBoxes = locationBoxes.active.filter((item) => item.status === "open" || item.status === "locked");
 
   function showToast(title, message) {
     setToast({ title, message });
@@ -55,6 +60,66 @@ export default function PicManageBoxPage() {
 
   function openShipmentDrawer(targetBox = null) {
     setShipmentDrawer({ open: true, targetBox });
+  }
+
+  function handleCreateBox() {
+    const now = new Date();
+    const sequence = locationBoxes.active.length + 1;
+    const sequenceText = String(sequence).padStart(2, "0");
+    const dateCode = [
+      String(now.getFullYear()).slice(-2),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("");
+
+    const newBox = {
+      id: `loc-dummy-${Date.now()}`,
+      code: `BOX-JKT-${dateCode.slice(2)}-${sequenceText}`,
+      name: `Box Operasional ${sequenceText}`,
+      status: "open",
+      shipmentCount: 0,
+      date: new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(now),
+      dateCode,
+      destination: "Gateway Jakarta",
+      updatedAt: `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")} WIB`,
+      shipments: [],
+    };
+
+    setLocationBoxes((current) => ({
+      ...current,
+      active: [...current.active, newBox],
+    }));
+    showToast("Box baru berhasil dibuat", `${newBox.code} ditambahkan ke box operasional hari ini.`);
+  }
+
+  function handleRefreshLocationBoxes() {
+    setLocationSearch("");
+    showToast("Daftar box diperbarui", "Data box operasional terbaru sudah ditampilkan.");
+  }
+
+  function handleBoxMenuAction(action, box) {
+    const actionLabels = {
+      qr: "Lihat QR Code",
+      downloadQr: "Download QR Code",
+      printQr: "Print QR",
+      empty: "Kosongkan Shipment",
+      toggleLock: box.status === "locked" ? "Buka Box" : "Kunci Box",
+      delete: "Hapus Box",
+    };
+
+    showToast(actionLabels[action], `${box.code} dipilih. Aksi ini masih menggunakan data dummy.`);
+  }
+
+  function handleViewBoxHistory() {
+    showToast("Riwayat box", "Riwayat box sebelumnya akan ditampilkan di sini.");
+  }
+
+  function handleUnloadIncomingBox(box) {
+    showToast("Keluarkan Shipment", `Shipment dari ${box.code} siap dikeluarkan. Aksi ini masih dummy.`);
   }
 
   function handleBatchAddShipments({ shipmentIds, targetBox }) {
@@ -150,7 +215,13 @@ export default function PicManageBoxPage() {
           <div className={styles.mainPanel} role="tabpanel">
             {activeTab === "location" && (
               <LocationPanel
-                boxes={LOCATION_BOXES}
+                boxes={locationBoxes}
+                onCreateBox={handleCreateBox}
+                onRefresh={handleRefreshLocationBoxes}
+                searchValue={locationSearch}
+                onSearchChange={setLocationSearch}
+                onBoxAction={handleBoxMenuAction}
+                onViewBoxHistory={handleViewBoxHistory}
                 onBoxClick={setSummaryBox}
                 onAssignDriver={setAssignmentBox}
                 onOpenShipmentQueue={openShipmentDrawer}
@@ -162,6 +233,7 @@ export default function PicManageBoxPage() {
                 boxes={INCOMING_BOXES}
                 selectedBox={selectedIncomingBox}
                 onSelectBox={setSelectedIncomingBox}
+                onUnloadShipments={handleUnloadIncomingBox}
               />
             )}
             {activeTab === "plotting" && (

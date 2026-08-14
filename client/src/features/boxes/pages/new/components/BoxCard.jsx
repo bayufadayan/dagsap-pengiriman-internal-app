@@ -1,4 +1,21 @@
-import { Box, CheckCircle2, GripVertical, LockKeyhole, PackageCheck, PackagePlus, Truck } from "lucide-react";
+import {
+  Box,
+  CheckCircle2,
+  Download,
+  Ellipsis,
+  GripVertical,
+  LockKeyhole,
+  ListChecks,
+  MapPin,
+  PackageCheck,
+  PackagePlus,
+  Printer,
+  QrCode,
+  Trash2,
+  Truck,
+  Unlock,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 import styles from "../PicManageBoxPage.module.css";
 
@@ -7,8 +24,88 @@ const STATUS_META = {
   locked: { label: "Siap dijemput", icon: LockKeyhole, className: styles.statusLocked },
   picked_up: { label: "Dibawa driver", icon: Truck, className: styles.statusTransit },
   in_transit: { label: "Menuju lokasi", icon: Truck, className: styles.statusTransit },
+  arrived: { label: "Sampai Lokasi", icon: MapPin, className: styles.statusArrived },
   completed: { label: "Selesai", icon: CheckCircle2, className: styles.statusDone },
 };
+
+function BoxActionMenu({ box, onAction }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeMenu = () => setOpen(false);
+    window.addEventListener("click", closeMenu);
+    return () => window.removeEventListener("click", closeMenu);
+  }, [open]);
+
+  const actions = [
+    { key: "qr", label: "Lihat QR Code", icon: QrCode },
+    { key: "downloadQr", label: "Download QR Code", icon: Download },
+    { key: "printQr", label: "Print QR", icon: Printer },
+    {
+      key: "empty",
+      label: "Kosongkan Shipment",
+      icon: PackageCheck,
+      disabled: box.status !== "open",
+    },
+    {
+      key: "toggleLock",
+      label: box.status === "locked" ? "Buka Box" : "Kunci Box",
+      icon: box.status === "locked" ? Unlock : LockKeyhole,
+      disabled: !["open", "locked"].includes(box.status),
+    },
+    {
+      key: "delete",
+      label: "Hapus Box",
+      icon: Trash2,
+      danger: true,
+      disabled: box.shipmentCount > 0,
+    },
+  ];
+
+  return (
+    <div className={styles.boxMore}>
+      <button
+        type="button"
+        className={styles.boxMoreButton}
+        title="Aksi box lainnya"
+        aria-label={`Aksi lainnya untuk ${box.code}`}
+        aria-expanded={open}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((current) => !current);
+        }}
+      >
+        <Ellipsis size={17} />
+      </button>
+
+      {open && (
+        <div className={styles.boxActionMenu}>
+          {actions.map((action) => {
+            const ActionIcon = action.icon;
+            return (
+              <button
+                key={action.key}
+                type="button"
+                disabled={action.disabled}
+                className={action.danger ? styles.boxActionDanger : ""}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setOpen(false);
+                  onAction?.(action.key, box);
+                }}
+              >
+                <ActionIcon size={15} />
+                {action.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function BoxCard({
   box,
@@ -20,17 +117,25 @@ export default function BoxCard({
   onAssignDriver,
   showShipmentAction = false,
   onAddShipment,
+  showViewShipmentAction = false,
+  onViewShipments,
+  showIncomingActions = false,
+  onUnloadShipments,
+  highlighted = false,
+  showMoreMenu = false,
+  onBoxAction,
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
 
   return (
     <article
-      className={`${styles.boxCard} ${compact ? styles.boxCardCompact : ""} ${draggable ? styles.draggable : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
+      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions ? styles.boxCardOperational : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
       draggable={draggable}
       onDragStart={(event) => onDragStart?.(event, box.id)}
       onClick={() => onClick?.(box)}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
         if ((event.key === "Enter" || event.key === " ") && onClick) {
           event.preventDefault();
           onClick(box);
@@ -56,42 +161,93 @@ export default function BoxCard({
         <h3 className={styles.boxName}>
           {box.name} <span>{box.dateCode}</span>
         </h3>
+        <div className={styles.boxContentMeta}>
+          <span>Isi box</span>
+          <strong>{box.shipmentCount}</strong>
+          <span>shipment</span>
+        </div>
       </div>
 
-      <div className={`${styles.shipmentCountLine} ${showAssignAction ? styles.shipmentCountWithAction : ""}`}>
-        <div className={styles.boxShipmentSummary}>
-          <span>
-            <PackageCheck size={14} /> Isi box
-          </span>
-          <strong>{box.shipmentCount} shipment</strong>
-        </div>
-        {showAssignAction && (
+      {(showAssignAction || showShipmentAction || showViewShipmentAction || showIncomingActions || showMoreMenu) && (
+        <div className={styles.shipmentCountLine}>
           <div className={styles.cardQuickActions}>
-            {showShipmentAction && (
+            {showIncomingActions && (
               <button
                 type="button"
-                className={styles.cardAddShipment}
+                className={styles.cardUnloadShipment}
+                disabled={box.status !== "arrived"}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onAddShipment?.(box);
+                  onUnloadShipments?.(box);
                 }}
               >
-                <PackagePlus size={13} /> Tambah Shipment
+                <PackageCheck size={13} /> Keluarkan Shipment
               </button>
             )}
-            <button
-              type="button"
-              className={styles.cardAssignDriver}
-              onClick={(event) => {
-                event.stopPropagation();
-                onAssignDriver?.(box);
-              }}
-            >
-              Tugaskan driver
-            </button>
+            {showAssignAction && (
+              <button
+                type="button"
+                className={styles.cardAssignDriver}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onAssignDriver?.(box);
+                }}
+              >
+                Tugaskan driver
+              </button>
+            )}
+            {(showShipmentAction || showViewShipmentAction || showIncomingActions || showMoreMenu) && (
+              <div className={styles.cardQuickActionRow}>
+                {showShipmentAction && (
+                  <button
+                    type="button"
+                    className={styles.cardAddShipment}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (box.status === "locked") {
+                        onViewShipments?.(box);
+                        return;
+                      }
+                      onAddShipment?.(box);
+                    }}
+                  >
+                    {box.status === "locked" ? (
+                      <><ListChecks size={13} /> Lihat Shipment</>
+                    ) : (
+                      <><PackagePlus size={13} /> Tambah Shipment</>
+                    )}
+                  </button>
+                )}
+                {showViewShipmentAction && (
+                  <button
+                    type="button"
+                    className={styles.cardAddShipment}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onViewShipments?.(box);
+                    }}
+                  >
+                    <ListChecks size={13} /> Lihat Shipment
+                  </button>
+                )}
+                {showIncomingActions && (
+                  <button
+                    type="button"
+                    className={styles.cardAddShipment}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onViewShipments?.(box);
+                    }}
+                  >
+                    <ListChecks size={13} /> Lihat Shipment
+                  </button>
+                )}
+                {showMoreMenu && <BoxActionMenu box={box} onAction={onBoxAction} />}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </article>
   );
 }
