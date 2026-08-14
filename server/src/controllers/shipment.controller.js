@@ -6,6 +6,7 @@ import {
   searchShipmentsService,
   getMyShipmentsService,
   getMyIncomingShipmentsService,
+  getBoxQueueShipmentsService,
   createShipmentStandardService,
   createShipmentPicLessService,
   getShipmentByIdService,
@@ -27,6 +28,7 @@ import { asyncHandler } from '#utils/async-handler';
 import {
   shipmentIdParamSchema,
   shipmentQuerySchema,
+  boxQueueShipmentQuerySchema,
   searchShipmentQuerySchema,
   createShipmentSchema,
   updateShipmentSchema,
@@ -87,6 +89,17 @@ export const getMyIncomingShipments = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar shipment saya berhasil diambil',
+    data: result,
+  });
+});
+
+export const getBoxQueueShipments = asyncHandler(async (req, res) => {
+  const validatedQuery = boxQueueShipmentQuerySchema.parse(req.query);
+  const result = await getBoxQueueShipmentsService(req.user, validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Antrean shipment box berhasil diambil',
     data: result,
   });
 });

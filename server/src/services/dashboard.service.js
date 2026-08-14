@@ -377,6 +377,7 @@ const mapActiveBox = (box) => {
   return {
     id: plain.id,
     code: plain.code,
+    name: plain.name,
     location_id: plain.location_id,
     box_date: plain.box_date,
     status: plain.status,
@@ -503,6 +504,7 @@ export const getPicDashboardDataService = async (actor) => {
         attributes: [
           'id',
           'code',
+          'name',
           'location_id',
           'box_date',
           'status',

@@ -47,6 +47,10 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         unique: true,
       },
+      name: {
+        type: DataTypes.STRING(120),
+        allowNull: true,
+      },
       location_id: {
         type: DataTypes.UUID,
         allowNull: false,

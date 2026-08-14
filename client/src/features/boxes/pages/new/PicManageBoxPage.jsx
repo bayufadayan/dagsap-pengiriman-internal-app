@@ -1,27 +1,40 @@
 import { CheckCircle2, Clock3, MapPin, PackageSearch } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
+import useAuthStore from "@/stores/authStore";
 
+import {
+  addShipmentToBoxRequest,
+  getShipmentBoxQueueRequest,
+  updateBoxNameRequest,
+} from "./api/manageBoxApi";
 import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
-import { BoxSummaryModal, DriverAssignmentModal } from "./components/ManageBoxModals";
+import { BoxSummaryModal, DriverAssignmentModal, RenameBoxModal } from "./components/ManageBoxModals";
 import { IncomingPanel, LocationPanel, PlottingPanel } from "./components/ManageBoxPanels";
 import PlottingSidebar from "./components/PlottingSidebar";
 import ShipmentDrawer from "./components/ShipmentDrawer";
 import {
   DRIVERS,
-  INCOMING_BOXES,
   INITIAL_PLOTTING,
-  LOCATION_BOXES,
   PLOTTING_BOXES,
-  READY_BOX_SHIPMENTS,
-  READY_RECEIVE_SHIPMENTS,
 } from "./manageBoxData";
+import {
+  getLocationBoxGroups,
+  resolvePicLocationId,
+  resolvePicLocationName,
+} from "./manageLocationBoxesApi";
+import { getIncomingBoxGroups } from "./manageIncomingBoxesApi";
+import { normalizeShipmentQueue } from "./utils/shipmentQueue";
 import styles from "./PicManageBoxPage.module.css";
+
+const EMPTY_LOCATION_BOXES = { active: [], pickedUp: [], completed: [] };
+const EMPTY_INCOMING_BOXES = { arriving: [], completed: [] };
+const EMPTY_SHIPMENT_QUEUE = { readyForBox: [], readyToReceive: [] };
 
 function Toast({ toast, onClose }) {
   if (!toast) return null;
@@ -37,23 +50,129 @@ function Toast({ toast, onClose }) {
 
 export default function PicManageBoxPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const locationId = resolvePicLocationId(user);
+  const locationName = resolvePicLocationName(user);
   const [activeTab, setActiveTab] = useState("location");
   const [locationSearch, setLocationSearch] = useState("");
-  const [locationBoxes, setLocationBoxes] = useState(() => ({
-    ...LOCATION_BOXES,
-    active: [...LOCATION_BOXES.active],
-  }));
-  const [readyBoxShipments, setReadyBoxShipments] = useState(READY_BOX_SHIPMENTS);
-  const [readyReceiveShipments, setReadyReceiveShipments] = useState(READY_RECEIVE_SHIPMENTS);
+  const [locationBoxes, setLocationBoxes] = useState(EMPTY_LOCATION_BOXES);
+  const [isLocationLoading, setIsLocationLoading] = useState(true);
+  const [isLocationFetching, setIsLocationFetching] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const [incomingBoxes, setIncomingBoxes] = useState(EMPTY_INCOMING_BOXES);
+  const [isIncomingLoading, setIsIncomingLoading] = useState(true);
+  const [incomingError, setIncomingError] = useState("");
+  const [shipmentQueue, setShipmentQueue] = useState(EMPTY_SHIPMENT_QUEUE);
+  const [isShipmentQueueLoading, setIsShipmentQueueLoading] = useState(true);
+  const [shipmentQueueError, setShipmentQueueError] = useState("");
+  const [isAddingShipments, setIsAddingShipments] = useState(false);
   const [selectedIncomingBox, setSelectedIncomingBox] = useState(null);
   const [shipmentDrawer, setShipmentDrawer] = useState({ open: false, targetBox: null });
   const [summaryBox, setSummaryBox] = useState(null);
   const [assignmentBox, setAssignmentBox] = useState(null);
+  const [renameBox, setRenameBox] = useState(null);
+  const [isRenameSubmitting, setIsRenameSubmitting] = useState(false);
   const [assignedDrivers, setAssignedDrivers] = useState({});
   const [plotting, setPlotting] = useState(INITIAL_PLOTTING);
   const [toast, setToast] = useState(null);
 
-  const activeBoxes = locationBoxes.active.filter((item) => item.status === "open" || item.status === "locked");
+  const activeBoxes = locationBoxes.active.filter((item) => item.status === "open");
+  const manageTabCounts = useMemo(
+    () => ({
+      location: locationBoxes.active.length + locationBoxes.pickedUp.length + locationBoxes.completed.length,
+      incoming: incomingBoxes.arriving.length + incomingBoxes.completed.length,
+    }),
+    [incomingBoxes, locationBoxes],
+  );
+
+  const fetchLocationBoxes = useCallback(async ({ silent = false } = {}) => {
+    if (!locationId) {
+      setLocationBoxes(EMPTY_LOCATION_BOXES);
+      setLocationError("Lokasi akun PIC belum tersedia.");
+      setIsLocationLoading(false);
+      return false;
+    }
+
+    if (silent) setIsLocationFetching(true);
+    else setIsLocationLoading(true);
+    setLocationError("");
+
+    try {
+      const groups = await getLocationBoxGroups(locationId);
+      setLocationBoxes(groups);
+      return true;
+    } catch (error) {
+      setLocationBoxes(EMPTY_LOCATION_BOXES);
+      setLocationError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar box.");
+      return false;
+    } finally {
+      setIsLocationLoading(false);
+      setIsLocationFetching(false);
+    }
+  }, [locationId]);
+
+  const fetchIncomingBoxes = useCallback(async () => {
+    if (!locationId) {
+      setIncomingBoxes(EMPTY_INCOMING_BOXES);
+      setIncomingError("Lokasi akun PIC belum tersedia.");
+      setIsIncomingLoading(false);
+      return;
+    }
+
+    setIsIncomingLoading(true);
+    setIncomingError("");
+
+    try {
+      const groups = await getIncomingBoxGroups(locationId);
+      setIncomingBoxes(groups);
+      setSelectedIncomingBox(null);
+    } catch (error) {
+      setIncomingBoxes(EMPTY_INCOMING_BOXES);
+      setIncomingError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar box masuk.");
+    } finally {
+      setIsIncomingLoading(false);
+    }
+  }, [locationId]);
+
+  const fetchShipmentQueue = useCallback(async () => {
+    if (!locationId) {
+      setShipmentQueue(EMPTY_SHIPMENT_QUEUE);
+      setShipmentQueueError("Lokasi akun PIC belum tersedia.");
+      setIsShipmentQueueLoading(false);
+      return;
+    }
+
+    setIsShipmentQueueLoading(true);
+    setShipmentQueueError("");
+
+    try {
+      const payload = await getShipmentBoxQueueRequest();
+      setShipmentQueue(normalizeShipmentQueue(payload));
+    } catch (error) {
+      setShipmentQueue(EMPTY_SHIPMENT_QUEUE);
+      setShipmentQueueError(error?.response?.data?.message || error?.message || "Gagal mengambil antrean shipment.");
+    } finally {
+      setIsShipmentQueueLoading(false);
+    }
+  }, [locationId]);
+
+  useEffect(() => {
+    // Sinkronkan daftar saat lokasi akun PIC tersedia atau berubah.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchLocationBoxes();
+  }, [fetchLocationBoxes]);
+
+  useEffect(() => {
+    // Sinkronkan daftar incoming saat lokasi akun PIC tersedia atau berubah.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchIncomingBoxes();
+  }, [fetchIncomingBoxes]);
+
+  useEffect(() => {
+    // Sinkronkan antrean shipment saat lokasi akun PIC tersedia atau berubah.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchShipmentQueue();
+  }, [fetchShipmentQueue]);
 
   function showToast(title, message) {
     setToast({ title, message });
@@ -98,12 +217,18 @@ export default function PicManageBoxPage() {
     showToast("Box baru berhasil dibuat", `${newBox.code} ditambahkan ke box operasional hari ini.`);
   }
 
-  function handleRefreshLocationBoxes() {
+  async function handleRefreshLocationBoxes() {
     setLocationSearch("");
-    showToast("Daftar box diperbarui", "Data box operasional terbaru sudah ditampilkan.");
+    const isSuccess = await fetchLocationBoxes({ silent: true });
+    if (isSuccess) showToast("Daftar box diperbarui", "Data box operasional terbaru sudah ditampilkan.");
   }
 
   function handleBoxMenuAction(action, box) {
+    if (action === "rename") {
+      setRenameBox(box);
+      return;
+    }
+
     const actionLabels = {
       qr: "Lihat QR Code",
       downloadQr: "Download QR Code",
@@ -116,6 +241,34 @@ export default function PicManageBoxPage() {
     showToast(actionLabels[action], `${box.code} dipilih. Aksi ini masih menggunakan data dummy.`);
   }
 
+  async function handleRenameBox(name) {
+    if (!renameBox?.id) return;
+
+    setIsRenameSubmitting(true);
+    try {
+      const response = await updateBoxNameRequest(renameBox.id, name);
+      const savedName = response?.data?.name ?? name ?? "";
+      const updateGroup = (group) => group.map((box) => (
+        box.id === renameBox.id ? { ...box, name: savedName || "" } : box
+      ));
+
+      setLocationBoxes((current) => ({
+        active: updateGroup(current.active),
+        pickedUp: updateGroup(current.pickedUp),
+        completed: updateGroup(current.completed),
+      }));
+      setRenameBox(null);
+      showToast("Nama box berhasil disimpan", savedName || "Nama box dikosongkan.");
+    } catch (error) {
+      showToast(
+        "Gagal mengubah nama box",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+    } finally {
+      setIsRenameSubmitting(false);
+    }
+  }
+
   function handleViewBoxHistory() {
     navigate("/pic/boxes2/history");
   }
@@ -124,14 +277,31 @@ export default function PicManageBoxPage() {
     showToast("Keluarkan Shipment", `Shipment dari ${box.code} siap dikeluarkan. Aksi ini masih dummy.`);
   }
 
-  function handleBatchAddShipments({ shipmentIds, targetBox }) {
-    const selectedIds = new Set(shipmentIds);
-    setReadyBoxShipments((current) => current.filter((item) => !selectedIds.has(item.id)));
-    setReadyReceiveShipments((current) => current.filter((item) => !selectedIds.has(item.id)));
-    setShipmentDrawer({ open: false, targetBox: null });
+  async function handleBatchAddShipments({ shipmentIds, targetBox }) {
+    if (!targetBox?.id || shipmentIds.length === 0) return;
+
+    setIsAddingShipments(true);
+    const results = await Promise.allSettled(
+      shipmentIds.map((shipmentId) => addShipmentToBoxRequest(targetBox.id, shipmentId)),
+    );
+    const successCount = results.filter((result) => result.status === "fulfilled").length;
+    const failedCount = results.length - successCount;
+
+    await Promise.all([
+      fetchShipmentQueue(),
+      fetchLocationBoxes({ silent: true }),
+    ]);
+    setIsAddingShipments(false);
+
+    if (failedCount === 0) {
+      setShipmentDrawer({ open: false, targetBox: null });
+      showToast("Shipment berhasil dimasukkan", `${successCount} shipment dimasukkan ke ${targetBox.code}.`);
+      return;
+    }
+
     showToast(
-      "Shipment berhasil dimasukkan",
-      `${shipmentIds.length} shipment telah dimasukkan ke ${targetBox.code}.`,
+      "Sebagian shipment gagal diproses",
+      `${successCount} berhasil dan ${failedCount} gagal dimasukkan ke box.`,
     );
   }
 
@@ -206,12 +376,12 @@ export default function PicManageBoxPage() {
           </div>
           <div className={styles.locationBadge}>
             <span><MapPin size={17} /></span>
-            <div><small>LOKASI AKTIF</small><strong>Jakarta Distribution Center</strong></div>
+            <div><small>LOKASI AKTIF</small><strong>{locationName}</strong></div>
             <Clock3 size={15} />
           </div>
         </header>
 
-        <ManageBoxTabs activeTab={activeTab} onChange={setActiveTab} />
+        <ManageBoxTabs activeTab={activeTab} onChange={setActiveTab} counts={manageTabCounts} />
 
         <div className={`${styles.pageGrid} ${activeTab !== "plotting" ? styles.pageGridBoxFocus : ""}`}>
           <div className={styles.mainPanel} role="tabpanel">
@@ -227,15 +397,21 @@ export default function PicManageBoxPage() {
                 onBoxClick={setSummaryBox}
                 onAssignDriver={setAssignmentBox}
                 onOpenShipmentQueue={openShipmentDrawer}
-                shipmentQueueCount={readyBoxShipments.length + readyReceiveShipments.length}
+                shipmentQueueCount={shipmentQueue.readyForBox.length + shipmentQueue.readyToReceive.length}
+                isLoading={isLocationLoading}
+                isFetching={isLocationFetching}
+                errorMessage={locationError}
               />
             )}
             {activeTab === "incoming" && (
               <IncomingPanel
-                boxes={INCOMING_BOXES}
+                boxes={incomingBoxes}
                 selectedBox={selectedIncomingBox}
                 onSelectBox={setSelectedIncomingBox}
                 onUnloadShipments={handleUnloadIncomingBox}
+                isLoading={isIncomingLoading}
+                errorMessage={incomingError}
+                onRefresh={fetchIncomingBoxes}
               />
             )}
             {activeTab === "plotting" && (
@@ -270,8 +446,12 @@ export default function PicManageBoxPage() {
           <ShipmentDrawer
             targetBox={shipmentDrawer.targetBox}
             boxes={activeBoxes}
-            readyBoxShipments={readyBoxShipments}
-            readyReceiveShipments={readyReceiveShipments}
+            readyBoxShipments={shipmentQueue.readyForBox}
+            readyReceiveShipments={shipmentQueue.readyToReceive}
+            isLoading={isShipmentQueueLoading}
+            errorMessage={shipmentQueueError}
+            isSubmitting={isAddingShipments}
+            onRefresh={fetchShipmentQueue}
             onClose={() => setShipmentDrawer({ open: false, targetBox: null })}
             onConfirm={handleBatchAddShipments}
           />
@@ -294,6 +474,15 @@ export default function PicManageBoxPage() {
             assignedDriver={assignedDrivers[assignmentBox.id]}
             onClose={() => setAssignmentBox(null)}
             onAssignDriver={handleAssignDriver}
+          />
+        )}
+
+        {renameBox && (
+          <RenameBoxModal
+            box={renameBox}
+            isSubmitting={isRenameSubmitting}
+            onClose={() => setRenameBox(null)}
+            onSave={handleRenameBox}
           />
         )}
 

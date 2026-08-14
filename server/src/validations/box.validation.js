@@ -18,6 +18,17 @@ const nullableStringSchema = z.preprocess((value) => {
   return String(value).trim();
 }, z.string().nullable().optional());
 
+const optionalBoxNameSchema = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return undefined;
+  return String(value).trim();
+}, z.string().min(1, 'Nama box tidak boleh kosong').max(120, 'Nama box maksimal 120 karakter').optional());
+
+const nullableBoxNameSchema = z.preprocess((value) => {
+  if (value === undefined) return undefined;
+  if (value === null || String(value).trim() === '') return null;
+  return String(value).trim();
+}, z.string().min(1, 'Nama box tidak boleh kosong').max(120, 'Nama box maksimal 120 karakter').nullable().optional());
+
 const nullableDateTimeSchema = z.preprocess((value) => {
   if (value === '' || value === null) return null;
   return value;
@@ -76,6 +87,7 @@ export const boxQuerySchema = z.object({
 export const createBoxSchema = z.object({
   location_id: z.string().uuid('ID lokasi tidak valid'),
   box_date: dateOnlySchema,
+  name: optionalBoxNameSchema,
   notes: nullableStringSchema,
 });
 
@@ -104,6 +116,7 @@ export const assignDriverSchema = z.object({
 
 export const updateBoxSchema = z.object({
   code: z.string().trim().min(2, 'Kode box minimal 2 karakter').max(80).optional(),
+  name: nullableBoxNameSchema,
   location_id: optionalUuidSchema('ID lokasi tidak valid'),
   box_date: dateOnlySchema.optional(),
   status: z.enum(Object.values(BOXES_STATUS)).optional(),

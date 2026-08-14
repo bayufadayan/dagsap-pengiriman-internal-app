@@ -9,7 +9,7 @@ const TAB_ICONS = {
   plotting: Route,
 };
 
-export default function ManageBoxTabs({ activeTab, onChange }) {
+export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB_COUNTS }) {
   return (
     <div className={styles.tabsSticky}>
       <div className={styles.tabs} role="tablist" aria-label="Menu kelola box">
@@ -28,8 +28,8 @@ export default function ManageBoxTabs({ activeTab, onChange }) {
             >
               <Icon size={17} />
               {tab.label}
-              {MANAGE_TAB_COUNTS[tab.id] && (
-                <span className={styles.manageTabCount}>{MANAGE_TAB_COUNTS[tab.id]}</span>
+              {typeof counts[tab.id] === "number" && (
+                <span className={styles.manageTabCount}>{counts[tab.id]}</span>
               )}
             </button>
           );

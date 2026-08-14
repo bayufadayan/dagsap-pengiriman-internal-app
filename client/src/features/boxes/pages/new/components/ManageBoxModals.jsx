@@ -5,7 +5,9 @@ import {
   Clock3,
   MapPin,
   PackageCheck,
+  PencilLine,
   Route,
+  Save,
   Truck,
   UserRoundCheck,
   X,
@@ -14,6 +16,8 @@ import { useEffect, useState } from "react";
 
 import { DriverAvatar } from "./DriverRoster";
 import styles from "../PicManageBoxPage.module.css";
+
+const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
 
 function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
   useEffect(() => {
@@ -100,7 +104,7 @@ export function DriverAssignmentModal({ box, drivers, assignedDriver, onClose, o
         <div className={styles.assignmentBoxInfo}>
           <span className={styles.boxChoiceIcon}><Box size={18} /></span>
           <div>
-            <strong>{box.name} {box.dateCode}</strong>
+            <strong>{getBoxDisplayName(box)} {box.dateCode}</strong>
             <small>{box.code} · {box.shipmentCount} shipment</small>
           </div>
         </div>
@@ -152,7 +156,7 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
         icon={Box}
         eyebrow="RINGKASAN BOX"
         title={box.code}
-        description={`${box.name} · ${box.date}`}
+        description={`${getBoxDisplayName(box)} · ${box.date}`}
         onClose={onClose}
         titleId="box-summary-title"
       />
@@ -164,7 +168,7 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
               <div className={styles.summaryBoxIllustration}><Box size={32} /></div>
               <div>
                 <span className={styles.summaryStatus}>{box.status.replaceAll("_", " ")}</span>
-                <h3>{box.name}</h3>
+                <h3>{getBoxDisplayName(box)}</h3>
                 <p><MapPin size={14} /> {box.origin ? `${box.origin} → ` : ""}{box.destination}</p>
               </div>
               <button type="button" className={styles.assignDriverButton} onClick={() => setShowDrivers(true)}>
@@ -245,6 +249,62 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
           <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
         )}
       </footer>
+    </ModalShell>
+  );
+}
+
+export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
+  const [name, setName] = useState(box?.name || "");
+  const normalizedName = name.trim();
+  const currentName = box?.name?.trim() || "";
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (normalizedName === currentName) return;
+    onSave(normalizedName || null);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="rename-box-title">
+      <ModalHeader
+        icon={PencilLine}
+        eyebrow="IDENTITAS BOX"
+        title="Ubah Nama Box"
+        description={`Atur nama yang mudah dikenali untuk ${box.code}.`}
+        onClose={onClose}
+        titleId="rename-box-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={styles.modalBody}>
+          <div className={styles.renameBoxCode}>{box.code}</div>
+          <label className={styles.renameBoxField}>
+            <span>Nama box</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Masukkan nama box"
+              maxLength={120}
+              autoFocus
+            />
+            <small>Kosongkan nama jika ingin menampilkan status “Box belum diberi nama”.</small>
+          </label>
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isSubmitting || normalizedName === currentName}
+          >
+            <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Nama"}
+          </button>
+        </footer>
+      </form>
     </ModalShell>
   );
 }

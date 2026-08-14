@@ -18,6 +18,7 @@ import { getNextCodeSequence } from '#services/code-sequence.service';
 
 import generateCode from '#utils/code-generator';
 import generateAndSaveQRCode from '#utils/qr-code-generator';
+import { generateDefaultBoxName } from '#utils/box-name';
 
 import { getBoxByIdService } from './box-base.service.js';
 import { validateActiveLocation } from './box.helpers.js';
@@ -147,6 +148,7 @@ export const createBoxService = async (payload, options = {}) => {
     const box = await Box.create(
       {
         code,
+        name: payload.name || generateDefaultBoxName(sequenceNumber, boxDate),
         location_id: payload.location_id,
         box_date: boxDate,
         status: BOXES_STATUS.OPEN,

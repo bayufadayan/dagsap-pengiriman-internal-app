@@ -40,6 +40,7 @@ export const locationAttributes = [
 export const boxAttributes = [
   'id',
   'code',
+  'name',
   'location_id',
   'box_date',
   'status',

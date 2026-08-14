@@ -3,53 +3,34 @@ import {
   ChevronDown,
   ChevronUp,
   Inbox,
+  LoaderCircle,
   MapPin,
   PackageCheck,
+  RefreshCcw,
   Search,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import styles from "../PicManageBoxPage.module.css";
 
-function TargetBoxSummary({ box, onChangeTarget }) {
-  if (!box) {
-    return (
-      <div className={styles.drawerTargetEmpty}>
-        <Box size={20} />
-        <div>
-          <strong>Box tujuan belum dipilih</strong>
-          <span>Pilih shipment terlebih dahulu, lalu tentukan box tujuan.</span>
-        </div>
-      </div>
-    );
-  }
+const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
 
-  return (
-    <div className={styles.drawerTargetBox}>
-      <div className={styles.drawerTargetIcon}><Box size={20} /></div>
-      <div>
-        <span>BOX TUJUAN</span>
-        <strong>{box.code}</strong>
-        <small>{box.name} {box.dateCode}</small>
-      </div>
-      <div className={styles.drawerTargetMeta}>
-        <span className={`${styles.drawerTargetStatus} ${box.status === "open" ? styles.statusOpen : styles.statusLocked}`}>
-          {box.status === "open" ? "Terbuka" : "Siap dijemput"}
-        </span>
-        <strong>{box.shipmentCount} shipment</strong>
-        <button type="button" onClick={onChangeTarget}>Ganti</button>
-      </div>
-    </div>
-  );
-}
-
-function ShipmentRow({ shipment, selected, expanded, onToggle, onToggleExpand }) {
+function ShipmentRow({ shipment, selected, expanded, selectable, onToggle, onToggleExpand }) {
   return (
     <article className={`${styles.drawerShipmentRow} ${selected ? styles.drawerShipmentRowSelected : ""}`}>
-      <label className={styles.drawerShipmentMain}>
-        <input type="checkbox" checked={selected} onChange={onToggle} />
-        <span className={styles.customCheckbox}><PackageCheck size={13} /></span>
+      <div className={`${styles.drawerShipmentMain} ${!selectable ? styles.drawerShipmentMainReadonly : ""}`}>
+        {selectable ? (
+          <label className={styles.drawerShipmentSelector} aria-label={`Pilih ${shipment.code}`}>
+            <input type="checkbox" checked={selected} onChange={onToggle} />
+            <span className={styles.customCheckbox}><PackageCheck size={13} /></span>
+          </label>
+        ) : (
+          <span className={styles.drawerShipmentReceiveIcon} title="Shipment tujuan akhir tidak dapat dimasukkan ke box">
+            <ShieldCheck size={15} />
+          </span>
+        )}
         <div>
           <div className={styles.drawerShipmentCodeRow}>
             <strong>{shipment.code}</strong>
@@ -63,7 +44,7 @@ function ShipmentRow({ shipment, selected, expanded, onToggle, onToggleExpand })
             <span>{shipment.destination}</span>
           </div>
         </div>
-      </label>
+      </div>
       <button
         type="button"
         className={styles.expandShipmentButton}
@@ -88,6 +69,10 @@ export default function ShipmentDrawer({
   boxes,
   readyBoxShipments,
   readyReceiveShipments,
+  isLoading = false,
+  errorMessage = "",
+  isSubmitting = false,
+  onRefresh,
   onClose,
   onConfirm,
 }) {
@@ -109,6 +94,11 @@ export default function ShipmentDrawer({
         .some((value) => value.toLowerCase().includes(keyword)),
     );
   }, [currentShipments, search]);
+
+  useEffect(() => {
+    const selectableIds = new Set(readyBoxShipments.map((shipment) => shipment.id));
+    setSelectedIds((current) => current.filter((id) => selectableIds.has(id)));
+  }, [readyBoxShipments]);
 
   function requestClose() {
     if (selectedIds.length > 0) {
@@ -150,26 +140,29 @@ export default function ShipmentDrawer({
     onConfirm({ shipmentIds: selectedIds, targetBox });
   }
 
-  const instruction = targetBox
-    ? `Pilih shipment untuk dimasukkan ke ${targetBox.code}`
-    : "Pilih satu atau beberapa shipment untuk diproses sekaligus";
-
   return (
     <div className={styles.drawerBackdrop} onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
       <aside className={styles.shipmentDrawer} role="dialog" aria-modal="true" aria-labelledby="shipment-drawer-title">
         <div className="airmail-stripe" />
         <header className={styles.drawerHeader}>
-          <div className={styles.drawerHeaderIcon}><Inbox size={20} /></div>
+          <div className={styles.drawerHeaderIcon}><Box size={20} /></div>
           <div>
-            <h2 id="shipment-drawer-title">Antrean Shipment</h2>
-            <p>{instruction}</p>
+            <span className={styles.drawerHeaderEyebrow}>BOX TUJUAN</span>
+            <h2
+              id="shipment-drawer-title"
+              className={!targetBox?.name?.trim() ? styles.drawerHeaderUnnamed : ""}
+            >
+              {targetBox ? getBoxDisplayName(targetBox) : "Box tujuan belum dipilih"}
+            </h2>
+            <p>{targetBox?.code || "Pilih box sebelum memproses shipment"}</p>
+            <button type="button" className={styles.drawerChangeBoxButton} onClick={() => setShowBoxPicker(true)}>
+              {targetBox ? "Ganti box" : "Pilih box"}
+            </button>
           </div>
           <button type="button" onClick={requestClose} aria-label="Tutup antrean shipment"><X size={18} /></button>
         </header>
 
         <div className={styles.drawerBody}>
-          <TargetBoxSummary box={targetBox} onChangeTarget={() => setShowBoxPicker(true)} />
-
           <div className={styles.drawerTabs} role="tablist" aria-label="Kategori antrean shipment">
             <button
               type="button"
@@ -202,12 +195,24 @@ export default function ShipmentDrawer({
           </label>
 
           <div className={styles.drawerShipmentList}>
-            {filteredShipments.map((shipment) => (
+            {isLoading && (
+              <div className={styles.drawerEmpty}><LoaderCircle size={24} className="spin" /><span>Memuat antrean shipment...</span></div>
+            )}
+            {!isLoading && errorMessage && (
+              <div className={styles.drawerEmpty}>
+                <span>{errorMessage}</span>
+                <button type="button" className={styles.drawerRetryButton} onClick={onRefresh}>
+                  <RefreshCcw size={14} /> Coba lagi
+                </button>
+              </div>
+            )}
+            {!isLoading && !errorMessage && filteredShipments.map((shipment) => (
               <ShipmentRow
                 key={shipment.id}
                 shipment={shipment}
                 selected={selectedIds.includes(shipment.id)}
                 expanded={expandedIds.includes(shipment.id)}
+                selectable={activeTab === "readyBox" && shipment.canEnterBox}
                 onToggle={() => toggleShipment(shipment.id)}
                 onToggleExpand={() =>
                   setExpandedIds((current) =>
@@ -218,7 +223,7 @@ export default function ShipmentDrawer({
                 }
               />
             ))}
-            {filteredShipments.length === 0 && (
+            {!isLoading && !errorMessage && filteredShipments.length === 0 && (
               <div className={styles.drawerEmpty}><Inbox size={24} /><span>Shipment tidak ditemukan.</span></div>
             )}
           </div>
@@ -239,7 +244,7 @@ export default function ShipmentDrawer({
                   }}
                 >
                   <Box size={17} />
-                  <span><strong>{box.code}</strong><small>{box.name} · {box.shipmentCount} shipment</small></span>
+                  <span><strong>{getBoxDisplayName(box)}</strong><small>{box.code} · {box.shipmentCount} shipment</small></span>
                 </button>
               ))}
             </div>
@@ -247,10 +252,19 @@ export default function ShipmentDrawer({
         )}
 
         <footer className={styles.drawerActionBar}>
-          <div><strong>{selectedIds.length} shipment dipilih</strong><span>{targetBox ? `Tujuan: ${targetBox.code}` : "Box tujuan belum dipilih"}</span></div>
-          <button type="button" disabled={selectedIds.length === 0} onClick={handlePrimaryAction}>
-            {targetBox ? `Masukkan ke ${targetBox.code}` : "Pilih box tujuan"}
-          </button>
+          {activeTab === "readyBox" ? (
+            <>
+              <div><strong>{selectedIds.length} shipment dipilih</strong><span>{targetBox ? `Tujuan: ${targetBox.code}` : "Box tujuan belum dipilih"}</span></div>
+              <button type="button" disabled={selectedIds.length === 0 || isSubmitting} onClick={handlePrimaryAction}>
+                {isSubmitting ? "Memproses..." : targetBox ? `Masukkan ke ${targetBox.code}` : "Pilih box tujuan"}
+              </button>
+            </>
+          ) : (
+            <div className={styles.drawerReceiveNotice}>
+              <ShieldCheck size={17} />
+              <span>Shipment tujuan akhir tidak dapat dimasukkan kembali ke box.</span>
+            </div>
+          )}
         </footer>
 
         {showDiscardConfirm && (

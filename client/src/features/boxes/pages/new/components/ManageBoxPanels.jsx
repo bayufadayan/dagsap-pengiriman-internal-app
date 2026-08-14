@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowDownToLine,
   Box,
   Boxes,
@@ -6,6 +7,7 @@ import {
   FileCheck2,
   Inbox,
   LockKeyhole,
+  LoaderCircle,
   PackageCheck,
   PackagePlus,
   RefreshCcw,
@@ -101,6 +103,9 @@ function BoxSection({
           />
         ))}
       </div>
+      {boxes.length === 0 && (
+        <div className={styles.boxEmptyState}>Belum ada box pada bagian ini.</div>
+      )}
       {footer}
     </section>
   );
@@ -118,6 +123,9 @@ export function LocationPanel({
   onAssignDriver,
   onOpenShipmentQueue,
   shipmentQueueCount,
+  isLoading = false,
+  isFetching = false,
+  errorMessage = "",
 }) {
   const normalizedSearch = searchValue.trim().toLowerCase();
   const filteredActiveBoxes = boxes.active.filter((box) =>
@@ -138,7 +146,7 @@ export function LocationPanel({
         />
         <StatCard
           icon={Truck}
-          label="Di pickup hari ini"
+          label="Dalam perjalanan"
           value={boxes.pickedUp.length}
           tone="warm"
         />
@@ -160,10 +168,11 @@ export function LocationPanel({
             type="button"
             className={styles.refreshBoxButton}
             onClick={onRefresh}
+            disabled={isLoading || isFetching}
             title="Refresh daftar box"
             aria-label="Refresh daftar box"
           >
-            <RefreshCcw size={16} />
+            <RefreshCcw size={16} className={isFetching ? "spin" : ""} />
           </button>
           <button type="button" className={styles.createBoxButton} onClick={onCreateBox}>
             <PackagePlus size={16} />
@@ -172,7 +181,23 @@ export function LocationPanel({
         </div>
       </div>
 
-      <BoxSection
+      {isLoading && (
+        <div className={styles.locationDataState}>
+          <LoaderCircle size={24} className="spin" />
+          <strong>Memuat daftar box lokasi...</strong>
+        </div>
+      )}
+
+      {!isLoading && errorMessage && (
+        <div className={`${styles.locationDataState} ${styles.locationDataStateError}`}>
+          <AlertTriangle size={24} />
+          <strong>Daftar box gagal dimuat</strong>
+          <span>{errorMessage}</span>
+          <button type="button" onClick={onRefresh}>Coba lagi</button>
+        </div>
+      )}
+
+      {!isLoading && !errorMessage && <BoxSection
         title="Box operasional hari ini"
         description="Pantau kapasitas dan kesiapan setiap box di lokasi."
         boxes={filteredActiveBoxes}
@@ -192,8 +217,8 @@ export function LocationPanel({
             <span>{shipmentQueueCount}</span>
           </button>
         )}
-      />
-      <BoxSection
+      />}
+      {!isLoading && !errorMessage && <BoxSection
         title="Dalam perjalanan"
         description="Box telah diserahkan dan sedang dibawa oleh driver."
         boxes={boxes.pickedUp}
@@ -203,8 +228,8 @@ export function LocationPanel({
         onViewShipments={onBoxClick}
         showMoreMenu
         onBoxAction={onBoxAction}
-      />
-      <BoxSection
+      />}
+      {!isLoading && !errorMessage && <BoxSection
         title="Box selesai"
         description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
         boxes={boxes.completed}
@@ -221,7 +246,7 @@ export function LocationPanel({
             </button>
           </div>
         )}
-      />
+      />}
     </div>
   );
 }
@@ -275,7 +300,15 @@ function ShipmentManifest({ box, onClose }) {
   );
 }
 
-export function IncomingPanel({ boxes, selectedBox, onSelectBox, onUnloadShipments }) {
+export function IncomingPanel({
+  boxes,
+  selectedBox,
+  onSelectBox,
+  onUnloadShipments,
+  isLoading = false,
+  errorMessage = "",
+  onRefresh,
+}) {
   const inTransitBoxes = boxes.arriving.filter((box) => box.status === "in_transit");
   const arrivedBoxes = boxes.arriving.filter((box) => box.status === "arrived");
   const activeIncomingBoxes = [...arrivedBoxes, ...inTransitBoxes];
@@ -298,7 +331,23 @@ export function IncomingPanel({ boxes, selectedBox, onSelectBox, onUnloadShipmen
         />
       </div>
 
-      <div className={`${styles.incomingWorkspace} ${selectedBox ? "" : styles.incomingWorkspaceFull}`}>
+      {isLoading && (
+        <div className={styles.locationDataState}>
+          <LoaderCircle size={24} className="spin" />
+          <strong>Memuat daftar box masuk...</strong>
+        </div>
+      )}
+
+      {!isLoading && errorMessage && (
+        <div className={`${styles.locationDataState} ${styles.locationDataStateError}`}>
+          <AlertTriangle size={24} />
+          <strong>Daftar box masuk gagal dimuat</strong>
+          <span>{errorMessage}</span>
+          <button type="button" onClick={onRefresh}>Coba lagi</button>
+        </div>
+      )}
+
+      {!isLoading && !errorMessage && <div className={`${styles.incomingWorkspace} ${selectedBox ? "" : styles.incomingWorkspaceFull}`}>
         <div className={styles.incomingLists}>
           <BoxSection
             title="Sedang menuju lokasi"
@@ -322,7 +371,7 @@ export function IncomingPanel({ boxes, selectedBox, onSelectBox, onUnloadShipmen
           />
         </div>
         {selectedBox && <ShipmentManifest box={selectedBox} onClose={() => onSelectBox(null)} />}
-      </div>
+      </div>}
     </div>
   );
 }

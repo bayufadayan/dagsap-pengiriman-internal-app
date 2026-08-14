@@ -70,6 +70,12 @@ export const shipmentQuerySchema = z.object({
   ...paginationSchema,
 });
 
+export const boxQueueShipmentQuerySchema = z.object({
+  q: z.string().trim().optional().default(''),
+  location_id: optionalUuidSchema('ID lokasi tidak valid'),
+  ...paginationSchema,
+});
+
 const shipmentItemInputSchema = z.object({
   item_name: z
     .string()

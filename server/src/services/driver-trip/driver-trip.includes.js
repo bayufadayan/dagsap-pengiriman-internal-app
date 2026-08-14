@@ -30,6 +30,7 @@ export const locationAttributes = [
 export const boxAttributes = [
   'id',
   'code',
+  'name',
   'location_id',
   'box_date',
   'status',
@@ -174,7 +175,7 @@ export const driverTripShipmentHeaderInclude = [
   {
     model: Box,
     as: 'box',
-    attributes: ['id', 'code', 'box_date', 'status', 'location_id'],
+    attributes: ['id', 'code', 'name', 'box_date', 'status', 'location_id'],
   },
   ...driverTripLocationInclude,
 ];

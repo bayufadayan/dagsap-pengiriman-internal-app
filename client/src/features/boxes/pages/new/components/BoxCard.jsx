@@ -9,6 +9,7 @@ import {
   MapPin,
   PackageCheck,
   PackagePlus,
+  PencilLine,
   Printer,
   QrCode,
   Trash2,
@@ -40,6 +41,7 @@ function BoxActionMenu({ box, onAction }) {
   }, [open]);
 
   const actions = [
+    { key: "rename", label: "Ubah Nama Box", icon: PencilLine },
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
     { key: "downloadQr", label: "Download QR Code", icon: Download },
     { key: "printQr", label: "Print QR", icon: Printer },
@@ -127,6 +129,7 @@ export default function BoxCard({
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
+  const boxName = box.name?.trim();
 
   return (
     <article
@@ -158,8 +161,8 @@ export default function BoxCard({
           <Box size={compact ? 32 : 42} strokeWidth={1.75} />
         </div>
         <div className={styles.boxCode}>{box.code}</div>
-        <h3 className={styles.boxName}>
-          {box.name} <span>{box.dateCode}</span>
+        <h3 className={`${styles.boxName} ${boxName ? "" : styles.boxNameUnnamed}`}>
+          {boxName || "Box belum diberi nama"} <span>{box.dateCode}</span>
         </h3>
         <div className={styles.boxContentMeta}>
           <span>Isi box</span>
