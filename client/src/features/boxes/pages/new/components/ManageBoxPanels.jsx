@@ -217,7 +217,7 @@ export function LocationPanel({
         footer={(
           <div className={styles.boxHistoryLinkRow}>
             <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
-              Lihat riwayat box sebelumnya
+              Lihat seluruh riwayat box selesai
             </button>
           </div>
         )}

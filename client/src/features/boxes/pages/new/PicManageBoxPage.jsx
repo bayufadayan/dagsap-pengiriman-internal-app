@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock3, MapPin, PackageSearch } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
@@ -35,6 +36,7 @@ function Toast({ toast, onClose }) {
 }
 
 export default function PicManageBoxPage() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("location");
   const [locationSearch, setLocationSearch] = useState("");
   const [locationBoxes, setLocationBoxes] = useState(() => ({
@@ -115,7 +117,7 @@ export default function PicManageBoxPage() {
   }
 
   function handleViewBoxHistory() {
-    showToast("Riwayat box", "Riwayat box sebelumnya akan ditampilkan di sini.");
+    navigate("/pic/boxes2/history");
   }
 
   function handleUnloadIncomingBox(box) {

@@ -44,6 +44,7 @@ import PlaceHolderPage from "./pages/PlaceHolderPage";
 import PicScanPage from "@/features/boxes/pages/PicScanPage";
 import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
 import PicManageBoxPage from "@/features/boxes/pages/new/PicManageBoxPage";
+import PicCompletedBoxHistoryPage from "@/features/boxes/pages/new/PicCompletedBoxHistoryPage";
 
 import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
@@ -111,6 +112,7 @@ export default function AppRoutes() {
             <Route path="/pic/boxes" element={<PicBoxesPage />} />
             <Route path="/pic/boxes/:id" element={<PicBoxDetailPage />} />
             <Route path="/pic/boxes2" element={<PicManageBoxPage />} />
+            <Route path="/pic/boxes2/history" element={<PicCompletedBoxHistoryPage />} />
             <Route path="/pic/boxes2/:id" element={<PicBoxDetailPage />} />
 
             <Route path="/pic/incoming-box" element={<PicIncomingBoxPage />} />

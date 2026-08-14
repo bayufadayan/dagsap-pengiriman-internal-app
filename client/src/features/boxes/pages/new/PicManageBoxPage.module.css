@@ -189,6 +189,42 @@
 .boxHistoryLinkRow { display: flex; justify-content: flex-end; margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--line); }
 .boxHistoryLink { color: var(--mid); background: transparent; border: 0; padding: .15rem 0; font-size: var(--text-caption); font-weight: 700; }
 .boxHistoryLink:hover { color: var(--ink); text-decoration: underline; }
+
+.historyPage { max-width: 1120px; margin-inline: auto; }
+.historyBackLink { display: inline-flex; align-items: center; gap: .4rem; color: var(--mid); margin-bottom: 1.15rem; font-size: var(--text-small); font-weight: 700; text-decoration: none; }
+.historyBackLink:hover { color: var(--ink); }
+.historyHeader { margin-bottom: 1.25rem; }
+.historyHeader h1 { font: 700 clamp(1.5rem, 3vw, 2rem)/1.15 "Figtree", sans-serif; margin: 0 0 .35rem; }
+.historyHeader p { color: var(--muted); font: var(--text-body)/1.55 "DM Sans", sans-serif; margin: 0; }
+.historyTabs { display: flex; gap: .4rem; overflow-x: auto; border-bottom: 1px solid var(--line); margin-bottom: 1rem; scrollbar-width: none; }
+.historyTabs::-webkit-scrollbar { display: none; }
+.historyTabButton { position: relative; display: inline-flex; align-items: center; gap: .5rem; flex: 0 0 auto; color: var(--muted); background: transparent; border: 0; padding: .8rem .9rem; font-size: var(--text-small); font-weight: 700; white-space: nowrap; }
+.historyTabButton::after { content: ""; position: absolute; right: 10%; bottom: -1px; left: 10%; height: 3px; background: transparent; border-radius: 999px 999px 0 0; }
+.historyTabButton:hover { color: var(--ink); background: var(--pale); }
+.historyTabButtonActive { color: var(--mid); }
+.historyTabButtonActive::after { background: var(--mid); }
+.historyTabButton strong { display: grid; place-items: center; min-width: 22px; height: 22px; color: var(--mid); background: var(--pale); border-radius: 999px; padding-inline: .35rem; font-size: var(--text-caption); }
+.historyTabButtonActive strong { color: #fff; background: var(--mid); }
+.historyToolbar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; margin-bottom: .85rem; }
+.historySearch { display: flex; width: 100%; max-width: 420px; min-height: 40px; align-items: center; gap: .45rem; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 0 .7rem; }
+.historySearch:focus-within { color: var(--mid); border-color: var(--mid); box-shadow: 0 0 0 3px rgba(40, 93, 164, .1); }
+.historySearch input { width: 100%; min-width: 0; color: var(--ink); background: transparent; border: 0; outline: 0; font-size: var(--text-small); }
+.historyTimeFilter { position: relative; flex: 0 0 auto; }
+.historyTimeFilter summary { display: inline-flex; min-height: 40px; align-items: center; gap: .45rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 0 .7rem; cursor: pointer; font-size: var(--text-small); font-weight: 700; list-style: none; white-space: nowrap; }
+.historyTimeFilter summary::-webkit-details-marker { display: none; }
+.historyTimeFilter[open] summary, .historyTimeFilter summary:hover { color: var(--mid); border-color: var(--mid); }
+.historyTimeFilter[open] summary > svg:last-child { transform: rotate(180deg); }
+.historyTimeMenu { position: absolute; top: calc(100% + .35rem); right: 0; z-index: 20; display: flex; width: 190px; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 28px rgba(11, 47, 102, .14); }
+.historyTimeMenu button { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--ink); background: #fff; border: 0; border-bottom: 1px solid var(--line); padding: .65rem .7rem; text-align: left; font-size: var(--text-caption); font-weight: 650; }
+.historyTimeMenu button:last-child { border-bottom: 0; }
+.historyTimeMenu button:hover, .historyTimeMenu .historyTimeOptionActive { color: var(--mid); background: var(--pale); }
+.historySection { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+.historySectionHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .85rem; }
+.historySectionHeader h2 { font: 700 var(--text-title)/1.3 "Figtree", sans-serif; margin: 0 0 .2rem; }
+.historySectionHeader p { color: var(--muted); font: var(--text-small)/1.45 "DM Sans", sans-serif; margin: 0; }
+.historySectionHeader > span { flex: 0 0 auto; color: var(--mid); background: var(--pale); border-radius: 999px; padding: .35rem .6rem; font-size: var(--text-caption); font-weight: 750; }
+.historyList { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 250px)); gap: .65rem; }
+.historyEmptyState { color: var(--muted); background: var(--canvas); border: 1px dashed var(--line); border-radius: 8px; padding: 1.4rem; text-align: center; font-size: var(--text-small); }
 .sectionHeadingRow { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; margin-bottom: .85rem; }
 .sectionHeaderActions { display: flex; align-items: center; justify-content: flex-end; gap: .45rem; flex-wrap: wrap; }
 .sectionHeadingWithIcon { display: flex; gap: .55rem; min-width: 0; }
@@ -572,6 +608,8 @@
 @media (max-width: 767px) {
   .page { margin-inline: -1rem; }
   .pageHeader, .tabs, .pageGrid { margin-left: 1rem; margin-right: 1rem; }
+  .historyBackLink, .historyHeader, .historyTabs, .historyToolbar, .historySection { margin-left: 1rem; margin-right: 1rem; }
+  .historyList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pageHeader { flex-direction: column; padding-top: 1.15rem; }
   .locationBadge { width: 100%; min-width: 0; }
   .tabs { gap: 0; }
@@ -624,12 +662,18 @@
   .drawerActionBar > button { width: 100%; max-width: none; }
   .drawerBoxPicker { bottom: 111px; padding-inline: .8rem; }
   .drawerShipmentDetails { margin-left: 2rem; margin-right: .5rem; }
+  .historySection { padding: .75rem; }
+  .historySectionHeader { flex-direction: column; }
+  .historyToolbar { align-items: stretch; flex-direction: column; }
+  .historySearch { max-width: none; }
+  .historyTimeFilter { align-self: flex-end; }
 }
 
 @media (max-width: 360px) {
   .boxGrid,
   .incomingLists .boxGrid,
-  .incomingWorkspaceFull .incomingLists .boxGrid { grid-template-columns: 1fr; }
+  .incomingWorkspaceFull .incomingLists .boxGrid,
+  .historyList { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

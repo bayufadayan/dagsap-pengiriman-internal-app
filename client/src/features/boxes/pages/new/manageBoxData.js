@@ -126,6 +126,45 @@ export const INCOMING_BOXES = {
   ],
 };
 
+export const COMPLETED_BOX_HISTORY = {
+  local: [
+    ...LOCATION_BOXES.completed,
+    box("hist-loc-01", "BOX-JKT-0811-03", "Box Cikarang 03", "completed", 13, {
+      date: "11 Agu 2026",
+      dateCode: "260811",
+      driverName: "Budi Santoso",
+      destination: "Plant Cikarang",
+      updatedAt: "11 Agu, 16:18",
+    }),
+    box("hist-loc-02", "BOX-JKT-0810-06", "Box Head Office 06", "completed", 8, {
+      date: "10 Agu 2026",
+      dateCode: "260810",
+      driverName: "Raka Prasetyo",
+      destination: "Head Office",
+      updatedAt: "10 Agu, 15:46",
+    }),
+  ],
+  incoming: [
+    ...INCOMING_BOXES.completed,
+    box("hist-inc-01", "BOX-CKR-0812-07", "Box Cikarang Diterima", "completed", 12, {
+      date: "12 Agu 2026",
+      dateCode: "260812",
+      driverName: "Yoga Ramadhan",
+      origin: "Plant Cikarang",
+      destination: "Jakarta Distribution Center",
+      updatedAt: "12 Agu, 14:22",
+    }),
+    box("hist-inc-02", "BOX-HO-0811-02", "Box HO Diterima", "completed", 6, {
+      date: "11 Agu 2026",
+      dateCode: "260811",
+      driverName: "Asep Kurniawan",
+      origin: "Head Office",
+      destination: "Jakarta Distribution Center",
+      updatedAt: "11 Agu, 10:35",
+    }),
+  ],
+};
+
 export const DRIVERS = [
   { id: "driver-asep", name: "Asep Kurniawan", initials: "AK", vehicle: "B 9123 KIX", status: "available" },
   { id: "driver-ujang", name: "Ujang Suherman", initials: "US", vehicle: "B 8451 PRT", status: "available" },
