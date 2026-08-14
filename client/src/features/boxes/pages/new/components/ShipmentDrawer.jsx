@@ -95,13 +95,13 @@ export default function ShipmentDrawer({
     );
   }, [currentShipments, search]);
 
-  useEffect(() => {
+  const validSelectedIds = useMemo(() => {
     const selectableIds = new Set(readyBoxShipments.map((shipment) => shipment.id));
-    setSelectedIds((current) => current.filter((id) => selectableIds.has(id)));
-  }, [readyBoxShipments]);
+    return selectedIds.filter((id) => selectableIds.has(id));
+  }, [readyBoxShipments, selectedIds]);
 
   function requestClose() {
-    if (selectedIds.length > 0) {
+    if (validSelectedIds.length > 0) {
       setShowDiscardConfirm(true);
       return;
     }
@@ -132,12 +132,12 @@ export default function ShipmentDrawer({
   }
 
   function handlePrimaryAction() {
-    if (selectedIds.length === 0) return;
+    if (validSelectedIds.length === 0) return;
     if (!targetBox) {
       setShowBoxPicker(true);
       return;
     }
-    onConfirm({ shipmentIds: selectedIds, targetBox });
+    onConfirm({ shipmentIds: validSelectedIds, targetBox });
   }
 
   return (
@@ -254,8 +254,8 @@ export default function ShipmentDrawer({
         <footer className={styles.drawerActionBar}>
           {activeTab === "readyBox" ? (
             <>
-              <div><strong>{selectedIds.length} shipment dipilih</strong><span>{targetBox ? `Tujuan: ${targetBox.code}` : "Box tujuan belum dipilih"}</span></div>
-              <button type="button" disabled={selectedIds.length === 0 || isSubmitting} onClick={handlePrimaryAction}>
+              <div><strong>{validSelectedIds.length} shipment dipilih</strong><span>{targetBox ? `Tujuan: ${targetBox.code}` : "Box tujuan belum dipilih"}</span></div>
+              <button type="button" disabled={validSelectedIds.length === 0 || isSubmitting} onClick={handlePrimaryAction}>
                 {isSubmitting ? "Memproses..." : targetBox ? `Masukkan ke ${targetBox.code}` : "Pilih box tujuan"}
               </button>
             </>
@@ -271,7 +271,7 @@ export default function ShipmentDrawer({
           <div className={styles.drawerConfirmOverlay}>
             <div>
               <h3>Batalkan pilihan shipment?</h3>
-              <p>{selectedIds.length} shipment yang sudah dipilih akan dilepas.</p>
+              <p>{validSelectedIds.length} shipment yang sudah dipilih akan dilepas.</p>
               <div>
                 <button type="button" onClick={() => setShowDiscardConfirm(false)}>Kembali</button>
                 <button type="button" onClick={onClose}>Ya, tutup drawer</button>

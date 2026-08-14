@@ -14,7 +14,12 @@ import {
 } from "./api/manageBoxApi";
 import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
-import { BoxSummaryModal, DriverAssignmentModal, RenameBoxModal } from "./components/ManageBoxModals";
+import {
+  BoxShipmentListModal,
+  BoxSummaryModal,
+  DriverAssignmentModal,
+  RenameBoxModal,
+} from "./components/ManageBoxModals";
 import { IncomingPanel, LocationPanel, PlottingPanel } from "./components/ManageBoxPanels";
 import PlottingSidebar from "./components/PlottingSidebar";
 import ShipmentDrawer from "./components/ShipmentDrawer";
@@ -68,6 +73,7 @@ export default function PicManageBoxPage() {
   const [isAddingShipments, setIsAddingShipments] = useState(false);
   const [selectedIncomingBox, setSelectedIncomingBox] = useState(null);
   const [shipmentDrawer, setShipmentDrawer] = useState({ open: false, targetBox: null });
+  const [shipmentListBox, setShipmentListBox] = useState(null);
   const [summaryBox, setSummaryBox] = useState(null);
   const [assignmentBox, setAssignmentBox] = useState(null);
   const [renameBox, setRenameBox] = useState(null);
@@ -394,7 +400,7 @@ export default function PicManageBoxPage() {
                 onSearchChange={setLocationSearch}
                 onBoxAction={handleBoxMenuAction}
                 onViewBoxHistory={handleViewBoxHistory}
-                onBoxClick={setSummaryBox}
+                onBoxClick={setShipmentListBox}
                 onAssignDriver={setAssignmentBox}
                 onOpenShipmentQueue={openShipmentDrawer}
                 shipmentQueueCount={shipmentQueue.readyForBox.length + shipmentQueue.readyToReceive.length}
@@ -454,6 +460,17 @@ export default function PicManageBoxPage() {
             onRefresh={fetchShipmentQueue}
             onClose={() => setShipmentDrawer({ open: false, targetBox: null })}
             onConfirm={handleBatchAddShipments}
+          />
+        )}
+
+        {shipmentListBox && (
+          <BoxShipmentListModal
+            box={shipmentListBox}
+            onClose={() => setShipmentListBox(null)}
+            onViewDetail={(box) => {
+              setShipmentListBox(null);
+              navigate(`/pic/boxes2/${box.id}`);
+            }}
           />
         )}
 

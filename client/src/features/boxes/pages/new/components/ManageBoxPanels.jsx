@@ -202,7 +202,7 @@ export function LocationPanel({
         description="Pantau kapasitas dan kesiapan setiap box di lokasi."
         boxes={filteredActiveBoxes}
         icon={Box}
-        onBoxClick={onOpenShipmentQueue}
+        onBoxClick={onBoxClick}
         showAssignAction
         onAssignDriver={onAssignDriver}
         showShipmentAction

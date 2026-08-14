@@ -537,6 +537,15 @@
 .modalHeader p { color: var(--muted); font: var(--text-small)/1.4 "DM Sans", sans-serif; margin: .15rem 0 0; }
 .modalClose { display: grid; place-items: center; width: 33px; height: 33px; flex: 0 0 auto; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 7px; }
 .modalBody { padding: 1rem 1.1rem; overflow-y: auto; }
+.boxShipmentModalList { display: grid; gap: .6rem; max-height: min(52vh, 430px); overflow-y: auto; }
+.boxShipmentModalList article { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.boxShipmentModalList article > span { color: var(--muted); font-size: var(--text-caption); font-weight: 800; }
+.boxShipmentModalList article > div { min-width: 0; }
+.boxShipmentModalList article strong, .boxShipmentModalList article small { display: block; }
+.boxShipmentModalList article strong { color: var(--ink); font-size: var(--text-small); }
+.boxShipmentModalList article small { margin-top: .18rem; overflow: hidden; color: var(--muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.boxShipmentModalList article > svg { color: var(--mid); }
+.boxShipmentModalEmpty { min-height: 170px; display: grid; place-items: center; align-content: center; gap: .55rem; color: var(--muted); font-size: var(--text-small); text-align: center; }
 .renameBoxCode { display: inline-flex; color: var(--mid); background: var(--pale); border-radius: 6px; padding: .35rem .5rem; margin-bottom: .8rem; font-size: var(--text-caption); font-weight: 750; letter-spacing: .04em; }
 .renameBoxField { display: flex; flex-direction: column; gap: .4rem; }
 .renameBoxField > span { color: var(--ink); font-size: var(--text-small); font-weight: 700; }

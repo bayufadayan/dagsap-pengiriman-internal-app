@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock3,
   MapPin,
+  ListChecks,
   PackageCheck,
   PencilLine,
   Route,
@@ -305,6 +306,52 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
           </button>
         </footer>
       </form>
+    </ModalShell>
+  );
+}
+
+export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
+  const shipments = box?.shipments || [];
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={620} titleId="box-shipment-list-title">
+      <ModalHeader
+        icon={ListChecks}
+        eyebrow="DAFTAR SHIPMENT"
+        title={getBoxDisplayName(box)}
+        description={`${box.code} · ${box.shipmentCount} shipment`}
+        onClose={onClose}
+        titleId="box-shipment-list-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.boxShipmentModalList}>
+          {shipments.map((shipment, index) => (
+            <article key={shipment.id || shipment.code}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <strong>{shipment.code}</strong>
+                <small>{shipment.recipient} · {shipment.destination}</small>
+              </div>
+              <PackageCheck size={16} />
+            </article>
+          ))}
+
+          {shipments.length === 0 && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <ListChecks size={25} />
+              <span>Belum ada shipment di dalam box ini.</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        <button type="button" className={styles.primaryButton} onClick={() => onViewDetail(box)}>
+          Lihat Detail Box
+        </button>
+      </footer>
     </ModalShell>
   );
 }

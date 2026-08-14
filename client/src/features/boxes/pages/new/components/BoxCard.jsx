@@ -146,7 +146,7 @@ export default function BoxCard({
       }}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `Buka ringkasan ${box.code}` : undefined}
+      aria-label={onClick ? `Lihat shipment dalam ${box.code}` : undefined}
     >
       <div className={styles.boxCardTop}>
         {draggable && <GripVertical className={styles.dragHandle} size={18} aria-hidden="true" />}
