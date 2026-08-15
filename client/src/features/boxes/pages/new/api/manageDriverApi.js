@@ -13,8 +13,16 @@ function getInitials(name = "") {
 }
 
 function getTripRoute(trip) {
-  const origin = trip?.fromLocation?.name || trip?.from_location?.name;
-  const destination = trip?.toLocation?.name || trip?.to_location?.name;
+  const origin =
+    trip?.fromLocation?.code ||
+    trip?.from_location?.code ||
+    trip?.fromLocation?.name ||
+    trip?.from_location?.name;
+  const destination =
+    trip?.toLocation?.code ||
+    trip?.to_location?.code ||
+    trip?.toLocation?.name ||
+    trip?.to_location?.name;
 
   if (origin && destination) return `${origin} → ${destination}`;
   if (destination) return `Menuju ${destination}`;

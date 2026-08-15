@@ -159,3 +159,19 @@ export async function getIncomingBoxGroups(locationId) {
     completed: normalizedBoxes.filter((box) => box.status === "completed"),
   };
 }
+
+export async function getCompletedIncomingBoxes(locationId) {
+  const trips = (await fetchTripsByStatus(locationId, "completed")).filter((trip) => Boolean(trip.box));
+  const detailedTrips = await Promise.all(
+    trips.map(async (trip) => {
+      try {
+        const response = await axiosInstance.get(`/driver-trips/${trip.id}`);
+        return response.data?.data || trip;
+      } catch {
+        return trip;
+      }
+    }),
+  );
+
+  return detailedTrips.map(normalizeIncomingBox);
+}

@@ -115,6 +115,8 @@ export default function BoxCard({
   draggable = false,
   onDragStart,
   compact = false,
+  availableAside = false,
+  showDragHandle = false,
   showAssignAction = false,
   onAssignDriver,
   onCancelAssignment,
@@ -131,13 +133,15 @@ export default function BoxCard({
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
   const boxName = box.name?.trim();
+  const boxNameWords = (boxName || "Box belum diberi nama").split(/\s+/).filter(Boolean);
+  const availableBoxName = `${boxNameWords.slice(0, 2).join(" ")}${boxNameWords.length > 2 ? "…" : ""}`;
   const hasDriverAssignment = Boolean(box.driverTripId);
   const showDriverPlate = showAssignAction && hasDriverAssignment;
 
   return (
     <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
       <article
-      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions ? styles.boxCardOperational : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
+      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions ? styles.boxCardOperational : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
       draggable={draggable}
       onDragStart={(event) => onDragStart?.(event, box.id)}
       onClick={() => onClick?.(box)}
@@ -152,7 +156,7 @@ export default function BoxCard({
       tabIndex={onClick ? 0 : undefined}
       aria-label={onClick ? `Lihat shipment dalam ${box.code}` : undefined}
     >
-      <div className={styles.boxCardTop}>
+      {!availableAside && <div className={styles.boxCardTop}>
         {box.status === "locked" && (
           <span className={styles.boxLockIndicator} title="Box terkunci" aria-label="Box terkunci">
             <LockKeyhole size={15} />
@@ -163,7 +167,16 @@ export default function BoxCard({
           <StatusIcon size={13} />
           {status.label}
         </span>
-      </div>
+      </div>}
+
+      {availableAside && showDragHandle && (
+        <GripVertical
+          className={`${styles.availableDragHandle} ${draggable ? "" : styles.availableDragHandleDisabled}`}
+          size={18}
+          title={draggable ? "Tarik box ke driver" : "Kunci box agar dapat ditugaskan"}
+          aria-hidden="true"
+        />
+      )}
 
       <div className={styles.boxCardContent}>
         <div className={styles.boxIcon}>
@@ -171,14 +184,24 @@ export default function BoxCard({
         </div>
         <div className={styles.boxCode}>{box.code}</div>
         <h3 className={`${styles.boxName} ${boxName ? "" : styles.boxNameUnnamed}`}>
-          {boxName || "Box belum diberi nama"} <span>{box.dateCode}</span>
+          {availableAside ? (
+            <><span className={styles.availableBoxNameText}>{availableBoxName}</span><span>{box.dateCode}</span></>
+          ) : (
+            <>{boxName || "Box belum diberi nama"} <span>{box.dateCode}</span></>
+          )}
         </h3>
-        <div className={styles.boxContentMeta}>
+        {!availableAside && <div className={styles.boxContentMeta}>
           <span>Isi box</span>
           <strong>{box.shipmentCount}</strong>
           <span>shipment</span>
-        </div>
+        </div>}
       </div>
+
+      {availableAside && (
+        <span className={styles.availableShipmentCount} title={`${box.shipmentCount} shipment`}>
+          {box.shipmentCount}
+        </span>
+      )}
 
       {(showAssignAction || showShipmentAction || showViewShipmentAction || showIncomingActions || showMoreMenu) && (
         <div className={styles.shipmentCountLine}>

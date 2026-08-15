@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   Box,
   ChevronDown,
   CircleDot,
@@ -22,36 +23,109 @@ export function DriverAvatar({ driver, small = false }) {
 }
 
 export function DriverPool({ drivers, plottedDriverIds, onAddDriver }) {
+  const [activeDriverList, setActiveDriverList] = useState("available");
+  const [expandedBusyDriverId, setExpandedBusyDriverId] = useState(null);
   const availableDrivers = drivers.filter(
     (driver) => driver.status === "available" && !plottedDriverIds.includes(driver.id),
   );
+  const busyDrivers = drivers.filter((driver) => driver.status === "busy");
 
   return (
     <section className={styles.driverPool}>
       <div className={styles.sectionHeadingRow}>
         <div>
-          <h2 className={styles.sectionTitle}>Driver tersedia</h2>
-          <p className={styles.sectionDescription}>Pilih driver untuk menyiapkan area penugasan.</p>
+          <h2 className={styles.sectionTitle}>Daftar Driver</h2>
         </div>
-        <span className={styles.countPill}>{availableDrivers.length} tersedia</span>
+        <span className={styles.countPill}>{drivers.length} driver</span>
       </div>
 
-      <div className={styles.driverChips}>
-        {availableDrivers.map((driver) => (
-          <button key={driver.id} type="button" className={styles.driverChip} onClick={() => onAddDriver(driver.id)}>
-            <DriverAvatar driver={driver} />
-            <span>
-              <strong>{driver.name}</strong>
-              <small>{driver.vehicle}</small>
-            </span>
-            <ArrowDown className={styles.driverChipArrow} size={17} />
-          </button>
-        ))}
-
-        {availableDrivers.length === 0 && (
-          <div className={styles.inlineEmpty}>Semua driver yang tersedia sudah siap menerima box.</div>
-        )}
+      <div className={styles.driverPoolSwitch} role="tablist" aria-label="Filter daftar driver">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeDriverList === "available"}
+          className={activeDriverList === "available" ? styles.driverPoolSwitchActive : ""}
+          onClick={() => setActiveDriverList("available")}
+        >
+          Driver tersedia <span>{availableDrivers.length}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeDriverList === "busy"}
+          className={activeDriverList === "busy" ? styles.driverPoolSwitchActive : ""}
+          onClick={() => setActiveDriverList("busy")}
+        >
+          Sedang ditugaskan <span>{busyDrivers.length}</span>
+        </button>
       </div>
+
+      {activeDriverList === "available" && <div className={styles.driverPoolGroup}>
+        <div className={styles.driverChips}>
+          {availableDrivers.map((driver) => (
+            <button key={driver.id} type="button" className={styles.driverChip} onClick={() => onAddDriver(driver.id)}>
+              <DriverAvatar driver={driver} />
+              <span>
+                <strong>{driver.name}</strong>
+                <small>Siap menerima tugas</small>
+              </span>
+              <ArrowDown className={styles.driverChipArrow} size={17} />
+            </button>
+          ))}
+
+          {availableDrivers.length === 0 && (
+            <div className={styles.inlineEmpty}>Belum ada driver tersedia.</div>
+          )}
+        </div>
+      </div>}
+
+      {activeDriverList === "busy" && <div className={styles.driverPoolGroup}>
+        <div className={styles.driverChips}>
+          {busyDrivers.map((driver) => {
+            const isExpanded = expandedBusyDriverId === driver.id;
+            const trip = driver.activeTrip;
+            const box = trip?.box;
+            const boxName = box?.name?.trim();
+            const origin = trip?.fromLocation?.name || "Lokasi asal belum tersedia";
+            const destination = trip?.toLocation?.name || "Lokasi tujuan belum tersedia";
+
+            return (
+              <article key={driver.id} className={styles.driverPoolBusyItem}>
+                <button
+                  type="button"
+                  className={styles.driverPoolBusyButton}
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedBusyDriverId((current) => (current === driver.id ? null : driver.id))}
+                >
+                  <DriverAvatar driver={driver} />
+                  <span>
+                    <strong>{driver.name}</strong>
+                    <small>{driver.note}</small>
+                  </span>
+                  <ChevronDown className={isExpanded ? styles.rosterChevronOpen : ""} size={16} />
+                </button>
+
+                {isExpanded && (
+                  <div className={styles.driverPoolBusyDetails}>
+                    <div>
+                      <Box size={14} />
+                      <span><small>Box yang dibawa</small><strong>{boxName || box?.code || "Data box belum tersedia"}</strong></span>
+                    </div>
+                    <div>
+                      <MapPin size={14} />
+                      <span><small>Rute</small><strong>{origin} → {destination}</strong></span>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+
+          {busyDrivers.length === 0 && (
+            <div className={styles.inlineEmpty}>Belum ada driver dalam penugasan.</div>
+          )}
+        </div>
+      </div>}
     </section>
   );
 }
@@ -97,6 +171,8 @@ export default function DriverRoster({ drivers, isLoading = false, errorMessage 
               const boxName = box?.name?.trim();
               const origin = trip?.fromLocation?.name || "Lokasi asal belum tersedia";
               const destination = trip?.toLocation?.name || "Lokasi tujuan belum tersedia";
+              const originCode = trip?.fromLocation?.code || trip?.from_location?.code || "—";
+              const destinationCode = trip?.toLocation?.code || trip?.to_location?.code || "—";
 
               return (
                 <article key={driver.id} className={styles.rosterItem}>
@@ -109,7 +185,11 @@ export default function DriverRoster({ drivers, isLoading = false, errorMessage 
                     <DriverAvatar driver={driver} small />
                     <span>
                       <strong>{driver.name}</strong>
-                      <small>{driver.note}</small>
+                      <span className={styles.rosterRouteBadges} aria-label={`Rute ${originCode} ke ${destinationCode}`}>
+                        <span>{originCode}</span>
+                        <ArrowRight size={12} />
+                        <span>{destinationCode}</span>
+                      </span>
                     </span>
                     <CircleDot className={styles.busyDot} size={14} />
                     <ChevronDown className={isExpanded ? styles.rosterChevronOpen : ""} size={15} />

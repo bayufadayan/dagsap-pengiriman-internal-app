@@ -104,13 +104,12 @@ function normalizeLocationBox(box) {
   };
 }
 
-async function fetchBoxesByStatus(locationId, status, today) {
+async function fetchBoxesByStatus(locationId, status) {
   const params = {
     page: 1,
     limit: PAGE_LIMIT,
     location_id: locationId,
     status,
-    ...(["open", "locked"].includes(status) ? { box_date: today } : {}),
   };
   const response = await axiosInstance.get("/boxes", { params });
   const payload = response.data?.data;
@@ -157,7 +156,7 @@ export function resolvePicLocationName(user) {
 export async function getLocationBoxGroups(locationId) {
   const today = getTodayDate();
   const statusResults = await Promise.all(
-    LOCATION_BOX_STATUSES.map((status) => fetchBoxesByStatus(locationId, status, today)),
+    LOCATION_BOX_STATUSES.map((status) => fetchBoxesByStatus(locationId, status)),
   );
 
   const rows = statusResults.flat().filter((box) => {
@@ -183,4 +182,20 @@ export async function getLocationBoxGroups(locationId) {
     pickedUp: normalizedRows.filter((box) => box.status === "picked_up"),
     completed: normalizedRows.filter((box) => box.status === "completed"),
   };
+}
+
+export async function getCompletedLocationBoxes(locationId) {
+  const rows = await fetchBoxesByStatus(locationId, "completed");
+  const detailedRows = await Promise.all(
+    rows.map(async (box) => {
+      try {
+        const response = await axiosInstance.get(`/boxes/${box.id}`);
+        return response.data?.data || box;
+      } catch {
+        return box;
+      }
+    }),
+  );
+
+  return detailedRows.map(normalizeLocationBox);
 }

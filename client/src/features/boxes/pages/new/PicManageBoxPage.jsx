@@ -26,7 +26,6 @@ import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
 import {
   BoxShipmentListModal,
-  BoxSummaryModal,
   CreateBoxModal,
   ConfirmBoxStatusModal,
   ConfirmCancelAssignmentModal,
@@ -39,11 +38,6 @@ import {
 import { IncomingPanel, LocationPanel, PlottingPanel } from "./components/ManageBoxPanels";
 import PlottingSidebar from "./components/PlottingSidebar";
 import ShipmentDrawer from "./components/ShipmentDrawer";
-import {
-  DRIVERS,
-  INITIAL_PLOTTING,
-  PLOTTING_BOXES,
-} from "./manageBoxData";
 import {
   getLocationBoxGroups,
   resolvePicLocationId,
@@ -90,7 +84,6 @@ export default function PicManageBoxPage() {
   const [isAddingShipments, setIsAddingShipments] = useState(false);
   const [shipmentDrawer, setShipmentDrawer] = useState({ open: false, targetBox: null });
   const [shipmentListBox, setShipmentListBox] = useState(null);
-  const [summaryBox, setSummaryBox] = useState(null);
   const [assignmentBox, setAssignmentBox] = useState(null);
   const [cancelAssignmentBox, setCancelAssignmentBox] = useState(null);
   const [isDriverAssignmentSubmitting, setIsDriverAssignmentSubmitting] = useState(false);
@@ -106,11 +99,14 @@ export default function PicManageBoxPage() {
   const [locationDrivers, setLocationDrivers] = useState([]);
   const [isDriversLoading, setIsDriversLoading] = useState(true);
   const [driversError, setDriversError] = useState("");
-  const [assignedDrivers, setAssignedDrivers] = useState({});
-  const [plotting, setPlotting] = useState(INITIAL_PLOTTING);
+  const [plotting, setPlotting] = useState({});
   const [toast, setToast] = useState(null);
 
   const activeBoxes = locationBoxes.active.filter((item) => item.status === "open");
+  const plottingBoxes = useMemo(
+    () => locationBoxes.active.filter((box) => ["open", "locked"].includes(box.status)),
+    [locationBoxes.active],
+  );
   const pickupAssignmentMode = useMemo(() => {
     const userLocationMode =
       user?.defaultLocation?.pickup_assignment_mode ||
@@ -256,6 +252,28 @@ export default function PicManageBoxPage() {
       setActiveTab("location");
     }
   }, [activeTab, isPicAssignedLocation]);
+
+  useEffect(() => {
+    const validDriverIds = new Set(locationDrivers.map((driver) => driver.id));
+
+    // Sinkronkan assignment aktif dari backend dan pertahankan area driver kosong yang dipilih PIC.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPlotting((current) => {
+      const next = {};
+
+      plottingBoxes.forEach((box) => {
+        if (!box.driverTripId || !box.driverId || !validDriverIds.has(box.driverId)) return;
+        next[box.driverId] = [...(next[box.driverId] || []), box.id];
+      });
+
+      Object.keys(current).forEach((driverId) => {
+        if (!validDriverIds.has(driverId)) return;
+        if (!next[driverId]) next[driverId] = [];
+      });
+
+      return next;
+    });
+  }, [locationDrivers, plottingBoxes]);
 
   function showToast(title, message) {
     setToast({ title, message });
@@ -479,13 +497,6 @@ export default function PicManageBoxPage() {
     );
   }
 
-  function handleAssignDriver(box, driver) {
-    setAssignedDrivers((current) => ({ ...current, [box.id]: driver }));
-    setSummaryBox(null);
-    setAssignmentBox(null);
-    showToast("Penugasan driver tersimpan", `${driver.name} bertanggung jawab membawa ${box.code}.`);
-  }
-
   async function handleAssignLocationDriver(box, driver) {
     if (!box?.id || !driver?.id || isDriverAssignmentSubmitting) return;
 
@@ -540,13 +551,13 @@ export default function PicManageBoxPage() {
   }
 
   function handleAddPlottingDriver(driverId) {
-    const driver = DRIVERS.find((item) => item.id === driverId);
+    const driver = locationDrivers.find((item) => item.id === driverId);
     setPlotting((current) => (Object.hasOwn(current, driverId) ? current : { [driverId]: [], ...current }));
     showToast("Area penugasan siap", `Sekarang Anda dapat menempatkan box untuk ${driver?.name}.`);
   }
 
   function handleRemovePlottingDriver(driverId) {
-    const driver = DRIVERS.find((item) => item.id === driverId);
+    const driver = locationDrivers.find((item) => item.id === driverId);
 
     setPlotting((current) => {
       if ((current[driverId] || []).length > 0) return current;
@@ -561,23 +572,39 @@ export default function PicManageBoxPage() {
     event.dataTransfer.setData("text/plain", boxId);
   }
 
-  function handleDropBox(boxId, driverId) {
-    if (!boxId || !PLOTTING_BOXES.some((item) => item.id === boxId)) return;
+  async function handleDropBox(boxId, driverId) {
+    const selectedBox = plottingBoxes.find((item) => item.id === boxId);
+    const driver = locationDrivers.find((item) => item.id === driverId);
+    if (!selectedBox || selectedBox.driverTripId || !driver || isDriverAssignmentSubmitting) return;
 
-    setPlotting((current) => {
-      const nextPlotting = Object.fromEntries(
-        Object.entries(current).map(([currentDriverId, boxIds]) => [
-          currentDriverId,
-          boxIds.filter((item) => item !== boxId),
-        ]),
+    if (selectedBox.status !== "locked") {
+      showToast("Box belum terkunci", "Hanya box siap dijemput yang dapat ditugaskan.");
+      return;
+    }
+
+    if (selectedBox.hasMultipleDestinations) {
+      showToast("Tujuan shipment berbeda", "Seluruh shipment dalam box harus memiliki satu lokasi tujuan.");
+      return;
+    }
+
+    if (!selectedBox.destinationLocationId) {
+      showToast("Tujuan belum tersedia", "Lokasi tujuan shipment pada box ini belum dapat ditentukan.");
+      return;
+    }
+
+    setIsDriverAssignmentSubmitting(true);
+    try {
+      await assignDriverToBoxRequest(selectedBox.id, driver.id, selectedBox.destinationLocationId);
+      showToast("Driver berhasil ditugaskan", `${driver.name} akan membawa ${selectedBox.code}.`);
+      await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
+    } catch (error) {
+      showToast(
+        "Gagal menugaskan driver",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
       );
-      nextPlotting[driverId] = [...(nextPlotting[driverId] || []), boxId];
-      return nextPlotting;
-    });
-
-    const box = PLOTTING_BOXES.find((item) => item.id === boxId);
-    const driver = DRIVERS.find((item) => item.id === driverId);
-    showToast("Box berhasil ditugaskan", `${box?.code} akan dibawa oleh ${driver?.name}.`);
+    } finally {
+      setIsDriverAssignmentSubmitting(false);
+    }
   }
 
   function handleRemovePlottedBox(boxId) {
@@ -586,7 +613,7 @@ export default function PicManageBoxPage() {
         Object.entries(current).map(([driverId, boxIds]) => [driverId, boxIds.filter((item) => item !== boxId)]),
       ),
     );
-    const box = PLOTTING_BOXES.find((item) => item.id === boxId);
+    const box = plottingBoxes.find((item) => item.id === boxId);
     showToast("Penugasan box dibatalkan", `${box?.code} kembali ke daftar box yang tersedia.`);
   }
 
@@ -643,14 +670,15 @@ export default function PicManageBoxPage() {
             )}
             {activeTab === "plotting" && (
               <PlottingPanel
-                drivers={DRIVERS}
-                boxes={PLOTTING_BOXES}
+                drivers={locationDrivers}
+                boxes={plottingBoxes}
                 plotting={plotting}
                 onAddDriver={handleAddPlottingDriver}
                 onDropBox={handleDropBox}
                 onRemoveBox={handleRemovePlottedBox}
                 onRemoveDriver={handleRemovePlottingDriver}
-                onBoxClick={setSummaryBox}
+                onCancelAssignment={setCancelAssignmentBox}
+                onBoxClick={setShipmentListBox}
                 onDragStart={handleDragStart}
               />
             )}
@@ -659,9 +687,9 @@ export default function PicManageBoxPage() {
           <div className={styles.asideColumn}>
             {activeTab === "plotting" ? (
               <PlottingSidebar
-                boxes={PLOTTING_BOXES}
+                boxes={plottingBoxes}
                 plotting={plotting}
-                onBoxClick={setSummaryBox}
+                onBoxClick={setShipmentListBox}
                 onDragStart={handleDragStart}
               />
             ) : null}
@@ -702,21 +730,10 @@ export default function PicManageBoxPage() {
           />
         )}
 
-        {summaryBox && (
-          <BoxSummaryModal
-            box={summaryBox}
-            drivers={DRIVERS}
-            assignedDriver={assignedDrivers[summaryBox.id]}
-            onClose={() => setSummaryBox(null)}
-            onAssignDriver={handleAssignDriver}
-          />
-        )}
-
         {assignmentBox && (
           <DriverAssignmentModal
             box={assignmentBox}
             drivers={locationDrivers}
-            assignedDriver={assignedDrivers[assignmentBox.id]}
             isLoading={isDriversLoading}
             isSubmitting={isDriverAssignmentSubmitting}
             errorMessage={driversError}

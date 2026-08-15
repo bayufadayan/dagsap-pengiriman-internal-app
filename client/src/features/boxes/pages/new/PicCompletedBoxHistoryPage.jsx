@@ -7,15 +7,18 @@ import {
   PackageOpen,
   Search,
 } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
+import useAuthStore from "@/stores/authStore";
 
 import BoxCard from "./components/BoxCard";
-import { COMPLETED_BOX_HISTORY } from "./manageBoxData";
+import { BoxShipmentListModal } from "./components/ManageBoxModals";
+import { getCompletedIncomingBoxes } from "./manageIncomingBoxesApi";
+import { getCompletedLocationBoxes, resolvePicLocationId } from "./manageLocationBoxesApi";
 import styles from "./PicManageBoxPage.module.css";
 
 const HISTORY_TABS = [
@@ -26,7 +29,7 @@ const HISTORY_TABS = [
 const TAB_CONTENT = {
   local: {
     title: "Box yang dibuat di lokasi ini",
-    description: "Riwayat box yang disiapkan dan diberangkatkan dari Jakarta Distribution Center.",
+    description: "Riwayat box yang disiapkan dan diberangkatkan dari lokasi ini.",
   },
   incoming: {
     title: "Box yang diterima dari lokasi lain",
@@ -50,31 +53,82 @@ function getDateFromCode(dateCode) {
   );
 }
 
+function getCompletedDate(box) {
+  const value = box.completed_at || box.driverTrip?.completed_at;
+  if (value) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+
+  return getDateFromCode(box.dateCode);
+}
+
 export default function PicCompletedBoxHistoryPage() {
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const locationId = resolvePicLocationId(user);
   const [activeTab, setActiveTab] = useState("local");
   const [searchValue, setSearchValue] = useState("");
   const [timeFilter, setTimeFilter] = useState("all");
+  const [completedBoxes, setCompletedBoxes] = useState({ local: [], incoming: [] });
+  const [shipmentListBox, setShipmentListBox] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const fetchCompletedBoxes = useCallback(async () => {
+    if (!locationId) {
+      setCompletedBoxes({ local: [], incoming: [] });
+      setErrorMessage("Lokasi akun PIC belum tersedia.");
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setErrorMessage("");
+
+    try {
+      const [local, incoming] = await Promise.all([
+        getCompletedLocationBoxes(locationId),
+        getCompletedIncomingBoxes(locationId),
+      ]);
+      setCompletedBoxes({ local, incoming });
+    } catch (error) {
+      setCompletedBoxes({ local: [], incoming: [] });
+      setErrorMessage(
+        error?.response?.data?.message || error?.message || "Gagal mengambil riwayat box selesai.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [locationId]);
+
+  useEffect(() => {
+    // Sinkronkan riwayat saat lokasi akun PIC tersedia atau berubah.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchCompletedBoxes();
+  }, [fetchCompletedBoxes]);
+
   const selectedTimeFilter = TIME_FILTERS.find((item) => item.id === timeFilter) || TIME_FILTERS[0];
   const normalizedSearch = searchValue.trim().toLowerCase();
-  const activeBoxes = COMPLETED_BOX_HISTORY[activeTab].filter((box) => {
+  const activeBoxes = useMemo(() => completedBoxes[activeTab].filter((box) => {
     const matchesSearch = !normalizedSearch || [
       box.code,
       box.name,
       box.origin,
       box.destination,
       box.driverName,
-    ].some((value) => value?.toLowerCase().includes(normalizedSearch));
+    ].some((value) => String(value || "").toLowerCase().includes(normalizedSearch));
 
     if (!matchesSearch || selectedTimeFilter.days === null) return matchesSearch;
 
-    const completedDate = getDateFromCode(box.dateCode);
+    const completedDate = getCompletedDate(box);
     if (!completedDate) return false;
 
     const threshold = new Date();
     threshold.setHours(0, 0, 0, 0);
     threshold.setDate(threshold.getDate() - selectedTimeFilter.days);
     return completedDate >= threshold;
-  });
+  }), [activeTab, completedBoxes, normalizedSearch, selectedTimeFilter.days]);
   const content = TAB_CONTENT[activeTab];
 
   return (
@@ -110,7 +164,7 @@ export default function PicCompletedBoxHistoryPage() {
               >
                 <Icon size={17} />
                 <span>{tab.label}</span>
-                <strong>{COMPLETED_BOX_HISTORY[tab.id].length}</strong>
+                <strong>{completedBoxes[tab.id].length}</strong>
               </button>
             );
           })}
@@ -164,15 +218,32 @@ export default function PicCompletedBoxHistoryPage() {
 
           <div className={styles.historyList}>
             {activeBoxes.map((box) => (
-              <BoxCard key={box.id} box={box} />
+              <BoxCard key={box.id} box={box} onClick={setShipmentListBox} />
             ))}
           </div>
-          {activeBoxes.length === 0 && (
+          {isLoading && (
+            <div className={styles.historyEmptyState}>Memuat riwayat box selesai...</div>
+          )}
+          {!isLoading && errorMessage && (
+            <div className={styles.historyEmptyState}>{errorMessage}</div>
+          )}
+          {!isLoading && !errorMessage && activeBoxes.length === 0 && (
             <div className={styles.historyEmptyState}>
               Tidak ada riwayat box yang sesuai dengan pencarian atau filter waktu.
             </div>
           )}
         </section>
+
+        {shipmentListBox && (
+          <BoxShipmentListModal
+            box={shipmentListBox}
+            onClose={() => setShipmentListBox(null)}
+            onViewDetail={(box) => {
+              setShipmentListBox(null);
+              navigate(`/pic/boxes2/${box.id}`);
+            }}
+          />
+        )}
       </main>
     </MainLayout>
   );

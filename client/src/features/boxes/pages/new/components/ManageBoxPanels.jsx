@@ -5,6 +5,7 @@ import {
   Boxes,
   CheckCircle2,
   Inbox,
+  Info,
   LockKeyhole,
   LoaderCircle,
   PackageCheck,
@@ -211,7 +212,7 @@ export function LocationPanel({
       )}
 
       {!isLoading && !errorMessage && <BoxSection
-        title="Box operasional hari ini"
+        title="Box operasional"
         description="Pantau kapasitas dan kesiapan setiap box di lokasi."
         boxes={filteredActiveBoxes}
         icon={Box}
@@ -346,9 +347,14 @@ function PlottingBoard({
   onDropBox,
   onRemoveBox,
   onRemoveDriver,
+  onCancelAssignment,
   onBoxClick,
   onDragStart,
 }) {
+  const driverNameParts = String(driver.name || "Driver").trim().split(/\s+/).filter(Boolean);
+  const firstDriverName = driverNameParts[0] || "Driver";
+  const remainingDriverName = driverNameParts.slice(1).join(" ");
+
   return (
     <section
       className={`${styles.plottingBoard} ${boxIds.length === 0 ? styles.plottingBoardEmpty : ""}`}
@@ -366,8 +372,10 @@ function PlottingBoard({
       <div className={styles.plottingDriverHeader}>
         <DriverAvatar driver={driver} />
         <div>
-          <span>DRIVER · {driver.vehicle}</span>
-          <h3>{driver.name}</h3>
+          <h3 className={styles.plottingDriverName}>
+            <span>{firstDriverName}</span>
+            {remainingDriverName && <span>{remainingDriverName}</span>}
+          </h3>
         </div>
         <span className={styles.plottingBoxCount}>{boxIds.length} box</span>
         {boxIds.length === 0 && (
@@ -397,15 +405,27 @@ function PlottingBoard({
 
             return (
               <div key={boxId} className={styles.plottedBoxWrap}>
-                <BoxCard box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+                <BoxCard
+                  box={item}
+                  compact
+                  draggable={!item.driverTripId}
+                  onClick={onBoxClick}
+                  onDragStart={onDragStart}
+                />
                 <button
                   type="button"
                   className={styles.removePlottedBox}
                   onClick={(event) => {
                     event.stopPropagation();
+                    if (item.driverTripId) {
+                      onCancelAssignment?.(item);
+                      return;
+                    }
+
                     onRemoveBox(boxId);
                   }}
-                  aria-label={`Keluarkan ${item.code} dari plotting`}
+                  aria-label={`Batalkan penugasan ${item.code}`}
+                  title="Batalkan penugasan"
                 >
                   <X size={13} />
                 </button>
@@ -420,7 +440,7 @@ function PlottingBoard({
 
 export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, embedded = false }) {
   const plottedBoxIds = Object.values(plotting).flat();
-  const availableBoxes = boxes.filter((item) => !plottedBoxIds.includes(item.id));
+  const availableBoxes = boxes.filter((item) => !item.driverTripId && !plottedBoxIds.includes(item.id));
   const readyBoxes = availableBoxes.filter((item) => item.status === "locked");
   const unlockedBoxes = availableBoxes.filter((item) => item.status === "open");
 
@@ -428,24 +448,47 @@ export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, 
     <aside className={`${styles.availableBoxesPanel} ${embedded ? styles.availableBoxesPanelEmbedded : ""}`}>
       <SectionHeader
         title="Box tersedia"
-        description="Tarik box ke area driver untuk menugaskan."
         count={availableBoxes.length}
         icon={Box}
       />
+      <div className={styles.availableBoxInfo}>
+        <Info size={14} />
+        <span>Tarik box ke area driver untuk menugaskan.</span>
+      </div>
       <div className={styles.availableGroup}>
         <h3><LockKeyhole size={15} /> Siap dijemput</h3>
         <div className={styles.availableBoxGrid}>
           {readyBoxes.map((item) => (
-            <BoxCard key={item.id} box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+            <BoxCard
+              key={item.id}
+              box={item}
+              compact
+              availableAside
+              showDragHandle
+              draggable
+              onClick={onBoxClick}
+              onDragStart={onDragStart}
+            />
           ))}
+          {readyBoxes.length === 0 && <div className={styles.availableGroupEmpty}>Belum ada box siap dijemput.</div>}
         </div>
       </div>
       <div className={styles.availableGroup}>
         <h3><Unlock size={15} /> Belum dikunci</h3>
         <div className={styles.availableBoxGrid}>
           {unlockedBoxes.map((item) => (
-            <BoxCard key={item.id} box={item} compact draggable onClick={onBoxClick} onDragStart={onDragStart} />
+            <BoxCard
+              key={item.id}
+              box={item}
+              compact
+              availableAside
+              showDragHandle
+              draggable={false}
+              onClick={onBoxClick}
+              onDragStart={onDragStart}
+            />
           ))}
+          {unlockedBoxes.length === 0 && <div className={styles.availableGroupEmpty}>Belum ada box terbuka.</div>}
         </div>
       </div>
     </aside>
@@ -460,6 +503,7 @@ export function PlottingPanel({
   onDropBox,
   onRemoveBox,
   onRemoveDriver,
+  onCancelAssignment,
   onBoxClick,
   onDragStart,
 }) {
@@ -505,11 +549,15 @@ export function PlottingPanel({
                 onDropBox={onDropBox}
                 onRemoveBox={onRemoveBox}
                 onRemoveDriver={onRemoveDriver}
+                onCancelAssignment={onCancelAssignment}
                 onBoxClick={onBoxClick}
                 onDragStart={onDragStart}
               />
             );
           })}
+          {plottedDriverIds.length === 0 && (
+            <div className={styles.plottingPlanEmpty}>Belum ada rencana penugasan.</div>
+          )}
         </div>
       </section>
     </div>
