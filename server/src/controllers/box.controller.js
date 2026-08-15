@@ -26,6 +26,8 @@ import {
   removeShipmentFromBoxService,
   getIncomingBoxesService,
   assignDriverService,
+  unlockBoxService,
+  cancelDriverAssignmentService,
 } from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
@@ -203,6 +205,28 @@ export const assignDriver = asyncHandler(async (req, res) => {
   return res.status(201).json({
     success: true,
     message: 'Driver berhasil ditugaskan ke box',
+    data: result,
+  });
+});
+
+export const unlockBox = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const result = await unlockBoxService(id, req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dibuka',
+    data: result,
+  });
+});
+
+export const cancelDriverAssignment = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const result = await cancelDriverAssignmentService(id, req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Penugasan driver berhasil dibatalkan',
     data: result,
   });
 });

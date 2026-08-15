@@ -773,3 +773,142 @@ export const assignDriverService = async (boxId, actor, payload) => {
     include: driverTripListInclude,
   });
 };
+
+export const unlockBoxService = async (boxId, actor) => {
+  if (![ROLE.SUPER_ADMIN, ROLE.PIC].includes(actor?.role)) {
+    throw new AppError('Anda tidak berhak membuka box', 403);
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    const box = await Box.findByPk(boxId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    if (actor.role === ROLE.PIC) {
+      const pic = await User.findOne({
+        where: { id: actor.id, is_active: true },
+        attributes: ['default_location_id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!pic || !pic.default_location_id) {
+        throw new AppError('PIC belum memiliki lokasi default yang aktif', 400);
+      }
+
+      if (pic.default_location_id !== box.location_id) {
+        throw new AppError('PIC hanya dapat membuka box dari lokasinya', 403);
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.LOCKED || !box.locked_at) {
+      throw new AppError('Hanya box terkunci yang dapat dibuka', 409);
+    }
+
+    if (box.picked_up_at) {
+      throw new AppError('Box yang sudah dipickup tidak dapat dibuka', 409);
+    }
+
+    const driverTrip = await DriverTrip.findOne({
+      where: { box_id: box.id },
+      attributes: ['id'],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (driverTrip) {
+      throw new AppError(
+        'Batalkan penugasan driver sebelum membuka box',
+        409
+      );
+    }
+
+    await box.update(
+      {
+        status: BOXES_STATUS.OPEN,
+        locked_at: null,
+        notes: box.notes || 'Box dibuka kembali oleh PIC',
+      },
+      { transaction }
+    );
+  });
+
+  return getBoxByIdService(boxId);
+};
+
+export const cancelDriverAssignmentService = async (boxId, actor) => {
+  if (![ROLE.SUPER_ADMIN, ROLE.PIC].includes(actor?.role)) {
+    throw new AppError('Anda tidak berhak membatalkan assignment driver', 403);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const box = await Box.findByPk(boxId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    if (actor.role === ROLE.PIC) {
+      const pic = await User.findOne({
+        where: { id: actor.id, is_active: true },
+        attributes: ['default_location_id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!pic) {
+        throw new AppError('Data PIC tidak ditemukan atau tidak aktif', 404);
+      }
+
+      if (!pic.default_location_id) {
+        throw new AppError('PIC belum memiliki lokasi default', 400);
+      }
+
+      if (pic.default_location_id !== box.location_id) {
+        throw new AppError(
+          'PIC hanya dapat membatalkan assignment box dari lokasinya',
+          403
+        );
+      }
+    }
+
+    const driverTrip = await DriverTrip.findOne({
+      where: { box_id: box.id },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!driverTrip) {
+      throw new AppError('Box belum memiliki assignment driver', 404);
+    }
+
+    if (
+      driverTrip.status !== DRIVER_TRIP_STATUS.PREPARING ||
+      driverTrip.departed_at
+    ) {
+      throw new AppError(
+        'Assignment tidak dapat dibatalkan setelah driver berangkat',
+        409
+      );
+    }
+
+    const cancelledAssignment = {
+      id: driverTrip.id,
+      code: driverTrip.code,
+      box_id: driverTrip.box_id,
+      driver_id: driverTrip.driver_id,
+    };
+
+    await driverTrip.destroy({ transaction });
+
+    return cancelledAssignment;
+  });
+};

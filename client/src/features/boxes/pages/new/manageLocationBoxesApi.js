@@ -66,6 +66,7 @@ function normalizeShipment(entry) {
     destination: shipment?.destinationLocation?.name || "-",
     time: formatDateTime(entry?.added_at || shipment?.created_at),
     type: shipment?.shipment_category || "Shipment",
+    destinationLocationId: shipment?.destination_location_id || "",
   };
 }
 
@@ -76,6 +77,10 @@ function normalizeLocationBox(box) {
   const status = String(box?.status || "open").toLowerCase();
   const destination = trip?.toLocation?.name || trip?.to_location?.name || "Tujuan belum ditentukan";
   const shipmentEntries = status === "completed" ? boxShipments : activeShipments;
+  const shipments = shipmentEntries.map(normalizeShipment);
+  const destinationLocationIds = [
+    ...new Set(shipments.map((shipment) => shipment.destinationLocationId).filter(Boolean)),
+  ];
 
   return {
     ...box,
@@ -90,8 +95,12 @@ function normalizeLocationBox(box) {
     destination,
     driverId: trip?.driver?.id || trip?.driver_id,
     driverName: trip?.driver?.name || "Driver belum tersedia",
+    driverTripId: trip?.id || "",
+    driverTripStatus: String(trip?.status || "").toLowerCase(),
+    destinationLocationId: trip?.to_location_id || destinationLocationIds[0] || "",
+    hasMultipleDestinations: destinationLocationIds.length > 1,
     updatedAt: formatDateTime(box.completed_at || box.picked_up_at || box.updated_at),
-    shipments: shipmentEntries.map(normalizeShipment),
+    shipments,
   };
 }
 

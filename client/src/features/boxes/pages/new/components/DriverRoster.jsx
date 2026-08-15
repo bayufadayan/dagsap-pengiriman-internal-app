@@ -1,4 +1,15 @@
-import { ArrowDown, CircleDot, Truck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  Box,
+  ChevronDown,
+  CircleDot,
+  LoaderCircle,
+  MapPin,
+  RefreshCcw,
+  Truck,
+} from "lucide-react";
+import { useState } from "react";
 
 import styles from "../PicManageBoxPage.module.css";
 
@@ -45,7 +56,8 @@ export function DriverPool({ drivers, plottedDriverIds, onAddDriver }) {
   );
 }
 
-export default function DriverRoster({ drivers }) {
+export default function DriverRoster({ drivers, isLoading = false, errorMessage = "", onRefresh }) {
+  const [expandedDriverId, setExpandedDriverId] = useState(null);
   const busyDrivers = drivers.filter((driver) => driver.status === "busy");
   const availableDrivers = drivers.filter((driver) => driver.status === "available");
 
@@ -56,34 +68,90 @@ export default function DriverRoster({ drivers }) {
           <Truck size={17} />
         </div>
         <div>
-          <h2>Kesiapan driver</h2>
-          <p>{availableDrivers.length} driver siap menerima tugas</p>
+          <h2>Monitoring Driver</h2>
         </div>
       </div>
 
-      <p className={styles.rosterLabel}>Sedang bertugas</p>
-      <div className={styles.rosterList}>
-        {busyDrivers.map((driver) => (
-          <div key={driver.id} className={styles.rosterItem}>
-            <DriverAvatar driver={driver} small />
-            <span>
-              <strong>{driver.name}</strong>
-              <small>{driver.note}</small>
-            </span>
-            <CircleDot className={styles.busyDot} size={14} />
-          </div>
-        ))}
-      </div>
+      {isLoading && (
+        <div className={styles.rosterState}>
+          <LoaderCircle size={18} className="spin" /> Memuat driver...
+        </div>
+      )}
 
-      <p className={styles.rosterLabel}>Tersedia</p>
-      <div className={styles.availableAvatars}>
-        {availableDrivers.map((driver) => (
-          <div key={driver.id} className={styles.availableDriver} title={`${driver.name} · ${driver.vehicle}`}>
-            <DriverAvatar driver={driver} small />
-            <span>{driver.name.split(" ")[0]}</span>
+      {!isLoading && errorMessage && (
+        <div className={styles.rosterState}>
+          <AlertTriangle size={18} />
+          <span>{errorMessage}</span>
+          <button type="button" onClick={onRefresh}><RefreshCcw size={14} /> Muat ulang</button>
+        </div>
+      )}
+
+      {!isLoading && !errorMessage && (
+        <>
+          <p className={styles.rosterLabel}>Sedang bertugas</p>
+          <div className={styles.rosterList}>
+            {busyDrivers.map((driver) => {
+              const isExpanded = expandedDriverId === driver.id;
+              const trip = driver.activeTrip;
+              const box = trip?.box;
+              const boxName = box?.name?.trim();
+              const origin = trip?.fromLocation?.name || "Lokasi asal belum tersedia";
+              const destination = trip?.toLocation?.name || "Lokasi tujuan belum tersedia";
+
+              return (
+                <article key={driver.id} className={styles.rosterItem}>
+                  <button
+                    type="button"
+                    className={styles.rosterItemButton}
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedDriverId((current) => (current === driver.id ? null : driver.id))}
+                  >
+                    <DriverAvatar driver={driver} small />
+                    <span>
+                      <strong>{driver.name}</strong>
+                      <small>{driver.note}</small>
+                    </span>
+                    <CircleDot className={styles.busyDot} size={14} />
+                    <ChevronDown className={isExpanded ? styles.rosterChevronOpen : ""} size={15} />
+                  </button>
+
+                  {isExpanded && (
+                    <div className={styles.rosterTripDetails}>
+                      <div>
+                        <Box size={14} />
+                        <span>
+                          <small>Box yang dibawa</small>
+                          <strong>{boxName || box?.code || "Data box belum tersedia"}</strong>
+                          {boxName && box?.code && <small>{box.code}</small>}
+                        </span>
+                      </div>
+                      <div>
+                        <MapPin size={14} />
+                        <span>
+                          <small>Rute</small>
+                          <strong>{origin} → {destination}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+            {busyDrivers.length === 0 && <div className={styles.rosterEmpty}>Belum ada driver bertugas.</div>}
           </div>
-        ))}
-      </div>
+
+          <p className={styles.rosterLabel}>Tersedia</p>
+          <div className={styles.availableAvatars}>
+            {availableDrivers.map((driver) => (
+              <div key={driver.id} className={styles.availableDriver} title={driver.name}>
+                <DriverAvatar driver={driver} small />
+                <span>{driver.name.split(" ")[0]}</span>
+              </div>
+            ))}
+            {availableDrivers.length === 0 && <div className={styles.rosterEmpty}>Tidak ada driver tersedia.</div>}
+          </div>
+        </>
+      )}
     </section>
   );
 }

@@ -4,7 +4,6 @@ import {
   Box,
   Boxes,
   CheckCircle2,
-  FileCheck2,
   Inbox,
   LockKeyhole,
   LoaderCircle,
@@ -68,6 +67,7 @@ function BoxSection({
   onBoxClick,
   showAssignAction = false,
   onAssignDriver,
+  onCancelAssignment,
   showShipmentAction = false,
   onAddShipment,
   showViewShipmentAction = false,
@@ -91,6 +91,7 @@ function BoxSection({
             onClick={onBoxClick}
             showAssignAction={showAssignAction}
             onAssignDriver={onAssignDriver}
+            onCancelAssignment={onCancelAssignment}
             showShipmentAction={showShipmentAction}
             onAddShipment={onAddShipment}
             showViewShipmentAction={showViewShipmentAction}
@@ -121,6 +122,8 @@ export function LocationPanel({
   onViewBoxHistory,
   onBoxClick,
   onAssignDriver,
+  onCancelAssignment,
+  enableDriverAssignment = false,
   onOpenShipmentQueue,
   shipmentQueueCount,
   isLoading = false,
@@ -128,11 +131,21 @@ export function LocationPanel({
   errorMessage = "",
 }) {
   const normalizedSearch = searchValue.trim().toLowerCase();
-  const filteredActiveBoxes = boxes.active.filter((box) =>
-    [box.code, box.name, box.status, box.destination]
-      .filter(Boolean)
-      .some((value) => String(value).toLowerCase().includes(normalizedSearch)),
-  );
+  const filteredActiveBoxes = boxes.active
+    .filter((box) =>
+      [box.code, box.name, box.status, box.destination]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(normalizedSearch)),
+    )
+    .sort((firstBox, secondBox) => {
+      const getPriority = (box) => {
+        if (box.status === "locked" && box.driverTripId) return 0;
+        if (box.status === "locked") return 1;
+        return 2;
+      };
+
+      return getPriority(firstBox) - getPriority(secondBox);
+    });
 
   return (
     <div className={styles.panelStack}>
@@ -203,8 +216,9 @@ export function LocationPanel({
         boxes={filteredActiveBoxes}
         icon={Box}
         onBoxClick={onBoxClick}
-        showAssignAction
+        showAssignAction={enableDriverAssignment}
         onAssignDriver={onAssignDriver}
+        onCancelAssignment={onCancelAssignment}
         showShipmentAction
         onAddShipment={onOpenShipmentQueue}
         onViewShipments={onBoxClick}
@@ -251,59 +265,9 @@ export function LocationPanel({
   );
 }
 
-function ShipmentManifest({ box, onClose }) {
-  return (
-    <section className={styles.manifestCard}>
-      <div className="airmail-stripe" />
-      <div className={styles.manifestHeader}>
-        <div>
-          <span>MANIFEST BOX</span>
-          <h2>{box.code}</h2>
-          <p>{box.origin} → {box.destination}</p>
-        </div>
-        <div className={styles.manifestHeaderActions}>
-          <span className={styles.manifestCount}>{box.shipmentCount} shipment</span>
-          <button type="button" className={styles.manifestClose} onClick={onClose} aria-label="Tutup manifest box">
-            <X size={15} />
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.manifestDriver}>
-        <div className={styles.driverAvatarFallback}>{box.driverName?.split(" ").map((part) => part[0]).slice(0, 2).join("")}</div>
-        <div>
-          <span>Driver</span>
-          <strong>{box.driverName}</strong>
-        </div>
-        <div>
-          <span>Estimasi tiba</span>
-          <strong>{box.eta || box.updatedAt}</strong>
-        </div>
-      </div>
-
-      <div className={styles.manifestList}>
-        {box.shipments.map((shipment, index) => (
-          <div key={shipment.id} className={styles.manifestRow}>
-            <span className={styles.manifestNumber}>{String(index + 1).padStart(2, "0")}</span>
-            <div>
-              <strong>{shipment.code}</strong>
-              <small>{shipment.recipient} · {shipment.type}</small>
-            </div>
-            <FileCheck2 size={16} />
-          </div>
-        ))}
-        {box.shipmentCount > box.shipments.length && (
-          <div className={styles.moreShipments}>+{box.shipmentCount - box.shipments.length} shipment lainnya</div>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export function IncomingPanel({
   boxes,
-  selectedBox,
-  onSelectBox,
+  onBoxClick,
   onUnloadShipments,
   isLoading = false,
   errorMessage = "",
@@ -347,16 +311,16 @@ export function IncomingPanel({
         </div>
       )}
 
-      {!isLoading && !errorMessage && <div className={`${styles.incomingWorkspace} ${selectedBox ? "" : styles.incomingWorkspaceFull}`}>
+      {!isLoading && !errorMessage && (
         <div className={styles.incomingLists}>
           <BoxSection
             title="Sedang menuju lokasi"
-            description="Lihat estimasi tiba dan manifest setiap box."
+            description="Pantau box yang sedang menuju atau telah sampai di lokasi Anda."
             boxes={activeIncomingBoxes}
             icon={Truck}
-            onBoxClick={onSelectBox}
+            onBoxClick={onBoxClick}
             showIncomingActions
-            onViewShipments={onSelectBox}
+            onViewShipments={onBoxClick}
             onUnloadShipments={onUnloadShipments}
           />
           <BoxSection
@@ -364,14 +328,13 @@ export function IncomingPanel({
             description="Box yang sudah diperiksa dan dikonfirmasi oleh PIC."
             boxes={boxes.completed}
             icon={CheckCircle2}
-            onBoxClick={onSelectBox}
+            onBoxClick={onBoxClick}
             showIncomingActions
-            onViewShipments={onSelectBox}
+            onViewShipments={onBoxClick}
             onUnloadShipments={onUnloadShipments}
           />
         </div>
-        {selectedBox && <ShipmentManifest box={selectedBox} onClose={() => onSelectBox(null)} />}
-      </div>}
+      )}
     </div>
   );
 }

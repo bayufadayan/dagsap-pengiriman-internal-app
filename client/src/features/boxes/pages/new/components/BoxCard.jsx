@@ -43,11 +43,11 @@ function BoxActionMenu({ box, onAction }) {
   const actions = [
     { key: "rename", label: "Ubah Nama Box", icon: PencilLine },
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
-    { key: "downloadQr", label: "Download QR Code", icon: Download },
-    { key: "printQr", label: "Print QR", icon: Printer },
+    { key: "downloadQr", label: "Download QR Code", icon: Download, disabled: !box.img_qrcode_url },
+    { key: "printQr", label: "Print QR Code", icon: Printer },
     {
       key: "empty",
-      label: "Kosongkan Shipment",
+      label: "Kosongkan Box",
       icon: PackageCheck,
       disabled: box.status !== "open",
     },
@@ -55,7 +55,7 @@ function BoxActionMenu({ box, onAction }) {
       key: "toggleLock",
       label: box.status === "locked" ? "Buka Box" : "Kunci Box",
       icon: box.status === "locked" ? Unlock : LockKeyhole,
-      disabled: !["open", "locked"].includes(box.status),
+      disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
     },
     {
       key: "delete",
@@ -117,6 +117,7 @@ export default function BoxCard({
   compact = false,
   showAssignAction = false,
   onAssignDriver,
+  onCancelAssignment,
   showShipmentAction = false,
   onAddShipment,
   showViewShipmentAction = false,
@@ -130,9 +131,12 @@ export default function BoxCard({
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
   const boxName = box.name?.trim();
+  const hasDriverAssignment = Boolean(box.driverTripId);
+  const showDriverPlate = showAssignAction && hasDriverAssignment;
 
   return (
-    <article
+    <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
+      <article
       className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions ? styles.boxCardOperational : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
       draggable={draggable}
       onDragStart={(event) => onDragStart?.(event, box.id)}
@@ -149,6 +153,11 @@ export default function BoxCard({
       aria-label={onClick ? `Lihat shipment dalam ${box.code}` : undefined}
     >
       <div className={styles.boxCardTop}>
+        {box.status === "locked" && (
+          <span className={styles.boxLockIndicator} title="Box terkunci" aria-label="Box terkunci">
+            <LockKeyhole size={15} />
+          </span>
+        )}
         {draggable && <GripVertical className={styles.dragHandle} size={18} aria-hidden="true" />}
         <span className={`${styles.statusBadge} ${status.className}`}>
           <StatusIcon size={13} />
@@ -190,13 +199,19 @@ export default function BoxCard({
             {showAssignAction && (
               <button
                 type="button"
-                className={styles.cardAssignDriver}
+                className={`${styles.cardAssignDriver} ${hasDriverAssignment ? styles.cardCancelAssignment : ""}`}
+                disabled={!hasDriverAssignment && box.status !== "locked"}
+                title={!hasDriverAssignment && box.status !== "locked" ? "Kunci box sebelum menugaskan driver" : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
+                  if (hasDriverAssignment) {
+                    onCancelAssignment?.(box);
+                    return;
+                  }
                   onAssignDriver?.(box);
                 }}
               >
-                Tugaskan driver
+                {hasDriverAssignment ? "Batalkan penugasan" : "Tugaskan driver"}
               </button>
             )}
             {(showShipmentAction || showViewShipmentAction || showIncomingActions || showMoreMenu) && (
@@ -251,6 +266,12 @@ export default function BoxCard({
           </div>
         </div>
       )}
-    </article>
+      </article>
+      {showDriverPlate && (
+        <div className={styles.boxAssignedDriverPlate} title={box.driverName}>
+          Driver: <strong>{box.driverName}</strong>
+        </div>
+      )}
+    </div>
   );
 }

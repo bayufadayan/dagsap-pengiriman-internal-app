@@ -9,11 +9,13 @@ const TAB_ICONS = {
   plotting: Route,
 };
 
-export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB_COUNTS }) {
+export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB_COUNTS, showPlotting = true }) {
+  const visibleTabs = showPlotting ? MANAGE_TABS : MANAGE_TABS.filter((tab) => tab.id !== "plotting");
+
   return (
     <div className={styles.tabsSticky}>
       <div className={styles.tabs} role="tablist" aria-label="Menu kelola box">
-        {MANAGE_TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const Icon = TAB_ICONS[tab.id];
           const isActive = activeTab === tab.id;
 

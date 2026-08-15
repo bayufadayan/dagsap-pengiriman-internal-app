@@ -1,10 +1,80 @@
 import axiosInstance from "@/lib/api/axiosInstance";
 
+function getLocalDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export async function createBoxRequest(locationId, name) {
+  const normalizedName = name?.trim();
+  const response = await axiosInstance.post("/boxes", {
+    location_id: locationId,
+    box_date: getLocalDate(),
+    ...(normalizedName ? { name: normalizedName } : {}),
+  });
+
+  return response.data?.data;
+}
+
 export async function updateBoxNameRequest(boxId, name) {
   const response = await axiosInstance.patch(`/boxes/${boxId}`, {
     name: name?.trim() || null,
   });
 
+  return response.data;
+}
+
+export async function getActiveBoxShipmentsRequest(boxId) {
+  const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
+    params: { active_only: true },
+  });
+
+  return response.data?.data?.box_shipments || [];
+}
+
+export async function removeShipmentFromBoxRequest(boxId, shipmentId, reason) {
+  const response = await axiosInstance.post(`/boxes/${boxId}/remove-shipment`, {
+    shipment_id: shipmentId,
+    reason,
+  });
+
+  return response.data;
+}
+
+export async function lockBoxRequest(boxId) {
+  const response = await axiosInstance.post(`/boxes/${boxId}/lock`, {
+    notes: "Box dikunci oleh PIC dari halaman Kelola Box.",
+  });
+
+  return response.data;
+}
+
+export async function assignDriverToBoxRequest(boxId, driverId, destinationLocationId) {
+  const response = await axiosInstance.post(`/boxes/${boxId}/assign-driver`, {
+    driver_id: driverId,
+    to_location_id: destinationLocationId,
+    notes: "Driver ditugaskan oleh PIC dari halaman Kelola Box.",
+  });
+
+  return response.data?.data;
+}
+
+export async function cancelDriverAssignmentRequest(boxId) {
+  const response = await axiosInstance.delete(`/boxes/${boxId}/driver-assignment`);
+  return response.data?.data;
+}
+
+export async function unlockBoxRequest(box) {
+  const response = await axiosInstance.post(`/boxes/${box.id}/unlock`);
+
+  return response.data;
+}
+
+export async function deleteBoxRequest(boxId) {
+  const response = await axiosInstance.delete(`/boxes/${boxId}`);
   return response.data;
 }
 
