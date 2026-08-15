@@ -32,7 +32,7 @@ router.post('/:id/complete', authorize(...driverTripOperationalRoles), completeD
 router.get('/search', authorize(ROLE.SUPER_ADMIN), searchDriverTrips);
 router.get('/', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getAllDriverTrips);
 router.get('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), getDriverTripById);
-router.patch('/:id', authorize(ROLE.SUPER_ADMIN, ROLE.DRIVER), updateDriverTripById);
+router.patch('/:id', authorize(ROLE.SUPER_ADMIN), updateDriverTripById);
 router.put('/:id', authorize(ROLE.SUPER_ADMIN), updateDriverTripById);
 router.delete('/:id', authorize(ROLE.SUPER_ADMIN), deleteDriverTripById);
 

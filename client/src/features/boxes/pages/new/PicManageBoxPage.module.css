@@ -776,6 +776,19 @@
   gap: .65rem;
 }
 
+.driverAssignedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 250px));
+  justify-content: start;
+  gap: .65rem;
+}
+
+@media (max-width: 575px) {
+  .driverAssignedGrid {
+    grid-template-columns: minmax(0, 250px);
+  }
+}
+
 .boxCardFrame {
   position: relative;
   min-width: 0;

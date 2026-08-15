@@ -80,6 +80,15 @@ export const createDriverTripSchema = z.object({
 
 export const departDriverTripSchema = z.object({
   notes: nullableStringSchema,
+  to_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
+  shipments: z
+    .array(
+      z.object({
+        shipment_id: z.string().uuid('ID shipment tidak valid'),
+      })
+    )
+    .min(1, 'Minimal satu shipment harus dipilih')
+    .optional(),
 });
 
 export const arriveDriverTripSchema = z.object({
