@@ -1,6 +1,8 @@
 import db from '#database/models/index';
 
-const { User, Box, Location, BoxShipment, Shipment } = db;
+import { PICKUP_CANCELLATION_STATUS } from '#constants/enums.constants';
+
+const { User, Box, Location, BoxShipment, Shipment, PickupCancellationRequest } = db;
 
 // ======================================================
 // ATTRIBUTES
@@ -22,6 +24,7 @@ export const locationAttributes = [
   'name',
   'code',
   'type',
+  'pickup_assignment_mode',
   'address',
   'phone',
   'is_active',
@@ -106,6 +109,16 @@ const shipmentLocationInclude = [
   createLocationInclude('currentLocation', { required: false }),
 ];
 
+const pendingCancellationRequestInclude = {
+  model: PickupCancellationRequest,
+  as: 'cancellationRequests',
+  attributes: ['id', 'reason', 'status', 'requested_at', 'created_at'],
+  required: false,
+  separate: true,
+  where: { status: PICKUP_CANCELLATION_STATUS.PENDING },
+  order: [['requested_at', 'DESC']],
+};
+
 // ======================================================
 // DRIVER TRIP LIST
 // ======================================================
@@ -119,6 +132,7 @@ export const driverTripListInclude = [
     include: boxLocationInclude,
   },
   ...driverTripLocationInclude,
+  pendingCancellationRequestInclude,
 ];
 
 // ======================================================
@@ -155,6 +169,7 @@ export const driverTripDetailInclude = [
     separate: true,
     order: [['created_at', 'DESC']],
   },
+  pendingCancellationRequestInclude,
 ];
 
 // ======================================================

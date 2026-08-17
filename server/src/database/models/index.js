@@ -14,6 +14,7 @@ import Complaint from './complaint.js';
 import NotificationLog from './notification-log.js';
 import UserRole from './user-role.js';
 import CodeSequence from './code-sequence.js';
+import PickupCancellationRequest from './pickup-cancellation-request.js';
 
 const db = {};
 
@@ -30,6 +31,7 @@ db.Complaint = Complaint(sequelize, DataTypes);
 db.NotificationLog = NotificationLog(sequelize, DataTypes);
 db.UserRole = UserRole(sequelize, DataTypes);
 db.CodeSequence = CodeSequence(sequelize, DataTypes);
+db.PickupCancellationRequest = PickupCancellationRequest(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {

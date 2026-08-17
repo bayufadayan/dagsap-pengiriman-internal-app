@@ -37,6 +37,12 @@ export const DRIVER_TRIP_STATUS = Object.freeze({
   CANCELLED: 'cancelled',
 });
 
+export const PICKUP_CANCELLATION_STATUS = Object.freeze({
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
+});
+
 export const SHIPMENT_STATUS = Object.freeze({
   PENDING: 'pending',
   AT_ORIGIN: 'at_origin',

@@ -5,6 +5,7 @@ import {
   CODE_SEQUENCE_TYPE,
   DRIVER_TRIP_STATUS,
   PICKUP_ASSIGNMENT_MODE,
+  PICKUP_CANCELLATION_STATUS,
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
@@ -40,6 +41,7 @@ const {
   Location,
   User,
   UserRole,
+  PickupCancellationRequest,
 } = db;
 
 /**
@@ -896,6 +898,22 @@ export const cancelDriverAssignmentService = async (boxId, actor) => {
     ) {
       throw new AppError(
         'Assignment tidak dapat dibatalkan setelah driver berangkat',
+        409
+      );
+    }
+
+    const pendingCancellationRequest = await PickupCancellationRequest.findOne({
+      where: {
+        driver_trip_id: driverTrip.id,
+        status: PICKUP_CANCELLATION_STATUS.PENDING,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (pendingCancellationRequest) {
+      throw new AppError(
+        'Pengajuan driver masih menunggu review. Proses melalui dashboard PIC',
         409
       );
     }

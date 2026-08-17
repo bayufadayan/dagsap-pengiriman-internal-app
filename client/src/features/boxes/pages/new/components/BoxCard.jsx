@@ -144,7 +144,7 @@ export default function BoxCard({
   return (
     <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
       <article
-      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions ? styles.boxCardOperational : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
+      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions ? styles.boxCardOperational : ""} ${showDriverPickupActions ? styles.boxCardDriverPickup : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
       draggable={draggable}
       onDragStart={(event) => onDragStart?.(event, box.id)}
       onClick={() => onClick?.(box)}
@@ -219,7 +219,8 @@ export default function BoxCard({
                   onPickup?.(box);
                 }}
               >
-                <PackageCheck size={13} /> {isPickupLoading ? "Memproses..." : "Pickup Sekarang"}
+                <PackageCheck size={13} />
+                {isPickupLoading ? "Memproses..." : "Pickup Sekarang"}
               </button>
             )}
             {showIncomingActions && (
@@ -256,21 +257,16 @@ export default function BoxCard({
             {(showShipmentAction || showViewShipmentAction || showIncomingActions || showDriverPickupActions || showMoreMenu) && (
               <div className={styles.cardQuickActionRow}>
                 {showDriverPickupActions && (
-                  <>
-                    <button
-                      type="button"
-                      className={styles.cardAddShipment}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onViewShipments?.(box);
-                      }}
-                    >
-                      <ListChecks size={13} /> Lihat Shipment
-                    </button>
-                    <span className={styles.boxMoreButton} aria-hidden="true">
-                      <Ellipsis size={17} />
-                    </span>
-                  </>
+                  <button
+                    type="button"
+                    className={styles.cardAddShipment}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onViewShipments?.(box);
+                    }}
+                  >
+                    <ListChecks size={13} /> Lihat Shipment
+                  </button>
                 )}
                 {showShipmentAction && (
                   <button

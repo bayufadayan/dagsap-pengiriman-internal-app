@@ -4,6 +4,7 @@ import {
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
+  PICKUP_CANCELLATION_STATUS,
 } from '#constants/enums.constants';
 
 import db from '#database/models/index';
@@ -25,6 +26,7 @@ const {
   ShipmentTracking,
   DeliveryProof,
   Location,
+  PickupCancellationRequest,
 } = db;
 
 /**
@@ -293,6 +295,19 @@ export const arriveDriverTripService = async (
         'Trip driver belum berangkat atau sudah tidak dalam perjalanan',
         409
       );
+    }
+
+    const pendingCancellationRequest = await PickupCancellationRequest.findOne({
+      where: {
+        driver_trip_id: driverTrip.id,
+        status: PICKUP_CANCELLATION_STATUS.PENDING,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (pendingCancellationRequest) {
+      throw new AppError('Trip tidak dapat ditandai sampai selama pembatalan menunggu keputusan PIC', 409);
     }
 
     if (driverTrip.arrived_at) {

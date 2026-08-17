@@ -856,6 +856,11 @@
   aspect-ratio: 10 / 11;
 }
 
+.boxCardDriverPickup {
+  width: 100%;
+  max-width: 250px;
+}
+
 .boxCardLocked {
   background: linear-gradient(180deg, #fffaf0 0, #fff 28%);
   border: 2px solid #d4a33d;

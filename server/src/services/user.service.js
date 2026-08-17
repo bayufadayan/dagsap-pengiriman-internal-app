@@ -13,7 +13,7 @@ const USER_LIST_INCLUDE = [
   {
     model: Location,
     as: 'defaultLocation',
-    attributes: ['id', 'name', 'code', 'address'],
+    attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
     required: false,
   },
   {
@@ -112,10 +112,10 @@ export const getProfileService = async (userId) => {
 
   const [defaultLocation, authLocation, userRolesData] = await Promise.all([
     Location.findByPk(plainUser.default_location_id, {
-      attributes: ['id', 'name', 'code', 'address'],
+      attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
     }),
     Location.findByPk(plainUser.default_location_id, {
-      attributes: ['id', 'name', 'code'],
+      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
     }),
     UserRole.findAll({
       where: { user_id: plainUser.id },
@@ -216,7 +216,7 @@ export const searchUsersService = async ({
       {
         model: Location,
         as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address'],
+        attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
       },
       {
         model: UserRole,
@@ -263,7 +263,7 @@ export const getDriversByPicLocationService = async (
       {
         model: Location,
         as: 'defaultLocation',
-        attributes: ['id', 'name', 'code'],
+        attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
         required: Boolean(locationId),
       },
     ],
