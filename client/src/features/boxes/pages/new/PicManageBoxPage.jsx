@@ -462,7 +462,7 @@ export default function PicManageBoxPage() {
   }
 
   function handleViewBoxHistory() {
-    navigate("/pic/boxes2/history");
+    navigate("/pic/boxes/history");
   }
 
   function handleUnloadIncomingBox(box) {
@@ -725,7 +725,7 @@ export default function PicManageBoxPage() {
             onClose={() => setShipmentListBox(null)}
             onViewDetail={(box) => {
               setShipmentListBox(null);
-              navigate(`/pic/boxes2/${box.id}`);
+              navigate(`/pic/boxes/${box.id}`);
             }}
           />
         )}
