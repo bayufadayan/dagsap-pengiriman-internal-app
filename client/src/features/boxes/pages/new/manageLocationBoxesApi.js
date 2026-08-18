@@ -72,10 +72,12 @@ function normalizeShipment(entry) {
 
 function normalizeLocationBox(box) {
   const trip = box?.driverTrip || box?.driver_trip || {};
+  const boxDestination = box?.destinationLocation || box?.destination_location;
+  const tripDestination = trip?.toLocation || trip?.to_location;
   const boxShipments = box?.boxShipments || box?.box_shipments || [];
   const activeShipments = boxShipments.filter((item) => !item?.removed_at);
   const status = String(box?.status || "open").toLowerCase();
-  const destination = trip?.toLocation?.name || trip?.to_location?.name || "Tujuan belum ditentukan";
+  const destination = boxDestination?.name || tripDestination?.name || "Tujuan belum ditentukan";
   const shipmentEntries = status === "completed" ? boxShipments : activeShipments;
   const shipments = shipmentEntries.map(normalizeShipment);
   const destinationLocationIds = [
@@ -93,12 +95,13 @@ function normalizeLocationBox(box) {
     dateCode: String(box.box_date || "").replaceAll("-", "").slice(2),
     origin: box?.location?.name || "Lokasi asal",
     destination,
+    destinationCode: boxDestination?.code || tripDestination?.code || "",
     driverId: trip?.driver?.id || trip?.driver_id,
     driverName: trip?.driver?.name || "Driver belum tersedia",
     driverTripId: trip?.id || "",
     driverTripStatus: String(trip?.status || "").toLowerCase(),
-    destinationLocationId: trip?.to_location_id || destinationLocationIds[0] || "",
-    hasMultipleDestinations: destinationLocationIds.length > 1,
+    destinationLocationId: box?.destination_location_id || trip?.to_location_id || destinationLocationIds[0] || "",
+    hasMultipleDestinations: !box?.destination_location_id && destinationLocationIds.length > 1,
     updatedAt: formatDateTime(box.completed_at || box.picked_up_at || box.updated_at),
     shipments,
   };

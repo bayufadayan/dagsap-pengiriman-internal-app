@@ -340,13 +340,112 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
   );
 }
 
-export function CreateBoxModal({ isSubmitting, onClose, onCreate }) {
-  const [name, setName] = useState("");
-  const normalizedName = name.trim();
+export function ChangeBoxDestinationModal({
+  box,
+  locations = [],
+  isLocationsLoading = false,
+  locationsError = "",
+  isSubmitting,
+  onRefreshLocations,
+  onClose,
+  onSave,
+}) {
+  const currentDestinationId = box.destinationLocationId || "";
+  const [destinationLocationId, setDestinationLocationId] = useState(currentDestinationId);
+  const canSubmit = Boolean(destinationLocationId) &&
+    destinationLocationId !== currentDestinationId &&
+    !isLocationsLoading &&
+    !locationsError &&
+    !isSubmitting;
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (normalizedName) onCreate(normalizedName);
+    if (canSubmit) onSave(destinationLocationId);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="change-box-destination-title">
+      <ModalHeader
+        icon={MapPin}
+        eyebrow="RUTE BOX"
+        title="Ubah Tujuan Box"
+        description={`Pilih tujuan baru untuk ${box.code}.`}
+        onClose={onClose}
+        titleId="change-box-destination-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
+          <div className={styles.boxActionTarget}>
+            <span>Tujuan saat ini</span>
+            <strong>{box.destination || "Belum ditentukan"}</strong>
+          </div>
+
+          <label className={styles.renameBoxField}>
+            <span>Tujuan baru</span>
+            <select
+              value={destinationLocationId}
+              onChange={(event) => setDestinationLocationId(event.target.value)}
+              disabled={isSubmitting || isLocationsLoading}
+            >
+              <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
+              {locations.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.code} · {location.name}
+                </option>
+              ))}
+            </select>
+            {locationsError ? (
+              <span className={styles.createBoxLocationError}>
+                <AlertTriangle size={14} /> {locationsError}
+                <button type="button" onClick={onRefreshLocations}>Muat ulang</button>
+              </span>
+            ) : (
+              <small className={styles.modalInfoHint}>
+                <Info size={14} /> Tujuan tidak dapat diubah setelah driver ditugaskan
+              </small>
+            )}
+          </label>
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </button>
+          <button type="submit" className={styles.primaryButton} disabled={!canSubmit}>
+            <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Tujuan"}
+          </button>
+        </footer>
+      </form>
+    </ModalShell>
+  );
+}
+
+export function CreateBoxModal({
+  locations = [],
+  isLocationsLoading = false,
+  locationsError = "",
+  requireDestination = false,
+  isSubmitting,
+  onRefreshLocations,
+  onClose,
+  onCreate,
+}) {
+  const [name, setName] = useState("");
+  const [destinationLocationId, setDestinationLocationId] = useState("");
+  const normalizedName = name.trim();
+  const canSubmit = !isSubmitting &&
+    !isLocationsLoading &&
+    !locationsError &&
+    (!requireDestination || Boolean(destinationLocationId));
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (!canSubmit) return;
+    onCreate({
+      name: normalizedName || null,
+      destinationLocationId: destinationLocationId || null,
+    });
   }
 
   return (
@@ -359,7 +458,7 @@ export function CreateBoxModal({ isSubmitting, onClose, onCreate }) {
       />
 
       <form onSubmit={handleSubmit}>
-        <div className={styles.modalBody}>
+        <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
           <label className={styles.renameBoxField}>
             <span>Nama box <small>(opsional)</small></span>
             <input
@@ -376,21 +475,51 @@ export function CreateBoxModal({ isSubmitting, onClose, onCreate }) {
               Anda dapat melewati ini, dan nama akan dibuat sistem secara otomatis
             </small>
           </label>
+
+          {requireDestination && (
+            <label className={styles.renameBoxField}>
+              <span>Tujuan box</span>
+              <select
+                value={destinationLocationId}
+                onChange={(event) => setDestinationLocationId(event.target.value)}
+                disabled={isSubmitting || isLocationsLoading}
+                required
+              >
+                <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
+                {locations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.code} · {location.name}
+                  </option>
+                ))}
+              </select>
+              {locationsError ? (
+                <span className={styles.createBoxLocationError}>
+                  <AlertTriangle size={14} /> {locationsError}
+                  <button type="button" onClick={onRefreshLocations}>Muat ulang</button>
+                </span>
+              ) : (
+                <small className={styles.modalInfoHint}>
+                  <MapPin size={14} />
+                  Tujuan ini akan digunakan saat box ditugaskan kepada driver
+                </small>
+              )}
+            </label>
+          )}
         </div>
 
         <footer className={styles.modalFooter}>
           <button
             type="button"
             className={styles.secondaryButton}
-            onClick={() => onCreate(null)}
+            onClick={onClose}
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Membuat..." : "Lewati"}
+            Batal
           </button>
           <button
             type="submit"
             className={styles.primaryButton}
-            disabled={isSubmitting || !normalizedName}
+            disabled={!canSubmit}
           >
             <PackageCheck size={16} /> {isSubmitting ? "Membuat..." : "Buat Box"}
           </button>
@@ -572,6 +701,12 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
       />
 
       <div className={styles.modalBody}>
+        {box.destination && !["Tujuan belum ditentukan", "Lokasi tujuan"].includes(box.destination) && (
+          <div className={styles.boxShipmentDestination}>
+            <MapPin size={16} />
+            <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
+          </div>
+        )}
         <div className={styles.boxShipmentModalList}>
           {shipments.map((shipment, index) => (
             <article key={shipment.id || shipment.code}>
@@ -631,6 +766,13 @@ export function ConfirmUnloadIncomingBoxModal({
           <span>{getBoxDisplayName(box)}</span>
           <strong>{displayedShipmentCount} shipment siap dikeluarkan</strong>
         </div>
+
+        {box.destination && !["Tujuan belum ditentukan", "Lokasi tujuan"].includes(box.destination) && (
+          <div className={styles.boxShipmentDestination}>
+            <MapPin size={16} />
+            <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
+          </div>
+        )}
 
         {isLoading && (
           <div className={styles.driverAssignmentState}>

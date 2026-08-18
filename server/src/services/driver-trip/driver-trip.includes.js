@@ -35,6 +35,7 @@ export const boxAttributes = [
   'code',
   'name',
   'location_id',
+  'destination_location_id',
   'box_date',
   'status',
   'img_qrcode_url',
@@ -91,6 +92,7 @@ const driverTripLocationInclude = [
 
 const boxLocationInclude = [
   createLocationInclude('location', { required: false }),
+  createLocationInclude('destinationLocation', { required: false }),
 ];
 
 const boxShipmentDetailInclude = [

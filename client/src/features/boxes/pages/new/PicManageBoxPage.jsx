@@ -15,10 +15,12 @@ import {
   createBoxRequest,
   deleteBoxRequest,
   getActiveBoxShipmentsRequest,
+  getBoxDestinationLocationsRequest,
   getShipmentBoxQueueRequest,
   lockBoxRequest,
   removeShipmentFromBoxRequest,
   unlockBoxRequest,
+  updateBoxDestinationRequest,
   updateBoxNameRequest,
 } from "./api/manageBoxApi";
 import { getLocationDriversRequest } from "./api/manageDriverApi";
@@ -26,6 +28,7 @@ import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
 import {
   BoxShipmentListModal,
+  ChangeBoxDestinationModal,
   ConfirmUnloadIncomingBoxModal,
   CreateBoxModal,
   ConfirmBoxStatusModal,
@@ -100,8 +103,13 @@ export default function PicManageBoxPage() {
   const [isDriverAssignmentSubmitting, setIsDriverAssignmentSubmitting] = useState(false);
   const [renameBox, setRenameBox] = useState(null);
   const [isRenameSubmitting, setIsRenameSubmitting] = useState(false);
+  const [destinationBox, setDestinationBox] = useState(null);
+  const [isDestinationSubmitting, setIsDestinationSubmitting] = useState(false);
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isCreateBoxSubmitting, setIsCreateBoxSubmitting] = useState(false);
+  const [boxDestinationLocations, setBoxDestinationLocations] = useState([]);
+  const [isBoxDestinationsLoading, setIsBoxDestinationsLoading] = useState(false);
+  const [boxDestinationsError, setBoxDestinationsError] = useState("");
   const [qrBox, setQrBox] = useState(null);
   const [emptyBox, setEmptyBox] = useState(null);
   const [statusBox, setStatusBox] = useState(null);
@@ -295,7 +303,27 @@ export default function PicManageBoxPage() {
     setShipmentDrawer({ open: true, targetBox });
   }
 
-  async function handleCreateBox(name) {
+  async function fetchBoxDestinationLocations() {
+    setIsBoxDestinationsLoading(true);
+    setBoxDestinationsError("");
+    try {
+      setBoxDestinationLocations(await getBoxDestinationLocationsRequest(locationId));
+    } catch (error) {
+      setBoxDestinationLocations([]);
+      setBoxDestinationsError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar lokasi tujuan.",
+      );
+    } finally {
+      setIsBoxDestinationsLoading(false);
+    }
+  }
+
+  function handleOpenCreateBox() {
+    setIsCreateBoxOpen(true);
+    if (isPicAssignedLocation) fetchBoxDestinationLocations();
+  }
+
+  async function handleCreateBox({ name, destinationLocationId }) {
     if (isCreateBoxSubmitting) return;
     if (!locationId) {
       showToast("Gagal membuat box", "Lokasi akun PIC belum tersedia.");
@@ -304,7 +332,7 @@ export default function PicManageBoxPage() {
 
     setIsCreateBoxSubmitting(true);
     try {
-      const box = await createBoxRequest(locationId, name);
+      const box = await createBoxRequest(locationId, name, destinationLocationId);
       await fetchLocationBoxes({ silent: true });
       setIsCreateBoxOpen(false);
       showToast("Box baru berhasil dibuat", `${box?.name || box?.code || "Box baru"} ditambahkan ke box operasional hari ini.`);
@@ -327,6 +355,11 @@ export default function PicManageBoxPage() {
   async function handleBoxMenuAction(action, box) {
     if (action === "rename") {
       setRenameBox(box);
+      return;
+    }
+    if (action === "destination") {
+      setDestinationBox(box);
+      fetchBoxDestinationLocations();
       return;
     }
     if (action === "qr") {
@@ -469,6 +502,25 @@ export default function PicManageBoxPage() {
       );
     } finally {
       setIsRenameSubmitting(false);
+    }
+  }
+
+  async function handleChangeBoxDestination(destinationLocationId) {
+    if (!destinationBox?.id || isDestinationSubmitting) return;
+
+    setIsDestinationSubmitting(true);
+    try {
+      await updateBoxDestinationRequest(destinationBox.id, destinationLocationId);
+      showToast("Tujuan box berhasil diubah", `${destinationBox.code} telah menggunakan tujuan baru.`);
+      setDestinationBox(null);
+      await fetchLocationBoxes({ silent: true });
+    } catch (error) {
+      showToast(
+        "Gagal mengubah tujuan box",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+    } finally {
+      setIsDestinationSubmitting(false);
     }
   }
 
@@ -720,7 +772,7 @@ export default function PicManageBoxPage() {
             {activeTab === "location" && (
               <LocationPanel
                 boxes={locationBoxes}
-                onCreateBox={() => setIsCreateBoxOpen(true)}
+                onCreateBox={handleOpenCreateBox}
                 onRefresh={handleRefreshLocationBoxes}
                 searchValue={locationSearch}
                 onSearchChange={setLocationSearch}
@@ -857,9 +909,29 @@ export default function PicManageBoxPage() {
           />
         )}
 
+        {destinationBox && (
+          <ChangeBoxDestinationModal
+            box={destinationBox}
+            locations={boxDestinationLocations}
+            isLocationsLoading={isBoxDestinationsLoading}
+            locationsError={boxDestinationsError}
+            isSubmitting={isDestinationSubmitting}
+            onRefreshLocations={fetchBoxDestinationLocations}
+            onClose={() => {
+              if (!isDestinationSubmitting) setDestinationBox(null);
+            }}
+            onSave={handleChangeBoxDestination}
+          />
+        )}
+
         {isCreateBoxOpen && (
           <CreateBoxModal
+            locations={boxDestinationLocations}
+            isLocationsLoading={isBoxDestinationsLoading}
+            locationsError={boxDestinationsError}
+            requireDestination={isPicAssignedLocation}
             isSubmitting={isCreateBoxSubmitting}
+            onRefreshLocations={fetchBoxDestinationLocations}
             onClose={() => {
               if (!isCreateBoxSubmitting) setIsCreateBoxOpen(false);
             }}

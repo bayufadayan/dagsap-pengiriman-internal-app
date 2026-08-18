@@ -1,4 +1,9 @@
 import db from '#database/models/index';
+import {
+  BOXES_STATUS,
+  PICKUP_ASSIGNMENT_MODE,
+  ROLE,
+} from '#constants/enums.constants';
 
 import { AppError } from '#errors/app.error';
 
@@ -13,7 +18,7 @@ import {
   boxNewestOrder,
 } from './box.includes.js';
 
-const { sequelize, Box } = db;
+const { sequelize, Box, DriverTrip, Location } = db;
 
 /**
  * Functions:
@@ -70,6 +75,64 @@ export const updateBoxByIdService = async (id, payload, options = {}) => {
 
     if (!box) {
       throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    if (Object.hasOwn(payload, 'destination_location_id')) {
+      if (![ROLE.SUPER_ADMIN, ROLE.PIC].includes(options.actor?.role)) {
+        throw new AppError('Anda tidak berhak mengubah tujuan box', 403);
+      }
+
+      if (![BOXES_STATUS.OPEN, BOXES_STATUS.LOCKED].includes(box.status)) {
+        throw new AppError(
+          'Tujuan hanya dapat diubah sebelum box dipickup',
+          409
+        );
+      }
+
+      const [sourceLocation, destinationLocation, existingTrip] =
+        await Promise.all([
+          Location.findByPk(box.location_id, { transaction }),
+          Location.findOne({
+            where: { id: payload.destination_location_id, is_active: true },
+            transaction,
+          }),
+          DriverTrip.findOne({
+            where: { box_id: box.id },
+            attributes: ['id'],
+            transaction,
+          }),
+        ]);
+
+      if (
+        sourceLocation?.pickup_assignment_mode !==
+        PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED
+      ) {
+        throw new AppError(
+          'Tujuan box hanya dapat diubah pada mode assignment oleh PIC',
+          409
+        );
+      }
+
+      if (existingTrip) {
+        throw new AppError(
+          'Tujuan tidak dapat diubah setelah driver ditugaskan',
+          409
+        );
+      }
+
+      if (payload.destination_location_id === box.location_id) {
+        throw new AppError(
+          'Lokasi tujuan box tidak boleh sama dengan lokasi asal',
+          400
+        );
+      }
+
+      if (!destinationLocation) {
+        throw new AppError(
+          'Lokasi tujuan tidak ditemukan atau tidak aktif',
+          404
+        );
+      }
     }
 
     await box.update(cleanBoxPayload(payload), { transaction });

@@ -242,6 +242,7 @@ function getPendingCancellationRequest(trip) {
 function normalizeAssignedBox(trip, shipments = []) {
   const box = trip?.box || {};
   const boxDate = String(box.box_date || "").slice(0, 10);
+  const destinationLocation = box.destinationLocation || box.destination_location || trip?.toLocation || trip?.to_location;
 
   return {
     ...box,
@@ -251,7 +252,8 @@ function normalizeAssignedBox(trip, shipments = []) {
     status: String(box.status || "locked").toLowerCase(),
     shipmentCount: getTripShipmentCount(trip, shipments),
     dateCode: boxDate ? boxDate.replaceAll("-", "").slice(2) : "",
-    destination: trip?.toLocation?.name || trip?.to_location?.name || "Tujuan belum tersedia",
+    destination: destinationLocation?.name || "Tujuan belum tersedia",
+    destinationCode: destinationLocation?.code || "",
     tripId: trip.id,
   };
 }
@@ -446,6 +448,7 @@ function DriverBoxCard({
   const isActionOpen = openActionId === trip.id;
   const pendingCancellationRequest = getPendingCancellationRequest(trip);
   const hasPendingCancellation = Boolean(pendingCancellationRequest);
+  const destinationCode = trip.box?.destinationLocation?.code || trip.toLocation?.code || trip.to_location?.code;
 
   const canArrive = trip.status === "departed";
   const canConfirmDelivery = trip.status === "arrived";
@@ -467,6 +470,14 @@ function DriverBoxCard({
           <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
             {safeText(trip.fromLocation?.name)} → {safeText(trip.toLocation?.name, "Tujuan belum tersedia")}
           </p>
+          {destinationCode && (
+            <span
+              className="d-inline-flex align-items-center gap-1 mt-2 body-font fw-semibold"
+              style={{ color: "var(--airmail-mid)", backgroundColor: "var(--airmail-pale)", borderRadius: 999, padding: ".24rem .48rem", fontSize: ".68rem" }}
+            >
+              <MapPin size={11} /> Tujuan: {destinationCode}
+            </span>
+          )}
         </div>
 
         <div className="d-flex align-items-start gap-2">
@@ -1070,6 +1081,8 @@ function AssignedBoxPickupModal({
 function AssignedBoxShipmentModal({ trip, shipments, isLoading, onClose }) {
   if (!trip) return null;
 
+  const destination = trip.box?.destinationLocation || trip.box?.destination_location || trip.toLocation || trip.to_location;
+
   return (
     <ModalShell maxWidth={620}>
       <div className="p-3 p-md-4" style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
@@ -1078,6 +1091,10 @@ function AssignedBoxShipmentModal({ trip, shipments, isLoading, onClose }) {
           <button type="button" onClick={onClose} className="btn d-flex align-items-center justify-content-center" style={{ width: 34, height: 34, border: "1px solid #c3c6d6" }} aria-label="Tutup daftar shipment">
             <X size={16} />
           </button>
+        </div>
+
+        <div className="mb-3">
+          <InfoRow label="TUJUAN BOX" value={getLocationLabel(destination)} />
         </div>
 
         <div className="d-flex flex-column gap-2" style={{ maxHeight: "55vh", overflowY: "auto" }}>
@@ -1414,20 +1431,19 @@ export default function DriverDashboardPage() {
 
   async function handleOpenAssignedPickup(trip) {
     setPickupTarget(trip);
-    setPickupStep("destination");
-    setSelectedPickupDestinationId("");
+    setPickupStep("shipments");
+    const destination = trip?.box?.destinationLocation || trip?.box?.destination_location || trip?.toLocation || trip?.to_location;
+    const destinationId = trip?.box?.destination_location_id || trip?.to_location_id || destination?.id || "";
+    setSelectedPickupDestinationId(destinationId);
+    setPickupLocations(destination ? [destination] : []);
     setSelectedPickupShipmentIds([]);
     setPickupModalError("");
     setIsPickupShipmentsLoading(true);
 
     try {
-      const [shipmentResponse, locationResponse] = await Promise.all([
-        axiosInstance.get(`/driver-trips/${trip.id}/shipments`),
-        axiosInstance.get("/locations/search", { params: { q: "" } }),
-      ]);
+      const shipmentResponse = await axiosInstance.get(`/driver-trips/${trip.id}/shipments`);
       const shipments = resolveDriverTripShipments(shipmentResponse);
       setShipmentsByTrip((current) => ({ ...current, [trip.id]: shipments }));
-      setPickupLocations(resolveRows(locationResponse));
       setSelectedPickupShipmentIds(shipments.map((shipment) => shipment.id));
 
       if (!shipments.length) {
@@ -1448,7 +1464,6 @@ export default function DriverDashboardPage() {
 
     try {
       await axiosInstance.post(`/driver-trips/${trip.id}/depart`, {
-        to_location_id: selectedPickupDestinationId,
         shipments: selectedPickupShipmentIds.map((shipmentId) => ({ shipment_id: shipmentId })),
         notes: "Pickup box dikonfirmasi oleh driver dari dashboard.",
       });
@@ -1823,7 +1838,9 @@ export default function DriverDashboardPage() {
           }}
           onNext={() => setPickupStep("shipments")}
           onBack={() => {
-            setPickupStep("destination");
+            setPickupTarget(null);
+            setSelectedPickupDestinationId("");
+            setSelectedPickupShipmentIds([]);
             setPickupModalError("");
           }}
           onConfirm={() => handlePickup(pickupTarget)}
