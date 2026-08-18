@@ -26,6 +26,7 @@ import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
 import {
   BoxShipmentListModal,
+  ConfirmUnloadIncomingBoxModal,
   CreateBoxModal,
   ConfirmBoxStatusModal,
   ConfirmCancelAssignmentModal,
@@ -43,7 +44,12 @@ import {
   resolvePicLocationId,
   resolvePicLocationName,
 } from "./manageLocationBoxesApi";
-import { getIncomingBoxGroups } from "./manageIncomingBoxesApi";
+import {
+  completeIncomingTripRequest,
+  getIncomingBoxGroups,
+  getIncomingBoxShipmentsRequest,
+  unloadIncomingTripRequest,
+} from "./manageIncomingBoxesApi";
 import { normalizeShipmentQueue } from "./utils/shipmentQueue";
 import { downloadBoxDocument, printBoxDocument } from "./utils/boxDocument";
 import styles from "./PicManageBoxPage.module.css";
@@ -78,6 +84,11 @@ export default function PicManageBoxPage() {
   const [incomingBoxes, setIncomingBoxes] = useState(EMPTY_INCOMING_BOXES);
   const [isIncomingLoading, setIsIncomingLoading] = useState(true);
   const [incomingError, setIncomingError] = useState("");
+  const [incomingUnloadBox, setIncomingUnloadBox] = useState(null);
+  const [incomingUnloadShipments, setIncomingUnloadShipments] = useState([]);
+  const [isIncomingUnloadLoading, setIsIncomingUnloadLoading] = useState(false);
+  const [incomingUnloadError, setIncomingUnloadError] = useState("");
+  const [isIncomingUnloadSubmitting, setIsIncomingUnloadSubmitting] = useState(false);
   const [shipmentQueue, setShipmentQueue] = useState(EMPTY_SHIPMENT_QUEUE);
   const [isShipmentQueueLoading, setIsShipmentQueueLoading] = useState(true);
   const [shipmentQueueError, setShipmentQueueError] = useState("");
@@ -126,7 +137,7 @@ export default function PicManageBoxPage() {
   const manageTabCounts = useMemo(
     () => ({
       location: locationBoxes.active.length + locationBoxes.pickedUp.length + locationBoxes.completed.length,
-      incoming: incomingBoxes.arriving.length + incomingBoxes.completed.length,
+      incoming: incomingBoxes.arriving.length,
     }),
     [incomingBoxes, locationBoxes],
   );
@@ -465,8 +476,76 @@ export default function PicManageBoxPage() {
     navigate("/pic/boxes/history");
   }
 
+  async function loadIncomingUnloadShipments(box) {
+    if (!box?.id) return;
+
+    setIsIncomingUnloadLoading(true);
+    setIncomingUnloadError("");
+    try {
+      setIncomingUnloadShipments(await getIncomingBoxShipmentsRequest(box.id));
+    } catch (error) {
+      setIncomingUnloadShipments([]);
+      setIncomingUnloadError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
+      );
+    } finally {
+      setIsIncomingUnloadLoading(false);
+    }
+  }
+
   function handleUnloadIncomingBox(box) {
-    showToast("Keluarkan Shipment", `Shipment dari ${box.code} siap dikeluarkan. Aksi ini masih dummy.`);
+    if (box.status !== "arrived") {
+      showToast("Box belum sampai", "Shipment hanya dapat dikeluarkan setelah box tiba di lokasi.");
+      return;
+    }
+
+    setIncomingUnloadBox(box);
+    setIncomingUnloadShipments([]);
+    setIncomingUnloadError("");
+    loadIncomingUnloadShipments(box);
+  }
+
+  async function handleConfirmIncomingUnload() {
+    const box = incomingUnloadBox;
+    const tripId = box?.driverTrip?.id;
+    if (isIncomingUnloadSubmitting) return;
+    if (!tripId) {
+      showToast("Trip tidak tersedia", "Data trip untuk box ini tidak ditemukan. Muat ulang daftar Box Masuk.");
+      return;
+    }
+
+    setIsIncomingUnloadSubmitting(true);
+    let unloadCompleted = incomingUnloadShipments.length === 0;
+
+    try {
+      let unloadedCount = 0;
+      if (incomingUnloadShipments.length > 0) {
+        const unloadResult = await unloadIncomingTripRequest(tripId, box.code);
+        unloadedCount = Number(unloadResult?.unloaded_count || incomingUnloadShipments.length);
+        unloadCompleted = true;
+      }
+
+      await completeIncomingTripRequest(tripId);
+      setIncomingUnloadBox(null);
+      setIncomingUnloadShipments([]);
+      const processedCount = unloadedCount || incomingUnloadShipments.length;
+      showToast(
+        "Shipment berhasil dikeluarkan",
+        processedCount > 0
+          ? `${processedCount} shipment dari ${box.code} telah diproses dan trip selesai.`
+          : `${box.code} tidak memiliki shipment aktif yang tersisa dan trip telah diselesaikan.`,
+      );
+      await Promise.all([fetchIncomingBoxes(), fetchShipmentQueue(), fetchLocationDrivers()]);
+    } catch (error) {
+      showToast(
+        unloadCompleted ? "Trip belum berhasil diselesaikan" : "Gagal mengeluarkan shipment",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+      await Promise.allSettled([fetchIncomingBoxes(), fetchShipmentQueue(), fetchLocationDrivers()]);
+      await loadIncomingUnloadShipments(box);
+    } finally {
+      setIsIncomingUnloadSubmitting(false);
+    }
   }
 
   async function handleBatchAddShipments({ shipmentIds, targetBox }) {
@@ -727,6 +806,21 @@ export default function PicManageBoxPage() {
               setShipmentListBox(null);
               navigate(`/pic/boxes/${box.id}`);
             }}
+          />
+        )}
+
+        {incomingUnloadBox && (
+          <ConfirmUnloadIncomingBoxModal
+            box={incomingUnloadBox}
+            shipments={incomingUnloadShipments}
+            isLoading={isIncomingUnloadLoading}
+            errorMessage={incomingUnloadError}
+            isSubmitting={isIncomingUnloadSubmitting}
+            onRefresh={() => loadIncomingUnloadShipments(incomingUnloadBox)}
+            onClose={() => {
+              if (!isIncomingUnloadSubmitting) setIncomingUnloadBox(null);
+            }}
+            onConfirm={handleConfirmIncomingUnload}
           />
         )}
 

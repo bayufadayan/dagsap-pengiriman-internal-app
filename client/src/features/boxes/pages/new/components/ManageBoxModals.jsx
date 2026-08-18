@@ -602,3 +602,96 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
     </ModalShell>
   );
 }
+
+export function ConfirmUnloadIncomingBoxModal({
+  box,
+  shipments,
+  isLoading,
+  errorMessage,
+  isSubmitting,
+  onRefresh,
+  onClose,
+  onConfirm,
+}) {
+  const displayedShipmentCount = isLoading ? box.shipmentCount : shipments.length;
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={640} titleId="unload-incoming-box-title">
+      <ModalHeader
+        icon={PackageCheck}
+        eyebrow="KONFIRMASI SHIPMENT"
+        title="Keluarkan shipment"
+        description={`Pastikan semua kiriman dalam ${box.code} tercantum di bawah ini.`}
+        onClose={onClose}
+        titleId="unload-incoming-box-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={`${styles.boxActionTarget} ${styles.incomingUnloadTarget}`}>
+          <span>{getBoxDisplayName(box)}</span>
+          <strong>{displayedShipmentCount} shipment siap dikeluarkan</strong>
+        </div>
+
+        {isLoading && (
+          <div className={styles.driverAssignmentState}>
+            <LoaderCircle size={20} className="spin" /> Memuat daftar shipment...
+          </div>
+        )}
+
+        {!isLoading && errorMessage && (
+          <div className={styles.driverAssignmentState}>
+            <AlertTriangle size={20} />
+            <span>{errorMessage}</span>
+            <button type="button" onClick={onRefresh} disabled={isSubmitting}>
+              <RefreshCcw size={14} /> Muat ulang
+            </button>
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && (
+          <div className={styles.boxShipmentModalList}>
+            {shipments.map((shipment, index) => (
+              <article key={shipment.id || shipment.code}>
+                <span>{String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <strong>{shipment.code}</strong>
+                  <small>{shipment.recipient} · {shipment.destination}</small>
+                </div>
+                <PackageCheck size={16} />
+              </article>
+            ))}
+
+            {shipments.length === 0 && (
+              <div className={styles.boxShipmentModalEmpty}>
+                <ListChecks size={25} />
+                <span>Tidak ada shipment aktif yang tersisa di dalam box ini.</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {!isLoading && !errorMessage && (
+          <div className={styles.incomingUnloadHint}>
+            <Info size={16} />
+            <span>Setelah diproses, seluruh shipment berpindah ke lokasi Anda dan trip akan diselesaikan.</span>
+          </div>
+        )}
+      </div>
+
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          onClick={onConfirm}
+          disabled={isLoading || Boolean(errorMessage) || isSubmitting}
+        >
+          {isSubmitting ? <LoaderCircle size={16} className="spin" /> : <PackageCheck size={16} />}
+          {isSubmitting ? "Mengeluarkan..." : "Keluarkan sekarang"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}

@@ -69,6 +69,32 @@ function normalizeShipment(entry) {
   };
 }
 
+export async function getIncomingBoxShipmentsRequest(boxId) {
+  const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
+    params: { active_only: true },
+  });
+  const entries = response.data?.data?.box_shipments || [];
+
+  return entries.map(normalizeShipment);
+}
+
+export async function unloadIncomingTripRequest(tripId, boxCode) {
+  const response = await axiosInstance.post(`/driver-trips/${tripId}/unload`, {
+    unload_all: true,
+    notes: `Box ${boxCode} dikonfirmasi PIC di lokasi tujuan. Semua shipment dikeluarkan dari box.`,
+  });
+
+  return response.data?.data;
+}
+
+export async function completeIncomingTripRequest(tripId) {
+  const response = await axiosInstance.post(`/driver-trips/${tripId}/complete`, {
+    notes: "Seluruh shipment telah dikonfirmasi dan dikeluarkan oleh PIC di lokasi tujuan.",
+  });
+
+  return response.data?.data;
+}
+
 function normalizeIncomingBox(trip) {
   const box = trip?.box || {};
   const boxShipments = box?.boxShipments || box?.box_shipments || [];

@@ -3186,6 +3186,29 @@
   text-align: center;
 }
 
+.incomingUnloadTarget {
+  margin-bottom: .75rem;
+}
+
+.incomingUnloadHint {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin-top: .75rem;
+  color: #345476;
+  background: #f3f7fc;
+  border: 1px solid #d7e3f1;
+  border-radius: 8px;
+  padding: .7rem .75rem;
+  font: var(--text-caption)/1.45 "DM Sans", sans-serif;
+}
+
+.incomingUnloadHint svg {
+  flex: 0 0 auto;
+  margin-top: .05rem;
+  color: var(--mid);
+}
+
 .renameBoxCode {
   display: inline-flex;
   color: var(--mid);
