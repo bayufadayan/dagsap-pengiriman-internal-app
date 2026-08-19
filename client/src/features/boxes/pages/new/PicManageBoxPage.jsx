@@ -15,10 +15,12 @@ import {
   createBoxRequest,
   deleteBoxRequest,
   getActiveBoxShipmentsRequest,
+  getBoxDestinationLocationsRequest,
   getShipmentBoxQueueRequest,
   lockBoxRequest,
   removeShipmentFromBoxRequest,
   unlockBoxRequest,
+  updateBoxDestinationRequest,
   updateBoxNameRequest,
 } from "./api/manageBoxApi";
 import { getLocationDriversRequest } from "./api/manageDriverApi";
@@ -26,6 +28,8 @@ import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
 import {
   BoxShipmentListModal,
+  ChangeBoxDestinationModal,
+  ConfirmUnloadIncomingBoxModal,
   CreateBoxModal,
   ConfirmBoxStatusModal,
   ConfirmCancelAssignmentModal,
@@ -43,7 +47,12 @@ import {
   resolvePicLocationId,
   resolvePicLocationName,
 } from "./manageLocationBoxesApi";
-import { getIncomingBoxGroups } from "./manageIncomingBoxesApi";
+import {
+  completeIncomingTripRequest,
+  getIncomingBoxGroups,
+  getIncomingBoxShipmentsRequest,
+  unloadIncomingTripRequest,
+} from "./manageIncomingBoxesApi";
 import { normalizeShipmentQueue } from "./utils/shipmentQueue";
 import { downloadBoxDocument, printBoxDocument } from "./utils/boxDocument";
 import styles from "./PicManageBoxPage.module.css";
@@ -78,6 +87,11 @@ export default function PicManageBoxPage() {
   const [incomingBoxes, setIncomingBoxes] = useState(EMPTY_INCOMING_BOXES);
   const [isIncomingLoading, setIsIncomingLoading] = useState(true);
   const [incomingError, setIncomingError] = useState("");
+  const [incomingUnloadBox, setIncomingUnloadBox] = useState(null);
+  const [incomingUnloadShipments, setIncomingUnloadShipments] = useState([]);
+  const [isIncomingUnloadLoading, setIsIncomingUnloadLoading] = useState(false);
+  const [incomingUnloadError, setIncomingUnloadError] = useState("");
+  const [isIncomingUnloadSubmitting, setIsIncomingUnloadSubmitting] = useState(false);
   const [shipmentQueue, setShipmentQueue] = useState(EMPTY_SHIPMENT_QUEUE);
   const [isShipmentQueueLoading, setIsShipmentQueueLoading] = useState(true);
   const [shipmentQueueError, setShipmentQueueError] = useState("");
@@ -89,8 +103,13 @@ export default function PicManageBoxPage() {
   const [isDriverAssignmentSubmitting, setIsDriverAssignmentSubmitting] = useState(false);
   const [renameBox, setRenameBox] = useState(null);
   const [isRenameSubmitting, setIsRenameSubmitting] = useState(false);
+  const [destinationBox, setDestinationBox] = useState(null);
+  const [isDestinationSubmitting, setIsDestinationSubmitting] = useState(false);
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isCreateBoxSubmitting, setIsCreateBoxSubmitting] = useState(false);
+  const [boxDestinationLocations, setBoxDestinationLocations] = useState([]);
+  const [isBoxDestinationsLoading, setIsBoxDestinationsLoading] = useState(false);
+  const [boxDestinationsError, setBoxDestinationsError] = useState("");
   const [qrBox, setQrBox] = useState(null);
   const [emptyBox, setEmptyBox] = useState(null);
   const [statusBox, setStatusBox] = useState(null);
@@ -126,7 +145,7 @@ export default function PicManageBoxPage() {
   const manageTabCounts = useMemo(
     () => ({
       location: locationBoxes.active.length + locationBoxes.pickedUp.length + locationBoxes.completed.length,
-      incoming: incomingBoxes.arriving.length + incomingBoxes.completed.length,
+      incoming: incomingBoxes.arriving.length,
     }),
     [incomingBoxes, locationBoxes],
   );
@@ -284,7 +303,27 @@ export default function PicManageBoxPage() {
     setShipmentDrawer({ open: true, targetBox });
   }
 
-  async function handleCreateBox(name) {
+  async function fetchBoxDestinationLocations() {
+    setIsBoxDestinationsLoading(true);
+    setBoxDestinationsError("");
+    try {
+      setBoxDestinationLocations(await getBoxDestinationLocationsRequest(locationId));
+    } catch (error) {
+      setBoxDestinationLocations([]);
+      setBoxDestinationsError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar lokasi tujuan.",
+      );
+    } finally {
+      setIsBoxDestinationsLoading(false);
+    }
+  }
+
+  function handleOpenCreateBox() {
+    setIsCreateBoxOpen(true);
+    if (isPicAssignedLocation) fetchBoxDestinationLocations();
+  }
+
+  async function handleCreateBox({ name, destinationLocationId }) {
     if (isCreateBoxSubmitting) return;
     if (!locationId) {
       showToast("Gagal membuat box", "Lokasi akun PIC belum tersedia.");
@@ -293,7 +332,7 @@ export default function PicManageBoxPage() {
 
     setIsCreateBoxSubmitting(true);
     try {
-      const box = await createBoxRequest(locationId, name);
+      const box = await createBoxRequest(locationId, name, destinationLocationId);
       await fetchLocationBoxes({ silent: true });
       setIsCreateBoxOpen(false);
       showToast("Box baru berhasil dibuat", `${box?.name || box?.code || "Box baru"} ditambahkan ke box operasional hari ini.`);
@@ -316,6 +355,11 @@ export default function PicManageBoxPage() {
   async function handleBoxMenuAction(action, box) {
     if (action === "rename") {
       setRenameBox(box);
+      return;
+    }
+    if (action === "destination") {
+      setDestinationBox(box);
+      fetchBoxDestinationLocations();
       return;
     }
     if (action === "qr") {
@@ -461,12 +505,99 @@ export default function PicManageBoxPage() {
     }
   }
 
+  async function handleChangeBoxDestination(destinationLocationId) {
+    if (!destinationBox?.id || isDestinationSubmitting) return;
+
+    setIsDestinationSubmitting(true);
+    try {
+      await updateBoxDestinationRequest(destinationBox.id, destinationLocationId);
+      showToast("Tujuan box berhasil diubah", `${destinationBox.code} telah menggunakan tujuan baru.`);
+      setDestinationBox(null);
+      await fetchLocationBoxes({ silent: true });
+    } catch (error) {
+      showToast(
+        "Gagal mengubah tujuan box",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+    } finally {
+      setIsDestinationSubmitting(false);
+    }
+  }
+
   function handleViewBoxHistory() {
-    navigate("/pic/boxes2/history");
+    navigate("/pic/boxes/history");
+  }
+
+  async function loadIncomingUnloadShipments(box) {
+    if (!box?.id) return;
+
+    setIsIncomingUnloadLoading(true);
+    setIncomingUnloadError("");
+    try {
+      setIncomingUnloadShipments(await getIncomingBoxShipmentsRequest(box.id));
+    } catch (error) {
+      setIncomingUnloadShipments([]);
+      setIncomingUnloadError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment.",
+      );
+    } finally {
+      setIsIncomingUnloadLoading(false);
+    }
   }
 
   function handleUnloadIncomingBox(box) {
-    showToast("Keluarkan Shipment", `Shipment dari ${box.code} siap dikeluarkan. Aksi ini masih dummy.`);
+    if (box.status !== "arrived") {
+      showToast("Box belum sampai", "Shipment hanya dapat dikeluarkan setelah box tiba di lokasi.");
+      return;
+    }
+
+    setIncomingUnloadBox(box);
+    setIncomingUnloadShipments([]);
+    setIncomingUnloadError("");
+    loadIncomingUnloadShipments(box);
+  }
+
+  async function handleConfirmIncomingUnload() {
+    const box = incomingUnloadBox;
+    const tripId = box?.driverTrip?.id;
+    if (isIncomingUnloadSubmitting) return;
+    if (!tripId) {
+      showToast("Trip tidak tersedia", "Data trip untuk box ini tidak ditemukan. Muat ulang daftar Box Masuk.");
+      return;
+    }
+
+    setIsIncomingUnloadSubmitting(true);
+    let unloadCompleted = incomingUnloadShipments.length === 0;
+
+    try {
+      let unloadedCount = 0;
+      if (incomingUnloadShipments.length > 0) {
+        const unloadResult = await unloadIncomingTripRequest(tripId, box.code);
+        unloadedCount = Number(unloadResult?.unloaded_count || incomingUnloadShipments.length);
+        unloadCompleted = true;
+      }
+
+      await completeIncomingTripRequest(tripId);
+      setIncomingUnloadBox(null);
+      setIncomingUnloadShipments([]);
+      const processedCount = unloadedCount || incomingUnloadShipments.length;
+      showToast(
+        "Shipment berhasil dikeluarkan",
+        processedCount > 0
+          ? `${processedCount} shipment dari ${box.code} telah diproses dan trip selesai.`
+          : `${box.code} tidak memiliki shipment aktif yang tersisa dan trip telah diselesaikan.`,
+      );
+      await Promise.all([fetchIncomingBoxes(), fetchShipmentQueue(), fetchLocationDrivers()]);
+    } catch (error) {
+      showToast(
+        unloadCompleted ? "Trip belum berhasil diselesaikan" : "Gagal mengeluarkan shipment",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+      await Promise.allSettled([fetchIncomingBoxes(), fetchShipmentQueue(), fetchLocationDrivers()]);
+      await loadIncomingUnloadShipments(box);
+    } finally {
+      setIsIncomingUnloadSubmitting(false);
+    }
   }
 
   async function handleBatchAddShipments({ shipmentIds, targetBox }) {
@@ -641,7 +772,7 @@ export default function PicManageBoxPage() {
             {activeTab === "location" && (
               <LocationPanel
                 boxes={locationBoxes}
-                onCreateBox={() => setIsCreateBoxOpen(true)}
+                onCreateBox={handleOpenCreateBox}
                 onRefresh={handleRefreshLocationBoxes}
                 searchValue={locationSearch}
                 onSearchChange={setLocationSearch}
@@ -725,8 +856,23 @@ export default function PicManageBoxPage() {
             onClose={() => setShipmentListBox(null)}
             onViewDetail={(box) => {
               setShipmentListBox(null);
-              navigate(`/pic/boxes2/${box.id}`);
+              navigate(`/pic/boxes/${box.id}`);
             }}
+          />
+        )}
+
+        {incomingUnloadBox && (
+          <ConfirmUnloadIncomingBoxModal
+            box={incomingUnloadBox}
+            shipments={incomingUnloadShipments}
+            isLoading={isIncomingUnloadLoading}
+            errorMessage={incomingUnloadError}
+            isSubmitting={isIncomingUnloadSubmitting}
+            onRefresh={() => loadIncomingUnloadShipments(incomingUnloadBox)}
+            onClose={() => {
+              if (!isIncomingUnloadSubmitting) setIncomingUnloadBox(null);
+            }}
+            onConfirm={handleConfirmIncomingUnload}
           />
         )}
 
@@ -763,9 +909,29 @@ export default function PicManageBoxPage() {
           />
         )}
 
+        {destinationBox && (
+          <ChangeBoxDestinationModal
+            box={destinationBox}
+            locations={boxDestinationLocations}
+            isLocationsLoading={isBoxDestinationsLoading}
+            locationsError={boxDestinationsError}
+            isSubmitting={isDestinationSubmitting}
+            onRefreshLocations={fetchBoxDestinationLocations}
+            onClose={() => {
+              if (!isDestinationSubmitting) setDestinationBox(null);
+            }}
+            onSave={handleChangeBoxDestination}
+          />
+        )}
+
         {isCreateBoxOpen && (
           <CreateBoxModal
+            locations={boxDestinationLocations}
+            isLocationsLoading={isBoxDestinationsLoading}
+            locationsError={boxDestinationsError}
+            requireDestination={isPicAssignedLocation}
             isSubmitting={isCreateBoxSubmitting}
+            onRefreshLocations={fetchBoxDestinationLocations}
             onClose={() => {
               if (!isCreateBoxSubmitting) setIsCreateBoxOpen(false);
             }}

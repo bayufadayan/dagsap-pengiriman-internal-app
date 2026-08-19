@@ -29,7 +29,7 @@ const STATUS_META = {
   completed: { label: "Selesai", icon: CheckCircle2, className: styles.statusDone },
 };
 
-function BoxActionMenu({ box, onAction }) {
+function BoxActionMenu({ box, onAction, showDestinationAction = false }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -42,6 +42,12 @@ function BoxActionMenu({ box, onAction }) {
 
   const actions = [
     { key: "rename", label: "Ubah Nama Box", icon: PencilLine },
+    ...(showDestinationAction ? [{
+      key: "destination",
+      label: "Ubah Tujuan Box",
+      icon: MapPin,
+      disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
+    }] : []),
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
     { key: "downloadQr", label: "Download QR Code", icon: Download, disabled: !box.img_qrcode_url },
     { key: "printQr", label: "Print QR Code", icon: Printer },
@@ -131,6 +137,7 @@ export default function BoxCard({
   isPickupLoading = false,
   highlighted = false,
   showMoreMenu = false,
+  showDestinationAction = false,
   onBoxAction,
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
@@ -193,6 +200,11 @@ export default function BoxCard({
             <>{boxName || "Box belum diberi nama"} <span>{box.dateCode}</span></>
           )}
         </h3>
+        {box.destinationCode && (
+          <span className={styles.boxDestinationBadge} title={`Tujuan box: ${box.destination}`}>
+            <MapPin size={11} /> Tujuan: {box.destinationCode}
+          </span>
+        )}
         {!availableAside && <div className={styles.boxContentMeta}>
           <span>Isi box</span>
           <strong>{box.shipmentCount}</strong>
@@ -312,7 +324,13 @@ export default function BoxCard({
                     <ListChecks size={13} /> Lihat Shipment
                   </button>
                 )}
-                {showMoreMenu && <BoxActionMenu box={box} onAction={onBoxAction} />}
+                {showMoreMenu && (
+                  <BoxActionMenu
+                    box={box}
+                    onAction={onBoxAction}
+                    showDestinationAction={showDestinationAction}
+                  />
+                )}
               </div>
             )}
           </div>

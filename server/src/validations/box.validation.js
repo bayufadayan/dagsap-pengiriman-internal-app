@@ -86,6 +86,7 @@ export const boxQuerySchema = z.object({
 
 export const createBoxSchema = z.object({
   location_id: z.string().uuid('ID lokasi tidak valid'),
+  destination_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
   box_date: dateOnlySchema,
   name: optionalBoxNameSchema,
   notes: nullableStringSchema,
@@ -118,6 +119,7 @@ export const updateBoxSchema = z.object({
   code: z.string().trim().min(2, 'Kode box minimal 2 karakter').max(80).optional(),
   name: nullableBoxNameSchema,
   location_id: optionalUuidSchema('ID lokasi tidak valid'),
+  destination_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
   box_date: dateOnlySchema.optional(),
   status: z.enum(Object.values(BOXES_STATUS)).optional(),
   locked_at: nullableDateTimeSchema,

@@ -136,7 +136,7 @@ export default function PicCompletedBoxHistoryPage() {
       <main className={`${styles.page} ${styles.historyPage}`}>
         <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <Link to="/pic/boxes2" className={styles.historyBackLink}>
+        <Link to="/pic/boxes" className={styles.historyBackLink}>
           <ArrowLeft size={16} /> Kembali ke Kelola Box
         </Link>
 
@@ -240,7 +240,7 @@ export default function PicCompletedBoxHistoryPage() {
             onClose={() => setShipmentListBox(null)}
             onViewDetail={(box) => {
               setShipmentListBox(null);
-              navigate(`/pic/boxes2/${box.id}`);
+              navigate(`/pic/boxes/${box.id}`);
             }}
           />
         )}

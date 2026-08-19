@@ -77,6 +77,7 @@ function BoxSection({
   onUnloadShipments,
   highlightCards = false,
   showMoreMenu = false,
+  showDestinationAction = false,
   onBoxAction,
   headerAction,
   footer,
@@ -101,6 +102,7 @@ function BoxSection({
             onUnloadShipments={onUnloadShipments}
             highlighted={highlightCards || item.status === "arrived"}
             showMoreMenu={showMoreMenu}
+            showDestinationAction={showDestinationAction}
             onBoxAction={onBoxAction}
           />
         ))}
@@ -224,6 +226,7 @@ export function LocationPanel({
         onAddShipment={onOpenShipmentQueue}
         onViewShipments={onBoxClick}
         showMoreMenu
+        showDestinationAction={enableDriverAssignment}
         onBoxAction={onBoxAction}
         headerAction={(
           <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
@@ -242,6 +245,7 @@ export function LocationPanel({
         showViewShipmentAction
         onViewShipments={onBoxClick}
         showMoreMenu
+        showDestinationAction={enableDriverAssignment}
         onBoxAction={onBoxAction}
       />}
       {!isLoading && !errorMessage && <BoxSection
@@ -253,6 +257,7 @@ export function LocationPanel({
         showViewShipmentAction
         onViewShipments={onBoxClick}
         showMoreMenu
+        showDestinationAction={enableDriverAssignment}
         onBoxAction={onBoxAction}
         footer={(
           <div className={styles.boxHistoryLinkRow}>

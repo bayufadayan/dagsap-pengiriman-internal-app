@@ -10,6 +10,11 @@ export default (sequelize, DataTypes) => {
         as: 'location',
       });
 
+      Box.belongsTo(models.Location, {
+        foreignKey: 'destination_location_id',
+        as: 'destinationLocation',
+      });
+
       Box.hasMany(models.BoxShipment, {
         foreignKey: 'box_id',
         as: 'boxShipments',
@@ -54,6 +59,10 @@ export default (sequelize, DataTypes) => {
       location_id: {
         type: DataTypes.UUID,
         allowNull: false,
+      },
+      destination_location_id: {
+        type: DataTypes.UUID,
+        allowNull: true,
       },
       box_date: {
         type: DataTypes.DATEONLY,

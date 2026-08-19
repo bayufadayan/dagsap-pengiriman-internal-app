@@ -69,8 +69,36 @@ function normalizeShipment(entry) {
   };
 }
 
+export async function getIncomingBoxShipmentsRequest(boxId) {
+  const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
+    params: { active_only: true },
+  });
+  const entries = response.data?.data?.box_shipments || [];
+
+  return entries.map(normalizeShipment);
+}
+
+export async function unloadIncomingTripRequest(tripId, boxCode) {
+  const response = await axiosInstance.post(`/driver-trips/${tripId}/unload`, {
+    unload_all: true,
+    notes: `Box ${boxCode} dikonfirmasi PIC di lokasi tujuan. Semua shipment dikeluarkan dari box.`,
+  });
+
+  return response.data?.data;
+}
+
+export async function completeIncomingTripRequest(tripId) {
+  const response = await axiosInstance.post(`/driver-trips/${tripId}/complete`, {
+    notes: "Seluruh shipment telah dikonfirmasi dan dikeluarkan oleh PIC di lokasi tujuan.",
+  });
+
+  return response.data?.data;
+}
+
 function normalizeIncomingBox(trip) {
   const box = trip?.box || {};
+  const boxDestination = box?.destinationLocation || box?.destination_location;
+  const tripDestination = trip?.toLocation || trip?.to_location;
   const boxShipments = box?.boxShipments || box?.box_shipments || [];
   const activeShipments = boxShipments.filter((item) => !item?.removed_at);
   const tripStatus = String(trip?.status || "departed").toLowerCase();
@@ -81,7 +109,7 @@ function normalizeIncomingBox(trip) {
   };
   const shipmentEntries = tripStatus === "completed" ? boxShipments : activeShipments;
   const origin = trip?.fromLocation?.name || trip?.from_location?.name || box?.location?.name || "Lokasi asal";
-  const destination = trip?.toLocation?.name || trip?.to_location?.name || "Lokasi tujuan";
+  const destination = boxDestination?.name || tripDestination?.name || "Lokasi tujuan";
 
   return {
     ...box,
@@ -94,6 +122,7 @@ function normalizeIncomingBox(trip) {
     dateCode: String(box.box_date || "").replaceAll("-", "").slice(2),
     origin,
     destination,
+    destinationCode: boxDestination?.code || tripDestination?.code || "",
     driverId: trip?.driver?.id || trip?.driver_id,
     driverName: trip?.driver?.name || "Driver belum tersedia",
     updatedAt: formatDateTime(trip.completed_at || trip.arrived_at || trip.departed_at || trip.updated_at),

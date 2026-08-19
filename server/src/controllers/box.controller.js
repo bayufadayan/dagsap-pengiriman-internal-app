@@ -115,7 +115,7 @@ export const updateBoxById = asyncHandler(async (req, res) => {
   const { id } = boxIdParamSchema.parse(req.params);
   const validatedData = updateBoxSchema.parse(req.body);
 
-  const box = await updateBoxByIdService(id, validatedData);
+  const box = await updateBoxByIdService(id, validatedData, { actor: req.user });
 
   return res.status(200).json({
     success: true,

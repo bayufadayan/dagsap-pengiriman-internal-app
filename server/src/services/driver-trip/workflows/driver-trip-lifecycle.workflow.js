@@ -1,6 +1,7 @@
 import {
   BOXES_STATUS,
   DRIVER_TRIP_STATUS,
+  PICKUP_ASSIGNMENT_MODE,
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
@@ -115,6 +116,26 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
 
     const destinationLocationId =
       payload.to_location_id || driverTrip.to_location_id;
+
+    const sourceLocation = await Location.findByPk(driverTrip.from_location_id, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!sourceLocation) {
+      throw new AppError('Lokasi asal trip tidak ditemukan', 404);
+    }
+
+    if (
+      sourceLocation.pickup_assignment_mode === PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED &&
+      payload.to_location_id &&
+      payload.to_location_id !== driverTrip.to_location_id
+    ) {
+      throw new AppError(
+        'Lokasi tujuan trip yang ditentukan PIC tidak dapat diubah driver',
+        409
+      );
+    }
 
     if (!destinationLocationId) {
       throw new AppError('Lokasi tujuan wajib dipilih sebelum pickup', 400);

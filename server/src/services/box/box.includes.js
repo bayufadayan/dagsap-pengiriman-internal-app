@@ -34,6 +34,7 @@ export const boxAttributes = [
   'code',
   'name',
   'location_id',
+  'destination_location_id',
   'box_date',
   'status',
   'img_qrcode_url',
@@ -129,6 +130,12 @@ export const boxListInclude = [
     attributes: boxListLocationAttributes,
   },
   {
+    model: Location,
+    as: 'destinationLocation',
+    attributes: boxListLocationAttributes,
+    required: false,
+  },
+  {
     model: DriverTrip,
     as: 'driverTrip',
     attributes: driverTripAttributes,
@@ -138,6 +145,7 @@ export const boxListInclude = [
 
 export const boxDetailInclude = [
   createLocationInclude('location'),
+  createLocationInclude('destinationLocation', { required: false }),
   {
     model: DriverTrip,
     as: 'driverTrip',
@@ -223,6 +231,7 @@ export const openBoxShipmentInclude = [
 
 export const boxLocationInclude = [
   createLocationInclude('location', { required: false }),
+  createLocationInclude('destinationLocation', { required: false }),
 ];
 
 export const boxShipmentCollectionInclude = [

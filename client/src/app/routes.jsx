@@ -14,7 +14,7 @@ import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
  
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
-import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
+// import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
@@ -30,10 +30,10 @@ import DetailDriverTripPage from "@/features/driver-trips/pages/DetailDriverTrip
 import DriverScanPage from "@/features/driver-trips/pages/DriverScanPage";
 import DriverBoxHistoryPage from "@/features/boxes/pages/DriverBoxHistoryPage";
 import DriverBoxDetailPage from "@/features/boxes/pages/DriverBoxDetailPage";
-import PicBoxesPage from "@/features/boxes/pages/PicBoxesPage";
+// import PicBoxesPage from "@/features/boxes/pages/PicBoxesPage";
 import PicBoxDetailPage from "@/features/boxes/pages/PicBoxDetailPage";
-import PicIncomingBoxPage from "@/features/boxes/pages/PicIncomingBoxPage";
-import PicIncomingBoxDetailPage from "@/features/boxes/pages/PicIncomingBoxDetailPage";
+// import PicIncomingBoxPage from "@/features/boxes/pages/PicIncomingBoxPage";
+// import PicIncomingBoxDetailPage from "@/features/boxes/pages/PicIncomingBoxDetailPage";
 
 import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
 import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
@@ -41,8 +41,8 @@ import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
 import AdminDriverTripsPage from "@/features/admin/pages/AdminDriverTripsPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
 import PlaceHolderPage from "./pages/PlaceHolderPage";
-import PicScanPage from "@/features/boxes/pages/PicScanPage";
-import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
+// import PicScanPage from "@/features/boxes/pages/PicScanPage";
+// import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
 import PicManageBoxPage from "@/features/boxes/pages/new/PicManageBoxPage";
 import PicCompletedBoxHistoryPage from "@/features/boxes/pages/new/PicCompletedBoxHistoryPage";
 
@@ -108,18 +108,19 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
             <Route path="/pic" element={<Navigate to="/pic/dashboard" replace />} />
-            <Route path="/pic/dashboard" element={<PicDashboardPage />} />
-            <Route path="/pic/boxes" element={<PicBoxesPage />} />
+            {/* <Route path="/pic/dashboard" element={<PicDashboardPage />} /> */}
+            <Route path="/pic/dashboard" element={<Navigate to="/pic/boxes" replace />} />
+            {/* <Route path="/pic/boxes-legacy" element={<PicBoxesPage />} />
+            <Route path="/pic/boxes-legacy/:id" element={<PicBoxDetailPage />} /> */}
+            <Route path="/pic/boxes" element={<PicManageBoxPage />} />
+            <Route path="/pic/boxes/history" element={<PicCompletedBoxHistoryPage />} />
             <Route path="/pic/boxes/:id" element={<PicBoxDetailPage />} />
-            <Route path="/pic/boxes2" element={<PicManageBoxPage />} />
-            <Route path="/pic/boxes2/history" element={<PicCompletedBoxHistoryPage />} />
-            <Route path="/pic/boxes2/:id" element={<PicBoxDetailPage />} />
 
-            <Route path="/pic/incoming-box" element={<PicIncomingBoxPage />} />
-            <Route path="/pic/incoming-box/:id" element={<PicIncomingBoxDetailPage />} />
+            {/* <Route path="/pic/incoming-box" element={<PicIncomingBoxPage />} />
+            <Route path="/pic/incoming-box/:id" element={<PicIncomingBoxDetailPage />} /> */}
 
-            <Route path="/pic/scan" element={<PicScanPage />} />
-            <Route path="/pic/scan/run" element={<PicScanExecutePage />} />
+            {/* <Route path="/pic/scan" element={<PicScanPage />} />
+            <Route path="/pic/scan/run" element={<PicScanExecutePage />} /> */}
 
             <Route path="/pic/me" element={<MyProfile navItems={NAV_ITEMS_PIC} />} />
           </Route>

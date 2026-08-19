@@ -948,7 +948,7 @@ export default function PicDashboardPage() {
               </div>
 
               <div className="col-12 col-lg-4">
-                <div className="position-sticky" style={{ top: 24 }}>
+                <div className="position-sticky d-none" style={{ top: 24 }}>
                   <SoftCard>
                     <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 

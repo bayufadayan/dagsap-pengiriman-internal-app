@@ -8,15 +8,30 @@ function getLocalDate() {
   return `${year}-${month}-${day}`;
 }
 
-export async function createBoxRequest(locationId, name) {
+export async function createBoxRequest(locationId, name, destinationLocationId) {
   const normalizedName = name?.trim();
   const response = await axiosInstance.post("/boxes", {
     location_id: locationId,
+    ...(destinationLocationId ? { destination_location_id: destinationLocationId } : {}),
     box_date: getLocalDate(),
     ...(normalizedName ? { name: normalizedName } : {}),
   });
 
   return response.data?.data;
+}
+
+export async function getBoxDestinationLocationsRequest(locationId) {
+  const response = await axiosInstance.get("/locations/search", {
+    params: {
+      q: "",
+      ...(locationId ? { exclude: locationId } : {}),
+    },
+  });
+
+  const payload = response.data?.data;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.rows)) return payload.rows;
+  return [];
 }
 
 export async function updateBoxNameRequest(boxId, name) {
@@ -25,6 +40,14 @@ export async function updateBoxNameRequest(boxId, name) {
   });
 
   return response.data;
+}
+
+export async function updateBoxDestinationRequest(boxId, destinationLocationId) {
+  const response = await axiosInstance.patch(`/boxes/${boxId}`, {
+    destination_location_id: destinationLocationId,
+  });
+
+  return response.data?.data;
 }
 
 export async function getActiveBoxShipmentsRequest(boxId) {

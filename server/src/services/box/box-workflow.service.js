@@ -131,6 +131,28 @@ export const createBoxService = async (payload, options = {}) => {
       payload.location_id,
       transaction
     );
+    const destinationLocationId = payload.destination_location_id || null;
+
+    if (
+      location.pickup_assignment_mode === PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED &&
+      !destinationLocationId
+    ) {
+      throw new AppError(
+        'Lokasi tujuan box wajib dipilih untuk mode assignment oleh PIC',
+        400
+      );
+    }
+
+    if (destinationLocationId === location.id) {
+      throw new AppError(
+        'Lokasi tujuan box tidak boleh sama dengan lokasi asal',
+        400
+      );
+    }
+
+    if (destinationLocationId) {
+      await validateActiveLocation(destinationLocationId, transaction);
+    }
     const boxDate = payload.box_date;
 
     const sequenceNumber = await getNextCodeSequence({
@@ -152,6 +174,7 @@ export const createBoxService = async (payload, options = {}) => {
         code,
         name: payload.name || generateDefaultBoxName(sequenceNumber, boxDate),
         location_id: payload.location_id,
+        destination_location_id: destinationLocationId,
         box_date: boxDate,
         status: BOXES_STATUS.OPEN,
         img_qrcode_url,
@@ -708,7 +731,24 @@ export const assignDriverService = async (boxId, actor, payload) => {
         );
       }
 
-      if (payload.to_location_id === box.location_id) {
+      const destinationLocationId =
+        box.destination_location_id || payload.to_location_id;
+
+      if (!destinationLocationId) {
+        throw new AppError('Lokasi tujuan box belum ditentukan', 400);
+      }
+
+      if (
+        box.destination_location_id &&
+        payload.to_location_id !== box.destination_location_id
+      ) {
+        throw new AppError(
+          'Lokasi tujuan assignment harus sama dengan tujuan box',
+          409
+        );
+      }
+
+      if (destinationLocationId === box.location_id) {
         throw new AppError(
           'Lokasi tujuan tidak boleh sama dengan lokasi asal',
           400
@@ -717,7 +757,7 @@ export const assignDriverService = async (boxId, actor, payload) => {
 
       const destinationLocation = await Location.findOne({
         where: {
-          id: payload.to_location_id,
+          id: destinationLocationId,
           is_active: true,
         },
         transaction,
