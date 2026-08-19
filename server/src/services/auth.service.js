@@ -19,7 +19,7 @@ export const loginService = async ({ identifier, password }) => {
   if (!(await bcrypt.compare(password, user.password))) throw new AppError('Invalid email/employee_id or password', 401);
 
   const locationDetails = await Location.findByPk(user.default_location_id, {
-    attributes: ['id', 'name', 'code'],
+    attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
   });
 
   const userRolesData = await UserRole.findAll({
@@ -60,7 +60,7 @@ export const refreshSessionService = async (token) => {
     if (!user.is_active) throw new AppError('Akun tidak aktif', 403);
 
     const locationDetails = await Location.findByPk(user.default_location_id, {
-      attributes: ['id', 'name', 'code'],
+      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
     });
 
     const userRolesData = await UserRole.findAll({
@@ -263,7 +263,7 @@ export const switchRoleService = async (userId, requestedRole) => {
   }
 
   const locationDetails = await Location.findByPk(user.default_location_id, {
-    attributes: ['id', 'name', 'code'],
+    attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
   });
 
   const tokenPayload = {

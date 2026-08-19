@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { ROLE, SHIPMENT_STATUS } from '#constants/enums.constants';
 
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
@@ -17,7 +18,14 @@ import {
   trackingTimelineInclude,
 } from './shipment.includes.js';
 
-const { Shipment, ShipmentTracking, DeliveryProof } = db;
+const { Shipment, ShipmentTracking, DeliveryProof, User } = db;
+
+const BOX_QUEUE_STATUSES = [
+  SHIPMENT_STATUS.PENDING,
+  SHIPMENT_STATUS.AT_ORIGIN,
+  SHIPMENT_STATUS.AT_LOCATION,
+  SHIPMENT_STATUS.RETURN_REQUESTED,
+];
 
 /**
  * Functions:
@@ -110,6 +118,77 @@ export const getMyIncomingShipmentsService = (userId, query) =>
     relationField: 'recipient_id',
     query,
   });
+
+const resolveBoxQueueLocationId = async (actor, requestedLocationId) => {
+  if (actor?.role === ROLE.SUPER_ADMIN) {
+    if (!requestedLocationId) {
+      throw new AppError('location_id wajib diisi oleh super admin', 400);
+    }
+    return requestedLocationId;
+  }
+
+  const pic = await User.findOne({
+    where: { id: actor?.id, is_active: true },
+    attributes: ['default_location_id'],
+  });
+
+  if (!pic) {
+    throw new AppError('Data PIC tidak ditemukan atau tidak aktif', 404);
+  }
+
+  if (!pic.default_location_id) {
+    throw new AppError('PIC belum memiliki lokasi default', 400);
+  }
+
+  return pic.default_location_id;
+};
+
+export const getBoxQueueShipmentsService = async (actor, query) => {
+  const locationId = await resolveBoxQueueLocationId(
+    actor,
+    query.location_id
+  );
+  const { page, limit, q } = query;
+  const offset = (page - 1) * limit;
+
+  const { rows, count } = await Shipment.findAndCountAll({
+    where: {
+      [Op.and]: [
+        buildShipmentWhere({ q }),
+        {
+          current_location_id: locationId,
+          current_box_id: { [Op.is]: null },
+          current_driver_trip_id: { [Op.is]: null },
+          status: { [Op.in]: BOX_QUEUE_STATUSES },
+        },
+      ],
+    },
+    include: shipmentListInclude,
+    distinct: true,
+    order: [['created_at', 'DESC']],
+    limit,
+    offset,
+  });
+
+  const queueRows = rows.map((shipment) => {
+    const plainShipment = shipment.get({ plain: true });
+    const canEnterBox =
+      plainShipment.destination_location_id !== locationId;
+
+    return {
+      ...plainShipment,
+      queue_type: canEnterBox ? 'ready_for_box' : 'ready_to_receive',
+      can_enter_box: canEnterBox,
+    };
+  });
+
+  return {
+    location_id: locationId,
+    ready_for_box: queueRows.filter((item) => item.can_enter_box),
+    ready_to_receive: queueRows.filter((item) => !item.can_enter_box),
+    pagination: buildPagination({ page, limit, totalData: count }),
+  };
+};
 
 // ======================================================
 // DETAIL QUERIES

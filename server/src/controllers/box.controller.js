@@ -10,6 +10,7 @@ import {
   openBoxQuerySchema,
   boxShipmentsQuerySchema,
   removeShipmentFromBoxSchema,
+  assignDriverSchema,
 } from '#validations/box.validation';
 import {
   searchBoxesService,
@@ -24,6 +25,9 @@ import {
   getBoxShipmentsService,
   removeShipmentFromBoxService,
   getIncomingBoxesService,
+  assignDriverService,
+  unlockBoxService,
+  cancelDriverAssignmentService,
 } from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
@@ -177,7 +181,9 @@ export const getIncomingBoxes = asyncHandler(async (req, res) => {
   const validatedQuery = searchBoxQuerySchema.parse(req.query);
 
   const locationId =
-    validatedQuery.location_id || req.user?.default_location_id || req.user?.location_id;
+    validatedQuery.location_id ||
+    req.user?.default_location_id ||
+    req.user?.location_id;
 
   const boxes = await getIncomingBoxesService({
     ...validatedQuery,
@@ -188,5 +194,39 @@ export const getIncomingBoxes = asyncHandler(async (req, res) => {
     success: true,
     message: 'Daftar box incoming berhasil diambil',
     data: boxes,
+  });
+});
+
+export const assignDriver = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const validatedData = assignDriverSchema.parse(req.body);
+  const result = await assignDriverService(id, req.user, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Driver berhasil ditugaskan ke box',
+    data: result,
+  });
+});
+
+export const unlockBox = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const result = await unlockBoxService(id, req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dibuka',
+    data: result,
+  });
+});
+
+export const cancelDriverAssignment = asyncHandler(async (req, res) => {
+  const { id } = boxIdParamSchema.parse(req.params);
+  const result = await cancelDriverAssignmentService(id, req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Penugasan driver berhasil dibatalkan',
+    data: result,
   });
 });

@@ -9,6 +9,9 @@ import {
   unloadDriverTripSchema,
   completeDriverTripSchema,
   updateDriverTripSchema,
+  pickupCancellationRequestIdParamSchema,
+  requestPickupCancellationSchema,
+  reviewPickupCancellationSchema,
 } from '#validations/driver-trip.validation';
 import {
   searchDriverTripsService,
@@ -28,6 +31,10 @@ import {
 
 import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
 import { locationFlowTypeCheckService } from '#services/location.service';
+import {
+  requestPickupCancellationService,
+  reviewPickupCancellationService,
+} from '#services/pickup-cancellation.service';
 
 export const searchDriverTrips = asyncHandler(async (req, res) => {
   const validatedQuery = searchDriverTripQuerySchema.parse(req.query);
@@ -179,6 +186,33 @@ export const getDriverTripShipments = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar shipment dalam trip driver berhasil diambil',
+    data: result,
+  });
+});
+
+export const requestPickupCancellation = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const validatedData = requestPickupCancellationSchema.parse(req.body);
+  const result = await requestPickupCancellationService(id, req.user, validatedData);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Pengajuan pembatalan pickup berhasil dikirim ke PIC',
+    data: result,
+  });
+});
+
+export const reviewPickupCancellation = asyncHandler(async (req, res) => {
+  const { requestId } = pickupCancellationRequestIdParamSchema.parse(req.params);
+  const validatedData = reviewPickupCancellationSchema.parse(req.body);
+  const result = await reviewPickupCancellationService(requestId, req.user, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message:
+      validatedData.decision === 'approved'
+        ? 'Pembatalan pickup disetujui dan box siap ditugaskan kembali'
+        : 'Pengajuan pembatalan pickup ditolak',
     data: result,
   });
 });

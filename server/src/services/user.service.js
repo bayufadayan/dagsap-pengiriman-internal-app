@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { ROLE } from '#constants/enums.constants';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
@@ -12,7 +13,7 @@ const USER_LIST_INCLUDE = [
   {
     model: Location,
     as: 'defaultLocation',
-    attributes: ['id', 'name', 'code', 'address'],
+    attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
     required: false,
   },
   {
@@ -47,7 +48,7 @@ const serializeUser = (model) => {
     : [];
   const roles = [
     ...new Set(
-      [plainUser.role, ...userRoles.map((item) => item.role)].filter(Boolean),
+      [plainUser.role, ...userRoles.map((item) => item.role)].filter(Boolean)
     ),
   ];
 
@@ -56,6 +57,34 @@ const serializeUser = (model) => {
     roles,
     userRoles,
   };
+};
+
+const resolveDriverLocationId = async (actor, requestedLocationId) => {
+  if (actor.role === ROLE.SUPER_ADMIN) {
+    return requestedLocationId || null;
+  }
+
+  if (actor.role !== ROLE.PIC) {
+    throw new AppError('Anda tidak berhak melihat daftar driver', 403);
+  }
+
+  const pic = await User.findOne({
+    where: {
+      id: actor.id,
+      is_active: true,
+    },
+    attributes: ['default_location_id'],
+  });
+
+  if (!pic) {
+    throw new AppError('Data PIC tidak ditemukan atau tidak aktif', 404);
+  }
+
+  if (!pic.default_location_id) {
+    throw new AppError('PIC belum memiliki lokasi default', 400);
+  }
+
+  return pic.default_location_id;
 };
 
 export const getProfileService = async (userId) => {
@@ -83,10 +112,10 @@ export const getProfileService = async (userId) => {
 
   const [defaultLocation, authLocation, userRolesData] = await Promise.all([
     Location.findByPk(plainUser.default_location_id, {
-      attributes: ['id', 'name', 'code', 'address'],
+      attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
     }),
     Location.findByPk(plainUser.default_location_id, {
-      attributes: ['id', 'name', 'code'],
+      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
     }),
     UserRole.findAll({
       where: { user_id: plainUser.id },
@@ -98,8 +127,8 @@ export const getProfileService = async (userId) => {
   const roles = [
     ...new Set(
       [plainUser.role, ...userRolesData.map((item) => item.role)].filter(
-        Boolean,
-      ),
+        Boolean
+      )
     ),
   ];
 
@@ -187,7 +216,7 @@ export const searchUsersService = async ({
       {
         model: Location,
         as: 'defaultLocation',
-        attributes: ['id', 'name', 'code', 'address'],
+        attributes: ['id', 'name', 'code', 'address', 'pickup_assignment_mode'],
       },
       {
         model: UserRole,
@@ -202,6 +231,44 @@ export const searchUsersService = async ({
   });
 
   return users.map(serializeUser);
+};
+
+export const getDriversByPicLocationService = async (
+  actor,
+  { location_id: requestedLocationId } = {}
+) => {
+  const locationId = await resolveDriverLocationId(actor, requestedLocationId);
+
+  return User.findAll({
+    where: {
+      is_active: true,
+      ...(locationId ? { default_location_id: locationId } : {}),
+    },
+    attributes: [
+      'id',
+      'employee_id',
+      'name',
+      'phone',
+      'position',
+      'default_location_id',
+    ],
+    include: [
+      {
+        model: UserRole,
+        as: 'userRoles',
+        attributes: [],
+        required: true,
+        where: { role: ROLE.DRIVER },
+      },
+      {
+        model: Location,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
+        required: Boolean(locationId),
+      },
+    ],
+    order: [['name', 'ASC']],
+  });
 };
 
 export const getAllUsersService = async ({

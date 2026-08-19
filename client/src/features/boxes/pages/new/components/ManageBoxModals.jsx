@@ -1,0 +1,604 @@
+import {
+  AlertTriangle,
+  Box,
+  Check,
+  CheckCircle2,
+  Clock3,
+  Info,
+  LockKeyhole,
+  LoaderCircle,
+  MapPin,
+  ListChecks,
+  PackageCheck,
+  PencilLine,
+  QrCode,
+  RefreshCcw,
+  Route,
+  Save,
+  Truck,
+  Trash2,
+  Unlock,
+  UserRoundCheck,
+  X,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { DriverAvatar } from "./DriverRoster";
+import styles from "../PicManageBoxPage.module.css";
+
+const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
+
+function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleEscape(event) {
+      if (event.key === "Escape") onClose();
+    }
+
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div className={styles.modalBackdrop} onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section
+        className={styles.modalCard}
+        style={{ maxWidth }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className={`airmail-stripe ${styles.modalStripe}`} />
+        {children}
+      </section>
+    </div>
+  );
+}
+
+function ModalHeader({ icon: Icon, eyebrow, title, description, onClose, titleId }) {
+  return (
+    <header className={styles.modalHeader}>
+      <div className={styles.modalHeadingIcon}>
+        <Icon size={20} />
+      </div>
+      <div>
+        {eyebrow && <span>{eyebrow}</span>}
+        <h2 id={titleId}>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      <button type="button" className={styles.modalClose} onClick={onClose} aria-label="Tutup modal">
+        <X size={17} />
+      </button>
+    </header>
+  );
+}
+
+function SummaryMetric({ icon: Icon, label, value }) {
+  return (
+    <div className={styles.summaryMetric}>
+      <Icon size={17} />
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+export function DriverAssignmentModal({
+  box,
+  drivers,
+  assignedDriver,
+  isLoading = false,
+  isSubmitting = false,
+  errorMessage = "",
+  onRefresh,
+  onClose,
+  onAssignDriver,
+}) {
+  const [selectedDriverId, setSelectedDriverId] = useState(assignedDriver?.id || "");
+  const availableDrivers = drivers.filter((driver) => driver.status === "available");
+
+  function handleConfirm() {
+    const driver = drivers.find((item) => item.id === selectedDriverId);
+    if (driver) onAssignDriver(box, driver);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={620} titleId="assign-driver-title">
+      <ModalHeader
+        icon={UserRoundCheck}
+        title="Pilih driver di lokasi"
+        description={`Tugaskan driver yang akan bertanggung jawab membawa ${box.code}.`}
+        onClose={onClose}
+        titleId="assign-driver-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.assignmentBoxInfo}>
+          <span className={styles.boxChoiceIcon}><Box size={18} /></span>
+          <div>
+            <strong>{getBoxDisplayName(box)} {box.dateCode}</strong>
+            <small>{box.code} · {box.shipmentCount} shipment</small>
+          </div>
+        </div>
+
+        {isLoading && (
+          <div className={styles.driverAssignmentState}><LoaderCircle size={20} className="spin" /> Memuat driver...</div>
+        )}
+        {!isLoading && errorMessage && (
+          <div className={styles.driverAssignmentState}>
+            <AlertTriangle size={20} />
+            <span>{errorMessage}</span>
+            <button type="button" onClick={onRefresh}><RefreshCcw size={14} /> Muat ulang</button>
+          </div>
+        )}
+        {!isLoading && !errorMessage && <div className={styles.driverAssignmentGrid}>
+          {availableDrivers.map((driver) => {
+            const selected = selectedDriverId === driver.id;
+
+            return (
+              <button
+                key={driver.id}
+                type="button"
+                className={`${styles.driverAssignmentCard} ${selected ? styles.driverPickerSelected : ""}`}
+                onClick={() => setSelectedDriverId(driver.id)}
+                disabled={isSubmitting}
+              >
+                <DriverAvatar driver={driver} />
+                <strong>{driver.name}</strong>
+                {selected && <CheckCircle2 className={styles.driverSelectionCheck} size={18} />}
+              </button>
+            );
+          })}
+          {availableDrivers.length === 0 && (
+            <div className={styles.driverAssignmentEmpty}>Tidak ada driver yang tersedia di lokasi ini.</div>
+          )}
+        </div>}
+      </div>
+
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.primaryButton} disabled={!selectedDriverId || isSubmitting} onClick={handleConfirm}>
+          <UserRoundCheck size={16} /> {isSubmitting ? "Menugaskan..." : "Konfirmasi driver"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssignDriver }) {
+  const [showDrivers, setShowDrivers] = useState(false);
+  const [selectedDriverId, setSelectedDriverId] = useState(assignedDriver?.id || "");
+  const availableDrivers = drivers.filter((driver) => driver.status === "available");
+
+  function handleConfirmDriver() {
+    const driver = drivers.find((item) => item.id === selectedDriverId);
+    if (driver) onAssignDriver(box, driver);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={720} titleId="box-summary-title">
+      <ModalHeader
+        icon={Box}
+        eyebrow="RINGKASAN BOX"
+        title={box.code}
+        description={`${getBoxDisplayName(box)} · ${box.date}`}
+        onClose={onClose}
+        titleId="box-summary-title"
+      />
+
+      <div className={styles.modalBody}>
+        {!showDrivers ? (
+          <>
+            <div className={styles.summaryHero}>
+              <div className={styles.summaryBoxIllustration}><Box size={32} /></div>
+              <div>
+                <span className={styles.summaryStatus}>{box.status.replaceAll("_", " ")}</span>
+                <h3>{getBoxDisplayName(box)}</h3>
+                <p><MapPin size={14} /> {box.origin ? `${box.origin} → ` : ""}{box.destination}</p>
+              </div>
+              <button type="button" className={styles.assignDriverButton} onClick={() => setShowDrivers(true)}>
+                <UserRoundCheck size={16} />
+                {assignedDriver || box.driverName ? "Ganti driver" : "Tugaskan driver"}
+              </button>
+            </div>
+
+            <div className={styles.summaryMetrics}>
+              <SummaryMetric icon={PackageCheck} label="Isi box" value={`${box.shipmentCount} shipment`} />
+              <SummaryMetric icon={Clock3} label="Update terakhir" value={box.eta || box.updatedAt} />
+              <SummaryMetric
+                icon={Truck}
+                label="Driver"
+                value={assignedDriver?.name || box.driverName || "Belum ditentukan"}
+              />
+            </div>
+
+            <div className={styles.summaryRoute}>
+              <Route size={17} />
+              <div><span>RUTE TUJUAN</span><strong>{box.destination}</strong></div>
+              <div><span>STATUS OPERASIONAL</span><strong>{box.status === "open" ? "Dapat menerima shipment" : "Siap diproses"}</strong></div>
+            </div>
+
+            <p className={styles.modalSectionLabel}>SHIPMENT DI DALAM BOX</p>
+            <div className={styles.summaryShipmentList}>
+              {box.shipments.map((shipment) => (
+                <div key={shipment.id}>
+                  <span className={styles.summaryShipmentIcon}><PackageCheck size={15} /></span>
+                  <div><strong>{shipment.code}</strong><small>{shipment.recipient} · {shipment.destination}</small></div>
+                  <Check size={15} />
+                </div>
+              ))}
+              {box.shipments.length === 0 && <div className={styles.summaryEmpty}>Belum ada shipment di dalam box.</div>}
+              {box.shipmentCount > box.shipments.length && (
+                <button type="button" className={styles.showMoreButton}>
+                  Lihat {box.shipmentCount - box.shipments.length} shipment lainnya
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className={styles.driverPicker}>
+            <div className={styles.driverPickerIntro}>
+              <UserRoundCheck size={21} />
+              <div><h3>Tugaskan driver</h3><p>Pilih driver yang akan bertanggung jawab membawa {box.code}.</p></div>
+            </div>
+            <div className={styles.driverPickerList}>
+              {availableDrivers.map((driver) => {
+                const selected = selectedDriverId === driver.id;
+                return (
+                  <button
+                    key={driver.id}
+                    type="button"
+                    className={selected ? styles.driverPickerSelected : ""}
+                    onClick={() => setSelectedDriverId(driver.id)}
+                  >
+                    <DriverAvatar driver={driver} />
+                    <span><strong>{driver.name}</strong><small>{driver.vehicle} · Tersedia di lokasi</small></span>
+                    {selected && <CheckCircle2 size={19} />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className={styles.modalFooter}>
+        {showDrivers ? (
+          <>
+            <button type="button" className={styles.secondaryButton} onClick={() => setShowDrivers(false)}>Kembali</button>
+            <button type="button" className={styles.primaryButton} disabled={!selectedDriverId} onClick={handleConfirmDriver}>
+              <UserRoundCheck size={16} /> Konfirmasi driver
+            </button>
+          </>
+        ) : (
+          <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        )}
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
+  const [name, setName] = useState(box?.name || "");
+  const normalizedName = name.trim();
+  const currentName = box?.name?.trim() || "";
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (normalizedName === currentName) return;
+    onSave(normalizedName || null);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="rename-box-title">
+      <ModalHeader
+        icon={PencilLine}
+        eyebrow="IDENTITAS BOX"
+        title="Ubah Nama Box"
+        description={`Atur nama yang mudah dikenali untuk ${box.code}.`}
+        onClose={onClose}
+        titleId="rename-box-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={styles.modalBody}>
+          <div className={styles.renameBoxCode}>{box.code}</div>
+          <label className={styles.renameBoxField}>
+            <span>Nama box</span>
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Masukkan nama box"
+              maxLength={120}
+              autoFocus
+            />
+            <small>Kosongkan nama jika ingin menampilkan status “Box belum diberi nama”.</small>
+          </label>
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isSubmitting || normalizedName === currentName}
+          >
+            <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Nama"}
+          </button>
+        </footer>
+      </form>
+    </ModalShell>
+  );
+}
+
+export function CreateBoxModal({ isSubmitting, onClose, onCreate }) {
+  const [name, setName] = useState("");
+  const normalizedName = name.trim();
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (normalizedName) onCreate(normalizedName);
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="create-box-title">
+      <ModalHeader
+        icon={Box}
+        title="Buat Box Baru"
+        onClose={onClose}
+        titleId="create-box-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={styles.modalBody}>
+          <label className={styles.renameBoxField}>
+            <span>Nama box <small>(opsional)</small></span>
+            <input
+              type="text"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Contoh: Box Operasional Pagi"
+              maxLength={120}
+              autoFocus
+              disabled={isSubmitting}
+            />
+            <small className={styles.modalInfoHint}>
+              <Info size={14} />
+              Anda dapat melewati ini, dan nama akan dibuat sistem secara otomatis
+            </small>
+          </label>
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button
+            type="button"
+            className={styles.secondaryButton}
+            onClick={() => onCreate(null)}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Membuat..." : "Lewati"}
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isSubmitting || !normalizedName}
+          >
+            <PackageCheck size={16} /> {isSubmitting ? "Membuat..." : "Buat Box"}
+          </button>
+        </footer>
+      </form>
+    </ModalShell>
+  );
+}
+
+export function BoxQrModal({ box, qrUrl, onClose }) {
+  return (
+    <ModalShell onClose={onClose} maxWidth={520} titleId="box-qr-title">
+      <ModalHeader
+        icon={QrCode}
+        title="QR Code Box"
+        onClose={onClose}
+        titleId="box-qr-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.boxQrPreview}>
+          {qrUrl ? (
+            <img src={qrUrl} alt={`QR Code ${box.code}`} />
+          ) : (
+            <div><QrCode size={72} /><span>QR Code tidak tersedia</span></div>
+          )}
+        </div>
+        <div className={styles.boxQrDetails}>
+          <div><span>Nama box</span><strong>{getBoxDisplayName(box)}</strong></div>
+          <div><span>Kode box</span><strong>{box.code}</strong></div>
+        </div>
+      </div>
+
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.primaryButton} onClick={onClose}>Tutup</button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function ConfirmEmptyBoxModal({ box, shipmentCount, isSubmitting, onClose, onConfirm, onViewShipments }) {
+  const [reason, setReason] = useState("Dikosongkan oleh PIC dari halaman Kelola Box.");
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={520} titleId="empty-box-title">
+      <ModalHeader
+        icon={PackageCheck}
+        title="Kosongkan Box"
+        description="Semua shipment aktif akan dikeluarkan dari box ini."
+        onClose={onClose}
+        titleId="empty-box-title"
+      />
+      <div className={styles.modalBody}>
+        <button type="button" className={styles.boxActionLink} onClick={() => onViewShipments(box)}>
+          Lihat daftar shipment
+        </button>
+        <div className={styles.boxActionTarget}>
+          <span>{box.code}</span>
+          <strong>{shipmentCount} shipment aktif</strong>
+        </div>
+        <label className={styles.boxActionReason}>
+          <span>Alasan</span>
+          <textarea
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            maxLength={500}
+            disabled={isSubmitting}
+          />
+        </label>
+      </div>
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          onClick={() => onConfirm(reason.trim())}
+          disabled={isSubmitting || reason.trim().length < 3}
+        >
+          <PackageCheck size={16} /> {isSubmitting ? "Mengosongkan..." : "Kosongkan"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function ConfirmBoxStatusModal({ box, isSubmitting, onClose, onConfirm }) {
+  const isLocked = box.status === "locked";
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="box-status-title">
+      <ModalHeader
+        icon={isLocked ? Unlock : LockKeyhole}
+        title={isLocked ? "Buka Box" : "Kunci Box"}
+        description={isLocked ? "Box dapat menerima shipment kembali setelah dibuka." : "Box yang dikunci siap dijemput driver."}
+        onClose={onClose}
+        titleId="box-status-title"
+      />
+      <div className={styles.modalBody}>
+        <div className={styles.boxActionTarget}>
+          <span>{getBoxDisplayName(box)}</span>
+          <strong>{box.code}</strong>
+        </div>
+      </div>
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.primaryButton} onClick={onConfirm} disabled={isSubmitting}>
+          {isLocked ? <Unlock size={16} /> : <LockKeyhole size={16} />}
+          {isSubmitting ? "Memproses..." : isLocked ? "Buka Box" : "Kunci Box"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function ConfirmCancelAssignmentModal({ box, isSubmitting, onClose, onConfirm }) {
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="cancel-assignment-title">
+      <ModalHeader
+        icon={UserRoundCheck}
+        title="Batalkan penugasan"
+        description="Box tetap terkunci dan dapat ditugaskan kembali setelah pembatalan."
+        onClose={onClose}
+        titleId="cancel-assignment-title"
+      />
+      <div className={styles.modalBody}>
+        <div className={styles.boxActionTarget}>
+          <span>{box.code}</span>
+          <strong>Driver: {box.driverName}</strong>
+        </div>
+      </div>
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Kembali</button>
+        <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={isSubmitting}>
+          <X size={16} /> {isSubmitting ? "Membatalkan..." : "Batalkan penugasan"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function ConfirmDeleteBoxModal({ box, isSubmitting, onClose, onConfirm }) {
+  return (
+    <ModalShell onClose={onClose} maxWidth={500} titleId="delete-box-title">
+      <ModalHeader
+        icon={Trash2}
+        title="Hapus Box"
+        description="Box yang dihapus tidak dapat dikembalikan."
+        onClose={onClose}
+        titleId="delete-box-title"
+      />
+      <div className={styles.modalBody}>
+        <div className={styles.boxDeleteWarning}>
+          <AlertTriangle size={18} />
+          <span>Hapus <strong>{getBoxDisplayName(box)}</strong> ({box.code})?</span>
+        </div>
+      </div>
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={isSubmitting}>
+          <Trash2 size={16} /> {isSubmitting ? "Menghapus..." : "Hapus Box"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
+export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
+  const shipments = box?.shipments || [];
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={620} titleId="box-shipment-list-title">
+      <ModalHeader
+        icon={ListChecks}
+        eyebrow="DAFTAR SHIPMENT"
+        title={getBoxDisplayName(box)}
+        description={`${box.code} · ${box.shipmentCount} shipment`}
+        onClose={onClose}
+        titleId="box-shipment-list-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.boxShipmentModalList}>
+          {shipments.map((shipment, index) => (
+            <article key={shipment.id || shipment.code}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <strong>{shipment.code}</strong>
+                <small>{shipment.recipient} · {shipment.destination}</small>
+              </div>
+              <PackageCheck size={16} />
+            </article>
+          ))}
+
+          {shipments.length === 0 && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <ListChecks size={25} />
+              <span>Belum ada shipment di dalam box ini.</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <footer className={styles.modalFooter}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        <button type="button" className={styles.primaryButton} onClick={() => onViewDetail(box)}>
+          Lihat Detail Box
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}

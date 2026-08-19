@@ -22,6 +22,8 @@ export const locationAttributes = [
   'name',
   'code',
   'type',
+  'location_flow_type',
+  'pickup_assignment_mode',
   'address',
   'phone',
   'is_active',
@@ -30,6 +32,7 @@ export const locationAttributes = [
 export const boxAttributes = [
   'id',
   'code',
+  'name',
   'location_id',
   'box_date',
   'status',
@@ -74,6 +77,7 @@ const boxListLocationAttributes = [
   'type',
   'address',
   'location_flow_type',
+  'pickup_assignment_mode',
 ];
 
 // ======================================================
@@ -187,7 +191,7 @@ export const activeBoxShipmentReferenceInclude = [
   {
     model: Box,
     as: 'box',
-    attributes: ['id', 'code', 'status', 'location_id'],
+    attributes: ['id', 'code', 'name', 'status', 'location_id'],
     required: false,
   },
 ];

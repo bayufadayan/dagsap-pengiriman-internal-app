@@ -10,17 +10,20 @@ const booleanQuerySchema = z.preprocess((value) => {
 
 const nullableEmailSchema = z.preprocess(
   (value) => (value === '' ? null : value),
-  z.email({ error: 'Email wajib diisi dengan format yang valid' }).nullable().optional(),
+  z
+    .email({ error: 'Email wajib diisi dengan format yang valid' })
+    .nullable()
+    .optional()
 );
 
 const nullableUuidSchema = z.preprocess(
   (value) => (value === '' ? null : value),
-  z.string().uuid('ID tidak valid').nullable().optional(),
+  z.string().uuid('ID tidak valid').nullable().optional()
 );
 
 const nullablePhoneSchema = z.preprocess(
   (value) => (value === '' ? null : value),
-  z.string().max(30, 'Nomor HP maksimal 30 karakter').nullable().optional(),
+  z.string().max(30, 'Nomor HP maksimal 30 karakter').nullable().optional()
 );
 
 export const searchUserQuerySchema = z.object({
@@ -28,6 +31,13 @@ export const searchUserQuerySchema = z.object({
   location_id: z.string().trim().optional().default(''),
   role: z.enum(Object.values(ROLE)).optional(),
   exclude_self: booleanQuerySchema,
+});
+
+export const driverByLocationQuerySchema = z.object({
+  location_id: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().uuid('ID lokasi tidak valid').optional()
+  ),
 });
 
 export const updateProfileSchema = z.object({
@@ -58,7 +68,12 @@ export const userQuerySchema = z.object({
 export const updateUserByAdminSchema = z.object({
   employee_id: z.preprocess(
     (value) => (value === '' ? null : value),
-    z.string().trim().max(50, 'ID pegawai maksimal 50 karakter').nullable().optional(),
+    z
+      .string()
+      .trim()
+      .max(50, 'ID pegawai maksimal 50 karakter')
+      .nullable()
+      .optional()
   ),
   name: z
     .string()
@@ -67,11 +82,18 @@ export const updateUserByAdminSchema = z.object({
     .max(150, 'Nama maksimal 150 karakter')
     .optional(),
   email: nullableEmailSchema,
-  role: z.enum(Object.values(ROLE), { error: 'Role tidak terdaftar' }).optional(),
+  role: z
+    .enum(Object.values(ROLE), { error: 'Role tidak terdaftar' })
+    .optional(),
   phone: nullablePhoneSchema,
   position: z.preprocess(
     (value) => (value === '' ? null : value),
-    z.string().trim().max(100, 'Posisi maksimal 100 karakter').nullable().optional(),
+    z
+      .string()
+      .trim()
+      .max(100, 'Posisi maksimal 100 karakter')
+      .nullable()
+      .optional()
   ),
   default_location_id: nullableUuidSchema,
   is_active: z.boolean().optional(),

@@ -24,6 +24,7 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import ModalShell from "@/components/shared/ModalShell";
 
 function formatDate(value) {
   if (!value) return "-";
@@ -445,6 +446,145 @@ function BoxCard({ box, onClick }) {
   );
 }
 
+function PickupCancellationCard({ request, onReview }) {
+  return (
+    <div
+      className="tracking-row"
+      style={{ backgroundColor: "#fffaf8", border: "1px solid #e8c5bb", borderRadius: 8, padding: "1rem" }}
+    >
+      <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+        <div style={{ minWidth: 0 }}>
+          <div className="tracking-code mb-1">{safeText(request.trip_code, "PICKUP")}</div>
+          <h3 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.95rem" }}>
+            {safeText(request.box?.code, "Box")}
+          </h3>
+          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
+            Driver: {safeText(request.driver?.name)} · {formatDateTime(request.requested_at)}
+          </p>
+        </div>
+        <span className="status-stamp status-stamp--urgent">Menunggu review</span>
+      </div>
+
+      <div
+        className="body-font mb-3"
+        style={{ color: "var(--airmail-ink)", backgroundColor: "#fff", borderRadius: 7, padding: ".75rem", fontSize: ".82rem" }}
+      >
+        <div className="tracking-code mb-1">ALASAN DRIVER</div>
+        {safeText(request.reason)}
+      </div>
+
+      <div className="d-flex flex-column flex-sm-row gap-2">
+        <button
+          type="button"
+          onClick={() => onReview(request, "rejected")}
+          className="btn fw-semibold flex-fill d-flex align-items-center justify-content-center gap-2"
+          style={{ minHeight: 40, color: "#b43b3b", border: "1px solid #d9a69c", fontSize: ".8rem" }}
+        >
+          <XCircle size={15} /> Tolak
+        </button>
+        <button
+          type="button"
+          onClick={() => onReview(request, "approved")}
+          className="btn fw-semibold flex-fill d-flex align-items-center justify-content-center gap-2"
+          style={{ minHeight: 40, color: "#fff", backgroundColor: "#4f8a67", border: 0, fontSize: ".8rem" }}
+        >
+          <CheckCircle2 size={15} /> Setujui
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReviewCancellationModal({ target, decision, notes, onNotesChange, errorMessage, isLoading, onClose, onSubmit }) {
+  if (!target) return null;
+  const isApprove = decision === "approved";
+
+  return (
+    <ModalShell maxWidth={520} onClose={isLoading ? undefined : onClose}>
+      <div className="p-3 p-md-4">
+        <div className="d-flex align-items-start gap-3 mb-3">
+          <div
+            className="d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 8,
+              color: isApprove ? "#356b4a" : "#b43b3b",
+              backgroundColor: isApprove ? "#e7f4ec" : "rgba(180, 59, 59, 0.1)",
+            }}
+          >
+            {isApprove ? <CheckCircle2 size={20} /> : <XCircle size={20} />}
+          </div>
+          <div>
+            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
+              {isApprove ? "Setujui Pembatalan Pickup?" : "Tolak Pembatalan Pickup?"}
+            </h2>
+            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+              {isApprove
+                ? "Assignment driver akan dilepas dan box dapat langsung ditugaskan kembali."
+                : "Driver dapat kembali melanjutkan pickup setelah permintaan ditolak."}
+            </p>
+          </div>
+        </div>
+
+        <div className="d-flex flex-column gap-2 mb-3">
+          <InfoRow label="DRIVER" value={target.driver?.name} />
+          <InfoRow label="BOX" value={target.box?.code} />
+          <div className="tracking-row">
+            <div className="tracking-code mb-1">ALASAN</div>
+            <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: ".84rem", whiteSpace: "pre-wrap" }}>
+              {safeText(target.reason)}
+            </div>
+          </div>
+        </div>
+
+        <label className="tracking-code d-block mb-2" htmlFor="pickup-review-notes">
+          CATATAN PIC (OPSIONAL)
+        </label>
+        <textarea
+          id="pickup-review-notes"
+          value={notes}
+          onChange={(event) => onNotesChange(event.target.value)}
+          rows={3}
+          maxLength={1000}
+          disabled={isLoading}
+          className="form-control body-font"
+          placeholder="Tambahkan penjelasan keputusan untuk driver."
+          style={{ border: "1px solid #c3c6d6", borderRadius: 8, boxShadow: "none", fontSize: ".84rem" }}
+        />
+
+        {errorMessage && (
+          <p className="body-font mb-0 mt-2" style={{ color: "#c8482a", fontSize: ".8rem" }}>
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="d-flex flex-column flex-sm-row gap-2 mt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn fw-semibold flex-fill"
+            style={{ minHeight: 44, border: "1px solid #c3c6d6" }}
+          >
+            Kembali
+          </button>
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={isLoading}
+            className="btn fw-semibold flex-fill d-flex align-items-center justify-content-center gap-2"
+            style={{ minHeight: 44, color: "#fff", backgroundColor: isApprove ? "#4f8a67" : "#b43b3b", border: 0 }}
+          >
+            {isLoading ? <Loader2 size={15} className="spin" /> : isApprove ? <CheckCircle2 size={15} /> : <XCircle size={15} />}
+            Konfirmasi
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
 // variant "primary" dipakai untuk aksi utama (Scan Cepat) supaya menonjol
 // dan tidak perlu ada tombol duplikat lain di halaman.
 function QuickAction({ icon: Icon, label, description, onClick, variant = "default" }) {
@@ -561,6 +701,11 @@ export default function PicDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isError, setIsError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewDecision, setReviewDecision] = useState("");
+  const [reviewNotes, setReviewNotes] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [isReviewSubmitting, setIsReviewSubmitting] = useState(false);
 
   const fetchDashboard = useCallback(async ({ silent = false } = {}) => {
     try {
@@ -592,6 +737,7 @@ export default function PicDashboardPage() {
 
   const stats = dashboard?.stats || {};
   const activeBoxes = useMemo(() => getActiveBoxes(dashboard), [dashboard]);
+  const pickupCancellationRequests = dashboard?.pickup_cancellation_requests || dashboard?.pickupCancellationRequests || [];
 
   const locationName =
     dashboard?.location?.name ||
@@ -617,6 +763,34 @@ export default function PicDashboardPage() {
   const readyForBoxTotal = stats.ready_for_box ?? stats.readyForBox ?? 0;
   const shipmentAtLocationTotal = stats.shipment_at_location ?? stats.shipmentAtLocation ?? 0;
   const complaintsTotal = stats.complaints ?? stats.active_complaints ?? 0;
+
+  function handleOpenReview(request, decision) {
+    setReviewTarget(request);
+    setReviewDecision(decision);
+    setReviewNotes("");
+    setReviewError("");
+  }
+
+  async function handleSubmitReview() {
+    if (!reviewTarget?.id || !reviewDecision) return;
+    setIsReviewSubmitting(true);
+    setReviewError("");
+
+    try {
+      await axiosInstance.patch(`/driver-trips/cancellation-requests/${reviewTarget.id}/review`, {
+        decision: reviewDecision,
+        review_notes: reviewNotes.trim() || null,
+      });
+      setReviewTarget(null);
+      setReviewDecision("");
+      setReviewNotes("");
+      await fetchDashboard({ silent: true });
+    } catch (error) {
+      setReviewError(getErrorMessage(error));
+    } finally {
+      setIsReviewSubmitting(false);
+    }
+  }
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
@@ -739,6 +913,21 @@ export default function PicDashboardPage() {
                   </div>
                 </div>
 
+                {pickupCancellationRequests.length > 0 && (
+                  <SoftCard className="mb-4" style={{ borderLeft: "3px solid #c8482a" }}>
+                    <SectionTitle
+                      icon={MessageSquareWarning}
+                      title={`Pengajuan Pembatalan Pickup (${pickupCancellationRequests.length})`}
+                      description="Tinjau alasan driver sebelum box ditugaskan kembali."
+                    />
+                    <div className="d-flex flex-column gap-2">
+                      {pickupCancellationRequests.map((request) => (
+                        <PickupCancellationCard key={request.id} request={request} onReview={handleOpenReview} />
+                      ))}
+                    </div>
+                  </SoftCard>
+                )}
+
                 <SoftCard>
                   <SectionTitle
                     icon={Boxes}
@@ -818,6 +1007,24 @@ export default function PicDashboardPage() {
             </div>
           )}
         </div>
+
+        <ReviewCancellationModal
+          target={reviewTarget}
+          decision={reviewDecision}
+          notes={reviewNotes}
+          onNotesChange={setReviewNotes}
+          errorMessage={reviewError}
+          isLoading={isReviewSubmitting}
+          onClose={() => {
+            if (!isReviewSubmitting) {
+              setReviewTarget(null);
+              setReviewDecision("");
+              setReviewNotes("");
+              setReviewError("");
+            }
+          }}
+          onSubmit={handleSubmitReview}
+        />
       </div>
     </MainLayout>
   );

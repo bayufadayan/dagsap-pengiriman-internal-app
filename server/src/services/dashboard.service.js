@@ -5,10 +5,20 @@ import {
   SHIPMENT_STATUS,
   DRIVER_TRIP_STATUS,
   BOXES_STATUS,
+  PICKUP_CANCELLATION_STATUS,
 } from '#constants/enums.constants';
 import { AppError } from '#errors/app.error';
 
-const { Shipment, Location, Complaint, User, DriverTrip, Box, BoxShipment } = db;
+const {
+  Shipment,
+  Location,
+  Complaint,
+  User,
+  DriverTrip,
+  Box,
+  BoxShipment,
+  PickupCancellationRequest,
+} = db;
 
 const locationAttributes = ['id', 'name', 'code'];
 
@@ -377,6 +387,7 @@ const mapActiveBox = (box) => {
   return {
     id: plain.id,
     code: plain.code,
+    name: plain.name,
     location_id: plain.location_id,
     box_date: plain.box_date,
     status: plain.status,
@@ -425,7 +436,14 @@ const resolvePicLocationId = async (actor) => {
 export const getPicDashboardDataService = async (actor) => {
   const locationId = await resolvePicLocationId(actor);
 
-  const [shipmentAtLocation, readyForBox, incomingTrips, activeComplaints, activeBoxRows] =
+  const [
+    shipmentAtLocation,
+    readyForBox,
+    incomingTrips,
+    activeComplaints,
+    activeBoxRows,
+    pendingCancellationRows,
+  ] =
     await Promise.all([
       Shipment.count({
         where: {
@@ -503,6 +521,7 @@ export const getPicDashboardDataService = async (actor) => {
         attributes: [
           'id',
           'code',
+          'name',
           'location_id',
           'box_date',
           'status',
@@ -545,6 +564,43 @@ export const getPicDashboardDataService = async (actor) => {
         ],
         limit: 10,
       }),
+
+      PickupCancellationRequest.findAll({
+        where: {
+          origin_location_id: locationId,
+          status: PICKUP_CANCELLATION_STATUS.PENDING,
+        },
+        attributes: [
+          'id',
+          'driver_trip_id',
+          'trip_code',
+          'box_id',
+          'driver_id',
+          'reason',
+          'status',
+          'requested_at',
+          'created_at',
+        ],
+        include: [
+          {
+            model: User,
+            as: 'driver',
+            attributes: ['id', 'employee_id', 'name', 'phone'],
+          },
+          {
+            model: Box,
+            as: 'box',
+            attributes: ['id', 'code', 'name', 'status', 'box_date'],
+          },
+          {
+            model: DriverTrip,
+            as: 'driverTrip',
+            attributes: ['id', 'code', 'status', 'to_location_id'],
+            required: false,
+          },
+        ],
+        order: [['requested_at', 'ASC']],
+      }),
     ]);
 
   return {
@@ -554,7 +610,9 @@ export const getPicDashboardDataService = async (actor) => {
       ready_for_box: readyForBox,
       incoming_trips: incomingTrips,
       complaints: activeComplaints,
+      pending_pickup_cancellations: pendingCancellationRows.length,
     },
     active_boxes: activeBoxRows.map(mapActiveBox),
+    pickup_cancellation_requests: pendingCancellationRows,
   };
 };

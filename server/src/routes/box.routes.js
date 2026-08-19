@@ -14,6 +14,9 @@ import {
   getBoxShipments,
   removeShipmentFromBox,
   getIncomingBoxes,
+  assignDriver,
+  unlockBox,
+  cancelDriverAssignment,
 } from '#controllers/box.controller';
 
 const router = Router();
@@ -29,6 +32,13 @@ router.get('/:id/shipments', authorize(...boxOperationalRoles), getBoxShipments)
 router.post('/:id/scan-shipment', authorize(...boxOperationalRoles), scanShipmentToBox);
 router.post('/:id/remove-shipment', authorize(...boxOperationalRoles), removeShipmentFromBox);
 router.post('/:id/lock', authorize(...boxOperationalRoles), lockBox);
+router.post('/:id/unlock', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), unlockBox);
+router.post('/:id/assign-driver', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), assignDriver);
+router.delete(
+  '/:id/driver-assignment',
+  authorize(ROLE.SUPER_ADMIN, ROLE.PIC),
+  cancelDriverAssignment
+);
 
 // Base endpoint admin
 router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER), searchBoxes);

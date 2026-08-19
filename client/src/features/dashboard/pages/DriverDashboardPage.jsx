@@ -14,9 +14,7 @@ import {
   RefreshCcw,
   Route,
   ScanLine,
-  ShieldAlert,
   Truck,
-  Undo2,
   X,
   XCircle,
 } from "lucide-react";
@@ -26,6 +24,8 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import BoxCard from "@/features/boxes/pages/new/components/BoxCard";
+import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
 
 const PAGE_LIMIT = 100;
 const ARRIVE_DELAY_MINUTES = 3;
@@ -234,6 +234,28 @@ function getTripShipmentCount(trip, shipments = []) {
   );
 }
 
+function getPendingCancellationRequest(trip) {
+  const requests = trip?.cancellationRequests || trip?.cancellation_requests || [];
+  return requests.find((request) => request?.status === "pending") || null;
+}
+
+function normalizeAssignedBox(trip, shipments = []) {
+  const box = trip?.box || {};
+  const boxDate = String(box.box_date || "").slice(0, 10);
+
+  return {
+    ...box,
+    id: box.id || trip.box_id,
+    code: box.code || trip.box_code || "-",
+    name: typeof box.name === "string" ? box.name.trim() : "",
+    status: String(box.status || "locked").toLowerCase(),
+    shipmentCount: getTripShipmentCount(trip, shipments),
+    dateCode: boxDate ? boxDate.replaceAll("-", "").slice(2) : "",
+    destination: trip?.toLocation?.name || trip?.to_location?.name || "Tujuan belum tersedia",
+    tripId: trip.id,
+  };
+}
+
 function getArriveDelayInfo(trip) {
   if (trip.status !== "departed") {
     return {
@@ -411,10 +433,9 @@ function DriverBoxCard({
   openActionId,
   onToggleAction,
   onViewBox,
-  onPickup,
   onArrive,
-  onCancelPickup,
   onOpenDelivery,
+  onRequestCancellation,
   isBusy,
 }) {
   const statusMeta = getStatusMeta(trip.status);
@@ -423,10 +444,10 @@ function DriverBoxCard({
   const shipmentCount = getTripShipmentCount(trip, shipments);
   const delayInfo = getArriveDelayInfo(trip);
   const isActionOpen = openActionId === trip.id;
+  const pendingCancellationRequest = getPendingCancellationRequest(trip);
+  const hasPendingCancellation = Boolean(pendingCancellationRequest);
 
-  const canPickup = trip.status === "preparing";
   const canArrive = trip.status === "departed";
-  const canCancel = ["preparing", "departed"].includes(trip.status);
   const canConfirmDelivery = trip.status === "arrived";
 
   return (
@@ -495,20 +516,28 @@ function DriverBoxCard({
             Lihat Detail Box
           </button>
 
-          {canCancel && (
+          {trip.status === "departed" && (
             <button
               type="button"
+              disabled={hasPendingCancellation}
               onClick={() => {
                 onToggleAction(null);
-                onCancelPickup(trip);
+                onRequestCancellation(trip);
               }}
               className="btn w-100 text-start body-font d-flex align-items-center gap-2"
-              style={{ color: "#c8482a", fontSize: "0.82rem", padding: "0.75rem" }}
+              style={{
+                color: "#b43b3b",
+                fontSize: "0.82rem",
+                padding: "0.75rem",
+                borderTop: "1px solid var(--airmail-pale)",
+                opacity: hasPendingCancellation ? 0.55 : 1,
+              }}
             >
-              <Undo2 size={15} />
-              Batalkan Pickup
+              <XCircle size={15} />
+              {hasPendingCancellation ? "Pembatalan menunggu PIC" : "Ajukan Pembatalan Pickup"}
             </button>
           )}
+
         </div>
       )}
 
@@ -556,7 +585,11 @@ function DriverBoxCard({
               {statusMeta.description}
             </div>
             <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}>
-              {canArrive ? delayInfo.label : safeText(trip.notes, "Tidak ada catatan trip.")}
+              {hasPendingCancellation
+                ? "Pengajuan pembatalan sedang menunggu keputusan PIC."
+                : canArrive
+                  ? delayInfo.label
+                  : safeText(trip.notes, "Tidak ada catatan trip.")}
             </div>
           </div>
         </div>
@@ -596,36 +629,15 @@ function DriverBoxCard({
           Detail Box
         </button>
 
-        {canPickup && (
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => onPickup(trip)}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-grow-1"
-            style={{
-              backgroundColor: "var(--airmail-mid)",
-              color: "var(--airmail-white)",
-              borderRadius: 6,
-              border: "none",
-              minHeight: 42,
-              fontSize: "0.82rem",
-              opacity: isBusy ? 0.65 : 1,
-            }}
-          >
-            {isBusy ? <Loader2 size={15} className="spin" /> : <PackageCheck size={15} />}
-            Pickup Box
-          </button>
-        )}
-
         {canArrive && (
           <button
             type="button"
-            disabled={isBusy || !delayInfo.isReady}
+            disabled={isBusy || !delayInfo.isReady || hasPendingCancellation}
             onClick={() => onArrive(trip)}
             className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-grow-1"
             style={{
-              backgroundColor: delayInfo.isReady ? "var(--airmail-mid)" : "var(--airmail-pale)",
-              color: delayInfo.isReady ? "var(--airmail-white)" : "var(--airmail-ink)",
+              backgroundColor: delayInfo.isReady && !hasPendingCancellation ? "var(--airmail-mid)" : "var(--airmail-pale)",
+              color: delayInfo.isReady && !hasPendingCancellation ? "var(--airmail-white)" : "var(--airmail-ink)",
               borderRadius: 6,
               border: "none",
               minHeight: 42,
@@ -634,7 +646,7 @@ function DriverBoxCard({
             }}
           >
             {isBusy ? <Loader2 size={15} className="spin" /> : <MapPin size={15} />}
-            Sudah Sampai
+            {hasPendingCancellation ? "Menunggu Persetujuan PIC" : "Sudah Sampai"}
           </button>
         )}
 
@@ -815,92 +827,372 @@ function ModalShell({ children, maxWidth = 460 }) {
   );
 }
 
-function CancelPickupModal({ trip, reason, onChangeReason, onClose, onConfirm, isLoading }) {
+function AssignedBoxPickupModal({
+  trip,
+  shipments,
+  locations,
+  step,
+  selectedDestinationId,
+  onDestinationChange,
+  selectedShipmentIds,
+  setSelectedShipmentIds,
+  isLoading,
+  isFetching,
+  errorMessage,
+  onClose,
+  onNext,
+  onBack,
+  onConfirm,
+}) {
+  if (!trip) return null;
+
+  const sourceLocationId = trip.from_location_id || trip.fromLocation?.id;
+  const availableLocations = locations.filter((location) => location.id !== sourceLocationId && location.is_active !== false);
+  const destination = availableLocations.find((location) => location.id === selectedDestinationId);
+  const allSelected = shipments.length > 0 && selectedShipmentIds.length === shipments.length;
+
+  if (step === "destination") {
+    return (
+      <ModalShell maxWidth={520}>
+        <div className="p-3 p-md-4">
+          <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+            <SectionTitle
+              icon={MapPin}
+              title="Pilih Tujuan Pickup"
+              description={`Tentukan tujuan untuk ${safeText(trip.box?.code)}.`}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+              style={{ width: 34, height: 34, border: "1px solid #c3c6d6", borderRadius: 6 }}
+              aria-label="Tutup modal pickup"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <InfoRow label="LOKASI ASAL" value={getLocationLabel(trip.fromLocation)} />
+
+          <label className="tracking-code d-block mt-3 mb-2" htmlFor="driver-pickup-destination">
+            LOKASI TUJUAN
+          </label>
+          <select
+            id="driver-pickup-destination"
+            className="form-select body-font"
+            value={selectedDestinationId}
+            onChange={(event) => onDestinationChange(event.target.value)}
+            disabled={isFetching}
+            style={{ minHeight: 46, border: "1px solid #c3c6d6", borderRadius: 8, boxShadow: "none" }}
+          >
+            <option value="">Pilih lokasi tujuan</option>
+            {availableLocations.map((location) => (
+              <option key={location.id} value={location.id}>{getLocationLabel(location)}</option>
+            ))}
+          </select>
+
+          {errorMessage && (
+            <p className="body-font mb-0 mt-3" style={{ color: "#c8482a", fontSize: "0.8rem" }}>{errorMessage}</p>
+          )}
+
+          <div className="d-flex flex-column flex-md-row gap-2 mt-4">
+            <button type="button" onClick={onClose} className="btn fw-semibold flex-fill" style={{ border: "1px solid #c3c6d6", minHeight: 44 }}>
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={onNext}
+              disabled={isFetching || !selectedDestinationId || shipments.length === 0 || Boolean(errorMessage)}
+              className="btn fw-semibold flex-fill"
+              style={{ backgroundColor: "var(--airmail-mid)", color: "#fff", minHeight: 44, opacity: isFetching || !selectedDestinationId || shipments.length === 0 || errorMessage ? .55 : 1 }}
+            >
+              {isFetching ? "Memuat..." : "Lanjut"}
+            </button>
+          </div>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  return (
+    <ModalShell maxWidth={680}>
+      <div className="p-3 p-md-4" style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <div className="d-flex align-items-start gap-3">
+            <div
+              className="d-flex align-items-center justify-content-center flex-shrink-0"
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 8,
+                backgroundColor: "var(--airmail-pale)",
+                color: "var(--airmail-ink)",
+              }}
+            >
+              <PackageCheck size={20} />
+            </div>
+
+            <div>
+              <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
+                Periksa Shipment Pickup
+              </h2>
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+                Centang shipment yang benar-benar dibawa sebelum pickup.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn d-flex align-items-center justify-content-center flex-shrink-0"
+            style={{ width: 34, height: 34, border: "1px solid #c3c6d6", borderRadius: 6 }}
+            aria-label="Tutup modal pickup"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="row g-2 mb-3">
+          <div className="col-12 col-md-6">
+            <InfoRow label="BOX" value={trip.box?.name || trip.box?.code} />
+          </div>
+          <div className="col-12 col-md-6">
+            <InfoRow label="TUJUAN" value={getLocationLabel(destination)} />
+          </div>
+        </div>
+
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+          <label className="d-inline-flex align-items-center gap-2 body-font mb-0" style={{ fontSize: ".82rem" }}>
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={() => setSelectedShipmentIds(allSelected ? [] : shipments.map((shipment) => shipment.id))}
+              disabled={isLoading || shipments.length === 0}
+            />
+            Pilih semua shipment
+          </label>
+          <span className="status-stamp status-stamp--pending">{selectedShipmentIds.length} / {shipments.length}</span>
+        </div>
+
+        <div className="d-flex flex-column gap-2" style={{ maxHeight: "32vh", overflowY: "auto", paddingRight: 2 }}>
+          {isFetching && (
+            <div className="d-flex align-items-center justify-content-center gap-2 py-4">
+              <Loader2 size={17} className="spin" />
+              <span className="body-font" style={{ fontSize: "0.82rem" }}>Memuat shipment...</span>
+            </div>
+          )}
+
+          {!isFetching && shipments.map((shipment) => {
+            const isChecked = selectedShipmentIds.includes(shipment.id);
+            return (
+              <label
+                key={shipment.id || shipment.code}
+                className="d-flex align-items-start gap-3 p-3"
+                style={{
+                  border: `1px solid ${isChecked ? "var(--airmail-mid)" : "#c3c6d6"}`,
+                  borderRadius: 8,
+                  backgroundColor: isChecked ? "rgba(234, 241, 251, .45)" : "#fff",
+                  cursor: isLoading ? "not-allowed" : "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  disabled={isLoading}
+                  onChange={() => setSelectedShipmentIds(
+                    isChecked
+                      ? selectedShipmentIds.filter((id) => id !== shipment.id)
+                      : [...selectedShipmentIds, shipment.id],
+                  )}
+                  className="mt-1"
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div className="tracking-code mb-1">{safeText(shipment.code)}</div>
+                  <div className="body-font text-truncate" style={{ fontSize: ".8rem" }}>
+                    {safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}
+                  </div>
+                </div>
+              </label>
+            );
+          })}
+
+          {!isFetching && shipments.length === 0 && !errorMessage && (
+            <div className="text-center py-4 body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+              Tidak ada shipment aktif di dalam box ini.
+            </div>
+          )}
+        </div>
+
+        {errorMessage && (
+          <p className="body-font mb-0 mt-3" style={{ color: "#c8482a", fontSize: "0.8rem" }}>
+            {errorMessage}
+          </p>
+        )}
+
+        <div
+          className="d-flex flex-column flex-md-row gap-2 mt-3 pt-2"
+          style={{ position: "sticky", bottom: 0, zIndex: 2, backgroundColor: "#fff" }}
+        >
+          <button
+            type="button"
+            onClick={onBack}
+            disabled={isLoading}
+            className="btn fw-semibold flex-fill"
+            style={{ border: "1px solid #c3c6d6", color: "var(--airmail-ink)", borderRadius: 6, minHeight: 44 }}
+          >
+            Kembali
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isLoading || isFetching || selectedShipmentIds.length === 0 || Boolean(errorMessage)}
+            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-fill"
+            style={{
+              backgroundColor: "var(--airmail-mid)",
+              color: "var(--airmail-white)",
+              borderRadius: 6,
+              border: "none",
+              minHeight: 44,
+              opacity: isLoading || isFetching || selectedShipmentIds.length === 0 || errorMessage ? 0.55 : 1,
+            }}
+          >
+            {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+            {isLoading ? "Memproses..." : "Pickup Sekarang"}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
+function AssignedBoxShipmentModal({ trip, shipments, isLoading, onClose }) {
   if (!trip) return null;
 
   return (
-    <ModalShell>
+    <ModalShell maxWidth={620}>
+      <div className="p-3 p-md-4" style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <SectionTitle icon={Package} title="Daftar Shipment" description={`${safeText(trip.box?.code)} · ${shipments.length} shipment`} />
+          <button type="button" onClick={onClose} className="btn d-flex align-items-center justify-content-center" style={{ width: 34, height: 34, border: "1px solid #c3c6d6" }} aria-label="Tutup daftar shipment">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="d-flex flex-column gap-2" style={{ maxHeight: "55vh", overflowY: "auto" }}>
+          {isLoading && <div className="text-center py-4 body-font">Memuat shipment...</div>}
+          {!isLoading && shipments.map((shipment) => <ShipmentMiniRow key={shipment.id || shipment.code} shipment={shipment} />)}
+          {!isLoading && shipments.length === 0 && (
+            <div className="text-center py-4 body-font" style={{ opacity: .62 }}>Belum ada shipment aktif dalam box ini.</div>
+          )}
+        </div>
+
+        <button type="button" onClick={onClose} className="btn fw-semibold w-100 mt-3" style={{ border: "1px solid #c3c6d6", minHeight: 44 }}>
+          Tutup
+        </button>
+      </div>
+    </ModalShell>
+  );
+}
+
+function PickupCancellationModal({ trip, reason, onReasonChange, errorMessage, isLoading, onClose, onSubmit }) {
+  if (!trip) return null;
+
+  return (
+    <ModalShell maxWidth={520}>
       <div className="p-3 p-md-4">
-        <div className="d-flex align-items-start gap-3 mb-3">
-          <div
-            className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 8,
-              backgroundColor: "rgba(200, 72, 42, 0.1)",
-              color: "#c8482a",
-            }}
+        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
+          <div className="d-flex align-items-start gap-3">
+            <div
+              className="d-flex align-items-center justify-content-center flex-shrink-0"
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 8,
+                color: "#b43b3b",
+                backgroundColor: "rgba(180, 59, 59, 0.1)",
+              }}
+            >
+              <XCircle size={20} />
+            </div>
+
+            <div>
+              <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
+                Ajukan Pembatalan Pickup
+              </h2>
+              <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+                Permintaan akan dikirim ke PIC lokasi untuk ditinjau.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="btn d-flex align-items-center justify-content-center"
+            style={{ width: 34, height: 34, border: "1px solid #c3c6d6" }}
+            aria-label="Tutup pengajuan pembatalan"
           >
-            <ShieldAlert size={20} />
-          </div>
-
-          <div>
-            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
-              Batalkan Pickup Box?
-            </h2>
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
-              Trip {trip.code} akan ditandai batal. Gunakan ini hanya kalau pickup memang tidak jadi.
-            </p>
-          </div>
+            <X size={16} />
+          </button>
         </div>
 
-        <div className="tracking-row mb-3" style={{ borderRadius: 8 }}>
-          <div className="tracking-code mb-1">BOX</div>
-          <div className="body-font fw-semibold" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
-            {safeText(trip.box?.code)}
-          </div>
+        <div className="d-flex flex-column gap-2 mb-3">
+          <InfoRow label="TRIP" value={trip.code} />
+          <InfoRow label="BOX" value={trip.box?.code || trip.box_code} />
         </div>
 
-        <label className="tracking-code mb-2 d-block">ALASAN BATAL</label>
+        <label className="tracking-code d-block mb-2" htmlFor="pickup-cancellation-reason">
+          ALASAN PEMBATALAN
+        </label>
         <textarea
+          id="pickup-cancellation-reason"
           value={reason}
-          onChange={(event) => onChangeReason(event.target.value)}
-          rows={3}
-          placeholder="Contoh: pickup tertunda karena box salah / belum siap."
-          className="form-control body-font mb-3"
-          style={{
-            border: "1px solid #c3c6d6",
-            borderRadius: 8,
-            boxShadow: "none",
-            color: "var(--airmail-ink)",
-            fontSize: "0.86rem",
-          }}
+          onChange={(event) => onReasonChange(event.target.value)}
+          rows={4}
+          maxLength={1000}
+          disabled={isLoading}
+          placeholder="Jelaskan alasan kamu tidak dapat melakukan pickup ini."
+          className="form-control body-font"
+          style={{ border: "1px solid #c3c6d6", borderRadius: 8, boxShadow: "none", fontSize: "0.84rem" }}
         />
+        <div className="body-font mt-1 text-end" style={{ opacity: 0.55, fontSize: "0.72rem" }}>
+          {reason.length}/1000
+        </div>
 
-        <div className="d-flex flex-column flex-md-row gap-2">
+        {errorMessage && (
+          <p className="body-font mb-0 mt-2" style={{ color: "#c8482a", fontSize: "0.8rem" }}>
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="d-flex flex-column flex-md-row gap-2 mt-4">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
             className="btn fw-semibold flex-fill"
-            style={{
-              border: "1px solid #c3c6d6",
-              color: "var(--airmail-ink)",
-              borderRadius: 6,
-              minHeight: 44,
-              fontSize: "0.84rem",
-            }}
+            style={{ border: "1px solid #c3c6d6", minHeight: 44 }}
           >
-            Tutup
+            Kembali
           </button>
           <button
             type="button"
-            onClick={onConfirm}
-            disabled={isLoading}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-fill"
+            onClick={onSubmit}
+            disabled={isLoading || reason.trim().length < 5}
+            className="btn fw-semibold flex-fill d-flex align-items-center justify-content-center gap-2"
             style={{
-              backgroundColor: "#c8482a",
-              color: "var(--airmail-white)",
-              borderRadius: 6,
-              border: "none",
+              color: "#fff",
+              backgroundColor: "#b43b3b",
+              border: 0,
               minHeight: 44,
-              fontSize: "0.84rem",
-              opacity: isLoading ? 0.65 : 1,
+              opacity: isLoading || reason.trim().length < 5 ? 0.55 : 1,
             }}
           >
-            {isLoading ? <Loader2 size={16} className="spin" /> : <Undo2 size={16} />}
-            Ya, Batal
+            {isLoading ? <Loader2 size={15} className="spin" /> : <XCircle size={15} />}
+            Kirim Pengajuan
           </button>
         </div>
       </div>
@@ -993,10 +1285,20 @@ export default function DriverDashboardPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [openActionId, setOpenActionId] = useState(null);
   const [busyTripId, setBusyTripId] = useState(null);
-  const [cancelTarget, setCancelTarget] = useState(null);
-  const [cancelReason, setCancelReason] = useState("");
-  const [isCancelling, setIsCancelling] = useState(false);
   const [deliveryTarget, setDeliveryTarget] = useState(null);
+  const [pickupTarget, setPickupTarget] = useState(null);
+  const [pickupStep, setPickupStep] = useState("destination");
+  const [pickupLocations, setPickupLocations] = useState([]);
+  const [selectedPickupDestinationId, setSelectedPickupDestinationId] = useState("");
+  const [selectedPickupShipmentIds, setSelectedPickupShipmentIds] = useState([]);
+  const [isPickupShipmentsLoading, setIsPickupShipmentsLoading] = useState(false);
+  const [pickupModalError, setPickupModalError] = useState("");
+  const [shipmentViewTarget, setShipmentViewTarget] = useState(null);
+  const [isShipmentViewLoading, setIsShipmentViewLoading] = useState(false);
+  const [cancellationTarget, setCancellationTarget] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const [cancellationError, setCancellationError] = useState("");
+  const [isCancellationSubmitting, setIsCancellationSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((payload) => {
@@ -1012,13 +1314,9 @@ export default function DriverDashboardPage() {
       setErrorMessage("");
 
       try {
-        let currentProfile = profile || user || null;
-
-        if (!currentProfile?.id) {
-          const profileResponse = await axiosInstance.get("/users/me");
-          currentProfile = resolveData(profileResponse);
-          setProfile(currentProfile);
-        }
+        const profileResponse = await axiosInstance.get("/users/me");
+        const currentProfile = resolveData(profileResponse) || user || null;
+        setProfile(currentProfile);
 
         const tripResponse = await axiosInstance.get("/driver-trips", {
           params: {
@@ -1058,7 +1356,7 @@ export default function DriverDashboardPage() {
         setIsFetching(false);
       }
     },
-    [profile, user],
+    [user],
   );
 
   useEffect(() => {
@@ -1073,6 +1371,25 @@ export default function DriverDashboardPage() {
       .filter((trip) => ACTIVE_TRIP_STATUSES.includes(trip.status))
       .sort((a, b) => (priority[a.status] || 99) - (priority[b.status] || 99));
   }, [trips]);
+
+  const assignedTrips = useMemo(
+    () => activeTrips.filter((trip) => trip.status === "preparing"),
+    [activeTrips],
+  );
+
+  const carryingTrips = useMemo(
+    () => activeTrips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status)),
+    [activeTrips],
+  );
+
+  const pickupAssignmentMode =
+    profile?.defaultLocation?.pickup_assignment_mode ||
+    profile?.location?.pickup_assignment_mode ||
+    user?.defaultLocation?.pickup_assignment_mode ||
+    user?.location?.pickup_assignment_mode ||
+    activeTrips.find((trip) => trip?.fromLocation?.pickup_assignment_mode)?.fromLocation?.pickup_assignment_mode ||
+    "";
+  const isPicAssignedLocation = pickupAssignmentMode === "pic_assigned";
 
   const stats = useMemo(() => {
     const todayTrips = trips.filter((trip) => isToday(trip.created_at) || isToday(trip.departed_at));
@@ -1095,23 +1412,105 @@ export default function DriverDashboardPage() {
     if (message) showToast({ type: "success", title: message });
   }
 
-  async function handlePickup(trip) {
+  async function handleOpenAssignedPickup(trip) {
+    setPickupTarget(trip);
+    setPickupStep("destination");
+    setSelectedPickupDestinationId("");
+    setSelectedPickupShipmentIds([]);
+    setPickupModalError("");
+    setIsPickupShipmentsLoading(true);
+
+    try {
+      const [shipmentResponse, locationResponse] = await Promise.all([
+        axiosInstance.get(`/driver-trips/${trip.id}/shipments`),
+        axiosInstance.get("/locations/search", { params: { q: "" } }),
+      ]);
+      const shipments = resolveDriverTripShipments(shipmentResponse);
+      setShipmentsByTrip((current) => ({ ...current, [trip.id]: shipments }));
+      setPickupLocations(resolveRows(locationResponse));
+      setSelectedPickupShipmentIds(shipments.map((shipment) => shipment.id));
+
+      if (!shipments.length) {
+        setPickupModalError("Box ini belum memiliki shipment aktif untuk dipickup.");
+      }
+    } catch (error) {
+      setPickupModalError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil daftar shipment box.",
+      );
+    } finally {
+      setIsPickupShipmentsLoading(false);
+    }
+  }
+
+  async function handlePickup(trip = pickupTarget) {
+    if (!trip || !selectedPickupDestinationId || !selectedPickupShipmentIds.length) return;
     setBusyTripId(trip.id);
 
     try {
       await axiosInstance.post(`/driver-trips/${trip.id}/depart`, {
+        to_location_id: selectedPickupDestinationId,
+        shipments: selectedPickupShipmentIds.map((shipmentId) => ({ shipment_id: shipmentId })),
         notes: "Pickup box dikonfirmasi oleh driver dari dashboard.",
       });
 
+      setPickupTarget(null);
+      setPickupStep("destination");
+      setSelectedPickupDestinationId("");
+      setSelectedPickupShipmentIds([]);
+      setPickupModalError("");
       await refreshAfterAction("Pickup box berhasil dikonfirmasi.");
+    } catch (error) {
+      setPickupModalError(error?.response?.data?.message || error?.message || "Gagal pickup box.");
+    } finally {
+      setBusyTripId(null);
+    }
+  }
+
+  function handleOpenCancellation(trip) {
+    if (!trip || trip.status !== "departed" || getPendingCancellationRequest(trip)) return;
+    setCancellationTarget(trip);
+    setCancellationReason("");
+    setCancellationError("");
+  }
+
+  async function handleSubmitCancellation() {
+    if (!cancellationTarget || cancellationReason.trim().length < 5) return;
+    setIsCancellationSubmitting(true);
+    setCancellationError("");
+
+    try {
+      await axiosInstance.post(`/driver-trips/${cancellationTarget.id}/cancellation-request`, {
+        reason: cancellationReason.trim(),
+      });
+
+      setCancellationTarget(null);
+      setCancellationReason("");
+      await refreshAfterAction("Pengajuan pembatalan pickup berhasil dikirim ke PIC.");
+    } catch (error) {
+      setCancellationError(
+        error?.response?.data?.message || error?.message || "Gagal mengirim pengajuan pembatalan pickup.",
+      );
+    } finally {
+      setIsCancellationSubmitting(false);
+    }
+  }
+
+  async function handleViewAssignedShipments(trip) {
+    setShipmentViewTarget(trip);
+    setIsShipmentViewLoading(true);
+
+    try {
+      const response = await axiosInstance.get(`/driver-trips/${trip.id}/shipments`);
+      const shipments = resolveDriverTripShipments(response);
+      setShipmentsByTrip((current) => ({ ...current, [trip.id]: shipments }));
     } catch (error) {
       showToast({
         type: "error",
-        title: "Gagal pickup box",
+        title: "Gagal mengambil shipment",
         message: error?.response?.data?.message || error?.message,
       });
     } finally {
-      setBusyTripId(null);
+      setIsShipmentViewLoading(false);
     }
   }
 
@@ -1132,36 +1531,6 @@ export default function DriverDashboardPage() {
       });
     } finally {
       setBusyTripId(null);
-    }
-  }
-
-  function handleOpenCancel(trip) {
-    setCancelTarget(trip);
-    setCancelReason("Pickup box dibatalkan oleh driver.");
-  }
-
-  async function handleConfirmCancel() {
-    if (!cancelTarget) return;
-
-    setIsCancelling(true);
-
-    try {
-      await axiosInstance.patch(`/driver-trips/${cancelTarget.id}`, {
-        status: "cancelled",
-        notes: cancelReason.trim() || "Pickup box dibatalkan oleh driver.",
-      });
-
-      setCancelTarget(null);
-      setCancelReason("");
-      await refreshAfterAction("Pickup box berhasil dibatalkan.");
-    } catch (error) {
-      showToast({
-        type: "error",
-        title: "Gagal membatalkan pickup",
-        message: error?.response?.data?.message || error?.message,
-      });
-    } finally {
-      setIsCancelling(false);
     }
   }
 
@@ -1278,18 +1647,51 @@ export default function DriverDashboardPage() {
                   </div>
                 </div>
 
+                {isPicAssignedLocation && <SoftCard className={`mb-4 ${boxStyles.page}`}>
+                  <SectionTitle
+                    icon={PackageCheck}
+                    title="Box yang Ditugaskan"
+                    description="Box yang sudah ditugaskan dan siap kamu pickup."
+                  />
+
+                  {assignedTrips.length > 0 ? (
+                    <div className={boxStyles.driverAssignedGrid}>
+                      {assignedTrips.map((trip) => (
+                        <BoxCard
+                          key={trip.id}
+                          box={normalizeAssignedBox(trip, shipmentsByTrip[trip.id] || [])}
+                          showDriverPickupActions
+                          onPickup={() => handleOpenAssignedPickup(trip)}
+                          onViewShipments={() => handleViewAssignedShipments(trip)}
+                          isPickupLoading={busyTripId === trip.id}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-5">
+                      <Box size={34} color="var(--airmail-ink)" style={{ opacity: 0.42 }} />
+                      <h3 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
+                        Belum ada box yang ditugaskan
+                      </h3>
+                      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
+                        Box dari PIC akan muncul di sini setelah ditugaskan kepadamu.
+                      </p>
+                    </div>
+                  )}
+                </SoftCard>}
+
                 <SoftCard>
                   <SectionTitle
                     icon={Truck}
                     title="Box yang Dibawa"
-                    description="Daftar trip aktif: menunggu pickup, sedang dibawa, atau sudah sampai."
+                    description="Daftar box yang sedang dibawa atau sudah sampai tujuan."
                   />
 
-                  {activeTrips.length === 0 && <EmptyState />}
+                  {carryingTrips.length === 0 && <EmptyState />}
 
-                  {activeTrips.length > 0 && (
+                  {carryingTrips.length > 0 && (
                     <div className="d-flex flex-column gap-2">
-                      {activeTrips.map((trip) => (
+                      {carryingTrips.map((trip) => (
                         <DriverBoxCard
                           key={trip.id}
                           trip={trip}
@@ -1297,10 +1699,9 @@ export default function DriverDashboardPage() {
                           openActionId={openActionId}
                           onToggleAction={setOpenActionId}
                           onViewBox={handleViewBox}
-                          onPickup={handlePickup}
                           onArrive={handleArrive}
-                          onCancelPickup={handleOpenCancel}
                           onOpenDelivery={handleOpenDelivery}
+                          onRequestCancellation={handleOpenCancellation}
                           isBusy={busyTripId === trip.id}
                         />
                       ))}
@@ -1399,18 +1800,56 @@ export default function DriverDashboardPage() {
           )}
         </div>
 
-        <CancelPickupModal
-          trip={cancelTarget}
-          reason={cancelReason}
-          onChangeReason={setCancelReason}
+        <AssignedBoxPickupModal
+          trip={pickupTarget}
+          shipments={pickupTarget ? shipmentsByTrip[pickupTarget.id] || [] : []}
+          locations={pickupLocations}
+          step={pickupStep}
+          selectedDestinationId={selectedPickupDestinationId}
+          onDestinationChange={setSelectedPickupDestinationId}
+          selectedShipmentIds={selectedPickupShipmentIds}
+          setSelectedShipmentIds={setSelectedPickupShipmentIds}
+          isLoading={Boolean(pickupTarget && busyTripId === pickupTarget.id)}
+          isFetching={isPickupShipmentsLoading}
+          errorMessage={pickupModalError}
           onClose={() => {
-            if (!isCancelling) {
-              setCancelTarget(null);
-              setCancelReason("");
+            if (!busyTripId) {
+              setPickupTarget(null);
+              setPickupStep("destination");
+              setSelectedPickupDestinationId("");
+              setSelectedPickupShipmentIds([]);
+              setPickupModalError("");
             }
           }}
-          onConfirm={handleConfirmCancel}
-          isLoading={isCancelling}
+          onNext={() => setPickupStep("shipments")}
+          onBack={() => {
+            setPickupStep("destination");
+            setPickupModalError("");
+          }}
+          onConfirm={() => handlePickup(pickupTarget)}
+        />
+
+        <AssignedBoxShipmentModal
+          trip={shipmentViewTarget}
+          shipments={shipmentViewTarget ? shipmentsByTrip[shipmentViewTarget.id] || [] : []}
+          isLoading={isShipmentViewLoading}
+          onClose={() => setShipmentViewTarget(null)}
+        />
+
+        <PickupCancellationModal
+          trip={cancellationTarget}
+          reason={cancellationReason}
+          onReasonChange={setCancellationReason}
+          errorMessage={cancellationError}
+          isLoading={isCancellationSubmitting}
+          onClose={() => {
+            if (!isCancellationSubmitting) {
+              setCancellationTarget(null);
+              setCancellationReason("");
+              setCancellationError("");
+            }
+          }}
+          onSubmit={handleSubmitCancellation}
         />
 
         <DeliveryConfirmModal

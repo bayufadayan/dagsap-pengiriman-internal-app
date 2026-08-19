@@ -4,6 +4,7 @@ import {
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
+  PICKUP_CANCELLATION_STATUS,
 } from '#constants/enums.constants';
 
 import db from '#database/models/index';
@@ -24,6 +25,8 @@ const {
   Shipment,
   ShipmentTracking,
   DeliveryProof,
+  Location,
+  PickupCancellationRequest,
 } = db;
 
 /**
@@ -82,7 +85,6 @@ const getArrivalEventType = (shipment, toLocationId) => {
     : SHIPMENT_TRACKING_EVENT_TYPE.ARRIVED_AT_LOCATION;
 };
 
-// eslint-disable-next-line no-unused-vars
 export const departDriverTripService = async (id, actor, payload = {}) => {
   const result = await sequelize.transaction(async (transaction) => {
     const driverTrip = await findDriverTripForUpdate(id, transaction);
@@ -111,6 +113,96 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
       );
     }
 
+    const destinationLocationId =
+      payload.to_location_id || driverTrip.to_location_id;
+
+    if (!destinationLocationId) {
+      throw new AppError('Lokasi tujuan wajib dipilih sebelum pickup', 400);
+    }
+
+    if (destinationLocationId === driverTrip.from_location_id) {
+      throw new AppError('Lokasi tujuan tidak boleh sama dengan lokasi asal', 400);
+    }
+
+    const destinationLocation = await Location.findOne({
+      where: { id: destinationLocationId, is_active: true },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!destinationLocation) {
+      throw new AppError('Lokasi tujuan tidak ditemukan atau tidak aktif', 404);
+    }
+
+    let departingBoxShipments = activeBoxShipments;
+
+    if (payload.shipments) {
+      const selectedShipmentIds = new Set(
+        payload.shipments.map((item) => item.shipment_id)
+      );
+      const activeShipmentIds = new Set(
+        activeBoxShipments.map((item) => item.shipment_id)
+      );
+      const hasUnknownShipment = [...selectedShipmentIds].some(
+        (shipmentId) => !activeShipmentIds.has(shipmentId)
+      );
+
+      if (hasUnknownShipment) {
+        throw new AppError(
+          'Pilihan shipment tidak sesuai dengan shipment aktif dalam box',
+          409
+        );
+      }
+
+      departingBoxShipments = activeBoxShipments.filter((item) =>
+        selectedShipmentIds.has(item.shipment_id)
+      );
+
+      if (!departingBoxShipments.length) {
+        throw new AppError('Minimal satu shipment harus dipilih', 400);
+      }
+
+      const removedBoxShipments = activeBoxShipments.filter(
+        (item) => !selectedShipmentIds.has(item.shipment_id)
+      );
+      const removedAt = new Date();
+
+      for (const boxShipment of removedBoxShipments) {
+        const shipment = boxShipment.shipment;
+
+        await boxShipment.update({ removed_at: removedAt }, { transaction });
+        await shipment.update(
+          {
+            current_box_id: null,
+            current_driver_trip_id: null,
+            current_location_id: box.location_id,
+            status: SHIPMENT_STATUS.PENDING,
+          },
+          { transaction }
+        );
+        await ShipmentTracking.create(
+          {
+            shipment_id: shipment.id,
+            box_id: box.id,
+            driver_trip_id: null,
+            location_id: box.location_id,
+            from_location_id: null,
+            to_location_id: shipment.destination_location_id,
+            actor_id: actor.id,
+            event_type: SHIPMENT_TRACKING_EVENT_TYPE.STATUS_CHANGED,
+            shipment_status: SHIPMENT_STATUS.PENDING,
+            notes: 'Shipment tidak dipilih saat pengecekan pickup driver',
+            metadata: {
+              action: 'removed_from_box_during_pickup',
+              box_code: box.code,
+              shipment_code: shipment.code,
+            },
+          },
+          { transaction }
+        );
+      }
+    }
+
     const now = new Date();
 
     await box.update(
@@ -124,13 +216,14 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
 
     await driverTrip.update(
       {
+        to_location_id: destinationLocationId,
         status: DRIVER_TRIP_STATUS.DEPARTED,
         departed_at: now,
       },
       { transaction }
     );
 
-    for (const boxShipment of activeBoxShipments) {
+    for (const boxShipment of departingBoxShipments) {
       const shipment = boxShipment.shipment;
 
       if (isFinalShipmentStatus(shipment.status)) {
@@ -159,7 +252,7 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
           driver_trip_id: driverTrip.id,
           location_id: driverTrip.from_location_id,
           from_location_id: driverTrip.from_location_id,
-          to_location_id: driverTrip.to_location_id,
+          to_location_id: destinationLocationId,
           actor_id: actor.id,
           event_type: SHIPMENT_TRACKING_EVENT_TYPE.DEPARTED,
           shipment_status: SHIPMENT_STATUS.IN_TRANSIT,
@@ -176,7 +269,7 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
 
     return {
       driver_trip_id: driverTrip.id,
-      affected_shipments: activeBoxShipments.length,
+      affected_shipments: departingBoxShipments.length,
     };
   });
 
@@ -202,6 +295,19 @@ export const arriveDriverTripService = async (
         'Trip driver belum berangkat atau sudah tidak dalam perjalanan',
         409
       );
+    }
+
+    const pendingCancellationRequest = await PickupCancellationRequest.findOne({
+      where: {
+        driver_trip_id: driverTrip.id,
+        status: PICKUP_CANCELLATION_STATUS.PENDING,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (pendingCancellationRequest) {
+      throw new AppError('Trip tidak dapat ditandai sampai selama pembatalan menunggu keputusan PIC', 409);
     }
 
     if (driverTrip.arrived_at) {

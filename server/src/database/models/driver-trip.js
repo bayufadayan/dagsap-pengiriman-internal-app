@@ -34,6 +34,11 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'driver_trip_id',
         as: 'trackingLogs',
       });
+
+      DriverTrip.hasMany(models.PickupCancellationRequest, {
+        foreignKey: 'driver_trip_id',
+        as: 'cancellationRequests',
+      });
     }
   }
   DriverTrip.init(

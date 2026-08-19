@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { DRIVER_TRIP_STATUS } from '#constants/enums.constants';
+import {
+  DRIVER_TRIP_STATUS,
+  PICKUP_CANCELLATION_STATUS,
+} from '#constants/enums.constants';
 
 const optionalUuidSchema = (message = 'ID tidak valid') =>
   z.preprocess((value) => {
@@ -46,6 +49,26 @@ export const driverTripIdParamSchema = z.object({
   id: z.string().uuid('ID trip driver tidak valid'),
 });
 
+export const pickupCancellationRequestIdParamSchema = z.object({
+  requestId: z.string().uuid('ID pengajuan pembatalan pickup tidak valid'),
+});
+
+export const requestPickupCancellationSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, 'Alasan pembatalan minimal 5 karakter')
+    .max(1000, 'Alasan pembatalan maksimal 1000 karakter'),
+});
+
+export const reviewPickupCancellationSchema = z.object({
+  decision: z.enum([
+    PICKUP_CANCELLATION_STATUS.APPROVED,
+    PICKUP_CANCELLATION_STATUS.REJECTED,
+  ]),
+  review_notes: nullableStringSchema,
+});
+
 export const searchDriverTripQuerySchema = z.object({
   q: z.string().trim().optional().default(''),
   driver_id: optionalUuidSchema('ID driver tidak valid'),
@@ -80,6 +103,15 @@ export const createDriverTripSchema = z.object({
 
 export const departDriverTripSchema = z.object({
   notes: nullableStringSchema,
+  to_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
+  shipments: z
+    .array(
+      z.object({
+        shipment_id: z.string().uuid('ID shipment tidak valid'),
+      })
+    )
+    .min(1, 'Minimal satu shipment harus dipilih')
+    .optional(),
 });
 
 export const arriveDriverTripSchema = z.object({

@@ -1,4 +1,8 @@
-import { LOCATION_TYPE } from '#constants/enums.constants';
+import {
+  LOCATION_TYPE,
+  LOCATION_FLOW_TYPE,
+  PICKUP_ASSIGNMENT_MODE,
+} from '#constants/enums.constants';
 import { z } from 'zod';
 
 // HELPER
@@ -12,15 +16,17 @@ const booleanQuerySchema = z.preprocess((value) => {
 // VALIDATION SCHEMA
 export const searchLocationQuerySchema = z.object({
   q: z.string().trim().optional().default(''),
-  exclude: z.string().trim().optional().default('')
+  exclude: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
     .transform((val) => {
       if (!val) {
         return [];
       }
 
-      return val
-        .split(',')
-        .filter((item) => item.trim() !== '');
+      return val.split(',').filter((item) => item.trim() !== '');
     }),
 });
 
@@ -55,6 +61,12 @@ export const createLocationSchema = z.object({
   type: z
     .enum([LOCATION_TYPE.FACTORY, LOCATION_TYPE.OFFICE, LOCATION_TYPE.OTHER])
     .default(LOCATION_TYPE.OTHER),
+  location_flow_type: z
+    .enum([LOCATION_FLOW_TYPE.STANDARD, LOCATION_FLOW_TYPE.PIC_LESS])
+    .default(LOCATION_FLOW_TYPE.STANDARD),
+  pickup_assignment_mode: z
+    .enum([PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED, PICKUP_ASSIGNMENT_MODE.DRIVER_SELF_SERVICE])
+    .default(PICKUP_ASSIGNMENT_MODE.DRIVER_SELF_SERVICE),
   address: z
     .string()
     .trim()

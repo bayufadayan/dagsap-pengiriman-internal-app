@@ -19,6 +19,7 @@ import {
   getDeliveryProofsByShipment,
   getMyShipments,
   getMyIncomingShipments,
+  getBoxQueueShipments,
 } from '#controllers/shipment.controller';
 
 const router = Router();
@@ -30,6 +31,7 @@ router.use(authenticate);
 router.post('/', authorize(...operationalRoles), createShipment);
 router.get('/my', authorize(...operationalRoles), getMyShipments);
 router.get('/incoming/my', authorize(...operationalRoles), getMyIncomingShipments);
+router.get('/box-queue', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), getBoxQueueShipments);
 
 // Base endpoint admin
 router.get('/search', authorize(ROLE.SUPER_ADMIN), searchShipments);

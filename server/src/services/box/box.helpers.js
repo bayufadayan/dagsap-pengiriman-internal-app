@@ -28,7 +28,7 @@ const buildSearchWhere = (q = '', fields = []) => {
 
 export const buildBoxWhere = ({ q, location_id, status, box_date } = {}) => {
   const where = {
-    ...buildSearchWhere(q, ['code', 'notes']),
+    ...buildSearchWhere(q, ['code', 'name', 'notes']),
   };
 
   if (location_id) where.location_id = location_id;

@@ -9,6 +9,7 @@ export {
   searchShipmentsService,
   getMyShipmentsService,
   getMyIncomingShipmentsService,
+  getBoxQueueShipmentsService,
   getShipmentDetailByIdService,
   getShipmentTrackingByIdService,
   getReturnShipmentsService,
