@@ -1,6 +1,6 @@
 import { Container } from "react-bootstrap";
 import cn from "@/utils/cn";
-import AuthBackground from '@/assets/images/auth-background.png'
+import AuthBackground from "@/assets/images/auth-background.png";
 import AppLogo from "@/assets/app-logo.svg";
 import AuthBrandPanel from "@/features/auth/components/AuthBrandPanel";
 
@@ -45,12 +45,7 @@ export default function AuthLayout({
 
         {/* Mobile Layout */}
         <div className="auth-mobile-wrapper d-lg-none margin-negative-top-5">
-          <section
-            className={cn(
-              "auth-mobile-card position-relative bg-white border",
-              isLoginPage ? "pt-4" : "pt-5",
-            )}
-          >
+          <section className={cn("auth-mobile-card position-relative bg-white border", isLoginPage ? "pt-4" : "pt-5")}>
             {!isLoginPage && (
               <figure className="auth-mobile-logo-badge">
                 <img src={AppLogo} alt="SPID" />
@@ -65,7 +60,7 @@ export default function AuthLayout({
             {children}
           </section>
 
-          {isLoginPage && <p className="auth-mobile-version mb-0">Version ${import.meta.env.VITE_APP_VERSION}</p>}
+          {isLoginPage && <p className="auth-mobile-version mb-0">Version ${import.meta.env.VITE_APP_RELEASE}</p>}
         </div>
       </Container>
     </main>
