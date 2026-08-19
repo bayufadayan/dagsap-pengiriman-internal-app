@@ -60,7 +60,7 @@ export default function AuthLayout({
             {children}
           </section>
 
-          {isLoginPage && <p className="auth-mobile-version mb-0">Version ${import.meta.env.VITE_APP_RELEASE}</p>}
+          {isLoginPage && <p className="auth-mobile-version mb-0">{import.meta.env.VITE_APP_RELEASE}</p>}
         </div>
       </Container>
     </main>

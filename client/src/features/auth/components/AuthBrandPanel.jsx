@@ -27,7 +27,7 @@ export default function AuthBrandPanel() {
         />
       </div>
 
-      <p className="auth-version mb-0">v.{import.meta.env.VITE_APP_VERSION}</p>
+      <p className="auth-version mb-0">{import.meta.env.VITE_APP_RELEASE}</p>
     </section>
   );
 }
