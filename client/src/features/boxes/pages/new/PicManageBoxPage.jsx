@@ -6,6 +6,10 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import useAuthStore from "@/stores/authStore";
+import usePicBoxNotificationStore, {
+  EMPTY_PIC_BOX_NOTIFICATION,
+  getPicBoxNotificationContextKey,
+} from "@/features/boxes/stores/picBoxNotificationStore";
 
 import {
   addShipmentToBoxRequest,
@@ -95,6 +99,12 @@ export default function PicManageBoxPage() {
   const user = useAuthStore((state) => state.user);
   const locationId = resolvePicLocationId(user);
   const locationName = resolvePicLocationName(user);
+  const notificationContextKey = getPicBoxNotificationContextKey(user);
+  const boxNotifications = usePicBoxNotificationStore(
+    (state) => state.contexts[notificationContextKey] || EMPTY_PIC_BOX_NOTIFICATION,
+  );
+  const markNotificationTabSeen = usePicBoxNotificationStore((state) => state.markTabSeen);
+  const recordSeenNotificationAddition = usePicBoxNotificationStore((state) => state.recordSeenAddition);
   const [activeTab, setActiveTab] = useState("location");
   const [locationSearch, setLocationSearch] = useState("");
   const [locationBoxes, setLocationBoxes] = useState(EMPTY_LOCATION_BOXES);
@@ -202,7 +212,7 @@ export default function PicManageBoxPage() {
       setIncomingBoxes(EMPTY_INCOMING_BOXES);
       setIncomingError("Lokasi akun PIC belum tersedia.");
       setIsIncomingLoading(false);
-      return;
+      return false;
     }
 
     setIsIncomingLoading(true);
@@ -211,9 +221,11 @@ export default function PicManageBoxPage() {
     try {
       const groups = await getIncomingBoxGroups(locationId);
       setIncomingBoxes(groups);
+      return true;
     } catch (error) {
       setIncomingBoxes(EMPTY_INCOMING_BOXES);
       setIncomingError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar box masuk.");
+      return false;
     } finally {
       setIsIncomingLoading(false);
     }
@@ -286,6 +298,20 @@ export default function PicManageBoxPage() {
   }, [fetchLocationDrivers]);
 
   useEffect(() => {
+    if (!boxNotifications.isInitialized) return;
+
+    if (activeTab === "location" && !isLocationLoading) {
+      markNotificationTabSeen(notificationContextKey, "location");
+    }
+  }, [
+    activeTab,
+    boxNotifications.isInitialized,
+    isLocationLoading,
+    markNotificationTabSeen,
+    notificationContextKey,
+  ]);
+
+  useEffect(() => {
     if (!isPicAssignedLocation && activeTab === "plotting") {
       // Kembalikan tab aktif saat lokasi tidak menggunakan penugasan oleh PIC.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -318,6 +344,18 @@ export default function PicManageBoxPage() {
   function showToast(title, message) {
     setToast({ title, message });
     window.setTimeout(() => setToast(null), 3200);
+  }
+
+  async function handleManageTabChange(nextTab) {
+    setActiveTab(nextTab);
+
+    if (!boxNotifications.unread[nextTab]) return;
+
+    const refreshed = nextTab === "location"
+      ? await fetchLocationBoxes({ silent: true })
+      : await fetchIncomingBoxes();
+
+    if (refreshed) markNotificationTabSeen(notificationContextKey, nextTab);
   }
 
   function openShipmentDrawer(targetBox = null) {
@@ -355,6 +393,7 @@ export default function PicManageBoxPage() {
     try {
       const box = await createBoxRequest(locationId, name, destinationLocationId);
       await fetchLocationBoxes({ silent: true });
+      recordSeenNotificationAddition(notificationContextKey, "location");
       setIsCreateBoxOpen(false);
       showToast("Box baru berhasil dibuat", `${box?.name || box?.code || "Box baru"} ditambahkan ke box operasional hari ini.`);
     } catch (error) {
@@ -793,8 +832,9 @@ export default function PicManageBoxPage() {
 
         <ManageBoxTabs
           activeTab={activeTab}
-          onChange={setActiveTab}
+          onChange={handleManageTabChange}
           counts={manageTabCounts}
+          notifications={boxNotifications.unread}
           showPlotting={isPicAssignedLocation}
         />
 

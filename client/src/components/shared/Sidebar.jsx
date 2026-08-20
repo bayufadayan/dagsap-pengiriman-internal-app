@@ -6,7 +6,7 @@ import styles from "./Sidebar.module.css";
 import { Button } from "react-bootstrap";
 import appLogo from "@/assets/app-logo.svg";
 
-export default function Sidebar({ greeting, navItems = [] }) {
+export default function Sidebar({ greeting, navItems = [], notifications = {} }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -66,6 +66,7 @@ export default function Sidebar({ greeting, navItems = [] }) {
           {regularItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+            const hasNotification = Boolean(notifications[item.path]);
 
             const itemClassName = [
               styles.navItem,
@@ -83,7 +84,14 @@ export default function Sidebar({ greeting, navItems = [] }) {
               >
                 <div className={itemClassName}>
                   {Icon && <Icon size={18} />}
-                  {!isCollapsed && item.label}
+                  {!isCollapsed && <span className={styles.navItemLabel}>{item.label}</span>}
+                  {hasNotification && (
+                    <span
+                      className={`${styles.notificationDot} ${isCollapsed ? styles.notificationDotCollapsed : ""}`}
+                      title={`Ada data baru di ${item.label}`}
+                      aria-label={`Ada data baru di ${item.label}`}
+                    />
+                  )}
                 </div>
               </button>
             );

@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 
 import Sidebar from "@/components/shared/Sidebar";
 import BottomNav from "@/components/shared/BottomNav";
+import usePicBoxNotificationPolling from "@/features/boxes/hooks/usePicBoxNotificationPolling";
 import useSidebarStore from "@/stores/sidebarStore";
 import "./MainLayout.css";
 
@@ -13,6 +14,8 @@ export default function MainLayout({ navItems = [], greeting, children }) {
   const { pathname } = useLocation();
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const hasSidebar = navItems.length > 0;
+  const { hasNewData } = usePicBoxNotificationPolling();
+  const navNotifications = hasNewData ? { "/pic/boxes": true } : {};
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -26,7 +29,7 @@ export default function MainLayout({ navItems = [], greeting, children }) {
 
   return (
     <div className="main-layout d-flex min-vh-100" style={{ backgroundColor: "var(--bg-color)" }}>
-      {hasSidebar && <Sidebar greeting={greeting} navItems={navItems} />}
+      {hasSidebar && <Sidebar greeting={greeting} navItems={navItems} notifications={navNotifications} />}
 
       <div className="main-layout__wrapper flex-grow-1">
         <div className={`main-layout__content ${hasSidebar ? "has-sidebar" : ""}`} style={contentStyle}>
@@ -34,7 +37,7 @@ export default function MainLayout({ navItems = [], greeting, children }) {
         </div>
       </div>
 
-      <BottomNav navItems={navItems} />
+      <BottomNav navItems={navItems} notifications={navNotifications} />
     </div>
   );
 }
