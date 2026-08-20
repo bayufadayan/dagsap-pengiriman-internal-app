@@ -2,7 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 
 import ModalShell from "@/components/shared/ModalShell";
 
-export default function SuccessModal({ shipment, onDetail, onDashboard }) {
+export default function SuccessModal({ shipment, onDetail, onDashboard, onCreateAnother }) {
     if (!shipment) return null;
 
     return (
@@ -69,6 +69,21 @@ export default function SuccessModal({ shipment, onDetail, onDashboard }) {
                             Lihat Detail
                         </button>
                     </div>
+
+                    <button
+                        type="button"
+                        onClick={onCreateAnother}
+                        className="btn btn-link body-font mt-3 p-0"
+                        style={{
+                            color: "var(--airmail-mid)",
+                            fontSize: "0.8rem",
+                            fontWeight: 600,
+                            textDecoration: "underline",
+                            textUnderlineOffset: 3,
+                        }}
+                    >
+                        Buat shipment lain
+                    </button>
                 </div>
         </ModalShell>
     );
