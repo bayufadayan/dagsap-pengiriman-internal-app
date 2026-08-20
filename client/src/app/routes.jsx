@@ -14,7 +14,7 @@ import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
  
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
-// import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
+import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
@@ -108,7 +108,7 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
             <Route path="/pic" element={<Navigate to="/pic/dashboard" replace />} />
-            {/* <Route path="/pic/dashboard" element={<PicDashboardPage />} /> */}
+            <Route path="/pic/dashboard" element={<PicDashboardPage />} />
             <Route path="/pic/dashboard" element={<Navigate to="/pic/boxes" replace />} />
             {/* <Route path="/pic/boxes-legacy" element={<PicBoxesPage />} />
             <Route path="/pic/boxes-legacy/:id" element={<PicBoxDetailPage />} /> */}
