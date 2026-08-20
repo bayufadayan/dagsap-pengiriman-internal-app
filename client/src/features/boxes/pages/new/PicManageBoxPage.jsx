@@ -39,6 +39,7 @@ import {
   RenameBoxModal,
 } from "./components/ManageBoxModals";
 import { IncomingPanel, LocationPanel, PlottingPanel } from "./components/ManageBoxPanels";
+import PickupCancellationPanel from "./components/PickupCancellationPanel";
 import PlottingSidebar from "./components/PlottingSidebar";
 import ShipmentDrawer from "./components/ShipmentDrawer";
 import {
@@ -70,6 +71,23 @@ function Toast({ toast, onClose }) {
       <button type="button" onClick={onClose} aria-label="Tutup notifikasi">×</button>
     </div>
   );
+}
+
+function getPendingPickupCancellationRequests(drivers) {
+  return drivers.flatMap((driver) => {
+    const trip = driver.activeTrip;
+    const requests = trip?.cancellationRequests || trip?.cancellation_requests || [];
+
+    return requests
+      .filter((request) => String(request.status || "pending").toLowerCase() === "pending")
+      .map((request) => ({
+        ...request,
+        driver_trip_id: trip.id,
+        trip_code: trip.code,
+        driver,
+        box: trip.box,
+      }));
+  });
 }
 
 export default function PicManageBoxPage() {
@@ -147,6 +165,10 @@ export default function PicManageBoxPage() {
       incoming: incomingBoxes.arriving.length,
     }),
     [incomingBoxes, locationBoxes],
+  );
+  const pickupCancellationRequests = useMemo(
+    () => getPendingPickupCancellationRequests(locationDrivers),
+    [locationDrivers],
   );
 
   const fetchLocationBoxes = useCallback(async ({ silent = false } = {}) => {
@@ -680,6 +702,16 @@ export default function PicManageBoxPage() {
     }
   }
 
+  async function handlePickupCancellationReviewed(decision) {
+    await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
+    showToast(
+      decision === "approved" ? "Pembatalan disetujui" : "Pembatalan ditolak",
+      decision === "approved"
+        ? "Box sudah dikembalikan untuk penugasan ulang."
+        : "Driver dapat melanjutkan pickup.",
+    );
+  }
+
   function handleAddPlottingDriver(driverId) {
     const driver = locationDrivers.find((item) => item.id === driverId);
     setPlotting((current) => (Object.hasOwn(current, driverId) ? current : { [driverId]: [], ...current }));
@@ -824,12 +856,18 @@ export default function PicManageBoxPage() {
               />
             ) : null}
             {activeTab !== "plotting" && (
-              <DriverRoster
-                drivers={locationDrivers}
-                isLoading={isDriversLoading}
-                errorMessage={driversError}
-                onRefresh={fetchLocationDrivers}
-              />
+              <>
+                <PickupCancellationPanel
+                  requests={pickupCancellationRequests}
+                  onReviewed={handlePickupCancellationReviewed}
+                />
+                <DriverRoster
+                  drivers={locationDrivers}
+                  isLoading={isDriversLoading}
+                  errorMessage={driversError}
+                  onRefresh={fetchLocationDrivers}
+                />
+              </>
             )}
           </div>
         </div>
