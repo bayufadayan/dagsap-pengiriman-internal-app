@@ -84,10 +84,14 @@ export default defineConfig({
   server: {
     allowedHosts: [
       "vicontiel-uncomprehensive-zora.ngrok-free.dev",
-      "spid-woad.vercel.app",
+      "spid-dagsap.vercel.app",
+      "spid-staging.vercel.app",
       "bl65c4t2-3000.asse.devtunnels.ms",
       "localhost",
       "spid-dagsap.com",
+      "staging.spid-dagsap.com",
+      "api.spid-dagsap.com",
+      "api-staging.spid-dagsap.com",
       "sdee.deeportalz.web.id",
     ],
     host: true,

@@ -24,6 +24,7 @@ import { resolveShipmentDetailResponse } from "../utils/shipmentResponse";
  * - handleSaveItem
  * - removeItem
  * - clearItems
+ * - resetForm
  * - validateForm
  * - uploadItemImages
  * - handleSubmit
@@ -140,6 +141,23 @@ export default function useCreateShipmentForm(currentUser) {
       return [];
     });
     setEditingItem(null);
+  }
+
+  function resetForm() {
+    clearItems();
+    setIsRoundTrip(false);
+    setIsOriginEditable(false);
+    setOverrideOrigin(null);
+    setDestination(null);
+    setRecipient(null);
+    setNotes("");
+    setFormError("");
+    setToastError("");
+    setCreatedShipment(null);
+    setRecipientPrefix("");
+    setRecipientAlias("");
+    setShipmentCategory("document");
+    createShipmentMutation.reset();
   }
 
   function validateForm() {
@@ -297,6 +315,7 @@ export default function useCreateShipmentForm(currentUser) {
     handleSaveItem,
     removeItem,
     clearItems,
+    resetForm,
     handleSubmit,
   };
 }

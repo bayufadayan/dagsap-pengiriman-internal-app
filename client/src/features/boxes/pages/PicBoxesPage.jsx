@@ -32,6 +32,8 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
+import { downloadQrCode, generateQrDataUrl } from "@/utils/qrCode";
+import useQrCode from "@/utils/useQrCode";
 
 const PAGE_LIMIT = 100;
 const ACTIVE_BOX_STATUSES = ["open", "locked", "picked_up"];
@@ -77,19 +79,6 @@ function safeText(value, fallback = "-") {
 
 function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
   return error?.response?.data?.message || error?.message || fallback;
-}
-
-function resolveAssetUrl(url) {
-  if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
-
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-
-  try {
-    return new URL(url, baseUrl).href;
-  } catch {
-    return url;
-  }
 }
 
 function resolveLocationId(user) {
@@ -287,21 +276,12 @@ function normalizeBoxShipment(entry) {
   };
 }
 
-function downloadAsset(url, filename) {
-  if (!url) return;
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename || "qrcode.png";
-  link.target = "_blank";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
-function printQrBox(box, shipments = []) {
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+async function printQrBox(box, shipments = []) {
   const popup = window.open("", "_blank", "width=760,height=900");
   if (!popup) return;
+
+  popup.document.write("<p style='font-family:Arial;padding:24px'>Menyiapkan QR Code...</p>");
+  const qrDataUrl = await generateQrDataUrl(box?.code);
 
   const shipmentRows = shipments
     .map((shipment, index) => {
@@ -318,6 +298,7 @@ function printQrBox(box, shipments = []) {
     })
     .join("");
 
+  popup.document.open();
   popup.document.write(`
     <!doctype html>
     <html>
@@ -344,7 +325,7 @@ function printQrBox(box, shipments = []) {
         <div class="stripe"></div>
         <h1>${safeText(box?.code)}</h1>
         <p>QR Code Box Operasional PIC</p>
-        ${qrUrl ? `<img class="qr" src="${qrUrl}" alt="QR Box" />` : `<div class="qr">QR tidak tersedia</div>`}
+        ${qrDataUrl ? `<img class="qr" src="${qrDataUrl}" alt="QR Box" />` : `<div class="qr">QR tidak tersedia</div>`}
         <div class="info">
           <div class="card"><div class="label">Lokasi</div><div class="value">${safeText(box?.location?.name)}</div></div>
           <div class="card"><div class="label">Status</div><div class="value">${getStatusMeta(box?.status).label}</div></div>
@@ -857,7 +838,6 @@ function MoreMenu({ box, onAction }) {
       key: "download",
       label: "Download QR",
       icon: Download,
-      disabled: !box.img_qrcode_url,
     },
     { key: "print", label: "Print QR", icon: Printer },
     {
@@ -1080,7 +1060,7 @@ function BoxSection({ title, description, boxes, emptyTitle, emptyDescription, o
 }
 
 function QrModal({ box, shipments, onClose, onLoadShipments }) {
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+  const { qrDataUrl, isGenerating, error } = useQrCode(box?.code);
 
   return (
     <ModalShell maxWidth={620} onClose={onClose}>
@@ -1101,16 +1081,18 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
             backgroundColor: "rgba(234, 241, 251, 0.35)",
           }}
         >
-          {qrUrl ? (
+          {qrDataUrl ? (
             <img
-              src={qrUrl}
+              src={qrDataUrl}
               alt={`QR Box ${box?.code || "box"}`}
               style={{ width: 220, height: 220, objectFit: "contain" }}
             />
           ) : (
             <div className="text-center">
               <QrCode size={82} color="var(--airmail-ink)" strokeWidth={1.55} />
-              <div className="tracking-code mt-2">{safeText(box?.code)}</div>
+              <div className="tracking-code mt-2">
+                {isGenerating ? "Membuat QR Code..." : error || safeText(box?.code)}
+              </div>
             </div>
           )}
         </div>
@@ -1132,8 +1114,8 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
 
         <div className="d-flex flex-column flex-md-row gap-2">
           <PrimaryButton
-            disabled={!qrUrl}
-            onClick={() => downloadAsset(qrUrl, `${box?.code || "box"}-qrcode.png`)}
+            disabled={!qrDataUrl}
+            onClick={() => downloadQrCode(box?.code, `${box?.code || "box"}-qrcode.png`)}
             style={{ flex: 1 }}
           >
             <Download size={16} />
@@ -1142,7 +1124,7 @@ function QrModal({ box, shipments, onClose, onLoadShipments }) {
           <GhostButton
             onClick={async () => {
               const latestShipments = shipments?.length ? shipments : await onLoadShipments?.(box);
-              printQrBox(box, latestShipments || []);
+              await printQrBox(box, latestShipments || []);
             }}
             style={{ flex: 1 }}
           >
@@ -2347,16 +2329,16 @@ export default function PicBoxesPage() {
   async function handlePrintBox(box) {
     try {
       const shipments = await loadBoxShipments(box, true);
-      printQrBox(box, shipments);
+      await printQrBox(box, shipments);
     } catch {
-      printQrBox(box, []);
+      await printQrBox(box, []);
     }
   }
 
   async function handleAction(action, box) {
     if (action === "detail") navigate(`/pic/boxes/${box.id}`);
     if (action === "qr") setQrBox(box);
-    if (action === "download") downloadAsset(resolveAssetUrl(box.img_qrcode_url), `${box.code}-qrcode.png`);
+    if (action === "download") await downloadQrCode(box.code, `${box.code}-qrcode.png`);
     if (action === "print") handlePrintBox(box);
     if (action === "shipments") openShipmentList(box);
     if (action === "scan") {

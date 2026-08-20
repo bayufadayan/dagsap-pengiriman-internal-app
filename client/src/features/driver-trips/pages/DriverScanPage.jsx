@@ -124,6 +124,24 @@ function resolveBoxShipments(response) {
   return [];
 }
 
+function getKnownActiveShipmentCount(box) {
+  const countFields = [
+    box?.active_shipments_count,
+    box?.active_shipment_count,
+    box?.shipment_count,
+  ];
+  const knownCount = countFields.find(
+    (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)),
+  );
+
+  if (knownCount !== undefined) return Number(knownCount);
+
+  const shipmentRows = box?.boxShipments || box?.box_shipments || box?.shipments;
+  if (!Array.isArray(shipmentRows)) return null;
+
+  return shipmentRows.filter((item) => !item?.removed_at).length;
+}
+
 function resolveTrip(response) {
   const data = resolveData(response);
   return data?.trip || data?.driverTrip || data;
@@ -159,7 +177,7 @@ function findTripByScannedCode(trips, scannedCode) {
 
   return trips.find((trip) => {
     const box = getTripBox(trip);
-    const candidates = [box?.code, box?.img_qrcode_url, trip?.code, trip?.box_code, trip?.qr_code, trip?.img_qrcode_url]
+    const candidates = [box?.code, trip?.code, trip?.box_code, trip?.qr_code]
       .filter(Boolean)
       .map((item) => normalizeScannedCode(item));
 
@@ -196,7 +214,7 @@ function sanitizeLocationCode(code = "") {
 }
 
 function formatDateStampFromInputValue(dateValue) {
-  return String(dateValue || "").replace(/-/g, "");
+  return String(dateValue || "").replace(/-/g, "").slice(2);
 }
 
 function getTodayDateInputValue() {
@@ -204,12 +222,12 @@ function getTodayDateInputValue() {
 }
 
 function buildManualBoxCode({ sourceLocation, dateValue, suffix }) {
-  if (!sourceLocation || !dateValue || !suffix || suffix.length < 2) return "";
+  if (!sourceLocation || !dateValue || !/^\d{3,}$/.test(suffix)) return "";
 
   const locationCode = sanitizeLocationCode(sourceLocation.code);
   const dateStamp = formatDateStampFromInputValue(dateValue);
 
-  return `${BOX_PREFIX}-${locationCode}-${dateStamp}-${suffix.toUpperCase()}`;
+  return `${BOX_PREFIX}-${dateStamp}-${locationCode}-${suffix}`;
 }
 
 function SectionTitle({ icon: Icon, title, description }) {
@@ -683,8 +701,8 @@ function ManualBoxCodeEntry({
   const canSubmit = Boolean(previewCode) && !isLoading;
 
   function handleSuffixChange(event) {
-    const rawValue = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    setSuffix(rawValue.slice(0, 2));
+    const sequenceNumber = event.target.value.replace(/\D/g, "");
+    setSuffix(sequenceNumber);
   }
 
   function handleSubmit(event) {
@@ -695,7 +713,7 @@ function ManualBoxCodeEntry({
 
   const disabledPrefixLabel =
     sourceLocationId && dateValue
-      ? `${BOX_PREFIX}-${sanitizeLocationCode(sourceLocation?.code || "")}-${formatDateStampFromInputValue(dateValue)}-`
+      ? `${BOX_PREFIX}-${formatDateStampFromInputValue(dateValue)}-${sanitizeLocationCode(sourceLocation?.code || "")}-`
       : "Pilih lokasi & tanggal dulu";
 
   return (
@@ -799,15 +817,16 @@ function ManualBoxCodeEntry({
               value={suffix}
               onChange={handleSuffixChange}
               disabled={isLoading || !sourceLocationId || !dateValue}
-              placeholder="XX"
-              maxLength={2}
+              placeholder="001"
+              inputMode="numeric"
+              aria-label="Nomor urut box"
               className="border-0 body-font fw-bold"
               style={{
                 outline: "none",
                 boxShadow: "none",
                 color: "var(--airmail-ink)",
                 fontSize: "0.9rem",
-                width: 46,
+                width: 72,
                 textAlign: "center",
                 letterSpacing: "0.08em",
               }}
@@ -860,6 +879,7 @@ function ScannerModal({
 }) {
   const [manualCode, setManualCode] = useState("");
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const [entryMethod, setEntryMethod] = useState("scan");
   const [manualSourceLocationId, setManualSourceLocationId] = useState("");
@@ -879,6 +899,7 @@ function ScannerModal({
   const handleDetected = useCallback(
     (value) => {
       if (hasSubmitted || isLoading || isPickupDestinationMissing || (isPickup && entryMethod !== "scan")) return;
+      setIsCameraOpen(false);
       setHasSubmitted(true);
       onScan(value, { toLocationId: selectedDestinationId });
     },
@@ -981,7 +1002,10 @@ function ScannerModal({
               </button>
               <button
                 type="button"
-                onClick={() => setEntryMethod("type")}
+                onClick={() => {
+                  setEntryMethod("type");
+                  setIsCameraOpen(false);
+                }}
                 className="btn fw-semibold flex-grow-1"
                 disabled={isPickupDestinationMissing}
                 style={{
@@ -1000,14 +1024,41 @@ function ScannerModal({
           )}
 
           {showScannerAndFullCodeInput && (
+            <div className="mb-3">
+              <button
+                type="button"
+                onClick={() => setIsCameraOpen((currentValue) => !currentValue)}
+                disabled={isScannerDisabled}
+                className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
+                style={{
+                  minHeight: 44,
+                  border: "1px solid var(--airmail-pale)",
+                  borderRadius: 6,
+                  backgroundColor: isCameraOpen ? "var(--airmail-ink)" : "#fff",
+                  color: isCameraOpen ? "var(--airmail-white)" : "var(--airmail-ink)",
+                  opacity: isScannerDisabled ? 0.55 : 1,
+                }}
+              >
+                <Camera size={17} />
+                {isCameraOpen ? "Tutup Kamera" : "Buka Kamera untuk Scan QR"}
+              </button>
+
+              {!isCameraOpen && (
+                <p
+                  className="body-font mb-0 mt-2 text-center"
+                  style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}
+                >
+                  Kamera hanya akan aktif setelah tombol di atas ditekan.
+                </p>
+              )}
+            </div>
+          )}
+
+          {showScannerAndFullCodeInput && isCameraOpen && (
             <NativeScanner
               onDetected={handleDetected}
               disabled={isScannerDisabled}
-              helperText={
-                isPickupDestinationMissing
-                  ? "Pilih lokasi tujuan dulu sebelum scan pickup."
-                  : "Sedang memproses scan..."
-              }
+              helperText="Sedang memproses scan..."
             />
           )}
 
@@ -1026,7 +1077,7 @@ function ScannerModal({
           )}
 
           {showScannerAndFullCodeInput && (
-            <form onSubmit={handleSubmit} className="mt-3">
+            <form onSubmit={handleSubmit} className={isCameraOpen ? "mt-3" : ""}>
               <div className="tracking-code mb-2">INPUT MANUAL (KODE LENGKAP)</div>
               <div className="row g-2">
                 <div className="col-12 col-md">
@@ -1049,7 +1100,7 @@ function ScannerModal({
                         setHasSubmitted(false);
                       }}
                       disabled={isPickupDestinationMissing}
-                      placeholder="Contoh: BOX-GWJ-20260707-CA"
+                      placeholder="Contoh: BOX-260707-GWJ-001"
                       className="border-0 body-font flex-grow-1 bg-transparent"
                       style={{
                         outline: "none",
@@ -1752,8 +1803,24 @@ export default function DriverScanPage() {
 
             if (!isReadyForPickup || alreadyAssigned) return null;
 
+            let activeShipmentCount = getKnownActiveShipmentCount(box);
+
+            if (activeShipmentCount === null) {
+              try {
+                const shipmentResponse = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+                  params: { active_only: true },
+                });
+                activeShipmentCount = resolveBoxShipments(shipmentResponse).length;
+              } catch {
+                return null;
+              }
+            }
+
+            if (activeShipmentCount === 0) return null;
+
             return wrapBoxAsPickupTarget({
               ...box,
+              active_shipments_count: activeShipmentCount,
               location: box.location
                 ? {
                     ...box.location,

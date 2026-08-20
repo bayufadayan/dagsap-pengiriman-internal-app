@@ -119,6 +119,17 @@
   font-weight: 750;
 }
 
+.manageTabNotificationDot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  background: #d92d20;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-sizing: content-box;
+  box-shadow: 0 0 0 1px rgba(217, 45, 32, .14);
+}
+
 .tabButtonActive .manageTabCount {
   color: #fff;
   background: var(--mid);
@@ -1169,6 +1180,14 @@
   border-color: #d5dae1;
 }
 
+.cardAssignDriverDisabled,
+.cardAssignDriverDisabled:hover {
+  cursor: not-allowed;
+  color: #7c8796;
+  background: #edf0f4;
+  border-color: #d5dae1;
+}
+
 .cardCancelAssignment {
   background: #a94a3f;
   border-color: #a94a3f;
@@ -1370,6 +1389,7 @@
 }
 
 .shipmentAside,
+.cancellationPanel,
 .driverRoster {
   background: #fff;
   border: 1px solid var(--line);
@@ -1606,6 +1626,252 @@
 
 .driverRoster {
   padding-bottom: .8rem;
+}
+
+.cancellationPanel {
+  border-color: #e8c5bb;
+  border-left: 3px solid #c8482a;
+}
+
+.cancellationIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  color: #b43b3b;
+  background: #fff0ec;
+  border-radius: 7px;
+}
+
+.cancellationList {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 0 .75rem .75rem;
+}
+
+.cancellationItem {
+  border: 1px solid #edd5ce;
+  border-radius: 8px;
+  background: #fffaf8;
+  padding: .7rem;
+}
+
+.cancellationMeta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.cancellationMeta>div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.cancellationMeta strong,
+.cancellationMeta span,
+.cancellationMeta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cancellationMeta strong {
+  color: var(--ink);
+  font: 700 var(--text-small)/1.3 "DM Sans", sans-serif;
+}
+
+.cancellationMeta span {
+  color: var(--ink);
+  font: 650 var(--text-body)/1.3 "DM Sans", sans-serif;
+}
+
+.cancellationMeta small {
+  color: var(--muted);
+  font: var(--text-caption)/1.35 "DM Sans", sans-serif;
+}
+
+.cancellationMeta>small {
+  flex: 0 0 auto;
+  max-width: 90px;
+  text-align: right;
+}
+
+.cancellationItem>p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 6px;
+  margin: .6rem 0;
+  padding: .55rem;
+  font: var(--text-small)/1.45 "DM Sans", sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cancellationActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .45rem;
+}
+
+.cancellationActions button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  color: #b43b3b;
+  background: #fff;
+  border: 1px solid #d9a69c;
+  border-radius: 6px;
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.cancellationActions button:last-child {
+  color: #fff;
+  background: #4f8a67;
+  border-color: #4f8a67;
+}
+
+.cancellationModal {
+  padding: 1.25rem;
+}
+
+.cancellationModal>header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.cancellationModal>header h2 {
+  color: var(--ink);
+  margin: 0 0 .2rem;
+  font: 750 1.05rem/1.3 "Figtree", sans-serif;
+}
+
+.cancellationModal>header p {
+  color: var(--muted);
+  margin: 0;
+  font: var(--text-small)/1.45 "DM Sans", sans-serif;
+}
+
+.cancellationModal>header>button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.reviewApproveIcon,
+.reviewRejectIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.reviewApproveIcon {
+  color: #356b4a;
+  background: #e7f4ec;
+}
+
+.reviewRejectIcon {
+  color: #b43b3b;
+  background: rgba(180, 59, 59, .1);
+}
+
+.cancellationReviewDetails {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+.cancellationReviewDetails>div:last-child {
+  color: var(--ink);
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: .7rem;
+}
+
+.cancellationReviewDetails>div:last-child span,
+.cancellationModal>label {
+  display: block;
+  color: var(--muted);
+  font: 700 var(--text-caption)/1.3 "DM Sans", sans-serif;
+  letter-spacing: .05em;
+}
+
+.cancellationReviewDetails>div:last-child p {
+  color: var(--ink);
+  margin: .2rem 0 0;
+  font: var(--text-small)/1.45 "DM Sans", sans-serif;
+  white-space: pre-wrap;
+}
+
+.cancellationModal>textarea {
+  width: 100%;
+  resize: vertical;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin-top: .4rem;
+  padding: .65rem;
+  font: var(--text-small)/1.45 "DM Sans", sans-serif;
+}
+
+.cancellationError {
+  color: #b43b3b;
+  margin-top: .5rem;
+  font: var(--text-small)/1.4 "DM Sans", sans-serif;
+}
+
+.cancellationModal>footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .55rem;
+  margin-top: 1rem;
+}
+
+.cancellationModal>footer button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-weight: 700;
+}
+
+.cancellationModal>footer .reviewApproveButton {
+  color: #fff;
+  background: #4f8a67;
+  border-color: #4f8a67;
+}
+
+.cancellationModal>footer .reviewRejectButton {
+  color: #fff;
+  background: #b43b3b;
+  border-color: #b43b3b;
 }
 
 .rosterLabel {
@@ -2707,31 +2973,17 @@
 }
 
 .drawerShipmentSelector {
-  display: block;
+  display: flex;
+  align-items: center;
   cursor: pointer;
 }
 
 .drawerShipmentSelector input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.customCheckbox {
-  display: grid;
-  place-items: center;
   width: 20px;
   height: 20px;
-  color: transparent;
-  background: #fff;
-  border: 1.5px solid #aebbc9;
-  border-radius: 5px;
-}
-
-.drawerShipmentSelector input:checked+.customCheckbox {
-  color: #fff;
-  background: var(--mid);
-  border-color: var(--mid);
+  margin: 0;
+  accent-color: #2f7d4f;
+  cursor: pointer;
 }
 
 .drawerShipmentReceiveIcon {
@@ -3220,6 +3472,77 @@
   color: var(--mid);
 }
 
+.boxShipmentModalDetailedList article {
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.boxShipmentModalIndex {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 800;
+  padding-top: .15rem;
+}
+
+.boxShipmentModalContent {
+  min-width: 0;
+}
+
+.boxShipmentModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .6rem;
+  border-bottom: 1px dashed var(--line);
+}
+
+.boxShipmentModalHeader>strong {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.boxShipmentModalHeader>span {
+  flex: 0 0 auto;
+  color: #2f6f49;
+  background: #e8f5ed;
+  border-radius: 999px;
+  padding: .28rem .55rem;
+  font-size: var(--text-caption);
+  font-weight: 750;
+}
+
+.boxShipmentModalInfo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem 1rem;
+  padding-top: .7rem;
+}
+
+.boxShipmentModalInfo>div {
+  min-width: 0;
+}
+
+.boxShipmentModalInfo span,
+.boxShipmentModalInfo strong {
+  display: block;
+}
+
+.boxShipmentModalInfo span {
+  margin-bottom: .2rem;
+  color: var(--muted);
+  font-size: .62rem;
+  font-weight: 750;
+  letter-spacing: .06em;
+}
+
+.boxShipmentModalInfo strong {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
 .boxShipmentModalEmpty {
   min-height: 170px;
   display: grid;
@@ -3523,6 +3846,110 @@
 }
 
 .dangerButton:disabled {
+  opacity: .45;
+}
+
+.leaveReminderSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  color: #9b5b13;
+  background: #fff8eb;
+  border: 1px solid #f1d6a6;
+  border-radius: 9px;
+  padding: .85rem;
+}
+
+.leaveReminderSummary>svg {
+  flex: 0 0 auto;
+  margin-top: .08rem;
+}
+
+.leaveReminderSummary>div,
+.leaveReminderSnooze>span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .18rem;
+}
+
+.leaveReminderSummary strong {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.leaveReminderSummary span {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.leaveReminderMessage {
+  margin: .8rem 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.leaveReminderSnooze {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  margin-top: .9rem;
+  cursor: pointer;
+  color: var(--ink);
+  background: #f7f9fc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .75rem .8rem;
+}
+
+.leaveReminderSnooze input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: .08rem 0 0;
+  accent-color: var(--mid);
+  cursor: pointer;
+}
+
+.leaveReminderSnooze strong {
+  font-size: var(--text-small);
+}
+
+.leaveReminderSnooze small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.leaveReminderFooter {
+  justify-content: stretch;
+}
+
+.leaveReminderFooter>button {
+  flex: 1;
+}
+
+.leaveAnywayButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  color: #a33a32;
+  background: #fff;
+  border: 1px solid #e7b9b5;
+  border-radius: 7px;
+  padding: .55rem .8rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.leaveAnywayButton:hover {
+  background: #fff5f4;
+}
+
+.leaveAnywayButton:disabled {
   opacity: .45;
 }
 
@@ -4271,6 +4698,10 @@
     padding-right: .8rem;
   }
 
+  .leaveReminderFooter {
+    flex-direction: column;
+  }
+
   .sectionHeadingRow {
     flex-direction: column;
   }
@@ -4352,6 +4783,12 @@
 
   .boxGrid,
   .historyList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 576px) {
+  .boxShipmentModalInfo {
     grid-template-columns: 1fr;
   }
 }

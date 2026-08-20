@@ -30,6 +30,7 @@ import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 import Greeting from "@/features/dashboard/components/Greeting";
+import useQrCode from "@/utils/useQrCode";
 
 const PAGE_LIMIT = 100;
 
@@ -81,19 +82,6 @@ function getStatusMeta(status) {
       icon: Clock3,
     }
   );
-}
-
-function resolveAssetUrl(url) {
-  if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
-
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-
-  try {
-    return new URL(url, baseUrl).href;
-  } catch {
-    return url;
-  }
 }
 
 function resolveData(payload) {
@@ -412,7 +400,6 @@ function ScanModal({ box, scanValue, setScanValue, scanNotes, setScanNotes, isLo
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [cameraError, setCameraError] = useState("");
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
 
   useEffect(() => {
     let mounted = true;
@@ -534,7 +521,7 @@ function ScanModal({ box, scanValue, setScanValue, scanNotes, setScanNotes, isLo
             >
               <QrCode size={15} color="var(--airmail-ink)" />
               <span className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
-                {qrUrl ? box?.code : safeText(box?.code)}
+                {safeText(box?.code)}
               </span>
             </div>
           </div>
@@ -1022,7 +1009,7 @@ export default function DriverBoxDetailPage() {
   const boxMeta = getStatusMeta(box?.status);
   const TripIcon = tripMeta.icon;
   const shipmentCount = getShipmentCount(box, trip, shipments);
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+  const { qrDataUrl, isGenerating: isGeneratingQr, error: qrError } = useQrCode(box?.code);
 
   const canArrive =
     trip?.id && ["departed", "in_transit", "picked_up"].includes(String(trip?.status || "").toLowerCase());
@@ -1534,16 +1521,18 @@ export default function DriverBoxDetailPage() {
                         backgroundColor: "rgba(234, 241, 251, 0.35)",
                       }}
                     >
-                      {qrUrl ? (
+                      {qrDataUrl ? (
                         <img
-                          src={qrUrl}
+                          src={qrDataUrl}
                           alt={`QR ${box?.code || "box"}`}
                           style={{ width: 132, height: 132, objectFit: "contain" }}
                         />
                       ) : (
                         <div className="text-center">
                           <QrCode size={74} color="var(--airmail-ink)" strokeWidth={1.55} />
-                          <div className="tracking-code mt-2">{safeText(box?.code)}</div>
+                          <div className="tracking-code mt-2">
+                            {isGeneratingQr ? "Membuat QR Code..." : qrError || safeText(box?.code)}
+                          </div>
                         </div>
                       )}
                     </div>

@@ -68,6 +68,7 @@ function BoxSection({
   onBoxClick,
   showAssignAction = false,
   onAssignDriver,
+  onAssignBlocked,
   onCancelAssignment,
   showShipmentAction = false,
   onAddShipment,
@@ -93,6 +94,7 @@ function BoxSection({
             onClick={onBoxClick}
             showAssignAction={showAssignAction}
             onAssignDriver={onAssignDriver}
+            onAssignBlocked={onAssignBlocked}
             onCancelAssignment={onCancelAssignment}
             showShipmentAction={showShipmentAction}
             onAddShipment={onAddShipment}
@@ -125,6 +127,7 @@ export function LocationPanel({
   onViewBoxHistory,
   onBoxClick,
   onAssignDriver,
+  onAssignBlocked,
   onCancelAssignment,
   enableDriverAssignment = false,
   onOpenShipmentQueue,
@@ -221,6 +224,7 @@ export function LocationPanel({
         onBoxClick={onBoxClick}
         showAssignAction={enableDriverAssignment}
         onAssignDriver={onAssignDriver}
+        onAssignBlocked={onAssignBlocked}
         onCancelAssignment={onCancelAssignment}
         showShipmentAction
         onAddShipment={onOpenShipmentQueue}

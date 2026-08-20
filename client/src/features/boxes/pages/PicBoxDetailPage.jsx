@@ -33,6 +33,8 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import BoxIllustration from "@/features/dashboard/components/BoxIllustration";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import axiosInstance from "@/lib/api/axiosInstance";
+import { downloadQrCode, generateQrDataUrl } from "@/utils/qrCode";
+import useQrCode from "@/utils/useQrCode";
 
 function formatDate(value) {
   if (!value) return "-";
@@ -69,19 +71,6 @@ function safeText(value, fallback = "-") {
 
 function getErrorMessage(error, fallback = "Terjadi kesalahan. Silakan coba lagi.") {
   return error?.response?.data?.message || error?.message || fallback;
-}
-
-function resolveAssetUrl(url) {
-  if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
-
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-
-  try {
-    return new URL(url, baseUrl).href;
-  } catch {
-    return url;
-  }
 }
 
 function resolveBoxPayload(response) {
@@ -260,23 +249,13 @@ function getShipmentStatusMeta(status) {
   );
 }
 
-function downloadAsset(url, filename) {
-  if (!url) return;
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename || "qrcode.png";
-  link.target = "_blank";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
-
-function printQrBox(box, shipments = []) {
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+async function printQrBox(box, shipments = []) {
   const popup = window.open("", "_blank", "width=760,height=900");
 
   if (!popup) return;
+
+  popup.document.write("<p style='font-family:Arial;padding:24px'>Menyiapkan QR Code...</p>");
+  const qrDataUrl = await generateQrDataUrl(box?.code);
 
   const shipmentRows = shipments
     .map(
@@ -292,6 +271,7 @@ function printQrBox(box, shipments = []) {
     )
     .join("");
 
+  popup.document.open();
   popup.document.write(`
     <html>
       <head>
@@ -326,7 +306,7 @@ function printQrBox(box, shipments = []) {
               <p>${safeText(box?.location?.name)} · ${safeText(box?.location?.code)}</p>
               <p>${formatDate(box?.box_date)} · ${getStatusMeta(box?.status).label}</p>
             </div>
-            ${qrUrl ? `<img class="qr" src="${qrUrl}" alt="QR Box" />` : `<div class="placeholder">QR tidak tersedia</div>`}
+            ${qrDataUrl ? `<img class="qr" src="${qrDataUrl}" alt="QR Box" />` : `<div class="placeholder">QR tidak tersedia</div>`}
           </div>
 
           <div class="grid">
@@ -774,7 +754,7 @@ function UnlockedBoxLeaveModal({ boxCount, boxCodes, isLocking, onStay, onLeave,
 }
 
 function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+  const { qrDataUrl, isGenerating, error } = useQrCode(box?.code);
 
   return (
     <ModalShell
@@ -795,16 +775,18 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
               backgroundColor: "rgba(234, 241, 251, 0.35)",
             }}
           >
-            {qrUrl ? (
+            {qrDataUrl ? (
               <img
-                src={qrUrl}
+                src={qrDataUrl}
                 alt={`QR ${box?.code || "box"}`}
                 style={{ width: 190, height: 190, objectFit: "contain" }}
               />
             ) : (
               <div className="text-center">
                 <QrCode size={76} color="var(--airmail-ink)" strokeWidth={1.65} />
-                <div className="tracking-code mt-2">QR tidak tersedia</div>
+                <div className="tracking-code mt-2">
+                  {isGenerating ? "Membuat QR Code..." : error || "Kode box tidak tersedia"}
+                </div>
               </div>
             )}
           </div>
@@ -827,7 +809,7 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
       <div className="d-flex flex-column flex-md-row gap-2 mt-3">
         <button
           type="button"
-          disabled={!qrUrl}
+          disabled={!qrDataUrl}
           onClick={onDownload}
           className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
           style={{
@@ -835,7 +817,7 @@ function QrModal({ box, shipments, onClose, onDownload, onPrint }) {
             color: "var(--airmail-ink)",
             borderRadius: 6,
             minHeight: 44,
-            opacity: qrUrl ? 1 : 0.55,
+            opacity: qrDataUrl ? 1 : 0.55,
           }}
         >
           <Download size={16} />
@@ -1365,8 +1347,6 @@ export default function PicBoxDetailPage() {
 
   const statusMeta = getStatusMeta(box?.status);
   const StatusIcon = statusMeta.icon;
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
-
   const activeShipments = useMemo(() => boxShipments.filter((shipment) => !shipment?.removed_at), [boxShipments]);
 
   const removedShipments = useMemo(() => boxShipments.filter((shipment) => shipment?.removed_at), [boxShipments]);
@@ -1756,12 +1736,12 @@ export default function PicBoxDetailPage() {
     }
   }
 
-  function handleDownloadQr() {
-    downloadAsset(qrUrl, `${box?.code || "box"}-qrcode.png`);
+  async function handleDownloadQr() {
+    await downloadQrCode(box?.code, `${box?.code || "box"}-qrcode.png`);
   }
 
-  function handlePrintQr() {
-    printQrBox(box, activeShipments);
+  async function handlePrintQr() {
+    await printQrBox(box, activeShipments);
   }
 
   return (
@@ -1986,22 +1966,10 @@ export default function PicBoxDetailPage() {
                           color: "var(--airmail-ink)",
                         }}
                       >
-                        {qrUrl ? (
-                          <img
-                            src={qrUrl}
-                            alt={`QR ${box.code}`}
-                            style={{
-                              width: 155,
-                              height: 155,
-                              objectFit: "contain",
-                            }}
-                          />
-                        ) : (
-                          <div className="text-center">
-                            <QrCode size={72} strokeWidth={1.8} />
-                            <div className="tracking-code mt-2">QR tidak tersedia</div>
-                          </div>
-                        )}
+                        <div className="text-center">
+                          <QrCode size={72} strokeWidth={1.8} />
+                          <div className="tracking-code mt-2">{safeText(box?.code)}</div>
+                        </div>
                       </div>
 
                       <div className="d-grid gap-2">
@@ -2027,7 +1995,6 @@ export default function PicBoxDetailPage() {
                             <button
                               type="button"
                               onClick={handleDownloadQr}
-                              disabled={!qrUrl}
                               className="btn w-100 d-flex align-items-center justify-content-center gap-2 fw-semibold"
                               style={{
                                 border: "1px solid var(--airmail-pale)",
@@ -2035,7 +2002,6 @@ export default function PicBoxDetailPage() {
                                 borderRadius: 6,
                                 minHeight: 40,
                                 fontSize: "0.8rem",
-                                opacity: qrUrl ? 1 : 0.55,
                               }}
                             >
                               <Download size={14} />

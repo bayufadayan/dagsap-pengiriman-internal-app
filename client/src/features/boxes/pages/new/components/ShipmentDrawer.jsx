@@ -5,7 +5,6 @@ import {
   Inbox,
   LoaderCircle,
   MapPin,
-  PackageCheck,
   RefreshCcw,
   Search,
   ShieldCheck,
@@ -24,7 +23,6 @@ function ShipmentRow({ shipment, selected, expanded, selectable, onToggle, onTog
         {selectable ? (
           <label className={styles.drawerShipmentSelector} aria-label={`Pilih ${shipment.code}`}>
             <input type="checkbox" checked={selected} onChange={onToggle} />
-            <span className={styles.customCheckbox}><PackageCheck size={13} /></span>
           </label>
         ) : (
           <span className={styles.drawerShipmentReceiveIcon} title="Shipment tujuan akhir tidak dapat dimasukkan ke box">

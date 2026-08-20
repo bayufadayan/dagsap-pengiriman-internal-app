@@ -49,7 +49,7 @@ function BoxActionMenu({ box, onAction, showDestinationAction = false }) {
       disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
     }] : []),
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
-    { key: "downloadQr", label: "Download QR Code", icon: Download, disabled: !box.img_qrcode_url },
+    { key: "downloadQr", label: "Download QR Code", icon: Download },
     { key: "printQr", label: "Print QR Code", icon: Printer },
     {
       key: "empty",
@@ -125,6 +125,7 @@ export default function BoxCard({
   showDragHandle = false,
   showAssignAction = false,
   onAssignDriver,
+  onAssignBlocked,
   onCancelAssignment,
   showShipmentAction = false,
   onAddShipment,
@@ -147,6 +148,9 @@ export default function BoxCard({
   const availableBoxName = `${boxNameWords.slice(0, 2).join(" ")}${boxNameWords.length > 2 ? "…" : ""}`;
   const hasDriverAssignment = Boolean(box.driverTripId);
   const showDriverPlate = showAssignAction && hasDriverAssignment;
+  const assignmentBlockedMessage = !hasDriverAssignment && box.status !== "locked"
+    ? "Kunci box terlebih dahulu sebelum menugaskan driver."
+    : "";
 
   return (
     <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
@@ -251,11 +255,15 @@ export default function BoxCard({
             {showAssignAction && (
               <button
                 type="button"
-                className={`${styles.cardAssignDriver} ${hasDriverAssignment ? styles.cardCancelAssignment : ""}`}
-                disabled={!hasDriverAssignment && box.status !== "locked"}
-                title={!hasDriverAssignment && box.status !== "locked" ? "Kunci box sebelum menugaskan driver" : undefined}
+                className={`${styles.cardAssignDriver} ${hasDriverAssignment ? styles.cardCancelAssignment : ""} ${assignmentBlockedMessage ? styles.cardAssignDriverDisabled : ""}`}
+                aria-disabled={Boolean(assignmentBlockedMessage)}
+                title={assignmentBlockedMessage || undefined}
                 onClick={(event) => {
                   event.stopPropagation();
+                  if (assignmentBlockedMessage) {
+                    onAssignBlocked?.(assignmentBlockedMessage);
+                    return;
+                  }
                   if (hasDriverAssignment) {
                     onCancelAssignment?.(box);
                     return;

@@ -23,10 +23,20 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import useQrCode from "@/utils/useQrCode";
 import { DriverAvatar } from "./DriverRoster";
 import styles from "../PicManageBoxPage.module.css";
 
 const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
+
+function getShipmentTypeLabel(type) {
+  const labels = {
+    document: "Dokumen",
+    goods: "Barang",
+  };
+
+  return labels[String(type || "").toLowerCase()] || type || "Tidak tersedia";
+}
 
 function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
   useEffect(() => {
@@ -529,7 +539,9 @@ export function CreateBoxModal({
   );
 }
 
-export function BoxQrModal({ box, qrUrl, onClose }) {
+export function BoxQrModal({ box, onClose }) {
+  const { qrDataUrl, isGenerating, error } = useQrCode(box?.code);
+
   return (
     <ModalShell onClose={onClose} maxWidth={520} titleId="box-qr-title">
       <ModalHeader
@@ -541,10 +553,13 @@ export function BoxQrModal({ box, qrUrl, onClose }) {
 
       <div className={styles.modalBody}>
         <div className={styles.boxQrPreview}>
-          {qrUrl ? (
-            <img src={qrUrl} alt={`QR Code ${box.code}`} />
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt={`QR Code ${box.code}`} />
           ) : (
-            <div><QrCode size={72} /><span>QR Code tidak tersedia</span></div>
+            <div>
+              <QrCode size={72} />
+              <span>{isGenerating ? "Membuat QR Code..." : error || "Kode box tidak tersedia"}</span>
+            </div>
           )}
         </div>
         <div className={styles.boxQrDetails}>
@@ -686,11 +701,81 @@ export function ConfirmDeleteBoxModal({ box, isSubmitting, onClose, onConfirm })
   );
 }
 
+export function LockBoxesBeforeLeaveModal({
+  boxes,
+  snoozeChecked,
+  isLocking,
+  onSnoozeChange,
+  onStay,
+  onLeave,
+  onLockAndLeave,
+}) {
+  const boxCount = boxes.length;
+
+  return (
+    <ModalShell onClose={onStay} maxWidth={560} titleId="lock-boxes-before-leave-title">
+      <ModalHeader
+        icon={AlertTriangle}
+        eyebrow="PENGINGAT BOX"
+        title="Kunci box sebelum pergi?"
+        description={`${boxCount} box masih terbuka dan berisi shipment.`}
+        onClose={onStay}
+        titleId="lock-boxes-before-leave-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.leaveReminderSummary}>
+          <LockKeyhole size={19} />
+          <div>
+            <strong>{boxCount === 1 ? boxes[0].code : `${boxCount} box belum dikunci`}</strong>
+            <span>
+              {boxCount === 1
+                ? "Box perlu dikunci agar siap diproses untuk pickup."
+                : boxes.slice(0, 3).map((box) => box.code).join(", ")}
+              {boxCount > 3 ? ` dan ${boxCount - 3} lainnya` : ""}
+            </span>
+          </div>
+        </div>
+
+        <p className={styles.leaveReminderMessage}>
+          Anda tetap dapat meninggalkan halaman tanpa mengunci box. Pastikan box tidak terlupa agar proses pickup tidak tertunda.
+        </p>
+
+        <label className={styles.leaveReminderSnooze}>
+          <input
+            type="checkbox"
+            checked={snoozeChecked}
+            onChange={(event) => onSnoozeChange(event.target.checked)}
+            disabled={isLocking}
+          />
+          <span>
+            <strong>Jangan ingatkan lagi hari ini</strong>
+            <small>Pengingat akan aktif kembali besok.</small>
+          </span>
+        </label>
+      </div>
+
+      <footer className={`${styles.modalFooter} ${styles.leaveReminderFooter}`}>
+        <button type="button" className={styles.secondaryButton} onClick={onStay} disabled={isLocking}>
+          Tetap di halaman
+        </button>
+        <button type="button" className={styles.leaveAnywayButton} onClick={onLeave} disabled={isLocking}>
+          Tinggalkan saja
+        </button>
+        <button type="button" className={styles.primaryButton} onClick={onLockAndLeave} disabled={isLocking}>
+          {isLocking ? <LoaderCircle size={16} className="spin" /> : <LockKeyhole size={16} />}
+          {isLocking ? "Mengunci..." : "Kunci & tinggalkan"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
 export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
   const shipments = box?.shipments || [];
 
   return (
-    <ModalShell onClose={onClose} maxWidth={620} titleId="box-shipment-list-title">
+    <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
       <ModalHeader
         icon={ListChecks}
         eyebrow="DAFTAR SHIPMENT"
@@ -707,15 +792,34 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
             <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
           </div>
         )}
-        <div className={styles.boxShipmentModalList}>
+        <div className={`${styles.boxShipmentModalList} ${styles.boxShipmentModalDetailedList}`}>
           {shipments.map((shipment, index) => (
             <article key={shipment.id || shipment.code}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <div>
-                <strong>{shipment.code}</strong>
-                <small>{shipment.recipient} · {shipment.destination}</small>
+              <span className={styles.boxShipmentModalIndex}>{String(index + 1).padStart(2, "0")}</span>
+              <div className={styles.boxShipmentModalContent}>
+                <div className={styles.boxShipmentModalHeader}>
+                  <strong>{shipment.code}</strong>
+                  <span>{getShipmentTypeLabel(shipment.type)}</span>
+                </div>
+                <div className={styles.boxShipmentModalInfo}>
+                  <div>
+                    <span>PENGIRIM</span>
+                    <strong>{shipment.sender || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>PENERIMA</span>
+                    <strong>{shipment.recipient || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>TUJUAN</span>
+                    <strong>{shipment.destination || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>TIPE DOKUMEN</span>
+                    <strong>{getShipmentTypeLabel(shipment.type)}</strong>
+                  </div>
+                </div>
               </div>
-              <PackageCheck size={16} />
             </article>
           ))}
 

@@ -1,12 +1,15 @@
 import { CheckCircle2, MapPin } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import useAuthStore from "@/stores/authStore";
-import { resolveAssetUrl } from "@/utils/assetHelpers";
+import usePicBoxNotificationStore, {
+  EMPTY_PIC_BOX_NOTIFICATION,
+  getPicBoxNotificationContextKey,
+} from "@/features/boxes/stores/picBoxNotificationStore";
 
 import {
   addShipmentToBoxRequest,
@@ -36,10 +39,12 @@ import {
   ConfirmDeleteBoxModal,
   ConfirmEmptyBoxModal,
   DriverAssignmentModal,
+  LockBoxesBeforeLeaveModal,
   BoxQrModal,
   RenameBoxModal,
 } from "./components/ManageBoxModals";
 import { IncomingPanel, LocationPanel, PlottingPanel } from "./components/ManageBoxPanels";
+import PickupCancellationPanel from "./components/PickupCancellationPanel";
 import PlottingSidebar from "./components/PlottingSidebar";
 import ShipmentDrawer from "./components/ShipmentDrawer";
 import {
@@ -61,6 +66,38 @@ const EMPTY_LOCATION_BOXES = { active: [], pickedUp: [], completed: [] };
 const EMPTY_INCOMING_BOXES = { arriving: [], completed: [] };
 const EMPTY_SHIPMENT_QUEUE = { readyForBox: [], readyToReceive: [] };
 
+function getTodayStorageDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isLockReminderSnoozedToday(storageKey) {
+  if (!storageKey) return false;
+
+  try {
+    return localStorage.getItem(storageKey) === getTodayStorageDate();
+  } catch {
+    return false;
+  }
+}
+
+function snoozeLockReminderForToday(storageKey) {
+  if (!storageKey) return;
+
+  try {
+    localStorage.setItem(storageKey, getTodayStorageDate());
+  } catch {
+    // Jika penyimpanan browser tidak tersedia, pengingat tetap bekerja tanpa snooze.
+  }
+}
+
+function isBoxManagementPath(pathname = "") {
+  return /^\/pic\/boxes(?:\/[^/]+)?\/?$/.test(pathname);
+}
+
 function Toast({ toast, onClose }) {
   if (!toast) return null;
 
@@ -73,11 +110,37 @@ function Toast({ toast, onClose }) {
   );
 }
 
+function getPendingPickupCancellationRequests(drivers) {
+  return drivers.flatMap((driver) => {
+    const trip = driver.activeTrip;
+    const requests = trip?.cancellationRequests || trip?.cancellation_requests || [];
+
+    return requests
+      .filter((request) => String(request.status || "pending").toLowerCase() === "pending")
+      .map((request) => ({
+        ...request,
+        driver_trip_id: trip.id,
+        trip_code: trip.code,
+        driver,
+        box: trip.box,
+      }));
+  });
+}
+
 export default function PicManageBoxPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const locationId = resolvePicLocationId(user);
   const locationName = resolvePicLocationName(user);
+  const notificationContextKey = getPicBoxNotificationContextKey(user);
+  const lockReminderStorageKey = user?.id && locationId
+    ? `pic_box_lock_reminder_snooze:${user.id}:${locationId}`
+    : "";
+  const boxNotifications = usePicBoxNotificationStore(
+    (state) => state.contexts[notificationContextKey] || EMPTY_PIC_BOX_NOTIFICATION,
+  );
+  const markNotificationTabSeen = usePicBoxNotificationStore((state) => state.markTabSeen);
+  const recordSeenNotificationAddition = usePicBoxNotificationStore((state) => state.recordSeenAddition);
   const [activeTab, setActiveTab] = useState("location");
   const [locationSearch, setLocationSearch] = useState("");
   const [locationBoxes, setLocationBoxes] = useState(EMPTY_LOCATION_BOXES);
@@ -120,8 +183,17 @@ export default function PicManageBoxPage() {
   const [driversError, setDriversError] = useState("");
   const [plotting, setPlotting] = useState({});
   const [toast, setToast] = useState(null);
+  const [isLeavePromptOpen, setIsLeavePromptOpen] = useState(false);
+  const [isLockingBeforeLeave, setIsLockingBeforeLeave] = useState(false);
+  const [snoozeReminder, setSnoozeReminder] = useState(false);
+  const pendingLeaveActionRef = useRef(null);
+  const bypassLeaveGuardRef = useRef(false);
 
   const activeBoxes = locationBoxes.active.filter((item) => item.status === "open");
+  const boxesNeedingLockReminder = useMemo(
+    () => locationBoxes.active.filter((box) => box.status === "open" && box.shipmentCount > 0),
+    [locationBoxes.active],
+  );
   const plottingBoxes = useMemo(
     () => locationBoxes.active.filter((box) => ["open", "locked"].includes(box.status)),
     [locationBoxes.active],
@@ -148,6 +220,10 @@ export default function PicManageBoxPage() {
       incoming: incomingBoxes.arriving.length,
     }),
     [incomingBoxes, locationBoxes],
+  );
+  const pickupCancellationRequests = useMemo(
+    () => getPendingPickupCancellationRequests(locationDrivers),
+    [locationDrivers],
   );
 
   const fetchLocationBoxes = useCallback(async ({ silent = false } = {}) => {
@@ -181,7 +257,7 @@ export default function PicManageBoxPage() {
       setIncomingBoxes(EMPTY_INCOMING_BOXES);
       setIncomingError("Lokasi akun PIC belum tersedia.");
       setIsIncomingLoading(false);
-      return;
+      return false;
     }
 
     setIsIncomingLoading(true);
@@ -190,9 +266,11 @@ export default function PicManageBoxPage() {
     try {
       const groups = await getIncomingBoxGroups(locationId);
       setIncomingBoxes(groups);
+      return true;
     } catch (error) {
       setIncomingBoxes(EMPTY_INCOMING_BOXES);
       setIncomingError(error?.response?.data?.message || error?.message || "Gagal mengambil daftar box masuk.");
+      return false;
     } finally {
       setIsIncomingLoading(false);
     }
@@ -265,6 +343,20 @@ export default function PicManageBoxPage() {
   }, [fetchLocationDrivers]);
 
   useEffect(() => {
+    if (!boxNotifications.isInitialized) return;
+
+    if (activeTab === "location" && !isLocationLoading) {
+      markNotificationTabSeen(notificationContextKey, "location");
+    }
+  }, [
+    activeTab,
+    boxNotifications.isInitialized,
+    isLocationLoading,
+    markNotificationTabSeen,
+    notificationContextKey,
+  ]);
+
+  useEffect(() => {
     if (!isPicAssignedLocation && activeTab === "plotting") {
       // Kembalikan tab aktif saat lokasi tidak menggunakan penugasan oleh PIC.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -294,9 +386,152 @@ export default function PicManageBoxPage() {
     });
   }, [locationDrivers, plottingBoxes]);
 
+  useEffect(() => {
+    if (boxesNeedingLockReminder.length === 0) return undefined;
+
+    function handleBeforeUnload(event) {
+      if (bypassLeaveGuardRef.current || isLockReminderSnoozedToday(lockReminderStorageKey)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [boxesNeedingLockReminder.length, lockReminderStorageKey]);
+
+  useEffect(() => {
+    if (boxesNeedingLockReminder.length === 0) return undefined;
+
+    function handleGuardedClick(event) {
+      if (
+        bypassLeaveGuardRef.current
+        || isLeavePromptOpen
+        || isLockingBeforeLeave
+        || !(event.target instanceof Element)
+      ) return;
+
+      if (isLockReminderSnoozedToday(lockReminderStorageKey)) return;
+
+      const trigger = event.target.closest("button, a, [role='button']");
+      if (!trigger || trigger.disabled) return;
+
+      const label = [
+        trigger.textContent,
+        trigger.getAttribute("aria-label"),
+        trigger.getAttribute("title"),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      const isOutsidePageContent = !trigger.closest(".main-layout__content");
+      const isLogout = isOutsidePageContent && /\b(logout|log out|keluar)\b/i.test(label);
+      const navItem = NAV_ITEMS_PIC.find((item) => label.includes(item.label.toLowerCase()));
+      const isLayoutNavigation = isOutsidePageContent
+        && Boolean(navItem)
+        && !isBoxManagementPath(navItem.path);
+
+      let isLeavingLink = false;
+      if (trigger.matches("a[href]") && !trigger.hasAttribute("download") && trigger.target !== "_blank") {
+        try {
+          const nextUrl = new URL(trigger.href, window.location.href);
+          isLeavingLink = !isBoxManagementPath(nextUrl.pathname);
+        } catch {
+          isLeavingLink = true;
+        }
+      }
+
+      if (!isLogout && !isLayoutNavigation && !isLeavingLink) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      pendingLeaveActionRef.current = () => trigger.click();
+      setSnoozeReminder(false);
+      setIsLeavePromptOpen(true);
+    }
+
+    document.addEventListener("click", handleGuardedClick, true);
+    return () => document.removeEventListener("click", handleGuardedClick, true);
+  }, [
+    boxesNeedingLockReminder.length,
+    isLeavePromptOpen,
+    isLockingBeforeLeave,
+    lockReminderStorageKey,
+  ]);
+
   function showToast(title, message) {
     setToast({ title, message });
     window.setTimeout(() => setToast(null), 3200);
+  }
+
+  function saveLockReminderSnooze() {
+    if (snoozeReminder) snoozeLockReminderForToday(lockReminderStorageKey);
+  }
+
+  function handleStayOnBoxPage() {
+    if (isLockingBeforeLeave) return;
+    pendingLeaveActionRef.current = null;
+    setSnoozeReminder(false);
+    setIsLeavePromptOpen(false);
+  }
+
+  function continuePendingLeave() {
+    const pendingAction = pendingLeaveActionRef.current;
+    pendingLeaveActionRef.current = null;
+    setIsLeavePromptOpen(false);
+
+    if (!pendingAction) return;
+
+    bypassLeaveGuardRef.current = true;
+    pendingAction();
+    window.setTimeout(() => {
+      bypassLeaveGuardRef.current = false;
+    }, 10_000);
+  }
+
+  function handleLeaveBoxPage() {
+    saveLockReminderSnooze();
+    continuePendingLeave();
+  }
+
+  async function handleLockBoxesAndLeave() {
+    if (boxesNeedingLockReminder.length === 0) {
+      saveLockReminderSnooze();
+      continuePendingLeave();
+      return;
+    }
+
+    setIsLockingBeforeLeave(true);
+    const results = await Promise.allSettled(
+      boxesNeedingLockReminder.map((box) => lockBoxRequest(box.id)),
+    );
+    const failedCount = results.filter((result) => result.status === "rejected").length;
+
+    await fetchLocationBoxes({ silent: true });
+    setIsLockingBeforeLeave(false);
+
+    if (failedCount > 0) {
+      showToast(
+        "Sebagian box belum berhasil dikunci",
+        `${failedCount} box gagal dikunci. Periksa kembali box sebelum meninggalkan halaman.`,
+      );
+      return;
+    }
+
+    saveLockReminderSnooze();
+    continuePendingLeave();
+  }
+
+  async function handleManageTabChange(nextTab) {
+    setActiveTab(nextTab);
+
+    if (!boxNotifications.unread[nextTab]) return;
+
+    const refreshed = nextTab === "location"
+      ? await fetchLocationBoxes({ silent: true })
+      : await fetchIncomingBoxes();
+
+    if (refreshed) markNotificationTabSeen(notificationContextKey, nextTab);
   }
 
   function openShipmentDrawer(targetBox = null) {
@@ -334,6 +569,7 @@ export default function PicManageBoxPage() {
     try {
       const box = await createBoxRequest(locationId, name, destinationLocationId);
       await fetchLocationBoxes({ silent: true });
+      recordSeenNotificationAddition(notificationContextKey, "location");
       setIsCreateBoxOpen(false);
       showToast("Box baru berhasil dibuat", `${box?.name || box?.code || "Box baru"} ditambahkan ke box operasional hari ini.`);
     } catch (error) {
@@ -681,6 +917,16 @@ export default function PicManageBoxPage() {
     }
   }
 
+  async function handlePickupCancellationReviewed(decision) {
+    await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
+    showToast(
+      decision === "approved" ? "Pembatalan disetujui" : "Pembatalan ditolak",
+      decision === "approved"
+        ? "Box sudah dikembalikan untuk penugasan ulang."
+        : "Driver dapat melanjutkan pickup.",
+    );
+  }
+
   function handleAddPlottingDriver(driverId) {
     const driver = locationDrivers.find((item) => item.id === driverId);
     setPlotting((current) => (Object.hasOwn(current, driverId) ? current : { [driverId]: [], ...current }));
@@ -762,8 +1008,9 @@ export default function PicManageBoxPage() {
 
         <ManageBoxTabs
           activeTab={activeTab}
-          onChange={setActiveTab}
+          onChange={handleManageTabChange}
           counts={manageTabCounts}
+          notifications={boxNotifications.unread}
           showPlotting={isPicAssignedLocation}
         />
 
@@ -780,6 +1027,7 @@ export default function PicManageBoxPage() {
                 onViewBoxHistory={handleViewBoxHistory}
                 onBoxClick={setShipmentListBox}
                 onAssignDriver={setAssignmentBox}
+                onAssignBlocked={(message) => showToast("Driver belum dapat ditugaskan", message)}
                 onCancelAssignment={setCancelAssignmentBox}
                 enableDriverAssignment={isPicAssignedLocation}
                 onOpenShipmentQueue={openShipmentDrawer}
@@ -825,12 +1073,18 @@ export default function PicManageBoxPage() {
               />
             ) : null}
             {activeTab !== "plotting" && (
-              <DriverRoster
-                drivers={locationDrivers}
-                isLoading={isDriversLoading}
-                errorMessage={driversError}
-                onRefresh={fetchLocationDrivers}
-              />
+              <>
+                <PickupCancellationPanel
+                  requests={pickupCancellationRequests}
+                  onReviewed={handlePickupCancellationReviewed}
+                />
+                <DriverRoster
+                  drivers={locationDrivers}
+                  isLoading={isDriversLoading}
+                  errorMessage={driversError}
+                  onRefresh={fetchLocationDrivers}
+                />
+              </>
             )}
           </div>
         </div>
@@ -942,7 +1196,6 @@ export default function PicManageBoxPage() {
         {qrBox && (
           <BoxQrModal
             box={qrBox}
-            qrUrl={resolveAssetUrl(qrBox.img_qrcode_url)}
             onClose={() => setQrBox(null)}
           />
         )}
@@ -982,6 +1235,18 @@ export default function PicManageBoxPage() {
               if (!isBoxActionSubmitting) setDeleteBox(null);
             }}
             onConfirm={handleDeleteBox}
+          />
+        )}
+
+        {isLeavePromptOpen && boxesNeedingLockReminder.length > 0 && (
+          <LockBoxesBeforeLeaveModal
+            boxes={boxesNeedingLockReminder}
+            snoozeChecked={snoozeReminder}
+            isLocking={isLockingBeforeLeave}
+            onSnoozeChange={setSnoozeReminder}
+            onStay={handleStayOnBoxPage}
+            onLeave={handleLeaveBoxPage}
+            onLockAndLeave={handleLockBoxesAndLeave}
           />
         )}
 

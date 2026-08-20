@@ -6,19 +6,22 @@ import styles from "./Sidebar.module.css";
 import { Button } from "react-bootstrap";
 import appLogo from "@/assets/app-logo.svg";
 
-export default function Sidebar({ greeting, navItems = [] }) {
+export default function Sidebar({ greeting, navItems = [], notifications = {} }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const toggleSidebar = useSidebarStore((state) => state.toggleSidebar);
 
-  function isActive(path) {
-    return location.pathname.startsWith(path);
-  }
-
   const mainItem = navItems.find((item) => item.isMain);
   const regularItems = navItems.filter((item) => !item.isMain);
+  const activePath = navItems
+    .filter((item) => location.pathname.startsWith(item.path))
+    .sort((firstItem, secondItem) => secondItem.path.length - firstItem.path.length)[0]?.path;
+
+  function isActive(path) {
+    return activePath === path;
+  }
 
   const asideClassName = [styles.sidebar, isCollapsed ? styles.sidebarCollapsed : "", "d-none d-md-block"].join(" ");
 
@@ -63,6 +66,7 @@ export default function Sidebar({ greeting, navItems = [] }) {
           {regularItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+            const hasNotification = Boolean(notifications[item.path]);
 
             const itemClassName = [
               styles.navItem,
@@ -80,7 +84,14 @@ export default function Sidebar({ greeting, navItems = [] }) {
               >
                 <div className={itemClassName}>
                   {Icon && <Icon size={18} />}
-                  {!isCollapsed && item.label}
+                  {!isCollapsed && <span className={styles.navItemLabel}>{item.label}</span>}
+                  {hasNotification && (
+                    <span
+                      className={`${styles.notificationDot} ${isCollapsed ? styles.notificationDotCollapsed : ""}`}
+                      title={`Ada data baru di ${item.label}`}
+                      aria-label={`Ada data baru di ${item.label}`}
+                    />
+                  )}
                 </div>
               </button>
             );

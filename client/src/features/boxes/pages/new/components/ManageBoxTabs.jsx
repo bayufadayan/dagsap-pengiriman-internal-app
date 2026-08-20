@@ -9,7 +9,13 @@ const TAB_ICONS = {
   plotting: Route,
 };
 
-export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB_COUNTS, showPlotting = true }) {
+export default function ManageBoxTabs({
+  activeTab,
+  onChange,
+  counts = MANAGE_TAB_COUNTS,
+  notifications = {},
+  showPlotting = true,
+}) {
   const visibleTabs = showPlotting ? MANAGE_TABS : MANAGE_TABS.filter((tab) => tab.id !== "plotting");
 
   return (
@@ -18,6 +24,7 @@ export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB
         {visibleTabs.map((tab) => {
           const Icon = TAB_ICONS[tab.id];
           const isActive = activeTab === tab.id;
+          const hasNotification = Boolean(notifications[tab.id]);
 
           return (
             <button
@@ -32,6 +39,13 @@ export default function ManageBoxTabs({ activeTab, onChange, counts = MANAGE_TAB
               {tab.label}
               {typeof counts[tab.id] === "number" && (
                 <span className={styles.manageTabCount}>{counts[tab.id]}</span>
+              )}
+              {hasNotification && (
+                <span
+                  className={styles.manageTabNotificationDot}
+                  title={`Ada data baru di ${tab.label}`}
+                  aria-label={`Ada data baru di ${tab.label}`}
+                />
               )}
             </button>
           );

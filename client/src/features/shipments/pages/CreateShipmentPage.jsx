@@ -87,6 +87,7 @@ export default function CreateShipmentPage() {
     handleSaveItem,
     removeItem,
     clearItems,
+    resetForm,
     handleSubmit,
   } = useCreateShipmentForm(currentUser);
 
@@ -98,6 +99,12 @@ export default function CreateShipmentPage() {
     }
 
     navigate("/user/shipments");
+  }
+
+  function createAnotherShipment() {
+    resetForm();
+    navigate("/user/shipments/new", { replace: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -431,7 +438,7 @@ export default function CreateShipmentPage() {
                   <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
                       icon={PackagePlus}
-                      title={`Daftar Barang`}
+                      title={`Daftar ${shipmentCategory === "document" ? "Dokumen" : "Barang"}`}
                       description={
                         canManageItems
                           ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
@@ -665,7 +672,7 @@ export default function CreateShipmentPage() {
                       lineHeight: 1.55,
                     }}
                   >
-                    Setelah request dikirim, sistem akan membuat kode shipment dan QR secara otomatis.
+                    Setelah request dikirim, sistem akan membuat kode shipment secara otomatis. QR dibuat saat dibutuhkan.
                   </p>
                 </SoftContainer>
               </div>
@@ -683,6 +690,7 @@ export default function CreateShipmentPage() {
           shipment={createdShipment}
           onDetail={goToCreatedShipmentDetail}
           onDashboard={() => navigate("/user/dashboard")}
+          onCreateAnother={createAnotherShipment}
         />
       </div>
     </MainLayout>

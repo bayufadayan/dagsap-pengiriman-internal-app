@@ -25,6 +25,7 @@
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.16.0",
     "pm2": "^7.0.3",
+    "qrcode": "^1.5.4",
     "react": "^19.2.6",
     "react-bootstrap": "^2.10.10",
     "react-chartjs-2": "^5.3.1",

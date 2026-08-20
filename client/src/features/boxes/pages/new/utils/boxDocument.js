@@ -1,4 +1,4 @@
-import { resolveAssetUrl } from "@/utils/assetHelpers";
+import { generateQrDataUrl } from "@/utils/qrCode";
 
 const PAGE_WIDTH = 1748;
 const PAGE_HEIGHT = 1240;
@@ -36,27 +36,16 @@ function drawFittedText(context, text, x, y, maxWidth, initialSize, minimumSize 
   context.fillText(text, x, y);
 }
 
-async function loadQrImage(url) {
-  if (!url) return null;
+async function loadQrImage(code) {
+  const qrDataUrl = await generateQrDataUrl(code);
+  if (!qrDataUrl) return null;
 
-  try {
-    const response = await fetch(url, { credentials: "include" });
-    if (!response.ok) return null;
-    const objectUrl = URL.createObjectURL(await response.blob());
-
-    try {
-      return await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = objectUrl;
-      });
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-    }
-  } catch {
-    return null;
-  }
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = qrDataUrl;
+  });
 }
 
 export async function renderBoxDocument(box) {
@@ -91,8 +80,7 @@ export async function renderBoxDocument(box) {
   context.lineWidth = 3;
   context.stroke();
 
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
-  const qrImage = await loadQrImage(qrUrl);
+  const qrImage = await loadQrImage(box?.code);
   if (qrImage) {
     context.drawImage(qrImage, qrPanelX + 60, qrPanelY + 60, qrPanelSize - 120, qrPanelSize - 120);
   } else {

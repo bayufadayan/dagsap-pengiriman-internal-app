@@ -12,7 +12,6 @@ import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateCode from '#utils/code-generator';
-import generateAndSaveQRCode from '#utils/qr-code-generator';
 
 import {
   buildShipmentItemRows,
@@ -206,7 +205,6 @@ const assertNoActiveReturnShipment = async (
 
 const createReturnShipmentRecord = ({
   code,
-  qrCodeUrl,
   parentShipment,
   payload,
   userId,
@@ -232,7 +230,6 @@ const createReturnShipmentRecord = ({
       status: SHIPMENT_STATUS.PENDING,
       is_round_trip: false,
       parent_shipment_id: parentShipment.id,
-      img_qrcode_url: qrCodeUrl,
       notes: payload.notes || null,
     },
     { transaction }
@@ -465,11 +462,8 @@ export const createReturnShipmentService = async (
         operationalDate,
         sequenceNumber
       );
-      const qrCodeUrl = await generateAndSaveQRCode(code);
-
       const returnShipment = await createReturnShipmentRecord({
         code,
-        qrCodeUrl,
         parentShipment,
         payload,
         userId,

@@ -23,7 +23,7 @@ const MAX_VISIBLE_ITEMS = 4;
  * Props:
  * - navItems: array of { label, path, icon, isMain? }
  */
-export default function BottomNav({ navItems = [] }) {
+export default function BottomNav({ navItems = [], notifications = {} }) {
   const [showMore, setShowMore] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,8 +35,12 @@ export default function BottomNav({ navItems = [] }) {
   const visibleItems = needsOverflow ? listItems.slice(0, MAX_VISIBLE_ITEMS - 1) : listItems;
   const overflowItems = needsOverflow ? listItems.slice(MAX_VISIBLE_ITEMS - 1) : [];
 
+  const activePath = navItems
+    .filter((item) => location.pathname.startsWith(item.path))
+    .sort((firstItem, secondItem) => secondItem.path.length - firstItem.path.length)[0]?.path;
+
   function isActive(path) {
-    return location.pathname.startsWith(path);
+    return activePath === path;
   }
 
   function handleNavigate(path) {
@@ -79,6 +83,7 @@ export default function BottomNav({ navItems = [] }) {
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
+            const hasNotification = Boolean(notifications[item.path]);
             return (
               <button
                 key={item.path}
@@ -87,7 +92,17 @@ export default function BottomNav({ navItems = [] }) {
                 className="border-0 bg-transparent flex-fill d-flex flex-column align-items-center justify-content-center gap-1 py-2 px-1"
                 style={{ color: active ? "var(--airmail-mid)" : "var(--airmail-ink)", minWidth: 0 }}
               >
-                <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
+                <span className="position-relative d-inline-flex">
+                  <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
+                  {hasNotification && (
+                    <span
+                      className="position-absolute rounded-circle"
+                      title={`Ada data baru di ${item.label}`}
+                      aria-label={`Ada data baru di ${item.label}`}
+                      style={{ width: 7, height: 7, top: -2, right: -4, backgroundColor: "#d92d20" }}
+                    />
+                  )}
+                </span>
                 <span
                   className="body-font text-truncate w-100 text-center"
                   style={{
@@ -144,6 +159,7 @@ export default function BottomNav({ navItems = [] }) {
             {overflowItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
+              const hasNotification = Boolean(notifications[item.path]);
               return (
                 <button
                   key={item.path}
@@ -156,7 +172,15 @@ export default function BottomNav({ navItems = [] }) {
                     style={{ color: active ? "var(--airmail-mid)" : "var(--airmail-ink)" }}
                   >
                     <Icon size={20} />
-                    <span className="body-font fw-medium">{item.label}</span>
+                    <span className="body-font fw-medium flex-grow-1">{item.label}</span>
+                    {hasNotification && (
+                      <span
+                        className="rounded-circle"
+                        title={`Ada data baru di ${item.label}`}
+                        aria-label={`Ada data baru di ${item.label}`}
+                        style={{ width: 8, height: 8, backgroundColor: "#d92d20" }}
+                      />
+                    )}
                   </div>
                 </button>
               );
