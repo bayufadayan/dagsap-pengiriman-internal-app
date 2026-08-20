@@ -13,12 +13,15 @@ export default function Sidebar({ greeting, navItems = [] }) {
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const toggleSidebar = useSidebarStore((state) => state.toggleSidebar);
 
-  function isActive(path) {
-    return location.pathname.startsWith(path);
-  }
-
   const mainItem = navItems.find((item) => item.isMain);
   const regularItems = navItems.filter((item) => !item.isMain);
+  const activePath = navItems
+    .filter((item) => location.pathname.startsWith(item.path))
+    .sort((firstItem, secondItem) => secondItem.path.length - firstItem.path.length)[0]?.path;
+
+  function isActive(path) {
+    return activePath === path;
+  }
 
   const asideClassName = [styles.sidebar, isCollapsed ? styles.sidebarCollapsed : "", "d-none d-md-block"].join(" ");
 

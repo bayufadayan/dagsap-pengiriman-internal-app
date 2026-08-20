@@ -29,6 +29,15 @@ import styles from "../PicManageBoxPage.module.css";
 
 const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
 
+function getShipmentTypeLabel(type) {
+  const labels = {
+    document: "Dokumen",
+    goods: "Barang",
+  };
+
+  return labels[String(type || "").toLowerCase()] || type || "Tidak tersedia";
+}
+
 function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -696,7 +705,7 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
   const shipments = box?.shipments || [];
 
   return (
-    <ModalShell onClose={onClose} maxWidth={620} titleId="box-shipment-list-title">
+    <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
       <ModalHeader
         icon={ListChecks}
         eyebrow="DAFTAR SHIPMENT"
@@ -713,15 +722,34 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
             <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
           </div>
         )}
-        <div className={styles.boxShipmentModalList}>
+        <div className={`${styles.boxShipmentModalList} ${styles.boxShipmentModalDetailedList}`}>
           {shipments.map((shipment, index) => (
             <article key={shipment.id || shipment.code}>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <div>
-                <strong>{shipment.code}</strong>
-                <small>{shipment.recipient} · {shipment.destination}</small>
+              <span className={styles.boxShipmentModalIndex}>{String(index + 1).padStart(2, "0")}</span>
+              <div className={styles.boxShipmentModalContent}>
+                <div className={styles.boxShipmentModalHeader}>
+                  <strong>{shipment.code}</strong>
+                  <span>{getShipmentTypeLabel(shipment.type)}</span>
+                </div>
+                <div className={styles.boxShipmentModalInfo}>
+                  <div>
+                    <span>PENGIRIM</span>
+                    <strong>{shipment.sender || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>PENERIMA</span>
+                    <strong>{shipment.recipient || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>TUJUAN</span>
+                    <strong>{shipment.destination || "Tidak tersedia"}</strong>
+                  </div>
+                  <div>
+                    <span>TIPE DOKUMEN</span>
+                    <strong>{getShipmentTypeLabel(shipment.type)}</strong>
+                  </div>
+                </div>
               </div>
-              <PackageCheck size={16} />
             </article>
           ))}
 

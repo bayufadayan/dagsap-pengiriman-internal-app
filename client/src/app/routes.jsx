@@ -14,7 +14,7 @@ import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
  
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
-import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
+// import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
@@ -45,6 +45,7 @@ import PlaceHolderPage from "./pages/PlaceHolderPage";
 // import PicScanExecutePage from "@/features/boxes/pages/PicScanExecutePage";
 import PicManageBoxPage from "@/features/boxes/pages/new/PicManageBoxPage";
 import PicCompletedBoxHistoryPage from "@/features/boxes/pages/new/PicCompletedBoxHistoryPage";
+// import PicLocationSettingsPage from "@/features/locations/pages/PicLocationSettingsPage";
 
 import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
@@ -108,13 +109,14 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
             <Route path="/pic" element={<Navigate to="/pic/dashboard" replace />} />
-            <Route path="/pic/dashboard" element={<PicDashboardPage />} />
+            {/* <Route path="/pic/dashboard" element={<PicDashboardPage />} /> */}
             <Route path="/pic/dashboard" element={<Navigate to="/pic/boxes" replace />} />
             {/* <Route path="/pic/boxes-legacy" element={<PicBoxesPage />} />
             <Route path="/pic/boxes-legacy/:id" element={<PicBoxDetailPage />} /> */}
             <Route path="/pic/boxes" element={<PicManageBoxPage />} />
             <Route path="/pic/boxes/history" element={<PicCompletedBoxHistoryPage />} />
             <Route path="/pic/boxes/:id" element={<PicBoxDetailPage />} />
+            {/* <Route path="/pic/location-settings" element={<PicLocationSettingsPage />} /> */}
 
             {/* <Route path="/pic/incoming-box" element={<PicIncomingBoxPage />} />
             <Route path="/pic/incoming-box/:id" element={<PicIncomingBoxDetailPage />} /> */}

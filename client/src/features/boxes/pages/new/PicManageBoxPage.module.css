@@ -1169,6 +1169,14 @@
   border-color: #d5dae1;
 }
 
+.cardAssignDriverDisabled,
+.cardAssignDriverDisabled:hover {
+  cursor: not-allowed;
+  color: #7c8796;
+  background: #edf0f4;
+  border-color: #d5dae1;
+}
+
 .cardCancelAssignment {
   background: #a94a3f;
   border-color: #a94a3f;
@@ -2954,31 +2962,17 @@
 }
 
 .drawerShipmentSelector {
-  display: block;
+  display: flex;
+  align-items: center;
   cursor: pointer;
 }
 
 .drawerShipmentSelector input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.customCheckbox {
-  display: grid;
-  place-items: center;
   width: 20px;
   height: 20px;
-  color: transparent;
-  background: #fff;
-  border: 1.5px solid #aebbc9;
-  border-radius: 5px;
-}
-
-.drawerShipmentSelector input:checked+.customCheckbox {
-  color: #fff;
-  background: var(--mid);
-  border-color: var(--mid);
+  margin: 0;
+  accent-color: #2f7d4f;
+  cursor: pointer;
 }
 
 .drawerShipmentReceiveIcon {
@@ -3465,6 +3459,77 @@
 
 .boxShipmentModalList article>svg {
   color: var(--mid);
+}
+
+.boxShipmentModalDetailedList article {
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.boxShipmentModalIndex {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  font-weight: 800;
+  padding-top: .15rem;
+}
+
+.boxShipmentModalContent {
+  min-width: 0;
+}
+
+.boxShipmentModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .6rem;
+  border-bottom: 1px dashed var(--line);
+}
+
+.boxShipmentModalHeader>strong {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.boxShipmentModalHeader>span {
+  flex: 0 0 auto;
+  color: #2f6f49;
+  background: #e8f5ed;
+  border-radius: 999px;
+  padding: .28rem .55rem;
+  font-size: var(--text-caption);
+  font-weight: 750;
+}
+
+.boxShipmentModalInfo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem 1rem;
+  padding-top: .7rem;
+}
+
+.boxShipmentModalInfo>div {
+  min-width: 0;
+}
+
+.boxShipmentModalInfo span,
+.boxShipmentModalInfo strong {
+  display: block;
+}
+
+.boxShipmentModalInfo span {
+  margin-bottom: .2rem;
+  color: var(--muted);
+  font-size: .62rem;
+  font-weight: 750;
+  letter-spacing: .06em;
+}
+
+.boxShipmentModalInfo strong {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--text-caption);
+  line-height: 1.35;
 }
 
 .boxShipmentModalEmpty {
@@ -4599,6 +4664,12 @@
 
   .boxGrid,
   .historyList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 576px) {
+  .boxShipmentModalInfo {
     grid-template-columns: 1fr;
   }
 }

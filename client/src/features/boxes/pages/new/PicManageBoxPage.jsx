@@ -811,6 +811,7 @@ export default function PicManageBoxPage() {
                 onViewBoxHistory={handleViewBoxHistory}
                 onBoxClick={setShipmentListBox}
                 onAssignDriver={setAssignmentBox}
+                onAssignBlocked={(message) => showToast("Driver belum dapat ditugaskan", message)}
                 onCancelAssignment={setCancelAssignmentBox}
                 enableDriverAssignment={isPicAssignedLocation}
                 onOpenShipmentQueue={openShipmentDrawer}

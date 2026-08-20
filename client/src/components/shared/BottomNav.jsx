@@ -35,8 +35,12 @@ export default function BottomNav({ navItems = [] }) {
   const visibleItems = needsOverflow ? listItems.slice(0, MAX_VISIBLE_ITEMS - 1) : listItems;
   const overflowItems = needsOverflow ? listItems.slice(MAX_VISIBLE_ITEMS - 1) : [];
 
+  const activePath = navItems
+    .filter((item) => location.pathname.startsWith(item.path))
+    .sort((firstItem, secondItem) => secondItem.path.length - firstItem.path.length)[0]?.path;
+
   function isActive(path) {
-    return location.pathname.startsWith(path);
+    return activePath === path;
   }
 
   function handleNavigate(path) {
