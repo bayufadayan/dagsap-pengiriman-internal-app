@@ -1,8 +1,8 @@
-import { resolveAssetUrl } from "@/utils/assetHelpers";
 import { escapeHtml } from "@/utils/formatters";
+import { generateQrDataUrl } from "@/utils/qrCode";
 import { getLocationName, getLocationSubtitle } from "./locationHelpers";
 
-export function buildPrintHtml(shipment, qrUrl) {
+export function buildPrintHtml(shipment, qrDataUrl) {
   const items = Array.isArray(shipment?.items) ? shipment.items : [];
 
   let recipientAlias = "";
@@ -154,7 +154,7 @@ export function buildPrintHtml(shipment, qrUrl) {
               </div>
               
               <div class="qr-panel">
-                ${qrUrl ? `<img src="${escapeHtml(qrUrl)}" alt="QR Shipment" />` : `<div class="code">${escapeHtml(shipment?.code)}</div>`}
+                ${qrDataUrl ? `<img src="${escapeHtml(qrDataUrl)}" alt="QR Shipment" />` : `<div class="code">${escapeHtml(shipment?.code)}</div>`}
               </div>
             </div>
 
@@ -190,15 +190,16 @@ export function buildPrintHtml(shipment, qrUrl) {
   `;
 }
 
-export function printShipmentQr(shipment) {
-  if (!shipment) return;
+export async function printShipmentQr(shipment) {
+  if (!shipment?.code) return;
 
-  const qrUrl = resolveAssetUrl(shipment?.img_qrcode_url);
   const printWindow = window.open("", "_blank", "width=860,height=720");
 
   if (!printWindow) return;
 
+  printWindow.document.write("<p style='font-family:Arial;padding:24px'>Menyiapkan QR Code...</p>");
+  const qrDataUrl = await generateQrDataUrl(shipment.code);
   printWindow.document.open();
-  printWindow.document.write(buildPrintHtml(shipment, qrUrl));
+  printWindow.document.write(buildPrintHtml(shipment, qrDataUrl));
   printWindow.document.close();
 }

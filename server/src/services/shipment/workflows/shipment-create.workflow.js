@@ -13,7 +13,6 @@ import {
 } from '#services/box.service';
 import { getNextCodeSequence } from '#services/code-sequence.service';
 import generateCode from '#utils/code-generator';
-import generateAndSaveQRCode from '#utils/qr-code-generator';
 
 import {
   buildShipmentItemRows,
@@ -114,8 +113,6 @@ const createShipmentWithinTransaction = async ({
     operationalDate,
     sequenceNumber
   );
-  const qrCodeUrl = await generateAndSaveQRCode(code);
-
   const shipment = await Shipment.create(
     {
       code,
@@ -136,7 +133,6 @@ const createShipmentWithinTransaction = async ({
       status: SHIPMENT_STATUS.PENDING,
       is_round_trip: payload.is_round_trip || false,
       parent_shipment_id: payload.parent_shipment_id || null,
-      img_qrcode_url: qrCodeUrl,
       notes: payload.notes || null,
     },
     { transaction }

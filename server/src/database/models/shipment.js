@@ -177,10 +177,6 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: true,
       },
-      img_qrcode_url: {
-        type: DataTypes.TEXT,
-        allowNull: true,
-      },
       confirmed_at: {
         type: DataTypes.DATE,
         allowNull: true,

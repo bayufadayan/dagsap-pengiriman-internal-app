@@ -18,7 +18,6 @@ import { AppError } from '#errors/app.error';
 import { getNextCodeSequence } from '#services/code-sequence.service';
 
 import generateCode from '#utils/code-generator';
-import generateAndSaveQRCode from '#utils/qr-code-generator';
 import { generateDefaultBoxName } from '#utils/box-name';
 
 import { getBoxByIdService } from './box-base.service.js';
@@ -167,8 +166,6 @@ export const createBoxService = async (payload, options = {}) => {
       boxDate,
       sequenceNumber
     );
-    const img_qrcode_url = await generateAndSaveQRCode(code);
-
     const box = await Box.create(
       {
         code,
@@ -177,7 +174,6 @@ export const createBoxService = async (payload, options = {}) => {
         destination_location_id: destinationLocationId,
         box_date: boxDate,
         status: BOXES_STATUS.OPEN,
-        img_qrcode_url,
         locked_at: null,
         picked_up_at: null,
         completed_at: null,

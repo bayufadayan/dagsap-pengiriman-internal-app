@@ -37,7 +37,6 @@ export const boxAttributes = [
   'destination_location_id',
   'box_date',
   'status',
-  'img_qrcode_url',
   'locked_at',
   'picked_up_at',
   'completed_at',

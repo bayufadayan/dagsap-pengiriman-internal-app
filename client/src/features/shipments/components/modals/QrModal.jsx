@@ -1,13 +1,13 @@
-import { resolveAssetUrl } from "@/utils/assetHelpers";
 import ModalShell from "@/components/shared/ModalShell";
 import SectionTitle from "@/components/shared/SectionTitle";
 import { QrCode, X, Download, Printer } from "lucide-react";
 import { fallbackText } from "@/utils/formatters";
 import InfoRow from "@/components/shared/InfoRow";
+import useQrCode from "@/utils/useQrCode";
 import { getLocationName } from "../../utils/locationHelpers";
 
 export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
-    const qrUrl = resolveAssetUrl(shipment?.img_qrcode_url);
+    const { qrDataUrl, isGenerating, error } = useQrCode(shipment?.code);
     const items = Array.isArray(shipment?.items) ? shipment.items : [];
 
     return (
@@ -47,16 +47,18 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
                                 backgroundColor: "rgba(234, 241, 251, 0.35)",
                             }}
                         >
-                            {qrUrl ? (
+                            {qrDataUrl ? (
                                 <img
-                                    src={qrUrl}
+                                    src={qrDataUrl}
                                     alt={`QR Code ${shipment?.code || "shipment"}`}
                                     style={{ width: 190, height: 190, objectFit: "contain" }}
                                 />
                             ) : (
                                 <div className="text-center">
                                     <QrCode size={82} color="var(--airmail-ink)" strokeWidth={1.55} />
-                                    <div className="tracking-code mt-2">{fallbackText(shipment?.code)}</div>
+                                    <div className="tracking-code mt-2">
+                                        {isGenerating ? "Membuat QR Code..." : error || fallbackText(shipment?.code)}
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -102,7 +104,7 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
                 <div className="d-flex flex-column flex-md-row gap-2 mt-4">
                     <button
                         type="button"
-                        disabled={!qrUrl}
+                        disabled={!qrDataUrl}
                         onClick={onDownload}
                         className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold w-100"
                         style={{
@@ -111,7 +113,7 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
                             borderRadius: 6,
                             minHeight: 46,
                             fontSize: "0.84rem",
-                            opacity: qrUrl ? 1 : 0.55,
+                            opacity: qrDataUrl ? 1 : 0.55,
                         }}
                     >
                         <Download size={16} />

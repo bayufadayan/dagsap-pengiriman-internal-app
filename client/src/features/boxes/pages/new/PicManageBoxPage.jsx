@@ -6,7 +6,6 @@ import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import useAuthStore from "@/stores/authStore";
-import { resolveAssetUrl } from "@/utils/assetHelpers";
 
 import {
   addShipmentToBoxRequest,
@@ -942,7 +941,6 @@ export default function PicManageBoxPage() {
         {qrBox && (
           <BoxQrModal
             box={qrBox}
-            qrUrl={resolveAssetUrl(qrBox.img_qrcode_url)}
             onClose={() => setQrBox(null)}
           />
         )}

@@ -49,7 +49,7 @@ function BoxActionMenu({ box, onAction, showDestinationAction = false }) {
       disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
     }] : []),
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
-    { key: "downloadQr", label: "Download QR Code", icon: Download, disabled: !box.img_qrcode_url },
+    { key: "downloadQr", label: "Download QR Code", icon: Download },
     { key: "printQr", label: "Print QR Code", icon: Printer },
     {
       key: "empty",

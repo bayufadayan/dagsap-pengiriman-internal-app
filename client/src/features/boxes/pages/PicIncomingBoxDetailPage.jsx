@@ -27,6 +27,7 @@ import MainLayout from "@/layouts/MainLayout";
 import Greeting from "@/features/dashboard/components/Greeting";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import axiosInstance from "@/lib/api/axiosInstance";
+import useQrCode from "@/utils/useQrCode";
 
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
@@ -199,19 +200,6 @@ function getBoxShipmentsFromResponse(payload) {
   if (Array.isArray(data)) return data;
 
   return [];
-}
-
-function resolveAssetUrl(url) {
-  if (!url) return "";
-  if (/^https?:\/\//i.test(url)) return url;
-
-  const baseUrl = import.meta.env.VITE_API_BASE_URL || window.location.origin;
-
-  try {
-    return new URL(url, baseUrl).href;
-  } catch {
-    return url;
-  }
 }
 
 function normalizeBoxShipment(entry) {
@@ -759,7 +747,7 @@ function ScanSuccessModal({ boxCode, onClose, onScanAgain }) {
 function BoxCard({ box, shipments, onScan, onShowShipments, isCompleted }) {
   const boxStatusMeta = getStatusMeta(box?.status);
   const BoxIcon = boxStatusMeta.icon;
-  const qrUrl = resolveAssetUrl(box?.img_qrcode_url);
+  const { qrDataUrl, isGenerating, error } = useQrCode(box?.code);
 
   return (
     <SoftCard>
@@ -803,16 +791,18 @@ function BoxCard({ box, shipments, onScan, onShowShipments, isCompleted }) {
               backgroundColor: "rgba(234,241,251,0.35)",
             }}
           >
-            {qrUrl ? (
+            {qrDataUrl ? (
               <img
-                src={qrUrl}
+                src={qrDataUrl}
                 alt={`QR ${box?.code || "box"}`}
                 style={{ width: 140, height: 140, objectFit: "contain" }}
               />
             ) : (
               <div className="text-center">
                 <QrCode size={70} color="var(--airmail-ink)" strokeWidth={1.55} />
-                <div className="tracking-code mt-2">{safeText(box?.code)}</div>
+                <div className="tracking-code mt-2">
+                  {isGenerating ? "Membuat QR Code..." : error || safeText(box?.code)}
+                </div>
               </div>
             )}
           </div>

@@ -24,7 +24,7 @@ import {
 // LIB, STATE, & HOOKS
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { formatDate, fallbackText } from "@/utils/formatters";
-import { resolveAssetUrl, downloadFileFromUrl } from "@/utils/assetHelpers";
+import { downloadQrCode } from "@/utils/qrCode";
 import {
   useShipmentDetailQuery,
   useShipmentTrackingQuery,
@@ -115,7 +115,6 @@ export default function DetailShipmentPage() {
       return aTime - bTime;
     });
 
-  const qrUrl = resolveAssetUrl(shipment?.img_qrcode_url);
   const showCancelButton = canShowCancelButton(shipment?.status);
 
   function openCancelModal() {
@@ -153,8 +152,8 @@ export default function DetailShipmentPage() {
   }
 
   async function handleDownloadQr() {
-    if (!qrUrl || !shipment) return;
-    await downloadFileFromUrl(qrUrl, `${shipment.code || "shipment"}-qr.png`);
+    if (!shipment?.code) return;
+    await downloadQrCode(shipment.code, `${shipment.code}-qr.png`);
   }
 
   function handlePrintQr() {
@@ -567,18 +566,10 @@ export default function DetailShipmentPage() {
                           backgroundColor: "rgba(234, 241, 251, 0.35)",
                         }}
                       >
-                        {qrUrl ? (
-                          <img
-                            src={qrUrl}
-                            alt={`QR Code ${shipment.code}`}
-                            style={{ width: 170, height: 170, objectFit: "contain" }}
-                          />
-                        ) : (
-                          <div className="text-center">
-                            <QrCode size={82} color="var(--airmail-ink)" strokeWidth={1.55} />
-                            <div className="tracking-code mt-2">{fallbackText(shipment.code)}</div>
-                          </div>
-                        )}
+                        <div className="text-center">
+                          <QrCode size={82} color="var(--airmail-ink)" strokeWidth={1.55} />
+                          <div className="tracking-code mt-2">{fallbackText(shipment.code)}</div>
+                        </div>
                       </div>
 
                       <div className="d-flex flex-column gap-2">
@@ -601,7 +592,7 @@ export default function DetailShipmentPage() {
 
                         <button
                           type="button"
-                          disabled={!qrUrl}
+                          disabled={!shipment?.code}
                           onClick={handleDownloadQr}
                           className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                           style={{
@@ -610,7 +601,7 @@ export default function DetailShipmentPage() {
                             borderRadius: 6,
                             minHeight: 44,
                             fontSize: "0.84rem",
-                            opacity: qrUrl ? 1 : 0.55,
+                            opacity: shipment?.code ? 1 : 0.55,
                           }}
                         >
                           <Download size={16} />

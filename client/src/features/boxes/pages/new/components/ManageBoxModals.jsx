@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import useQrCode from "@/utils/useQrCode";
 import { DriverAvatar } from "./DriverRoster";
 import styles from "../PicManageBoxPage.module.css";
 
@@ -529,7 +530,9 @@ export function CreateBoxModal({
   );
 }
 
-export function BoxQrModal({ box, qrUrl, onClose }) {
+export function BoxQrModal({ box, onClose }) {
+  const { qrDataUrl, isGenerating, error } = useQrCode(box?.code);
+
   return (
     <ModalShell onClose={onClose} maxWidth={520} titleId="box-qr-title">
       <ModalHeader
@@ -541,10 +544,13 @@ export function BoxQrModal({ box, qrUrl, onClose }) {
 
       <div className={styles.modalBody}>
         <div className={styles.boxQrPreview}>
-          {qrUrl ? (
-            <img src={qrUrl} alt={`QR Code ${box.code}`} />
+          {qrDataUrl ? (
+            <img src={qrDataUrl} alt={`QR Code ${box.code}`} />
           ) : (
-            <div><QrCode size={72} /><span>QR Code tidak tersedia</span></div>
+            <div>
+              <QrCode size={72} />
+              <span>{isGenerating ? "Membuat QR Code..." : error || "Kode box tidak tersedia"}</span>
+            </div>
           )}
         </div>
         <div className={styles.boxQrDetails}>

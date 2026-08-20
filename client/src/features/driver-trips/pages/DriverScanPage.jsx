@@ -159,7 +159,7 @@ function findTripByScannedCode(trips, scannedCode) {
 
   return trips.find((trip) => {
     const box = getTripBox(trip);
-    const candidates = [box?.code, box?.img_qrcode_url, trip?.code, trip?.box_code, trip?.qr_code, trip?.img_qrcode_url]
+    const candidates = [box?.code, trip?.code, trip?.box_code, trip?.qr_code]
       .filter(Boolean)
       .map((item) => normalizeScannedCode(item));
 
