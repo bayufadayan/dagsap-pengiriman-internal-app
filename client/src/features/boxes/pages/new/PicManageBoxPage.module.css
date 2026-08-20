@@ -3849,6 +3849,110 @@
   opacity: .45;
 }
 
+.leaveReminderSummary {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  color: #9b5b13;
+  background: #fff8eb;
+  border: 1px solid #f1d6a6;
+  border-radius: 9px;
+  padding: .85rem;
+}
+
+.leaveReminderSummary>svg {
+  flex: 0 0 auto;
+  margin-top: .08rem;
+}
+
+.leaveReminderSummary>div,
+.leaveReminderSnooze>span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .18rem;
+}
+
+.leaveReminderSummary strong {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.leaveReminderSummary span {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.leaveReminderMessage {
+  margin: .8rem 0 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.leaveReminderSnooze {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  margin-top: .9rem;
+  cursor: pointer;
+  color: var(--ink);
+  background: #f7f9fc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .75rem .8rem;
+}
+
+.leaveReminderSnooze input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: .08rem 0 0;
+  accent-color: var(--mid);
+  cursor: pointer;
+}
+
+.leaveReminderSnooze strong {
+  font-size: var(--text-small);
+}
+
+.leaveReminderSnooze small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.leaveReminderFooter {
+  justify-content: stretch;
+}
+
+.leaveReminderFooter>button {
+  flex: 1;
+}
+
+.leaveAnywayButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  color: #a33a32;
+  background: #fff;
+  border: 1px solid #e7b9b5;
+  border-radius: 7px;
+  padding: .55rem .8rem;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.leaveAnywayButton:hover {
+  background: #fff5f4;
+}
+
+.leaveAnywayButton:disabled {
+  opacity: .45;
+}
+
 .selectedShipment {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -4592,6 +4696,10 @@
   .modalFooter {
     padding-left: .8rem;
     padding-right: .8rem;
+  }
+
+  .leaveReminderFooter {
+    flex-direction: column;
   }
 
   .sectionHeadingRow {

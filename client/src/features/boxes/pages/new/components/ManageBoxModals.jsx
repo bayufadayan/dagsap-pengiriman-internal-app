@@ -701,6 +701,76 @@ export function ConfirmDeleteBoxModal({ box, isSubmitting, onClose, onConfirm })
   );
 }
 
+export function LockBoxesBeforeLeaveModal({
+  boxes,
+  snoozeChecked,
+  isLocking,
+  onSnoozeChange,
+  onStay,
+  onLeave,
+  onLockAndLeave,
+}) {
+  const boxCount = boxes.length;
+
+  return (
+    <ModalShell onClose={onStay} maxWidth={560} titleId="lock-boxes-before-leave-title">
+      <ModalHeader
+        icon={AlertTriangle}
+        eyebrow="PENGINGAT BOX"
+        title="Kunci box sebelum pergi?"
+        description={`${boxCount} box masih terbuka dan berisi shipment.`}
+        onClose={onStay}
+        titleId="lock-boxes-before-leave-title"
+      />
+
+      <div className={styles.modalBody}>
+        <div className={styles.leaveReminderSummary}>
+          <LockKeyhole size={19} />
+          <div>
+            <strong>{boxCount === 1 ? boxes[0].code : `${boxCount} box belum dikunci`}</strong>
+            <span>
+              {boxCount === 1
+                ? "Box perlu dikunci agar siap diproses untuk pickup."
+                : boxes.slice(0, 3).map((box) => box.code).join(", ")}
+              {boxCount > 3 ? ` dan ${boxCount - 3} lainnya` : ""}
+            </span>
+          </div>
+        </div>
+
+        <p className={styles.leaveReminderMessage}>
+          Anda tetap dapat meninggalkan halaman tanpa mengunci box. Pastikan box tidak terlupa agar proses pickup tidak tertunda.
+        </p>
+
+        <label className={styles.leaveReminderSnooze}>
+          <input
+            type="checkbox"
+            checked={snoozeChecked}
+            onChange={(event) => onSnoozeChange(event.target.checked)}
+            disabled={isLocking}
+          />
+          <span>
+            <strong>Jangan ingatkan lagi hari ini</strong>
+            <small>Pengingat akan aktif kembali besok.</small>
+          </span>
+        </label>
+      </div>
+
+      <footer className={`${styles.modalFooter} ${styles.leaveReminderFooter}`}>
+        <button type="button" className={styles.secondaryButton} onClick={onStay} disabled={isLocking}>
+          Tetap di halaman
+        </button>
+        <button type="button" className={styles.leaveAnywayButton} onClick={onLeave} disabled={isLocking}>
+          Tinggalkan saja
+        </button>
+        <button type="button" className={styles.primaryButton} onClick={onLockAndLeave} disabled={isLocking}>
+          {isLocking ? <LoaderCircle size={16} className="spin" /> : <LockKeyhole size={16} />}
+          {isLocking ? "Mengunci..." : "Kunci & tinggalkan"}
+        </button>
+      </footer>
+    </ModalShell>
+  );
+}
+
 export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
   const shipments = box?.shipments || [];
 
