@@ -438,7 +438,7 @@ export default function CreateShipmentPage() {
                   <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
                     <SectionTitle
                       icon={PackagePlus}
-                      title={`Daftar Barang`}
+                      title={`Daftar ${shipmentCategory === "document" ? "Dokumen" : "Barang"}`}
                       description={
                         canManageItems
                           ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
