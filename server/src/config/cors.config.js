@@ -11,7 +11,7 @@ const allowedOrigins = [
   'https://staging.spid-dagsap.com', // Hosting (Staging / Testing Domain)
   'https://sdee.deeportalz.web.id', // Hosting Pak Dani
 ];
-
+ 
 export const corsOptions = {
   origin: (origin, callback) => {
     /**
