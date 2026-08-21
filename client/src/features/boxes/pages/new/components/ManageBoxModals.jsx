@@ -18,6 +18,7 @@ import {
   Route,
   Save,
   Search,
+  Settings,
   Truck,
   Trash2,
   Unlock,
@@ -488,6 +489,178 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
             disabled={isSubmitting || normalizedName === currentName}
           >
             <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Nama"}
+          </button>
+        </footer>
+      </form>
+    </ModalShell>
+  );
+}
+
+export function EditPicLocationModal({
+  location,
+  isLoading = false,
+  isSubmitting = false,
+  errorMessage = "",
+  onClose,
+  onSave,
+}) {
+  const [form, setForm] = useState({
+    name: location?.name || "",
+    code: location?.code || "",
+    type: location?.type || "other",
+    phone: location?.phone || "",
+    location_flow_type: location?.location_flow_type || "standard",
+    pickup_assignment_mode: location?.pickup_assignment_mode || "driver_self_service",
+    address: location?.address || "",
+  });
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (isLoading || isSubmitting || !form.name.trim()) return;
+
+    onSave({
+      name: form.name.trim(),
+      code: form.code.trim(),
+      type: form.type,
+      phone: form.phone.trim(),
+      location_flow_type: form.location_flow_type,
+      pickup_assignment_mode: form.pickup_assignment_mode,
+      address: form.address.trim(),
+    });
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={680} titleId="edit-pic-location-title">
+      <ModalHeader
+        icon={Settings}
+        title="Pengaturan Lokasi"
+        onClose={onClose}
+        titleId="edit-pic-location-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={`${styles.modalBody} ${styles.picLocationForm}`}>
+          {isLoading && (
+            <div className={styles.picLocationFormState}>
+              <LoaderCircle size={20} className="spin" /> Memuat data lokasi...
+            </div>
+          )}
+
+          {!isLoading && errorMessage && (
+            <div className={`${styles.picLocationFormState} ${styles.picLocationFormError}`}>
+              <AlertTriangle size={19} /> {errorMessage}
+            </div>
+          )}
+
+          {!isLoading && location && (
+            <div className={styles.picLocationFormGrid}>
+              <label className={`${styles.renameBoxField} ${styles.picLocationNameField}`}>
+                <span>Nama lokasi</span>
+                <input
+                  type="text"
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  minLength={2}
+                  maxLength={150}
+                  required
+                  autoFocus
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Kode</span>
+                <input
+                  type="text"
+                  name="code"
+                  value={form.code}
+                  onChange={handleChange}
+                  minLength={2}
+                  maxLength={50}
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Tipe lokasi</span>
+                <select name="type" value={form.type} onChange={handleChange} disabled={isSubmitting}>
+                  <option value="office">Kantor</option>
+                  <option value="factory">Pabrik</option>
+                  <option value="other">Lainnya</option>
+                </select>
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Telepon</span>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="021-xxxxxxx"
+                  maxLength={30}
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Tipe alur</span>
+                <select
+                  name="location_flow_type"
+                  value={form.location_flow_type}
+                  onChange={handleChange}
+                  disabled={isSubmitting}
+                >
+                  <option value="standard">Standard</option>
+                  <option value="pic_less">Tanpa PIC</option>
+                </select>
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Mode pickup</span>
+                <select
+                  name="pickup_assignment_mode"
+                  value={form.pickup_assignment_mode}
+                  onChange={handleChange}
+                  disabled={isSubmitting}
+                >
+                  <option value="pic_assigned">Ditugaskan PIC</option>
+                  <option value="driver_self_service">Mandiri oleh driver</option>
+                </select>
+              </label>
+
+              <label className={`${styles.renameBoxField} ${styles.picLocationAddressField}`}>
+                <span>Alamat</span>
+                <textarea
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  rows={3}
+                  minLength={5}
+                  placeholder="Alamat lengkap lokasi"
+                  disabled={isSubmitting}
+                />
+              </label>
+            </div>
+          )}
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isLoading || isSubmitting || Boolean(errorMessage) || !location || !form.name.trim()}
+          >
+            <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Lokasi"}
           </button>
         </footer>
       </form>

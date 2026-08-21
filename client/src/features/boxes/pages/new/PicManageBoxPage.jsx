@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin } from "lucide-react";
+import { CheckCircle2, MapPin, Settings } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -27,6 +27,7 @@ import {
   updateBoxNameRequest,
 } from "./api/manageBoxApi";
 import { getLocationDriversRequest } from "./api/manageDriverApi";
+import { getCurrentPicLocationRequest, updateCurrentPicLocationRequest } from "./api/manageLocationApi";
 import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
 import {
@@ -39,6 +40,7 @@ import {
   ConfirmDeleteBoxModal,
   ConfirmEmptyBoxModal,
   DriverAssignmentModal,
+  EditPicLocationModal,
   LockBoxesBeforeLeaveModal,
   BoxQrModal,
   RenameBoxModal,
@@ -134,6 +136,7 @@ function getPendingPickupCancellationRequests(drivers) {
 export default function PicManageBoxPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
+  const updateAuthUser = useAuthStore((state) => state.updateUser);
   const locationId = resolvePicLocationId(user);
   const locationName = resolvePicLocationName(user);
   const notificationContextKey = getPicBoxNotificationContextKey(user);
@@ -148,6 +151,11 @@ export default function PicManageBoxPage() {
   const [locationBoxes, setLocationBoxes] = useState(EMPTY_LOCATION_BOXES);
   const [isLocationLoading, setIsLocationLoading] = useState(true);
   const [locationError, setLocationError] = useState("");
+  const [isLocationSettingsOpen, setIsLocationSettingsOpen] = useState(false);
+  const [picLocation, setPicLocation] = useState(null);
+  const [isPicLocationLoading, setIsPicLocationLoading] = useState(false);
+  const [isPicLocationSubmitting, setIsPicLocationSubmitting] = useState(false);
+  const [picLocationSettingsError, setPicLocationSettingsError] = useState("");
   const [incomingBoxes, setIncomingBoxes] = useState(EMPTY_INCOMING_BOXES);
   const [isIncomingLoading, setIsIncomingLoading] = useState(true);
   const [incomingError, setIncomingError] = useState("");
@@ -459,6 +467,51 @@ export default function PicManageBoxPage() {
   function showToast(title, message) {
     setToast({ title, message });
     window.setTimeout(() => setToast(null), 3200);
+  }
+
+  async function handleOpenLocationSettings() {
+    if (!locationId) return;
+
+    setIsLocationSettingsOpen(true);
+    setPicLocation(null);
+    setPicLocationSettingsError("");
+    setIsPicLocationLoading(true);
+
+    try {
+      setPicLocation(await getCurrentPicLocationRequest());
+    } catch (error) {
+      setPicLocationSettingsError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil data lokasi.",
+      );
+    } finally {
+      setIsPicLocationLoading(false);
+    }
+  }
+
+  async function handleSavePicLocation(payload) {
+    if (isPicLocationSubmitting) return;
+
+    setIsPicLocationSubmitting(true);
+    setPicLocationSettingsError("");
+
+    try {
+      const updatedLocation = await updateCurrentPicLocationRequest(payload);
+      setPicLocation(updatedLocation);
+      updateAuthUser({
+        location: updatedLocation,
+        defaultLocation: updatedLocation,
+        default_location: updatedLocation,
+      });
+      setIsLocationSettingsOpen(false);
+      showToast("Lokasi berhasil diperbarui", `${updatedLocation.name} sudah menggunakan data terbaru.`);
+      await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
+    } catch (error) {
+      setPicLocationSettingsError(
+        error?.response?.data?.message || error?.message || "Gagal menyimpan data lokasi.",
+      );
+    } finally {
+      setIsPicLocationSubmitting(false);
+    }
   }
 
   function saveLockReminderSnooze() {
@@ -1050,7 +1103,18 @@ export default function PicManageBoxPage() {
           <div>
             <h1>Kelola Box</h1>
             <div className={styles.pageLocation}>
-              <MapPin size={14} /> {locationName}
+              <MapPin size={14} />
+              <span>{locationName}</span>
+              <button
+                type="button"
+                className={styles.locationSettingsButton}
+                onClick={handleOpenLocationSettings}
+                disabled={!locationId}
+                aria-label="Buka pengaturan lokasi"
+                title="Pengaturan lokasi"
+              >
+                <Settings size={14} />
+              </button>
             </div>
           </div>
         </header>
@@ -1150,6 +1214,20 @@ export default function PicManageBoxPage() {
             onRefresh={fetchShipmentQueue}
             onClose={() => setShipmentDrawer({ open: false, targetBox: null })}
             onConfirm={handleBatchAddShipments}
+          />
+        )}
+
+        {isLocationSettingsOpen && (
+          <EditPicLocationModal
+            key={picLocation?.id || "loading-location"}
+            location={picLocation}
+            isLoading={isPicLocationLoading}
+            isSubmitting={isPicLocationSubmitting}
+            errorMessage={picLocationSettingsError}
+            onClose={() => {
+              if (!isPicLocationSubmitting) setIsLocationSettingsOpen(false);
+            }}
+            onSave={handleSavePicLocation}
           />
         )}
 

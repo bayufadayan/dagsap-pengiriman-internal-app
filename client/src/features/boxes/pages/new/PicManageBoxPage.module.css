@@ -56,6 +56,36 @@
     sans-serif;
 }
 
+.locationSettingsButton {
+  display: inline-grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  color: var(--mid);
+  background: #eaf2fd;
+  border: 0;
+  border-radius: 7px;
+  margin-left: 0.2rem;
+  padding: 0;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.locationSettingsButton:hover {
+  color: #fff;
+  background: var(--mid);
+  transform: translateY(-1px);
+}
+
+.locationSettingsButton:focus-visible {
+  outline: 2px solid rgba(40, 93, 164, 0.3);
+  outline-offset: 2px;
+}
+
+.locationSettingsButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .tabsSticky {
   position: sticky;
   top: 0;
@@ -4222,6 +4252,55 @@
   box-shadow: 0 0 0 3px rgba(40, 93, 164, 0.1);
 }
 
+.renameBoxField textarea {
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  outline: 0;
+  padding: 0.68rem 0.75rem;
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.renameBoxField textarea:focus {
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgba(40, 93, 164, 0.1);
+}
+
+.picLocationForm {
+  min-height: 170px;
+}
+
+.picLocationFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.picLocationNameField,
+.picLocationAddressField {
+  grid-column: 1 / -1;
+}
+
+.picLocationFormState {
+  display: flex;
+  min-height: 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  color: var(--muted);
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+
+.picLocationFormError {
+  color: #a83b32;
+}
+
 .locationSelect {
   position: relative;
 }
@@ -5458,6 +5537,15 @@
 }
 
 @media (max-width: 520px) {
+  .picLocationFormGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .picLocationNameField,
+  .picLocationAddressField {
+    grid-column: auto;
+  }
+
   .tabButton {
     min-height: 62px;
     flex-direction: column;
