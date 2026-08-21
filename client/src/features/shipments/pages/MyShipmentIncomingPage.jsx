@@ -50,7 +50,7 @@ import TrackingModal from "../components/tracking/TrackingModal";
 // Global variable
 const PAGE_LIMIT = SHIPMENT_PAGE_LIMITS.incoming;
 
-export default function MyIncomingShipmentPage() {
+export default function MyIncomingShipmentPage({ embedded = false }) {
   const navigate = useNavigate();
 
   const [page, setPage] = useState(1);
@@ -266,20 +266,20 @@ export default function MyIncomingShipmentPage() {
   }
 
   function goToDetail(shipment) {
-    navigate(`/user/incoming/${shipment.id}`);
+    navigate(`/user/shipments/incoming/${shipment.id}`);
   }
 
-  return (
-    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+  const content = (
+    <>
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
+        {!embedded && <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />}
 
         <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
-          <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
+          {!embedded && <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Kiriman yang ditujukan ke Anda
@@ -310,7 +310,7 @@ export default function MyIncomingShipmentPage() {
                 Muat Ulang
               </button>
             </div>
-          </div>
+          </div>}
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
@@ -478,6 +478,14 @@ export default function MyIncomingShipmentPage() {
           }
         />
       </div>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+      {content}
     </MainLayout>
   );
 }

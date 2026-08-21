@@ -83,7 +83,9 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
-            const hasNotification = Boolean(notifications[item.path]);
+            const notification = notifications[item.path];
+            const notificationCount = typeof notification === "number" ? notification : 0;
+            const hasNotification = Boolean(notification);
             return (
               <button
                 key={item.path}
@@ -94,14 +96,33 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
               >
                 <span className="position-relative d-inline-flex">
                   <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
-                  {hasNotification && (
+                  {notificationCount > 0 ? (
+                    <span
+                      className="position-absolute d-inline-flex align-items-center justify-content-center rounded-pill text-white fw-bold"
+                      title={`${notificationCount} kiriman datang aktif`}
+                      aria-label={`${notificationCount} kiriman datang aktif`}
+                      style={{
+                        minWidth: 16,
+                        height: 16,
+                        paddingInline: 4,
+                        top: -7,
+                        right: -10,
+                        backgroundColor: "#d92d20",
+                        border: "1.5px solid #fff",
+                        fontSize: "0.56rem",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {notificationCount > 99 ? "99+" : notificationCount}
+                    </span>
+                  ) : hasNotification ? (
                     <span
                       className="position-absolute rounded-circle"
                       title={`Ada data baru di ${item.label}`}
                       aria-label={`Ada data baru di ${item.label}`}
                       style={{ width: 7, height: 7, top: -2, right: -4, backgroundColor: "#d92d20" }}
                     />
-                  )}
+                  ) : null}
                 </span>
                 <span
                   className="body-font text-truncate w-100 text-center"
@@ -159,7 +180,9 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
             {overflowItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
-              const hasNotification = Boolean(notifications[item.path]);
+              const notification = notifications[item.path];
+              const notificationCount = typeof notification === "number" ? notification : 0;
+              const hasNotification = Boolean(notification);
               return (
                 <button
                   key={item.path}
@@ -173,14 +196,29 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
                   >
                     <Icon size={20} />
                     <span className="body-font fw-medium flex-grow-1">{item.label}</span>
-                    {hasNotification && (
+                    {notificationCount > 0 ? (
+                      <span
+                        className="d-inline-flex align-items-center justify-content-center rounded-pill text-white fw-bold"
+                        title={`${notificationCount} kiriman datang aktif`}
+                        aria-label={`${notificationCount} kiriman datang aktif`}
+                        style={{
+                          minWidth: 22,
+                          height: 22,
+                          paddingInline: 6,
+                          backgroundColor: "#d92d20",
+                          fontSize: "0.68rem",
+                        }}
+                      >
+                        {notificationCount > 99 ? "99+" : notificationCount}
+                      </span>
+                    ) : hasNotification ? (
                       <span
                         className="rounded-circle"
                         title={`Ada data baru di ${item.label}`}
                         aria-label={`Ada data baru di ${item.label}`}
                         style={{ width: 8, height: 8, backgroundColor: "#d92d20" }}
                       />
-                    )}
+                    ) : null}
                   </div>
                 </button>
               );

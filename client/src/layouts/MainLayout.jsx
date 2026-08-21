@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import Sidebar from "@/components/shared/Sidebar";
 import BottomNav from "@/components/shared/BottomNav";
 import usePicBoxNotificationPolling from "@/features/boxes/hooks/usePicBoxNotificationPolling";
+import useUserShipmentNavCounts from "@/features/shipments/hooks/useUserShipmentNavCounts";
 import useSidebarStore from "@/stores/sidebarStore";
 import "./MainLayout.css";
 
@@ -15,7 +16,13 @@ export default function MainLayout({ navItems = [], greeting, children }) {
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const hasSidebar = navItems.length > 0;
   const { hasNewData } = usePicBoxNotificationPolling();
-  const navNotifications = hasNewData ? { "/pic/boxes": true } : {};
+  const { counts: userShipmentCounts } = useUserShipmentNavCounts();
+  const navNotifications = {
+    ...(hasNewData ? { "/pic/boxes": true } : {}),
+    ...(userShipmentCounts.incoming > 0
+      ? { "/user/shipments": userShipmentCounts.incoming }
+      : {}),
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);

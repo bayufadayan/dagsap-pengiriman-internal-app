@@ -8,11 +8,19 @@ import {
   findShipmentByCodeRequest,
 } from "../api/shipmentApi";
 import { shipmentQueryKeys } from "../constants/shipmentConstants";
+import { USER_SHIPMENT_NAV_COUNTS_QUERY_KEY } from "./useUserShipmentNavCounts";
+
+const invalidateUserShipmentNavCounts = (queryClient) => {
+  queryClient.invalidateQueries({
+    queryKey: USER_SHIPMENT_NAV_COUNTS_QUERY_KEY,
+  });
+};
 
 const invalidateShipmentQueries = (queryClient, shipmentId) => {
   queryClient.invalidateQueries({
     queryKey: shipmentQueryKeys.collections(),
   });
+  invalidateUserShipmentNavCounts(queryClient);
 
   if (!shipmentId) return;
 
@@ -35,6 +43,7 @@ export function useCreateShipmentMutation(options = {}) {
       queryClient.invalidateQueries({
         queryKey: shipmentQueryKeys.collections(),
       });
+      invalidateUserShipmentNavCounts(queryClient);
       options.onSuccess?.(response, variables, context);
     },
   });

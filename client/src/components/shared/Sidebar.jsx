@@ -66,7 +66,9 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
           {regularItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
-            const hasNotification = Boolean(notifications[item.path]);
+            const notification = notifications[item.path];
+            const notificationCount = typeof notification === "number" ? notification : 0;
+            const hasNotification = Boolean(notification);
 
             const itemClassName = [
               styles.navItem,
@@ -85,13 +87,23 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
                 <div className={itemClassName}>
                   {Icon && <Icon size={18} />}
                   {!isCollapsed && <span className={styles.navItemLabel}>{item.label}</span>}
-                  {hasNotification && (
+                  {notificationCount > 0 ? (
+                    <span
+                      className={`${styles.notificationBadge} ${
+                        isCollapsed ? styles.notificationBadgeCollapsed : ""
+                      }`}
+                      title={`${notificationCount} kiriman datang aktif`}
+                      aria-label={`${notificationCount} kiriman datang aktif`}
+                    >
+                      {notificationCount > 99 ? "99+" : notificationCount}
+                    </span>
+                  ) : hasNotification ? (
                     <span
                       className={`${styles.notificationDot} ${isCollapsed ? styles.notificationDotCollapsed : ""}`}
                       title={`Ada data baru di ${item.label}`}
                       aria-label={`Ada data baru di ${item.label}`}
                     />
-                  )}
+                  ) : null}
                 </div>
               </button>
             );

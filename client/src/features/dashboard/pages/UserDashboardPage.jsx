@@ -37,7 +37,7 @@ const QUICK_ACTIONS = [
     label: "Kiriman Datang",
     description: "Kiriman yang menuju Anda",
     icon: PackageCheck,
-    path: "/user/incoming",
+    path: "/user/shipments?tab=incoming",
   },
   // {
   //   label: "Lacak Kiriman",
@@ -280,7 +280,7 @@ function IncomingShipmentCard({ shipment }) {
   return (
     <button
       type="button"
-      onClick={() => navigate(`/user/incoming/${shipment.id}`)}
+      onClick={() => navigate(`/user/shipments/incoming/${shipment.id}`)}
       className="text-start bg-white flex-shrink-0"
       style={{
         width: 238,
@@ -337,7 +337,7 @@ function IncomingShipmentsCarousel({ shipments }) {
         action={
           <button
             type="button"
-            onClick={() => navigate("/user/incoming")}
+            onClick={() => navigate("/user/shipments?tab=incoming")}
             className="btn d-flex align-items-center gap-1 fw-semibold flex-shrink-0"
             style={{
               color: "var(--airmail-mid)",
