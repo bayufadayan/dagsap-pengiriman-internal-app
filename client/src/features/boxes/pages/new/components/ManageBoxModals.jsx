@@ -36,10 +36,12 @@ const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
 function getShipmentTypeLabel(type) {
   const labels = {
     document: "Dokumen",
+    dokumen: "Dokumen",
     goods: "Barang",
+    barang: "Barang",
   };
 
-  return labels[String(type || "").toLowerCase()] || type || "Tidak tersedia";
+  return labels[String(type || "").toLowerCase()] || "Kategori tidak tersedia";
 }
 
 function shortenPersonName(name) {
@@ -218,7 +220,7 @@ function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
 
 function ModalHeader({ icon: Icon, eyebrow, title, description, onClose, titleId }) {
   return (
-    <header className={styles.modalHeader}>
+    <header className={`${styles.modalHeader} ${!eyebrow ? styles.modalHeaderWithoutEyebrow : ""}`}>
       <div className={styles.modalHeadingIcon}>
         <Icon size={20} />
       </div>
@@ -905,7 +907,16 @@ export function LockBoxesBeforeLeaveModal({
   );
 }
 
-export function BoxShipmentListModal({ box, onClose, onViewDetail, onLockBox }) {
+export function BoxShipmentListModal({
+  box,
+  isLoading = false,
+  errorMessage = "",
+  removingShipmentId = "",
+  onClose,
+  onViewDetail,
+  onLockBox,
+  onRemoveShipment,
+}) {
   const shipments = box?.shipments || [];
   const destination = getDestinationLabel(box.destination, box.destinationCode);
   const canLockBox = box.status === "open" && typeof onLockBox === "function";
@@ -914,7 +925,7 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail, onLockBox }) 
     <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
       <ModalHeader
         icon={ListChecks}
-        eyebrow="ISI BOX"
+        eyebrow=""
         title="DAFTAR PENGIRIMAN"
         onClose={onClose}
         titleId="box-shipment-list-title"
@@ -927,35 +938,68 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail, onLockBox }) 
             <span>{box.code}</span>
           </div>
           <div className={styles.boxShipmentOverviewMeta}>
-            <strong>{shipments.length} kiriman</strong>
             <span><MapPin size={14} /> {destination}</span>
+            <strong>{isLoading ? box.shipmentCount : shipments.length} kiriman</strong>
           </div>
         </section>
 
         <div className={styles.boxShipmentDeck}>
-          {shipments.map((shipment) => {
-            const isGoods = String(shipment.type || "").toLowerCase() === "goods";
+          {isLoading && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <LoaderCircle size={24} className="spin" />
+              <span>Memuat daftar pengiriman...</span>
+            </div>
+          )}
+
+          {!isLoading && errorMessage && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <AlertTriangle size={24} />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {!isLoading && !errorMessage && shipments.map((shipment) => {
             return (
               <article key={shipment.id || shipment.code} className={styles.boxShipmentDeckCard}>
-                <div className={styles.boxShipmentDeckHeader}>
+                {onRemoveShipment && (
+                  <button
+                    type="button"
+                    className={styles.boxShipmentRemoveButton}
+                    onClick={() => onRemoveShipment(shipment)}
+                    disabled={Boolean(removingShipmentId)}
+                    title={`Keluarkan ${shipment.code} dari box`}
+                    aria-label={`Keluarkan ${shipment.code} dari box`}
+                  >
+                    {removingShipmentId === shipment.id
+                      ? <LoaderCircle size={13} className="spin" />
+                      : <X size={13} />}
+                  </button>
+                )}
+                <span className={styles.boxShipmentCategoryBadge}>
+                  {getShipmentTypeLabel(shipment.type)}
+                </span>
+                <div className={styles.boxShipmentDeckCenter}>
                   <strong>{shipment.code}</strong>
-                  <span className={`${styles.boxShipmentCategoryBadge} ${isGoods ? styles.boxShipmentCategoryGoods : styles.boxShipmentCategoryDocument}`}>
-                    {getShipmentTypeLabel(shipment.type)}
-                  </span>
+                  <div className={styles.boxShipmentRouteLine}>
+                    <MoveUpRight size={14} />
+                    <span>{shipment.destination || destination}</span>
+                  </div>
                 </div>
                 <div className={styles.boxShipmentPeopleBadge}>
-                  <span>dari: <strong>{shortenPersonName(shipment.sender)}</strong></span>
-                  <span>kepada: <strong>{shortenPersonName(shipment.recipient)}</strong></span>
-                </div>
-                <div className={styles.boxShipmentRouteLine}>
-                  <MoveUpRight size={14} />
-                  <span>{shipment.destination || destination}</span>
+                  <div>
+                    <span className={styles.boxShipmentPersonLabel}>Dari</span>
+                    <strong className={styles.boxShipmentSenderBadge}>{shortenPersonName(shipment.sender)}</strong>
+                  </div>
+                  <div>
+                    <span className={styles.boxShipmentPersonLabel}>Ke</span>
+                    <strong className={styles.boxShipmentRecipientBadge}>{shortenPersonName(shipment.recipient)}</strong>
+                  </div>
                 </div>
               </article>
             );
           })}
 
-          {shipments.length === 0 && (
+          {!isLoading && !errorMessage && shipments.length === 0 && (
             <div className={styles.boxShipmentModalEmpty}>
               <ListChecks size={25} />
               <span>Belum ada shipment di dalam box ini.</span>

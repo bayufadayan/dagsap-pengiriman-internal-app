@@ -55,6 +55,7 @@ import {
   unloadIncomingTripRequest,
 } from "./manageIncomingBoxesApi";
 import { normalizeShipmentQueue } from "./utils/shipmentQueue";
+import { normalizeBoxShipmentEntries } from "./utils/boxShipments";
 import { downloadBoxDocument, printBoxDocument } from "./utils/boxDocument";
 import styles from "./PicManageBoxPage.module.css";
 
@@ -161,6 +162,8 @@ export default function PicManageBoxPage() {
   const [isAddingShipments, setIsAddingShipments] = useState(false);
   const [shipmentDrawer, setShipmentDrawer] = useState({ open: false, targetBox: null });
   const [shipmentListBox, setShipmentListBox] = useState(null);
+  const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
+  const [removingShipmentId, setRemovingShipmentId] = useState("");
   const [assignmentBox, setAssignmentBox] = useState(null);
   const [cancelAssignmentBox, setCancelAssignmentBox] = useState(null);
   const [isDriverAssignmentSubmitting, setIsDriverAssignmentSubmitting] = useState(false);
@@ -190,6 +193,7 @@ export default function PicManageBoxPage() {
   const pendingLeaveActionRef = useRef(null);
   const bypassLeaveGuardRef = useRef(false);
   const newBoxHighlightTimerRef = useRef(null);
+  const shipmentListRequestRef = useRef(0);
 
   const activeBoxes = locationBoxes.active.filter((item) => item.status === "open");
   const boxesNeedingLockReminder = useMemo(
@@ -527,6 +531,66 @@ export default function PicManageBoxPage() {
     setShipmentDrawer({ open: true, targetBox });
   }
 
+  function closeShipmentList() {
+    shipmentListRequestRef.current += 1;
+    setShipmentListBox(null);
+    setIsShipmentListLoading(false);
+    setRemovingShipmentId("");
+  }
+
+  async function handleOpenShipmentList(box) {
+    if (!box?.id) return;
+    const requestId = shipmentListRequestRef.current + 1;
+    shipmentListRequestRef.current = requestId;
+    setShipmentListBox({ ...box, shipments: [] });
+    setIsShipmentListLoading(true);
+
+    try {
+      const entries = await getActiveBoxShipmentsRequest(box.id, {
+        activeOnly: box.status !== "completed",
+      });
+      if (shipmentListRequestRef.current !== requestId) return;
+      const shipments = normalizeBoxShipmentEntries(entries);
+      setShipmentListBox({ ...box, shipments, shipmentCount: shipments.length });
+    } catch (error) {
+      if (shipmentListRequestRef.current !== requestId) return;
+      showToast(
+        "Gagal memuat isi box",
+        error?.response?.data?.message || error?.message || "Daftar pengiriman belum dapat ditampilkan.",
+      );
+    } finally {
+      if (shipmentListRequestRef.current === requestId) setIsShipmentListLoading(false);
+    }
+  }
+
+  async function handleRemoveShipmentFromList(shipment) {
+    const box = shipmentListBox;
+    if (!box?.id || box.status !== "open" || !shipment?.id || removingShipmentId) return;
+
+    setRemovingShipmentId(shipment.id);
+    try {
+      await removeShipmentFromBoxRequest(
+        box.id,
+        shipment.id,
+        "Shipment dikeluarkan dari box melalui daftar pengiriman oleh PIC.",
+      );
+      setShipmentListBox((currentBox) => {
+        if (currentBox?.id !== box.id) return currentBox;
+        const shipments = currentBox.shipments.filter((item) => item.id !== shipment.id);
+        return { ...currentBox, shipments, shipmentCount: shipments.length };
+      });
+      showToast("Shipment dikeluarkan", `${shipment.code} telah dikeluarkan dari ${box.code}.`);
+      await Promise.all([fetchLocationBoxes({ silent: true }), fetchShipmentQueue()]);
+    } catch (error) {
+      showToast(
+        "Gagal mengeluarkan shipment",
+        error?.response?.data?.message || error?.message || "Silakan coba kembali.",
+      );
+    } finally {
+      setRemovingShipmentId("");
+    }
+  }
+
   async function fetchBoxDestinationLocations() {
     setIsBoxDestinationsLoading(true);
     setBoxDestinationsError("");
@@ -655,7 +719,7 @@ export default function PicManageBoxPage() {
       }
 
       setEmptyBox(null);
-      setShipmentListBox(null);
+      closeShipmentList();
       await Promise.all([fetchLocationBoxes({ silent: true }), fetchShipmentQueue()]);
     } catch (error) {
       showToast("Gagal mengosongkan box", error?.response?.data?.message || error?.message || "Silakan coba kembali.");
@@ -1010,7 +1074,7 @@ export default function PicManageBoxPage() {
                 onSearchChange={setLocationSearch}
                 onBoxAction={handleBoxMenuAction}
                 onViewBoxHistory={handleViewBoxHistory}
-                onBoxClick={setShipmentListBox}
+                onBoxClick={handleOpenShipmentList}
                 onAssignDriver={setAssignmentBox}
                 onAssignBlocked={(message) => showToast("Driver belum dapat ditugaskan", message)}
                 onCancelAssignment={setCancelAssignmentBox}
@@ -1025,7 +1089,7 @@ export default function PicManageBoxPage() {
             {activeTab === "incoming" && (
               <IncomingPanel
                 boxes={incomingBoxes}
-                onBoxClick={setShipmentListBox}
+                onBoxClick={handleOpenShipmentList}
                 onUnloadShipments={handleUnloadIncomingBox}
                 isLoading={isIncomingLoading}
                 errorMessage={incomingError}
@@ -1042,7 +1106,7 @@ export default function PicManageBoxPage() {
                 onRemoveBox={handleRemovePlottedBox}
                 onRemoveDriver={handleRemovePlottingDriver}
                 onCancelAssignment={setCancelAssignmentBox}
-                onBoxClick={setShipmentListBox}
+                onBoxClick={handleOpenShipmentList}
                 onDragStart={handleDragStart}
               />
             )}
@@ -1053,7 +1117,7 @@ export default function PicManageBoxPage() {
               <PlottingSidebar
                 boxes={plottingBoxes}
                 plotting={plotting}
-                onBoxClick={setShipmentListBox}
+                onBoxClick={handleOpenShipmentList}
                 onDragStart={handleDragStart}
               />
             ) : null}
@@ -1092,13 +1156,16 @@ export default function PicManageBoxPage() {
         {shipmentListBox && (
           <BoxShipmentListModal
             box={shipmentListBox}
-            onClose={() => setShipmentListBox(null)}
+            isLoading={isShipmentListLoading}
+            removingShipmentId={removingShipmentId}
+            onClose={closeShipmentList}
+            onRemoveShipment={shipmentListBox.status === "open" ? handleRemoveShipmentFromList : undefined}
             onLockBox={(box) => {
-              setShipmentListBox(null);
+              closeShipmentList();
               setStatusBox(box);
             }}
             onViewDetail={(box) => {
-              setShipmentListBox(null);
+              closeShipmentList();
               navigate(`/pic/boxes/${box.id}`);
             }}
           />
@@ -1195,7 +1262,7 @@ export default function PicManageBoxPage() {
             onConfirm={handleEmptyBox}
             onViewShipments={(box) => {
               setEmptyBox(null);
-              setShipmentListBox(box);
+              handleOpenShipmentList(box);
             }}
           />
         )}

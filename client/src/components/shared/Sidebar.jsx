@@ -122,7 +122,7 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
           <LogoutButton variant="sidebar" collapsed={isCollapsed} />
           <div
             className={`${styles.releaseVersion} ${isCollapsed ? styles.releaseVersionCollapsed : ""}`}
-            title={`Versi ${appRelease}`}
+            title={`${appRelease}`}
           >
             {isCollapsed ? appRelease : `Versi ${appRelease}`}
           </div>

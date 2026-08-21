@@ -1,4 +1,5 @@
 import axiosInstance from "@/lib/api/axiosInstance";
+import { normalizeBoxShipmentEntry } from "./utils/boxShipments";
 
 const PAGE_LIMIT = 100;
 const INCOMING_TRIP_STATUSES = ["departed", "arrived", "completed"];
@@ -55,27 +56,13 @@ function formatDateTime(value) {
   }).format(date);
 }
 
-function normalizeShipment(entry) {
-  const shipment = entry?.shipment || entry;
-
-  return {
-    id: shipment?.id || entry?.id,
-    code: shipment?.code || "-",
-    recipient: shipment?.recipient_name || shipment?.recipient?.name || "-",
-    sender: shipment?.sender_name || shipment?.sender?.name || "-",
-    destination: shipment?.destinationLocation?.name || "-",
-    time: formatDateTime(entry?.added_at || shipment?.created_at),
-    type: shipment?.shipment_category || "Shipment",
-  };
-}
-
 export async function getIncomingBoxShipmentsRequest(boxId) {
   const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
     params: { active_only: true },
   });
   const entries = response.data?.data?.box_shipments || [];
 
-  return entries.map(normalizeShipment);
+  return entries.map(normalizeBoxShipmentEntry);
 }
 
 export async function unloadIncomingTripRequest(tripId, boxCode) {
@@ -127,7 +114,7 @@ function normalizeIncomingBox(trip) {
     driverName: trip?.driver?.name || "Driver belum tersedia",
     updatedAt: formatDateTime(trip.completed_at || trip.arrived_at || trip.departed_at || trip.updated_at),
     eta: null,
-    shipments: shipmentEntries.map(normalizeShipment),
+    shipments: shipmentEntries.map(normalizeBoxShipmentEntry),
     driverTrip: trip,
   };
 }

@@ -50,9 +50,9 @@ export async function updateBoxDestinationRequest(boxId, destinationLocationId) 
   return response.data?.data;
 }
 
-export async function getActiveBoxShipmentsRequest(boxId) {
+export async function getActiveBoxShipmentsRequest(boxId, { activeOnly = true } = {}) {
   const response = await axiosInstance.get(`/boxes/${boxId}/shipments`, {
-    params: { active_only: true },
+    params: { active_only: activeOnly },
   });
 
   return response.data?.data?.box_shipments || [];

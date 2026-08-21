@@ -49,6 +49,7 @@ export const boxAttributes = [
 export const shipmentAttributes = [
   'id',
   'code',
+  'shipment_category',
   'sender_name',
   'recipient_name',
   'origin_location_id',
@@ -100,6 +101,7 @@ const boxShipmentDetailInclude = [
     as: 'shipment',
     attributes: shipmentAttributes,
     required: false,
+    include: [createLocationInclude('destinationLocation', { required: false })],
   },
   createUserInclude('addedBy', { required: false }),
 ];

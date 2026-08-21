@@ -37,7 +37,7 @@ const { BoxShipment, Box, Shipment, User, Location } = db;
 const userSafeAttributes = ['id', 'employee_id', 'name', 'email', 'role'];
 const boxAttributes = ['id', 'code', 'name', 'location_id', 'box_date', 'status', 'locked_at', 'picked_up_at', 'completed_at', 'notes',];
 const locationAttributes = ['id', 'name', 'code', 'type', 'address', 'phone', 'is_active'];
-const shipmentAttributes = ['id', 'code', 'sender_id', 'sender_name', 'sender_phone', 'recipient_id', 'recipient_name', 'recipient_phone', 'origin_location_id', 'destination_location_id', 'current_location_id', 'current_box_id', 'current_driver_trip_id', 'status', 'is_round_trip', 'parent_shipment_id', 'confirmed_at', 'completed_at', 'cancelled_at', 'notes',];
+const shipmentAttributes = ['id', 'code', 'shipment_category', 'sender_id', 'sender_name', 'sender_phone', 'recipient_id', 'recipient_name', 'recipient_phone', 'origin_location_id', 'destination_location_id', 'current_location_id', 'current_box_id', 'current_driver_trip_id', 'status', 'is_round_trip', 'parent_shipment_id', 'confirmed_at', 'completed_at', 'cancelled_at', 'notes',];
 
 const buildBoxShipmentWhere = ({ q, box_id, shipment_id, added_by_id, source } = {}) => {
   const where = {
@@ -54,7 +54,12 @@ const buildBoxShipmentWhere = ({ q, box_id, shipment_id, added_by_id, source } =
 
 const boxShipmentInclude = [
   { model: Box, as: 'box', attributes: ['id', 'code', 'name', 'box_date', 'status', 'location_id'] },
-  { model: Shipment, as: 'shipment', attributes: ['id', 'code', 'sender_name', 'recipient_name', 'status'] },
+  {
+    model: Shipment,
+    as: 'shipment',
+    attributes: ['id', 'code', 'shipment_category', 'sender_name', 'recipient_name', 'destination_location_id', 'status'],
+    include: [{ model: Location, as: 'destinationLocation', attributes: locationAttributes, required: false }],
+  },
   { model: User, as: 'addedBy', attributes: userSafeAttributes, required: false },
 ];
 const boxShipmentByBoxInclude = [
