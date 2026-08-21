@@ -1,6 +1,7 @@
 import {
   CODE_PREFIX,
   CODE_SEQUENCE_TYPE,
+  ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
@@ -26,6 +27,7 @@ const {
   sequelize,
   Shipment,
   User,
+  UserRole,
   Location,
   ShipmentItem,
   ShipmentTracking,
@@ -65,11 +67,32 @@ const validateShipmentRelations = async (payload, transaction) => {
     transaction,
   });
 
-  await validateActiveRecord(User, payload.recipient_id, 'Penerima', {
-    attributes: userSafeAttributes,
-    optional: true,
-    transaction,
-  });
+  if (payload.recipient_id) {
+    const recipient = await User.findOne({
+      where: {
+        id: payload.recipient_id,
+        is_active: true,
+      },
+      attributes: userSafeAttributes,
+      include: [
+        {
+          model: UserRole,
+          as: 'userRoles',
+          attributes: [],
+          required: true,
+          where: { role: ROLE.USER },
+        },
+      ],
+      transaction,
+    });
+
+    if (!recipient) {
+      throw new AppError(
+        'Penerima tidak ditemukan, tidak aktif, atau tidak memiliki role user',
+        404
+      );
+    }
+  }
 
   if (payload.parent_shipment_id) {
     const parentShipment = await Shipment.findByPk(
