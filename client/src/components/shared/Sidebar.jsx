@@ -12,6 +12,7 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
 
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const toggleSidebar = useSidebarStore((state) => state.toggleSidebar);
+  const appRelease = import.meta.env.VITE_APP_RELEASE || "-";
 
   const mainItem = navItems.find((item) => item.isMain);
   const regularItems = navItems.filter((item) => !item.isMain);
@@ -67,7 +68,10 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
             const Icon = item.icon;
             const active = isActive(item.path);
             const notification = notifications[item.path];
-            const notificationCount = typeof notification === "number" ? notification : 0;
+            const notificationCount =
+              typeof notification === "number" ? notification : Number(notification?.count || 0);
+            const notificationLabel = notification?.label || "kiriman datang aktif";
+            const isSoftOrange = notification?.tone === "soft-orange";
             const hasNotification = Boolean(notification);
 
             const itemClassName = [
@@ -89,11 +93,11 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
                   {!isCollapsed && <span className={styles.navItemLabel}>{item.label}</span>}
                   {notificationCount > 0 ? (
                     <span
-                      className={`${styles.notificationBadge} ${
+                      className={`${styles.notificationBadge} ${isSoftOrange ? styles.notificationBadgeSoftOrange : ""} ${
                         isCollapsed ? styles.notificationBadgeCollapsed : ""
                       }`}
-                      title={`${notificationCount} kiriman datang aktif`}
-                      aria-label={`${notificationCount} kiriman datang aktif`}
+                      title={`${notificationCount} ${notificationLabel}`}
+                      aria-label={`${notificationCount} ${notificationLabel}`}
                     >
                       {notificationCount > 99 ? "99+" : notificationCount}
                     </span>
@@ -116,6 +120,12 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
             {greeting && !isCollapsed && <div className={styles.greetingSlot}>{greeting}</div>}
           </div>
           <LogoutButton variant="sidebar" collapsed={isCollapsed} />
+          <div
+            className={`${styles.releaseVersion} ${isCollapsed ? styles.releaseVersionCollapsed : ""}`}
+            title={`Versi ${appRelease}`}
+          >
+            {isCollapsed ? appRelease : `Versi ${appRelease}`}
+          </div>
         </div>
       </div>
     </aside>

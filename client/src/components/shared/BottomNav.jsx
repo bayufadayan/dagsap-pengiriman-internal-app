@@ -84,7 +84,10 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
             const Icon = item.icon;
             const active = isActive(item.path);
             const notification = notifications[item.path];
-            const notificationCount = typeof notification === "number" ? notification : 0;
+            const notificationCount =
+              typeof notification === "number" ? notification : Number(notification?.count || 0);
+            const notificationLabel = notification?.label || "kiriman datang aktif";
+            const isSoftOrange = notification?.tone === "soft-orange";
             const hasNotification = Boolean(notification);
             return (
               <button
@@ -98,17 +101,18 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
                   <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
                   {notificationCount > 0 ? (
                     <span
-                      className="position-absolute d-inline-flex align-items-center justify-content-center rounded-pill text-white fw-bold"
-                      title={`${notificationCount} kiriman datang aktif`}
-                      aria-label={`${notificationCount} kiriman datang aktif`}
+                      className="position-absolute d-inline-flex align-items-center justify-content-center rounded-pill fw-bold"
+                      title={`${notificationCount} ${notificationLabel}`}
+                      aria-label={`${notificationCount} ${notificationLabel}`}
                       style={{
                         minWidth: 16,
                         height: 16,
                         paddingInline: 4,
                         top: -7,
                         right: -10,
-                        backgroundColor: "#d92d20",
-                        border: "1.5px solid #fff",
+                        color: "#fff",
+                        backgroundColor: isSoftOrange ? "#e5902f" : "#d92d20",
+                        border: isSoftOrange ? "none" : "1.5px solid #fff",
                         fontSize: "0.56rem",
                         lineHeight: 1,
                       }}
@@ -181,7 +185,10 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
               const Icon = item.icon;
               const active = isActive(item.path);
               const notification = notifications[item.path];
-              const notificationCount = typeof notification === "number" ? notification : 0;
+              const notificationCount =
+                typeof notification === "number" ? notification : Number(notification?.count || 0);
+              const notificationLabel = notification?.label || "kiriman datang aktif";
+              const isSoftOrange = notification?.tone === "soft-orange";
               const hasNotification = Boolean(notification);
               return (
                 <button
@@ -198,14 +205,17 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
                     <span className="body-font fw-medium flex-grow-1">{item.label}</span>
                     {notificationCount > 0 ? (
                       <span
-                        className="d-inline-flex align-items-center justify-content-center rounded-pill text-white fw-bold"
-                        title={`${notificationCount} kiriman datang aktif`}
-                        aria-label={`${notificationCount} kiriman datang aktif`}
+                        className="d-inline-flex align-items-center justify-content-center rounded-pill fw-bold"
+                        title={`${notificationCount} ${notificationLabel}`}
+                        aria-label={`${notificationCount} ${notificationLabel}`}
                         style={{
                           minWidth: 22,
                           height: 22,
                           paddingInline: 6,
-                          backgroundColor: "#d92d20",
+                          color: "#fff",
+                          backgroundColor: isSoftOrange ? "#e5902f" : "#d92d20",
+                          border: "none",
+                          boxShadow: "none",
                           fontSize: "0.68rem",
                         }}
                       >

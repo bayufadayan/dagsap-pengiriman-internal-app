@@ -132,6 +132,14 @@
     font-size: 0.58rem;
 }
 
+.notificationBadgeSoftOrange {
+    color: #fff;
+    background: #e5902f;
+    border: 0;
+    box-shadow: none;
+    outline: 0;
+}
+
 .navItem:hover {
     background-color: var(--airmail-pale);
     transition: all 0.3s ease;
@@ -155,4 +163,19 @@
     border-top: 1px solid var(--airmail-pale);
     padding-top: 0.75rem;
     flex-shrink: 0;
+}
+
+.releaseVersion {
+    margin-top: 0.65rem;
+    overflow: hidden;
+    color: var(--airmail-muted, #7b8797);
+    font-size: 0.68rem;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.releaseVersionCollapsed {
+    font-size: 0.58rem;
 }

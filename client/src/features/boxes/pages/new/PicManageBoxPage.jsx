@@ -146,7 +146,6 @@ export default function PicManageBoxPage() {
   const [locationSearch, setLocationSearch] = useState("");
   const [locationBoxes, setLocationBoxes] = useState(EMPTY_LOCATION_BOXES);
   const [isLocationLoading, setIsLocationLoading] = useState(true);
-  const [isLocationFetching, setIsLocationFetching] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [incomingBoxes, setIncomingBoxes] = useState(EMPTY_INCOMING_BOXES);
   const [isIncomingLoading, setIsIncomingLoading] = useState(true);
@@ -236,8 +235,7 @@ export default function PicManageBoxPage() {
         return false;
       }
 
-      if (silent) setIsLocationFetching(true);
-      else setIsLocationLoading(true);
+      if (!silent) setIsLocationLoading(true);
       setLocationError("");
 
       try {
@@ -250,7 +248,6 @@ export default function PicManageBoxPage() {
         return false;
       } finally {
         setIsLocationLoading(false);
-        setIsLocationFetching(false);
       }
     },
     [locationId],
@@ -1022,7 +1019,6 @@ export default function PicManageBoxPage() {
                 shipmentQueueCount={shipmentQueue.readyForBox.length + shipmentQueue.readyToReceive.length}
                 recentlyCreatedBoxId={recentlyCreatedBoxId}
                 isLoading={isLocationLoading}
-                isFetching={isLocationFetching}
                 errorMessage={locationError}
               />
             )}
@@ -1097,6 +1093,10 @@ export default function PicManageBoxPage() {
           <BoxShipmentListModal
             box={shipmentListBox}
             onClose={() => setShipmentListBox(null)}
+            onLockBox={(box) => {
+              setShipmentListBox(null);
+              setStatusBox(box);
+            }}
             onViewDetail={(box) => {
               setShipmentListBox(null);
               navigate(`/pic/boxes/${box.id}`);

@@ -3,14 +3,15 @@ import {
   ArrowDownToLine,
   Box,
   Boxes,
+  CalendarRange,
   CheckCircle2,
+  ChevronDown,
   Inbox,
   Info,
   LockKeyhole,
   LoaderCircle,
   PackageCheck,
   PackagePlus,
-  RefreshCcw,
   Route,
   Search,
   Truck,
@@ -18,10 +19,40 @@ import {
   UserRoundCheck,
   X,
 } from "lucide-react";
+import { useState } from "react";
 
 import BoxCard from "./BoxCard";
 import { DriverAvatar, DriverPool } from "./DriverRoster";
 import styles from "../PicManageBoxPage.module.css";
+
+function getTodayInputDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatRangeDate(value) {
+  if (!value) return "Semua";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function isBoxWithinDateRange(box, dateFrom, dateTo) {
+  if (!dateFrom && !dateTo) return true;
+  const boxDate = String(box?.box_date || "").slice(0, 10);
+  if (!boxDate) return false;
+  if (dateFrom && boxDate < dateFrom) return false;
+  if (dateTo && boxDate > dateTo) return false;
+  return true;
+}
 
 function StatCard({ icon: Icon, label, value, helper, tone = "blue" }) {
   return (
@@ -86,7 +117,13 @@ function BoxSection({
 }) {
   return (
     <section className={styles.boxSection}>
-      <SectionHeader title={title} description={description} count={boxes.length} icon={icon} action={headerAction} />
+      <SectionHeader
+        title={title}
+        description={description}
+        count={boxes.length}
+        icon={icon}
+        action={headerAction}
+      />
       <div className={styles.boxGrid}>
         {boxes.map((item) => (
           <BoxCard
@@ -134,9 +171,11 @@ export function LocationPanel({
   shipmentQueueCount,
   recentlyCreatedBoxId = "",
   isLoading = false,
-  isFetching = false,
   errorMessage = "",
 }) {
+  const today = getTodayInputDate();
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const normalizedSearch = searchValue.trim().toLowerCase();
   const filteredActiveBoxes = boxes.active
     .filter((box) =>
@@ -144,6 +183,7 @@ export function LocationPanel({
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(normalizedSearch)),
     )
+    .filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo))
     .sort((firstBox, secondBox) => {
       const getPriority = (box) => {
         if (box.status === "locked" && box.driverTripId) return 0;
@@ -153,6 +193,10 @@ export function LocationPanel({
 
       return getPriority(firstBox) - getPriority(secondBox);
     });
+  const filteredPickedUpBoxes = boxes.pickedUp.filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo));
+  const filteredCompletedBoxes = boxes.completed.filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo));
+  const dateRangeLabel =
+    dateFrom || dateTo ? `${formatRangeDate(dateFrom)} - ${formatRangeDate(dateTo)}` : "Semua tanggal";
 
   return (
     <div className={styles.panelStack}>
@@ -160,7 +204,7 @@ export function LocationPanel({
         <StatCard icon={Boxes} label="Box aktif" value={boxes.active.length} />
         <StatCard
           icon={Unlock}
-          label="Box open"
+          label="Box terbuka"
           value={boxes.active.filter((item) => item.status === "open").length}
           tone="pale"
         />
@@ -168,27 +212,57 @@ export function LocationPanel({
       </div>
 
       <div className={styles.locationToolbar}>
-        <label className={styles.locationSearch}>
-          <Search size={16} />
-          <input
-            type="search"
-            value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Cari kode atau nama box..."
-            aria-label="Cari box operasional"
-          />
-        </label>
+        <div className={styles.locationFilterGroup}>
+          <label className={styles.locationSearch}>
+            <Search size={16} />
+            <input
+              type="search"
+              value={searchValue}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Cari kode atau nama box..."
+              aria-label="Cari box operasional"
+            />
+          </label>
+
+          <details className={styles.dateRangeFilter}>
+            <summary>
+              <CalendarRange size={16} />
+              <span>{dateRangeLabel}</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className={styles.dateRangePopover}>
+              <div className={styles.dateRangeInputs}>
+                <label>
+                  <span>Dari tanggal</span>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(event) => setDateFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Sampai tanggal</span>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(event) => setDateTo(event.target.value)}
+                  />
+                </label>
+              </div>
+              <div className={styles.dateRangeQuickActions}>
+                <button type="button" onClick={() => { setDateFrom(""); setDateTo(""); }}>
+                  Semua tanggal
+                </button>
+                <button type="button" onClick={() => { setDateFrom(today); setDateTo(today); }}>
+                  Hari ini
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
         <div className={styles.locationToolbarActions}>
-          <button
-            type="button"
-            className={styles.refreshBoxButton}
-            onClick={onRefresh}
-            disabled={isLoading || isFetching}
-            title="Refresh daftar box"
-            aria-label="Refresh daftar box"
-          >
-            <RefreshCcw size={16} className={isFetching ? "spin" : ""} />
-          </button>
           <button type="button" className={styles.createBoxButton} onClick={onCreateBox}>
             <PackagePlus size={16} />
             Buat Box Baru
@@ -217,7 +291,6 @@ export function LocationPanel({
       {!isLoading && !errorMessage && (
         <BoxSection
           title="Box operasional"
-          description="Pantau kapasitas dan kesiapan setiap box di lokasi."
           boxes={filteredActiveBoxes}
           icon={Box}
           onBoxClick={onBoxClick}
@@ -244,8 +317,7 @@ export function LocationPanel({
       {!isLoading && !errorMessage && (
         <BoxSection
           title="Dalam perjalanan"
-          description="Box telah diserahkan dan sedang dibawa oleh driver."
-          boxes={boxes.pickedUp}
+          boxes={filteredPickedUpBoxes}
           icon={Truck}
           onBoxClick={onBoxClick}
           showViewShipmentAction
@@ -258,8 +330,7 @@ export function LocationPanel({
       {!isLoading && !errorMessage && (
         <BoxSection
           title="Box selesai"
-          description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
-          boxes={boxes.completed}
+          boxes={filteredCompletedBoxes}
           icon={CheckCircle2}
           onBoxClick={onBoxClick}
           showViewShipmentAction

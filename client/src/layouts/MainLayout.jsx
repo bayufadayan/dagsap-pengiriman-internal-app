@@ -15,10 +15,18 @@ export default function MainLayout({ navItems = [], greeting, children }) {
   const { pathname } = useLocation();
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const hasSidebar = navItems.length > 0;
-  const { hasNewData } = usePicBoxNotificationPolling();
+  const { counts: picBoxCounts } = usePicBoxNotificationPolling();
   const { counts: userShipmentCounts } = useUserShipmentNavCounts();
   const navNotifications = {
-    ...(hasNewData ? { "/pic/boxes": true } : {}),
+    ...(picBoxCounts.incoming > 0
+      ? {
+          "/pic/boxes": {
+            count: picBoxCounts.incoming,
+            label: "box masuk",
+            tone: "soft-orange",
+          },
+        }
+      : {}),
     ...(userShipmentCounts.incoming > 0
       ? { "/user/shipments": userShipmentCounts.incoming }
       : {}),

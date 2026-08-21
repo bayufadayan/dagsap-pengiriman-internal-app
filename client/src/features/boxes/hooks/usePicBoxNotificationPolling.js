@@ -52,6 +52,7 @@ export default function usePicBoxNotificationPolling() {
 
   return {
     hasNewData: notification.unread.location || notification.unread.incoming,
+    counts: notification.counts,
     refreshNotifications,
   };
 }

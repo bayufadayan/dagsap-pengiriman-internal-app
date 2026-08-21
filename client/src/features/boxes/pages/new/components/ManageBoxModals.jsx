@@ -3,25 +3,29 @@ import {
   Box,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Info,
   LockKeyhole,
   LoaderCircle,
   MapPin,
   ListChecks,
+  MoveUpRight,
   PackageCheck,
   PencilLine,
   QrCode,
   RefreshCcw,
   Route,
   Save,
+  Search,
   Truck,
   Trash2,
   Unlock,
   UserRoundCheck,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import useQrCode from "@/utils/useQrCode";
 import { DriverAvatar } from "./DriverRoster";
@@ -36,6 +40,147 @@ function getShipmentTypeLabel(type) {
   };
 
   return labels[String(type || "").toLowerCase()] || type || "Tidak tersedia";
+}
+
+function shortenPersonName(name) {
+  const words = String(name || "Tidak tersedia")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.slice(0, 2).join(" ") || "Tidak tersedia";
+}
+
+function getDestinationLabel(name, code) {
+  const destinationName = String(name || "Tujuan belum ditentukan").toUpperCase();
+  return code ? `${destinationName} (${String(code).toUpperCase()})` : destinationName;
+}
+
+function getLocationMenuPosition(control) {
+  const bounds = control?.getBoundingClientRect();
+  if (!bounds) return null;
+  const spaceBelow = window.innerHeight - bounds.bottom - 16;
+  const spaceAbove = bounds.top - 16;
+  const opensUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+  const maxHeight = Math.min(260, Math.max(120, opensUpward ? spaceAbove - 6 : spaceBelow));
+
+  return {
+    top: opensUpward ? bounds.top - maxHeight - 6 : bounds.bottom + 6,
+    left: bounds.left,
+    width: bounds.width,
+    maxHeight,
+  };
+}
+
+function LocationSearchSelect({
+  locations,
+  value,
+  onChange,
+  disabled = false,
+  disabledOptionId = "",
+  placeholder = "Cari lokasi tujuan...",
+}) {
+  const rootRef = useRef(null);
+  const controlRef = useRef(null);
+  const menuRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [menuPosition, setMenuPosition] = useState(null);
+  const selectedLocation = locations.find((location) => location.id === value);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredLocations = locations.filter((location) =>
+    [location.name, location.code, location.address]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(normalizedQuery)),
+  );
+
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) {
+        setIsOpen(false);
+        setQuery("");
+        setMenuPosition(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function syncMenuPosition() {
+      setMenuPosition(getLocationMenuPosition(controlRef.current));
+    }
+
+    window.addEventListener("resize", syncMenuPosition);
+    document.addEventListener("scroll", syncMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", syncMenuPosition);
+      document.removeEventListener("scroll", syncMenuPosition, true);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={rootRef} className={styles.locationSelect}>
+      <div ref={controlRef} className={`${styles.locationSelectControl} ${isOpen ? styles.locationSelectControlOpen : ""}`}>
+        <Search size={16} />
+        <input
+          type="text"
+          value={isOpen ? query : selectedLocation ? getDestinationLabel(selectedLocation.name, selectedLocation.code) : ""}
+          placeholder={placeholder}
+          disabled={disabled}
+          onFocus={() => {
+            setQuery("");
+            setMenuPosition(getLocationMenuPosition(controlRef.current));
+            setIsOpen(true);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+          }}
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+        />
+        <ChevronDown size={16} />
+      </div>
+
+      {isOpen && !disabled && menuPosition && createPortal(
+        <div ref={menuRef} className={styles.locationSelectMenu} role="listbox" style={menuPosition}>
+          {filteredLocations.map((location) => {
+            const isDisabled = location.id === disabledOptionId;
+            return (
+              <button
+                key={location.id}
+                type="button"
+                role="option"
+                aria-selected={location.id === value}
+                disabled={isDisabled}
+                onClick={() => {
+                  onChange(location.id);
+                  setIsOpen(false);
+                  setQuery("");
+                  setMenuPosition(null);
+                }}
+              >
+                <MapPin size={15} />
+                <span>
+                  <strong>{location.name}</strong>
+                  <small>{location.code || location.address || "Lokasi tujuan"}</small>
+                </span>
+                {isDisabled && <em>Tujuan saat ini</em>}
+              </button>
+            );
+          })}
+
+          {filteredLocations.length === 0 && (
+            <div className={styles.locationSelectEmpty}>Lokasi tidak ditemukan.</div>
+          )}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
 }
 
 function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
@@ -309,9 +454,7 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
     <ModalShell onClose={onClose} maxWidth={500} titleId="rename-box-title">
       <ModalHeader
         icon={PencilLine}
-        eyebrow="IDENTITAS BOX"
         title="Ubah Nama Box"
-        description={`Atur nama yang mudah dikenali untuk ${box.code}.`}
         onClose={onClose}
         titleId="rename-box-title"
       />
@@ -361,7 +504,7 @@ export function ChangeBoxDestinationModal({
   onSave,
 }) {
   const currentDestinationId = box.destinationLocationId || "";
-  const [destinationLocationId, setDestinationLocationId] = useState(currentDestinationId);
+  const [destinationLocationId, setDestinationLocationId] = useState("");
   const canSubmit = Boolean(destinationLocationId) &&
     destinationLocationId !== currentDestinationId &&
     !isLocationsLoading &&
@@ -377,34 +520,31 @@ export function ChangeBoxDestinationModal({
     <ModalShell onClose={onClose} maxWidth={500} titleId="change-box-destination-title">
       <ModalHeader
         icon={MapPin}
-        eyebrow="RUTE BOX"
         title="Ubah Tujuan Box"
-        description={`Pilih tujuan baru untuk ${box.code}.`}
         onClose={onClose}
         titleId="change-box-destination-title"
       />
 
       <form onSubmit={handleSubmit}>
         <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
-          <div className={styles.boxActionTarget}>
+          <div className={styles.currentDestinationField}>
             <span>Tujuan saat ini</span>
-            <strong>{box.destination || "Belum ditentukan"}</strong>
+            <div>
+              <MapPin size={16} />
+              <strong>{getDestinationLabel(box.destination, box.destinationCode)}</strong>
+            </div>
           </div>
 
           <label className={styles.renameBoxField}>
             <span>Tujuan baru</span>
-            <select
+            <LocationSearchSelect
+              locations={locations}
               value={destinationLocationId}
-              onChange={(event) => setDestinationLocationId(event.target.value)}
+              onChange={setDestinationLocationId}
               disabled={isSubmitting || isLocationsLoading}
-            >
-              <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.code} · {location.name}
-                </option>
-              ))}
-            </select>
+              disabledOptionId={currentDestinationId}
+              placeholder={isLocationsLoading ? "Memuat lokasi..." : "Cari lokasi tujuan..."}
+            />
             {locationsError ? (
               <span className={styles.createBoxLocationError}>
                 <AlertTriangle size={14} /> {locationsError}
@@ -489,19 +629,13 @@ export function CreateBoxModal({
           {requireDestination && (
             <label className={styles.renameBoxField}>
               <span>Tujuan box</span>
-              <select
+              <LocationSearchSelect
+                locations={locations}
                 value={destinationLocationId}
-                onChange={(event) => setDestinationLocationId(event.target.value)}
+                onChange={setDestinationLocationId}
                 disabled={isSubmitting || isLocationsLoading}
-                required
-              >
-                <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.code} · {location.name}
-                  </option>
-                ))}
-              </select>
+                placeholder={isLocationsLoading ? "Memuat lokasi..." : "Cari lokasi tujuan..."}
+              />
               {locationsError ? (
                 <span className={styles.createBoxLocationError}>
                   <AlertTriangle size={14} /> {locationsError}
@@ -771,57 +905,55 @@ export function LockBoxesBeforeLeaveModal({
   );
 }
 
-export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
+export function BoxShipmentListModal({ box, onClose, onViewDetail, onLockBox }) {
   const shipments = box?.shipments || [];
+  const destination = getDestinationLabel(box.destination, box.destinationCode);
+  const canLockBox = box.status === "open" && typeof onLockBox === "function";
 
   return (
     <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
       <ModalHeader
         icon={ListChecks}
-        eyebrow="DAFTAR SHIPMENT"
-        title={getBoxDisplayName(box)}
-        description={`${box.code} · ${box.shipmentCount} shipment`}
+        eyebrow="ISI BOX"
+        title="DAFTAR PENGIRIMAN"
         onClose={onClose}
         titleId="box-shipment-list-title"
       />
 
       <div className={styles.modalBody}>
-        {box.destination && !["Tujuan belum ditentukan", "Lokasi tujuan"].includes(box.destination) && (
-          <div className={styles.boxShipmentDestination}>
-            <MapPin size={16} />
-            <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
+        <section className={styles.boxShipmentOverview}>
+          <div className={styles.boxShipmentOverviewIdentity}>
+            <strong>{getBoxDisplayName(box)}</strong>
+            <span>{box.code}</span>
           </div>
-        )}
-        <div className={`${styles.boxShipmentModalList} ${styles.boxShipmentModalDetailedList}`}>
-          {shipments.map((shipment, index) => (
-            <article key={shipment.id || shipment.code}>
-              <span className={styles.boxShipmentModalIndex}>{String(index + 1).padStart(2, "0")}</span>
-              <div className={styles.boxShipmentModalContent}>
-                <div className={styles.boxShipmentModalHeader}>
+          <div className={styles.boxShipmentOverviewMeta}>
+            <strong>{shipments.length} kiriman</strong>
+            <span><MapPin size={14} /> {destination}</span>
+          </div>
+        </section>
+
+        <div className={styles.boxShipmentDeck}>
+          {shipments.map((shipment) => {
+            const isGoods = String(shipment.type || "").toLowerCase() === "goods";
+            return (
+              <article key={shipment.id || shipment.code} className={styles.boxShipmentDeckCard}>
+                <div className={styles.boxShipmentDeckHeader}>
                   <strong>{shipment.code}</strong>
-                  <span>{getShipmentTypeLabel(shipment.type)}</span>
+                  <span className={`${styles.boxShipmentCategoryBadge} ${isGoods ? styles.boxShipmentCategoryGoods : styles.boxShipmentCategoryDocument}`}>
+                    {getShipmentTypeLabel(shipment.type)}
+                  </span>
                 </div>
-                <div className={styles.boxShipmentModalInfo}>
-                  <div>
-                    <span>PENGIRIM</span>
-                    <strong>{shipment.sender || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>PENERIMA</span>
-                    <strong>{shipment.recipient || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>TUJUAN</span>
-                    <strong>{shipment.destination || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>TIPE DOKUMEN</span>
-                    <strong>{getShipmentTypeLabel(shipment.type)}</strong>
-                  </div>
+                <div className={styles.boxShipmentPeopleBadge}>
+                  <span>dari: <strong>{shortenPersonName(shipment.sender)}</strong></span>
+                  <span>kepada: <strong>{shortenPersonName(shipment.recipient)}</strong></span>
                 </div>
-              </div>
-            </article>
-          ))}
+                <div className={styles.boxShipmentRouteLine}>
+                  <MoveUpRight size={14} />
+                  <span>{shipment.destination || destination}</span>
+                </div>
+              </article>
+            );
+          })}
 
           {shipments.length === 0 && (
             <div className={styles.boxShipmentModalEmpty}>
@@ -834,6 +966,11 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
 
       <footer className={styles.modalFooter}>
         <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        {canLockBox && (
+          <button type="button" className={styles.lockBoxButton} onClick={() => onLockBox(box)}>
+            <LockKeyhole size={16} /> Kunci Box
+          </button>
+        )}
         <button type="button" className={styles.primaryButton} onClick={() => onViewDetail(box)}>
           Lihat Detail Box
         </button>

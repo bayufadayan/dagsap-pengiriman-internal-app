@@ -149,8 +149,7 @@ export default function BoxCard({
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
   const boxName = box.name?.trim();
-  const boxNameWords = (boxName || "Box belum diberi nama").split(/\s+/).filter(Boolean);
-  const availableBoxName = `${boxNameWords.slice(0, 2).join(" ")}${boxNameWords.length > 2 ? "…" : ""}`;
+  const availableBoxName = boxName || "Box belum diberi nama";
   const hasDriverAssignment = Boolean(box.driverTripId);
   const showDriverPlate = showAssignAction && hasDriverAssignment;
   const assignmentBlockedMessage =
