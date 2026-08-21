@@ -80,6 +80,7 @@ function BoxSection({
   showMoreMenu = false,
   showDestinationAction = false,
   onBoxAction,
+  highlightedBoxId = "",
   headerAction,
   footer,
 }) {
@@ -103,15 +104,14 @@ function BoxSection({
             showIncomingActions={showIncomingActions}
             onUnloadShipments={onUnloadShipments}
             highlighted={highlightCards || item.status === "arrived"}
+            newlyCreated={item.id === highlightedBoxId}
             showMoreMenu={showMoreMenu}
             showDestinationAction={showDestinationAction}
             onBoxAction={onBoxAction}
           />
         ))}
       </div>
-      {boxes.length === 0 && (
-        <div className={styles.boxEmptyState}>Belum ada box pada bagian ini.</div>
-      )}
+      {boxes.length === 0 && <div className={styles.boxEmptyState}>Belum ada box pada bagian ini.</div>}
       {footer}
     </section>
   );
@@ -132,6 +132,7 @@ export function LocationPanel({
   enableDriverAssignment = false,
   onOpenShipmentQueue,
   shipmentQueueCount,
+  recentlyCreatedBoxId = "",
   isLoading = false,
   isFetching = false,
   errorMessage = "",
@@ -163,12 +164,7 @@ export function LocationPanel({
           value={boxes.active.filter((item) => item.status === "open").length}
           tone="pale"
         />
-        <StatCard
-          icon={Truck}
-          label="Dalam perjalanan"
-          value={boxes.pickedUp.length}
-          tone="warm"
-        />
+        <StatCard icon={Truck} label="Dalam perjalanan" value={boxes.pickedUp.length} tone="warm" />
       </div>
 
       <div className={styles.locationToolbar}>
@@ -212,65 +208,74 @@ export function LocationPanel({
           <AlertTriangle size={24} />
           <strong>Daftar box gagal dimuat</strong>
           <span>{errorMessage}</span>
-          <button type="button" onClick={onRefresh}>Coba lagi</button>
+          <button type="button" onClick={onRefresh}>
+            Coba lagi
+          </button>
         </div>
       )}
 
-      {!isLoading && !errorMessage && <BoxSection
-        title="Box operasional"
-        description="Pantau kapasitas dan kesiapan setiap box di lokasi."
-        boxes={filteredActiveBoxes}
-        icon={Box}
-        onBoxClick={onBoxClick}
-        showAssignAction={enableDriverAssignment}
-        onAssignDriver={onAssignDriver}
-        onAssignBlocked={onAssignBlocked}
-        onCancelAssignment={onCancelAssignment}
-        showShipmentAction
-        onAddShipment={onOpenShipmentQueue}
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-        headerAction={(
-          <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
-            <Inbox size={16} />
-            Antrean Shipment
-            <span>{shipmentQueueCount}</span>
-          </button>
-        )}
-      />}
-      {!isLoading && !errorMessage && <BoxSection
-        title="Dalam perjalanan"
-        description="Box telah diserahkan dan sedang dibawa oleh driver."
-        boxes={boxes.pickedUp}
-        icon={Truck}
-        onBoxClick={onBoxClick}
-        showViewShipmentAction
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-      />}
-      {!isLoading && !errorMessage && <BoxSection
-        title="Box selesai"
-        description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
-        boxes={boxes.completed}
-        icon={CheckCircle2}
-        onBoxClick={onBoxClick}
-        showViewShipmentAction
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-        footer={(
-          <div className={styles.boxHistoryLinkRow}>
-            <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
-              Lihat seluruh riwayat box selesai
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Box operasional"
+          description="Pantau kapasitas dan kesiapan setiap box di lokasi."
+          boxes={filteredActiveBoxes}
+          icon={Box}
+          onBoxClick={onBoxClick}
+          showAssignAction={enableDriverAssignment}
+          onAssignDriver={onAssignDriver}
+          onAssignBlocked={onAssignBlocked}
+          onCancelAssignment={onCancelAssignment}
+          showShipmentAction
+          onAddShipment={onOpenShipmentQueue}
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+          highlightedBoxId={recentlyCreatedBoxId}
+          headerAction={
+            <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
+              <Inbox size={16} />
+              Antrean Shipment
+              <span>{shipmentQueueCount}</span>
             </button>
-          </div>
-        )}
-      />}
+          }
+        />
+      )}
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Dalam perjalanan"
+          description="Box telah diserahkan dan sedang dibawa oleh driver."
+          boxes={boxes.pickedUp}
+          icon={Truck}
+          onBoxClick={onBoxClick}
+          showViewShipmentAction
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+        />
+      )}
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Box selesai"
+          description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
+          boxes={boxes.completed}
+          icon={CheckCircle2}
+          onBoxClick={onBoxClick}
+          showViewShipmentAction
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+          footer={
+            <div className={styles.boxHistoryLinkRow}>
+              <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
+                Lihat seluruh riwayat box selesai
+              </button>
+            </div>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -317,7 +322,9 @@ export function IncomingPanel({
           <AlertTriangle size={24} />
           <strong>Daftar box masuk gagal dimuat</strong>
           <span>{errorMessage}</span>
-          <button type="button" onClick={onRefresh}>Coba lagi</button>
+          <button type="button" onClick={onRefresh}>
+            Coba lagi
+          </button>
         </div>
       )}
 
@@ -360,7 +367,10 @@ function PlottingBoard({
   onBoxClick,
   onDragStart,
 }) {
-  const driverNameParts = String(driver.name || "Driver").trim().split(/\s+/).filter(Boolean);
+  const driverNameParts = String(driver.name || "Driver")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const firstDriverName = driverNameParts[0] || "Driver";
   const remainingDriverName = driverNameParts.slice(1).join(" ");
 
@@ -455,17 +465,15 @@ export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, 
 
   return (
     <aside className={`${styles.availableBoxesPanel} ${embedded ? styles.availableBoxesPanelEmbedded : ""}`}>
-      <SectionHeader
-        title="Box tersedia"
-        count={availableBoxes.length}
-        icon={Box}
-      />
+      <SectionHeader title="Box tersedia" count={availableBoxes.length} icon={Box} />
       <div className={styles.availableBoxInfo}>
         <Info size={14} />
         <span>Tarik box ke area driver untuk menugaskan.</span>
       </div>
       <div className={styles.availableGroup}>
-        <h3><LockKeyhole size={15} /> Siap dijemput</h3>
+        <h3>
+          <LockKeyhole size={15} /> Siap dijemput
+        </h3>
         <div className={styles.availableBoxGrid}>
           {readyBoxes.map((item) => (
             <BoxCard
@@ -483,7 +491,9 @@ export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, 
         </div>
       </div>
       <div className={styles.availableGroup}>
-        <h3><Unlock size={15} /> Belum dikunci</h3>
+        <h3>
+          <Unlock size={15} /> Belum dikunci
+        </h3>
         <div className={styles.availableBoxGrid}>
           {unlockedBoxes.map((item) => (
             <BoxCard
@@ -525,7 +535,12 @@ export function PlottingPanel({
   return (
     <div className={styles.panelStack}>
       <div className={styles.statsGridTwo}>
-        <StatCard icon={LockKeyhole} label="Siap dijemput" value={readyBoxes.length} helper="Terkunci dan siap ditugaskan" />
+        <StatCard
+          icon={LockKeyhole}
+          label="Siap dijemput"
+          value={readyBoxes.length}
+          helper="Terkunci dan siap ditugaskan"
+        />
         <StatCard
           icon={UserRoundCheck}
           label="Driver tersedia"
