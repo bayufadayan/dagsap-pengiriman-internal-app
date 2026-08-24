@@ -1525,6 +1525,24 @@
   border-color: var(--mid);
 }
 
+.cardActionDanger {
+  color: #a94a3f;
+  border-color: #d8aaa5;
+}
+
+.cardActionDanger:hover:not(:disabled) {
+  color: #fff;
+  background: #a94a3f;
+  border-color: #a94a3f;
+}
+
+.cardActionDanger:disabled {
+  cursor: not-allowed;
+  color: #8b7d7b;
+  background: #f4f1f1;
+  border-color: #ddd4d3;
+}
+
 .boxCardCompact {
   aspect-ratio: 1;
   padding: 0.65rem;
@@ -5860,5 +5878,264 @@
 
   .boxCardNewlyCreated::before {
     opacity: 0.55;
+  }
+}
+
+/* Dashboard driver mempertahankan tiga ringkasan dalam satu baris, termasuk di layar kecil. */
+.driverDashboardContent {
+  min-width: 0;
+}
+
+.driverPageLocation {
+  min-width: 0;
+}
+
+.driverPageLocation span {
+  overflow-wrap: anywhere;
+}
+
+.driverActiveTripCard {
+  color: #fff;
+  background: linear-gradient(135deg, #0b2f66 0%, #164b91 52%, #1e5fbf 100%);
+  border: 1px solid rgba(11, 47, 102, 0.2);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(11, 47, 102, 0.16);
+}
+
+.driverActiveTripMain {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.1rem 1.2rem;
+}
+
+.driverActiveTripIcon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+}
+
+.driverActiveTripIdentity {
+  min-width: 0;
+}
+
+.driverActiveTripIdentity > span {
+  display: block;
+  color: #cfe1fa;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.driverActiveTripIdentity h2 {
+  overflow: hidden;
+  color: #fff;
+  font: 750 1.2rem/1.25 "Figtree", sans-serif;
+  margin: 0.22rem 0 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverActiveTripIdentity p {
+  color: rgba(255, 255, 255, 0.76);
+  font-size: var(--text-small);
+  margin: 0.22rem 0 0;
+}
+
+.driverActiveTripActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.driverActiveTripActions button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 7px;
+  padding: 0.55rem 0.75rem;
+  font-size: var(--text-caption);
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.driverActiveTripActions button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.driverActiveTripActions .driverActiveTripPrimaryAction {
+  color: #0b2f66;
+  background: #fff;
+  border-color: #fff;
+}
+
+.driverActiveTripActions .driverActiveTripPrimaryAction:hover:not(:disabled) {
+  color: #fff;
+  background: #0b2f66;
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.driverActiveTripActions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.driverActiveTripRoute {
+  color: #e4efff;
+  background: rgba(4, 28, 62, 0.32);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.62rem 1.2rem;
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.statsGridThree.driverStatsGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.statsGridThree.driverStatsGrid > :first-child {
+  grid-column: auto;
+}
+
+.driverStatCard {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .driverDashboardContent {
+    margin-right: 1rem;
+    margin-left: 1rem;
+  }
+
+  .driverDashboardContent .locationToolbarActions,
+  .driverDashboardContent .createBoxButton {
+    width: 100%;
+  }
+
+  .driverDashboardContent .cardQuickActionRow {
+    flex-wrap: wrap;
+  }
+
+  .driverDashboardContent .cardQuickActionRow > button {
+    min-height: 38px;
+    white-space: normal;
+  }
+
+  .driverActiveTripMain {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.9rem;
+  }
+
+  .driverActiveTripIcon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .driverActiveTripIcon svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .driverActiveTripActions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .driverActiveTripActions button {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .driverActiveTripRoute {
+    padding: 0.58rem 0.9rem;
+  }
+}
+
+@media (max-width: 575px) {
+  .statsGridThree.driverStatsGrid {
+    gap: 0.4rem;
+  }
+
+  .driverStatCard {
+    min-height: 108px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.62rem;
+  }
+
+  .driverStatCard .statIcon {
+    width: 31px;
+    height: 31px;
+    border-radius: 7px;
+  }
+
+  .driverStatCard .statIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .driverStatCard span {
+    font-size: 0.65rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .driverStatCard strong {
+    font-size: 1.25rem;
+  }
+
+  .driverDashboardContent .boxSection {
+    padding: 0.75rem;
+  }
+
+  .driverDashboardContent .boxEmptyState {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 360px) {
+  .statsGridThree.driverStatsGrid {
+    gap: 0.3rem;
+  }
+
+  .driverStatCard {
+    min-height: 102px;
+    padding: 0.5rem;
+  }
+
+  .driverStatCard .statIcon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .driverStatCard span {
+    font-size: 0.6rem;
+  }
+
+  .driverStatCard strong {
+    font-size: 1.1rem;
+  }
+
+  .driverActiveTripActions {
+    grid-template-columns: 1fr;
   }
 }

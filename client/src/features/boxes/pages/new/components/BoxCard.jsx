@@ -145,6 +145,8 @@ export default function BoxCard({
   showMoreMenu = false,
   showDestinationAction = false,
   onBoxAction,
+  primaryAction,
+  additionalActions = [],
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
@@ -158,7 +160,7 @@ export default function BoxCard({
   return (
     <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
       <article
-        className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions ? styles.boxCardOperational : ""} ${showDriverPickupActions ? styles.boxCardDriverPickup : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${newlyCreated ? styles.boxCardNewlyCreated : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
+        className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions || primaryAction || additionalActions.length ? styles.boxCardOperational : ""} ${showDriverPickupActions ? styles.boxCardDriverPickup : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${newlyCreated ? styles.boxCardNewlyCreated : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
         draggable={draggable}
         onDragStart={(event) => onDragStart?.(event, box.id)}
         onClick={() => onClick?.(box)}
@@ -239,9 +241,29 @@ export default function BoxCard({
           showViewShipmentAction ||
           showIncomingActions ||
           showDriverPickupActions ||
-          showMoreMenu) && (
+          showMoreMenu ||
+          primaryAction ||
+          additionalActions.length > 0) && (
           <div className={styles.shipmentCountLine}>
             <div className={styles.cardQuickActions}>
+              {primaryAction && (() => {
+                const PrimaryActionIcon = primaryAction.icon;
+
+                return (
+                  <button
+                    type="button"
+                    className={styles.cardAssignDriver}
+                    disabled={primaryAction.disabled || primaryAction.loading}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      primaryAction.onClick?.(box);
+                    }}
+                  >
+                    {PrimaryActionIcon && <PrimaryActionIcon size={13} className={primaryAction.loading ? "spin" : ""} />}
+                    {primaryAction.loading ? primaryAction.loadingLabel || "Memproses..." : primaryAction.label}
+                  </button>
+                );
+              })()}
               {showDriverPickupActions && (
                 <button
                   type="button"
@@ -295,7 +317,8 @@ export default function BoxCard({
                 showViewShipmentAction ||
                 showIncomingActions ||
                 showDriverPickupActions ||
-                showMoreMenu) && (
+                showMoreMenu ||
+                additionalActions.length > 0) && (
                 <div className={styles.cardQuickActionRow}>
                   {showDriverPickupActions && (
                     <button
@@ -360,6 +383,25 @@ export default function BoxCard({
                   {showMoreMenu && (
                     <BoxActionMenu box={box} onAction={onBoxAction} showDestinationAction={showDestinationAction} />
                   )}
+                  {additionalActions.map((action) => {
+                    const ActionIcon = action.icon;
+
+                    return (
+                      <button
+                        key={action.key || action.label}
+                        type="button"
+                        className={`${styles.cardAddShipment} ${action.danger ? styles.cardActionDanger : ""}`}
+                        disabled={action.disabled}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          action.onClick?.(box);
+                        }}
+                      >
+                        {ActionIcon && <ActionIcon size={13} />}
+                        {action.label}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
