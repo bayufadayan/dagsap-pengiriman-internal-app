@@ -5894,6 +5894,468 @@
   overflow-wrap: anywhere;
 }
 
+.manualFlowModal {
+  display: flex;
+  max-height: min(90vh, 780px);
+  flex-direction: column;
+  color: var(--ink);
+}
+
+.manualFlowHeader {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.manualFlowHeader h2 {
+  font: 750 1.15rem/1.25 "Figtree", sans-serif;
+  margin: 0;
+}
+
+.manualFlowHeader p {
+  color: var(--muted);
+  font-size: var(--text-small);
+  margin: 0.2rem 0 0;
+}
+
+.manualFlowHeader > button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--muted);
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+}
+
+.manualFlowTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 0 0 auto;
+  padding: 0 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.manualFlowTabs button {
+  position: relative;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  padding: 0.8rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.manualFlowTabs button::after {
+  content: "";
+  position: absolute;
+  right: 18%;
+  bottom: -1px;
+  left: 18%;
+  height: 3px;
+  background: transparent;
+  border-radius: 999px 999px 0 0;
+}
+
+.manualFlowTabs .manualFlowTabActive {
+  color: var(--mid);
+}
+
+.manualFlowTabs .manualFlowTabActive::after {
+  background: var(--mid);
+}
+
+.manualFlowBody {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.manualFlowStep {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.manualDestinationField {
+  display: grid;
+  gap: 0.42rem;
+}
+
+.manualDestinationField > span,
+.manualCodeForm label > span,
+.manualPickupSummary span,
+.manualDeliveryIdentity > span {
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.manualDestinationField select,
+.manualCodeForm input {
+  width: 100%;
+  min-height: 44px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  font-size: var(--text-small);
+  outline: 0;
+}
+
+.manualDestinationField select:focus,
+.manualCodeForm input:focus {
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgba(40, 93, 164, 0.1);
+}
+
+.manualPickupChooserHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.manualPickupChooserHeader h3,
+.manualDeliveryIdentity h3 {
+  font: 750 1rem/1.25 "Figtree", sans-serif;
+  margin: 0;
+}
+
+.manualPickupChooserHeader p,
+.manualDeliveryIdentity p {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  margin: 0.18rem 0 0;
+}
+
+.manualPickupChooserHeader > button {
+  flex: 0 0 auto;
+  color: var(--mid);
+  background: var(--pale);
+  border: 1px solid #bdd0e9;
+  border-radius: 7px;
+  padding: 0.5rem 0.65rem;
+  font-size: var(--text-caption);
+  font-weight: 750;
+}
+
+.manualBoxGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.manualBoxOption {
+  display: flex;
+  min-width: 0;
+  min-height: 170px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.38rem;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.8rem;
+  text-align: center;
+}
+
+.manualBoxOption:hover:not(:disabled) {
+  border-color: var(--mid);
+  box-shadow: 0 7px 18px rgba(11, 47, 102, 0.1);
+  transform: translateY(-1px);
+}
+
+.manualBoxOption:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.manualBoxOption > span {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  color: var(--mid);
+  background: var(--pale);
+  border-radius: 10px;
+}
+
+.manualBoxOption strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manualBoxOption small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.manualFlowState {
+  display: flex;
+  min-height: 170px;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  background: #f8fafc;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.manualCodeForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.55rem 0.7rem;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.manualCodeForm label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.manualCodeForm > small {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.manualFlowPrimaryButton {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  color: #fff;
+  background: var(--mid);
+  border: 1px solid var(--mid);
+  border-radius: 7px;
+  padding: 0.55rem 0.8rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.manualFlowPrimaryButton:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.manualFlowPrimaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.manualPickupSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.manualPickupSummary > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+  background: #f5f8fc;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0.75rem;
+}
+
+.manualPickupSummary strong,
+.manualPickupSummary small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manualPickupSummary strong {
+  font-size: var(--text-small);
+}
+
+.manualPickupSummary small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.manualShipmentToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.manualShipmentToolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.manualShipmentToolbar span {
+  color: var(--mid);
+  background: var(--pale);
+  border-radius: 999px;
+  padding: 0.28rem 0.5rem;
+  font-size: var(--text-caption);
+  font-weight: 750;
+}
+
+.manualShipmentList {
+  display: grid;
+  max-height: 330px;
+  gap: 0.5rem;
+  overflow-y: auto;
+  padding-right: 0.1rem;
+}
+
+.manualShipmentList > label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.7rem;
+  cursor: pointer;
+}
+
+.manualShipmentList > .manualShipmentSelected {
+  background: #f3f8ff;
+  border-color: var(--mid);
+}
+
+.manualShipmentList > label > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.manualShipmentList strong {
+  font-size: var(--text-small);
+}
+
+.manualShipmentList span,
+.manualShipmentList small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.manualShipmentList span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manualShipmentList small {
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.manualFlowError {
+  color: #a23e32;
+  background: #fff4f2;
+  border: 1px solid #ecc2bc;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  font-size: var(--text-small);
+}
+
+.manualFlowFooter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding-top: 0.2rem;
+}
+
+.manualFlowFooter > button:not(.manualFlowPrimaryButton) {
+  min-height: 42px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.manualDeliveryIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.manualProofPicker {
+  display: flex;
+  min-height: 290px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.48rem;
+  color: var(--mid);
+  background: #f6f9fd;
+  border: 1px dashed var(--mid);
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.manualProofPicker img {
+  width: 100%;
+  max-height: 330px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.manualProofPicker strong {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.manualProofPicker span,
+.manualSelectedFile {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.manualProofPicker input {
+  display: none;
+}
+
+.manualSelectedFile {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .driverActiveTripCard {
   color: #fff;
   background: linear-gradient(135deg, #0b2f66 0%, #164b91 52%, #1e5fbf 100%);
@@ -6067,6 +6529,30 @@
   .driverActiveTripRoute {
     padding: 0.58rem 0.9rem;
   }
+
+  .manualFlowHeader,
+  .manualFlowBody {
+    padding-right: 0.85rem;
+    padding-left: 0.85rem;
+  }
+
+  .manualFlowTabs {
+    padding-right: 0.85rem;
+    padding-left: 0.85rem;
+  }
+
+  .manualBoxGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manualCodeForm {
+    grid-template-columns: 1fr;
+  }
+
+  .manualCodeForm > small {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 575px) {
@@ -6110,6 +6596,31 @@
   .driverDashboardContent .boxEmptyState {
     min-height: 150px;
   }
+
+  .manualPickupChooserHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .manualPickupChooserHeader > button {
+    width: 100%;
+  }
+
+  .manualPickupSummary {
+    grid-template-columns: 1fr;
+  }
+
+  .manualShipmentList > label {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .manualShipmentList > label > small {
+    grid-column: 2;
+  }
+
+  .manualProofPicker {
+    min-height: 230px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -6137,5 +6648,14 @@
 
   .driverActiveTripActions {
     grid-template-columns: 1fr;
+  }
+
+  .manualBoxGrid,
+  .manualFlowFooter {
+    grid-template-columns: 1fr;
+  }
+
+  .manualBoxOption {
+    min-height: 145px;
   }
 }
