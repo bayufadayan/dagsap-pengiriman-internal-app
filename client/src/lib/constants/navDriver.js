@@ -1,9 +1,7 @@
-import { LayoutDashboard, Package, Route, ScanLine, UserRound } from "lucide-react";
+import { LayoutDashboard, Route, UserRound } from "lucide-react";
 
 export const NAV_ITEMS_DRIVER = [
   { label: "Dashboard", path: "/driver/dashboard", icon: LayoutDashboard },
-  { label: "Scan", path: "/driver/scan", icon: ScanLine },
-  { label: "Box", path: "/driver/box", icon: Package },
-  { label: "Trip", path: "/driver/trips", icon: Route },
+  { label: "Riwayat Trip", path: "/driver/trips", icon: Route },
   { label: "Profile", path: "/driver/me", icon: UserRound },
 ];

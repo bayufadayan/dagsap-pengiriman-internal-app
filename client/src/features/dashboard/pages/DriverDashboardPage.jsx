@@ -11,7 +11,6 @@ import {
   Package,
   PackageCheck,
   QrCode,
-  RefreshCcw,
   Route,
   ScanLine,
   Truck,
@@ -368,44 +367,6 @@ function InfoRow({ label, value }) {
         {safeText(value)}
       </div>
     </div>
-  );
-}
-
-function QuickAction({ icon: Icon, label, description, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="btn w-100 text-start d-flex align-items-center gap-3"
-      style={{
-        border: "1px solid #c3c6d6",
-        borderRadius: 8,
-        padding: "0.85rem",
-        color: "var(--airmail-ink)",
-        backgroundColor: "#fff",
-      }}
-    >
-      <div
-        className="d-flex align-items-center justify-content-center flex-shrink-0"
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          backgroundColor: "var(--airmail-pale)",
-        }}
-      >
-        <Icon size={18} />
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
-          {label}
-        </div>
-        <div className="body-font" style={{ opacity: 0.58, fontSize: "0.75rem" }}>
-          {description}
-        </div>
-      </div>
-    </button>
   );
 }
 
@@ -1623,7 +1584,7 @@ export default function DriverDashboardPage() {
 
           {!isLoading && !errorMessage && (
             <div className="row g-4">
-              <div className="col-12 col-lg-8">
+              <div className="col-12">
                 <div className="row g-3 mb-4">
                   <div className="col-12 col-md-6">
                     <StatCard
@@ -1725,92 +1686,6 @@ export default function DriverDashboardPage() {
                 </SoftCard>
               </div>
 
-              <div className="col-12 col-lg-4">
-                <div className="position-sticky" style={{ top: 24 }}>
-                  <SoftCard>
-                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
-
-                    <SectionTitle
-                      icon={QrCode}
-                      title="Aksi Cepat"
-                      description="Shortcut kerja utama driver saat pickup dan delivery."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <QuickAction
-                        icon={ScanLine}
-                        label="Scan Box"
-                        description="Scan QR box untuk pickup atau delivery."
-                        onClick={() => navigate("/driver/scan")}
-                      />
-
-                      <QuickAction
-                        icon={Route}
-                        label="Daftar Trip"
-                        description="Lihat riwayat dan trip aktif driver."
-                        onClick={() => navigate("/driver/trips")}
-                      />
-
-                      <QuickAction
-                        icon={Box}
-                        label="Box Saya"
-                        description="Cek box yang sedang ditugaskan."
-                        onClick={() => navigate("/driver/box")}
-                      />
-                    </div>
-                  </SoftCard>
-
-                  <SoftCard className="mt-3">
-                    <SectionTitle
-                      icon={Clock3}
-                      title="Ringkasan Operasional"
-                      description="Informasi cepat kondisi tugas driver."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <InfoRow label="DRIVER" value={profile?.name || user?.name} />
-                      <InfoRow label="TRIP AKTIF" value={`${activeTrips.length} trip`} />
-                      <InfoRow label="BOX DALAM PERJALANAN" value={`${stats.carryingBoxes} box`} />
-                      {/* <InfoRow
-                        label="DELAY TOMBOL SAMPAI"
-                        value={`${ARRIVE_DELAY_MINUTES} menit setelah pickup`}
-                      /> */}
-                    </div>
-                  </SoftCard>
-
-                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <RefreshCcw size={16} color="var(--airmail-ink)" />
-                      <div className="tracking-code">CATATAN</div>
-                    </div>
-
-                    <p
-                      className="body-font mb-0"
-                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-                    >
-                      Alur driver: pickup box, tunggu jeda perjalanan, tandai sampai lokasi, lalu konfirmasi delivery
-                      melalui scan box.
-                    </p>
-                  </SoftCard>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/driver/scan")}
-                    className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold mt-3"
-                    style={{
-                      backgroundColor: "var(--airmail-mid)",
-                      color: "var(--airmail-white)",
-                      borderRadius: 6,
-                      border: "none",
-                      minHeight: 48,
-                      fontSize: "0.9rem",
-                    }}
-                  >
-                    <QrCode size={17} />
-                    Scan Box
-                  </button>
-                </div>
-              </div>
             </div>
           )}
         </div>
