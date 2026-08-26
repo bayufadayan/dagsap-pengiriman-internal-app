@@ -18,7 +18,7 @@ import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage"
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
 
 import CreateShipmentPage from "@/features/shipments/pages/CreateShipmentPage";
-import UserShipmentsPage from "@/features/shipments/pages/UserShipmentsPage";
+import UserShipmentsPageV2 from "@/features/shipments/pages/UserShipmentsPageV2";
 import DetailShipmentPage from "@/features/shipments/pages/DetailShipmentPage";
 import IncomingShipmentDetailPage from "@/features/shipments/pages/IncomingShipmentDetailPage";
 import TrackingShipmentPage from "@/features/shipments/pages/TrackingShipmentPage";
@@ -78,7 +78,7 @@ export default function AppRoutes() {
             <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
             <Route path="/user/dashboard" element={<DashboardUserV2 />} />
 
-            <Route path="/user/shipments" element={<UserShipmentsPage />} />
+            <Route path="/user/shipments" element={<UserShipmentsPageV2 />} />
             <Route path="/user/shipments/new" element={<CreateShipmentPage />} />
             <Route path="/user/shipments/incoming/:id" element={<IncomingShipmentDetailPage />} />
             <Route path="/user/shipments/:id" element={<DetailShipmentPage />} />
