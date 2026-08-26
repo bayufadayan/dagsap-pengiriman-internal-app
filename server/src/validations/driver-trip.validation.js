@@ -116,6 +116,7 @@ export const departDriverTripSchema = z.object({
 
 export const arriveDriverTripSchema = z.object({
   notes: nullableStringSchema,
+  complete_trip: booleanBodySchema.default(false),
 });
 
 export const unloadDriverTripSchema = z

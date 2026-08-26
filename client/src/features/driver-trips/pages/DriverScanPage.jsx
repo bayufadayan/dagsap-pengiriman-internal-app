@@ -890,7 +890,7 @@ function ScannerModal({
   const title = isPickup ? "Scan Pickup Box" : "Scan Delivery Box";
   const description = isPickup
     ? "Pilih lokasi tujuan dulu, lalu scan QR box atau ketik kode box yang sudah dikunci PIC."
-    : "Scan QR box yang sedang kamu bawa. Setelah cocok, upload foto bukti sampai lalu sistem menandai trip arrived.";
+    : "Scan QR box yang sedang kamu bawa. Setelah cocok, upload foto bukti lalu sistem langsung menyelesaikan trip.";
 
   const isPickupDestinationMissing = isPickup && !selectedDestinationId;
   const isScannerDisabled =
@@ -1497,7 +1497,7 @@ function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
           <SectionTitle
             icon={UploadCloud}
             title="Upload Bukti Sampai"
-            description="Foto diupload dulu, lalu sistem menandai trip arrived. Unload shipment tetap dilakukan manual nanti."
+            description="Foto diupload sebagai bukti sampai, lalu sistem langsung menyelesaikan trip tanpa scan ulang."
           />
 
           <button
@@ -1618,7 +1618,7 @@ function DeliveryProofModal({ trip, isLoading, onClose, onSubmit }) {
             }}
           >
             {isLoading ? <LoadingSpinner width={16} height={16} color="#FFFFFF" /> : <CheckCircle2 size={16} />}
-            Simpan & Tandai Sampai
+            Simpan & Selesaikan Trip
           </button>
         </div>
       </form>
@@ -2092,6 +2092,7 @@ export default function DriverScanPage() {
 
       const arriveResponse = await axiosInstance.post(`/driver-trips/${pendingDeliveryTrip.id}/arrive`, {
         notes: proofUrl,
+        complete_trip: true,
       });
 
       const arriveData = resolveData(arriveResponse);
@@ -2101,8 +2102,8 @@ export default function DriverScanPage() {
       setPendingDeliveryTrip(null);
       setResultModal({
         type: "success",
-        title: "Delivery Berhasil Ditandai Sampai",
-        message: `Trip ${pendingDeliveryTrip.code} sudah arrived. Sistem menandai ${affectedShipments} shipment dalam box sebagai sampai di lokasi tujuan/transit. Unload tetap manual nanti.`,
+        title: "Delivery Selesai",
+        message: `Trip ${pendingDeliveryTrip.code} selesai. Foto bukti tersimpan dan ${affectedShipments} shipment telah diproses tanpa scan ulang.`,
         mode: "delivery",
       });
     } catch (error) {
@@ -2264,7 +2265,7 @@ export default function DriverScanPage() {
                       <ActionCard
                         icon={Truck}
                         title="Scan Delivery"
-                        description="Scan box yang sedang dibawa, upload foto bukti sampai, lalu sistem menandai trip arrived."
+                        description="Scan box yang sedang dibawa, upload foto bukti, lalu sistem langsung menyelesaikan trip."
                         rules={[
                           "Hanya untuk trip departed milikmu",
                           "Foto wajib diupload sebelum arrive",

@@ -13,7 +13,6 @@ import {
   PackageCheck,
   QrCode,
   Route,
-  ScanLine,
   Search,
   Truck,
   X,
@@ -286,7 +285,7 @@ function getArriveDelayInfo(trip) {
   return {
     isReady: remainingMinutes <= 0,
     remainingMinutes,
-    label: remainingMinutes <= 0 ? "Bisa ditandai sampai" : `Tunggu ${remainingMinutes} menit lagi`,
+    label: remainingMinutes <= 0 ? "Bisa ditandai selesai" : `Tunggu ${remainingMinutes} menit lagi`,
   };
 }
 
@@ -372,8 +371,8 @@ function ActiveDriverTripCard({
   const actionLabel = pendingCancellation
     ? "Menunggu PIC"
     : isDeparted
-      ? "Tandai Sampai"
-      : "Konfirmasi Delivery";
+      ? "Tandai Selesai"
+      : "Selesaikan Trip";
 
   return (
     <article className={boxStyles.driverActiveTripCard}>
@@ -402,7 +401,7 @@ function ActiveDriverTripCard({
             title={isDeparted && !delayInfo.isReady ? delayInfo.label : undefined}
             onClick={() => (isDeparted ? onArrive(trip) : onConfirmDelivery(trip))}
           >
-            {isBusy ? <Loader2 size={15} className="spin" /> : isDeparted ? <MapPin size={15} /> : <ScanLine size={15} />}
+            {isBusy ? <Loader2 size={15} className="spin" /> : isDeparted ? <MapPin size={15} /> : <CheckCircle2 size={15} />}
             {isBusy ? "Memproses..." : actionLabel}
           </button>
         </div>
@@ -604,7 +603,7 @@ function ManualDeliveryProofStep({ trip, isSubmitting, errorMessage, onBack, onS
           <>
             <ImagePlus size={40} />
             <strong>Ambil Foto</strong>
-            <span>Gunakan kamera atau pilih foto bukti box sudah sampai.</span>
+            <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
           </>
         )}
         <input
@@ -630,7 +629,7 @@ function ManualDeliveryProofStep({ trip, isSubmitting, errorMessage, onBack, onS
           onClick={() => onSubmit(proofFile)}
         >
           {isSubmitting ? <Loader2 size={16} className="spin" /> : <MapPin size={16} />}
-          {isSubmitting ? "Memproses..." : "Konfirmasi Delivery"}
+          {isSubmitting ? "Memproses..." : "Tandai Selesai"}
         </button>
       </div>
     </div>
@@ -878,7 +877,7 @@ function ManualPickupDeliveryModal({
               <div className={boxStyles.manualPickupChooserHeader}>
                 <div>
                   <h3>Pilih Box</h3>
-                  <p>Box yang sedang dibawa dan siap ditandai sampai.</p>
+                  <p>Box yang sedang dibawa dan siap ditandai selesai.</p>
                 </div>
               </div>
               <div className={boxStyles.manualBoxGrid}>
@@ -1264,79 +1263,6 @@ function PickupCancellationModal({ trip, reason, onReasonChange, errorMessage, i
   );
 }
 
-function DeliveryConfirmModal({ trip, onClose, onScan }) {
-  if (!trip) return null;
-
-  return (
-    <ModalShell>
-      <div className="p-3 p-md-4">
-        <div className="d-flex align-items-start gap-3 mb-3">
-          <div
-            className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 8,
-              backgroundColor: "var(--airmail-pale)",
-              color: "var(--airmail-ink)",
-            }}
-          >
-            <QrCode size={20} />
-          </div>
-
-          <div>
-            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
-              Konfirmasi Delivery
-            </h2>
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
-              Lanjut ke halaman detail box untuk scan / konfirmasi delivery shipment di dalam box.
-            </p>
-          </div>
-        </div>
-
-        <div className="d-flex flex-column gap-2 mb-3">
-          <InfoRow label="TRIP" value={trip.code} />
-          <InfoRow label="BOX" value={trip.box?.code} />
-          <InfoRow label="TUJUAN" value={getLocationLabel(trip.toLocation)} />
-        </div>
-
-        <div className="d-flex flex-column flex-md-row gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn fw-semibold flex-fill"
-            style={{
-              border: "1px solid #c3c6d6",
-              color: "var(--airmail-ink)",
-              borderRadius: 6,
-              minHeight: 44,
-              fontSize: "0.84rem",
-            }}
-          >
-            Batalkan
-          </button>
-          <button
-            type="button"
-            onClick={onScan}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-fill"
-            style={{
-              backgroundColor: "var(--airmail-mid)",
-              color: "var(--airmail-white)",
-              borderRadius: 6,
-              border: "none",
-              minHeight: 44,
-              fontSize: "0.84rem",
-            }}
-          >
-            <ScanLine size={16} />
-            Scan
-          </button>
-        </div>
-      </div>
-    </ModalShell>
-  );
-}
-
 export default function DriverDashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -1350,7 +1276,6 @@ export default function DriverDashboardPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [busyTripId, setBusyTripId] = useState(null);
-  const [deliveryTarget, setDeliveryTarget] = useState(null);
   const [pickupTarget, setPickupTarget] = useState(null);
   const [pickupStep, setPickupStep] = useState("destination");
   const [pickupLocations, setPickupLocations] = useState([]);
@@ -1711,11 +1636,12 @@ export default function DriverDashboardPage() {
 
       await axiosInstance.post(`/driver-trips/${manualDeliveryTrip.id}/arrive`, {
         notes: proofUrl || "Bukti sampai diupload oleh driver.",
+        complete_trip: true,
       });
 
       setIsManualFlowOpen(false);
       resetManualFlowSelections();
-      await refreshAfterAction("Delivery berhasil ditandai sampai.");
+      await refreshAfterAction("Delivery selesai. Foto bukti berhasil disimpan.");
     } catch (error) {
       setManualFlowError(error?.response?.data?.message || error?.message || "Delivery gagal diproses.");
     } finally {
@@ -1828,20 +1754,23 @@ export default function DriverDashboardPage() {
     navigate(`/driver/box/${trip.box?.id || trip.box_id}?tripId=${trip.id}`);
   }
 
-  function handleOpenDelivery(trip) {
-    setDeliveryTarget(trip);
-  }
+  async function handleCompleteArrivedTrip(trip) {
+    if (!trip?.id || busyTripId) return;
 
-  function handleScanDelivery() {
-    if (!deliveryTarget) return;
-
-    const boxId = deliveryTarget.box?.id || deliveryTarget.box_id;
-    setDeliveryTarget(null);
-
-    if (boxId) {
-      navigate(`/driver/box/${boxId}?tripId=${deliveryTarget.id}&mode=delivery`);
-    } else {
-      navigate(`/driver/trips/${deliveryTarget.id}`);
+    setBusyTripId(trip.id);
+    try {
+      await axiosInstance.post(`/driver-trips/${trip.id}/complete`, {
+        notes: "Trip diselesaikan tanpa scan ulang setelah bukti sampai dikirim.",
+      });
+      await refreshAfterAction("Trip berhasil diselesaikan tanpa scan ulang.");
+    } catch (error) {
+      showToast({
+        type: "error",
+        title: "Trip gagal diselesaikan",
+        message: error?.response?.data?.message || error?.message || "Silakan coba lagi.",
+      });
+    } finally {
+      setBusyTripId(null);
     }
   }
 
@@ -1877,9 +1806,12 @@ export default function DriverDashboardPage() {
           onClick: () => openManualFlow("delivery", trip),
         }
       : {
-          label: "Konfirmasi Delivery",
-          icon: ScanLine,
-          onClick: () => handleOpenDelivery(trip),
+          label: "Selesaikan Trip",
+          icon: CheckCircle2,
+          loadingLabel: "Memproses...",
+          loading: isBusy,
+          disabled: isBusy,
+          onClick: () => handleCompleteArrivedTrip(trip),
         };
     const additionalActions = isDeparted
       ? [
@@ -1971,7 +1903,7 @@ export default function DriverDashboardPage() {
                   isBusy={busyTripId === featuredCarryingTrip.id}
                   onViewShipments={handleViewAssignedShipments}
                   onArrive={(trip) => openManualFlow("delivery", trip)}
-                  onConfirmDelivery={handleOpenDelivery}
+                  onConfirmDelivery={handleCompleteArrivedTrip}
                 />
               )}
 
@@ -2180,12 +2112,6 @@ export default function DriverDashboardPage() {
             }
           }}
           onSubmit={handleSubmitCancellation}
-        />
-
-        <DeliveryConfirmModal
-          trip={deliveryTarget}
-          onClose={() => setDeliveryTarget(null)}
-          onScan={handleScanDelivery}
         />
 
         <Toast toast={toast} onClose={() => setToast(null)} />

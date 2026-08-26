@@ -116,13 +116,15 @@ export const arriveDriverTrip = asyncHandler(async (req, res) => {
   const flowType = await locationFlowTypeCheckService(destiationLocationId);
 
   const result =
-    flowType === LOCATION_FLOW_TYPE.PIC_LESS
+    flowType === LOCATION_FLOW_TYPE.PIC_LESS || validatedData.complete_trip
       ? await arriveDriverTripPicLessService(id, req.user, validatedData)
       : await arriveDriverTripService(id, req.user, validatedData);
 
   return res.status(200).json({
     success: true,
-    message: 'Trip driver berhasil ditandai sampai lokasi tujuan',
+    message: validatedData.complete_trip
+      ? 'Trip driver berhasil ditandai sampai dan diselesaikan'
+      : 'Trip driver berhasil ditandai sampai lokasi tujuan',
     data: result,
   });
 });

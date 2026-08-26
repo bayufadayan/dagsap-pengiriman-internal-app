@@ -437,23 +437,29 @@ export const arriveDriverTripPicLessService = async (
   payload = {}
 ) => {
   return await sequelize.transaction(async (transaction) => {
-    await arriveDriverTripService(id, actor, payload, { transaction });
-    console.log('Arrive berhasil');
+    const arrivalResult = await arriveDriverTripService(id, actor, payload, {
+      transaction,
+    });
 
     const unloadPayload = {
       ...payload,
       unload_all: true,
     };
 
-    const result = await unloadDriverTripService(id, actor, unloadPayload, {
+    const unloadResult = await unloadDriverTripService(id, actor, unloadPayload, {
       transaction,
     });
-    console.log('Unload berhasil');
 
-    await completeDriverTripService(id, actor, payload, { transaction });
-    console.log('Complete berhasil');
+    const completionResult = await completeDriverTripService(id, actor, payload, {
+      transaction,
+    });
 
-    return result;
+    return {
+      ...arrivalResult,
+      ...unloadResult,
+      ...completionResult,
+      trip: completionResult.trip,
+    };
   });
 };
 
