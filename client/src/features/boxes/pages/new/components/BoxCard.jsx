@@ -42,12 +42,16 @@ function BoxActionMenu({ box, onAction, showDestinationAction = false }) {
 
   const actions = [
     { key: "rename", label: "Ubah Nama Box", icon: PencilLine },
-    ...(showDestinationAction ? [{
-      key: "destination",
-      label: "Ubah Tujuan Box",
-      icon: MapPin,
-      disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
-    }] : []),
+    ...(showDestinationAction
+      ? [
+          {
+            key: "destination",
+            label: "Ubah Tujuan Box",
+            icon: MapPin,
+            disabled: !["open", "locked"].includes(box.status) || Boolean(box.driverTripId),
+          },
+        ]
+      : []),
     { key: "qr", label: "Lihat QR Code", icon: QrCode },
     { key: "downloadQr", label: "Download QR Code", icon: Download },
     { key: "printQr", label: "Print QR Code", icon: Printer },
@@ -137,213 +141,272 @@ export default function BoxCard({
   onPickup,
   isPickupLoading = false,
   highlighted = false,
+  newlyCreated = false,
   showMoreMenu = false,
   showDestinationAction = false,
   onBoxAction,
+  primaryAction,
+  additionalActions = [],
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
   const boxName = box.name?.trim();
-  const boxNameWords = (boxName || "Box belum diberi nama").split(/\s+/).filter(Boolean);
-  const availableBoxName = `${boxNameWords.slice(0, 2).join(" ")}${boxNameWords.length > 2 ? "…" : ""}`;
+  const availableBoxName = boxName || "Box belum diberi nama";
   const hasDriverAssignment = Boolean(box.driverTripId);
   const showDriverPlate = showAssignAction && hasDriverAssignment;
-  const assignmentBlockedMessage = !hasDriverAssignment && box.status !== "locked"
-    ? "Kunci box terlebih dahulu sebelum menugaskan driver."
-    : "";
+  const assignmentBlockedMessage =
+    !hasDriverAssignment && box.status !== "locked" ? "Kunci box terlebih dahulu sebelum menugaskan driver." : "";
 
   return (
     <div className={`${styles.boxCardFrame} ${showDriverPlate ? styles.boxCardFrameAssigned : ""}`}>
       <article
-      className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions ? styles.boxCardOperational : ""} ${showDriverPickupActions ? styles.boxCardDriverPickup : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
-      draggable={draggable}
-      onDragStart={(event) => onDragStart?.(event, box.id)}
-      onClick={() => onClick?.(box)}
-      onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if ((event.key === "Enter" || event.key === " ") && onClick) {
-          event.preventDefault();
-          onClick(box);
-        }
-      }}
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      aria-label={onClick ? `Lihat shipment dalam ${box.code}` : undefined}
-    >
-      {!availableAside && <div className={styles.boxCardTop}>
-        {box.status === "locked" && (
-          <span className={styles.boxLockIndicator} title="Box terkunci" aria-label="Box terkunci">
-            <LockKeyhole size={15} />
-          </span>
-        )}
-        {draggable && <GripVertical className={styles.dragHandle} size={18} aria-hidden="true" />}
-        <span className={`${styles.statusBadge} ${status.className}`}>
-          <StatusIcon size={13} />
-          {status.label}
-        </span>
-      </div>}
-
-      {availableAside && showDragHandle && (
-        <GripVertical
-          className={`${styles.availableDragHandle} ${draggable ? "" : styles.availableDragHandleDisabled}`}
-          size={18}
-          title={draggable ? "Tarik box ke driver" : "Kunci box agar dapat ditugaskan"}
-          aria-hidden="true"
-        />
-      )}
-
-      <div className={styles.boxCardContent}>
-        <div className={styles.boxIcon}>
-          <Box size={compact ? 32 : 42} strokeWidth={1.75} />
-        </div>
-        <div className={styles.boxCode}>{box.code}</div>
-        <h3 className={`${styles.boxName} ${boxName ? "" : styles.boxNameUnnamed}`}>
-          {availableAside ? (
-            <><span className={styles.availableBoxNameText}>{availableBoxName}</span><span>{box.dateCode}</span></>
-          ) : (
-            <>{boxName || "Box belum diberi nama"} <span>{box.dateCode}</span></>
-          )}
-        </h3>
-        {box.destinationCode && (
-          <span className={styles.boxDestinationBadge} title={`Tujuan box: ${box.destination}`}>
-            <MapPin size={11} /> Tujuan: {box.destinationCode}
-          </span>
-        )}
-        {!availableAside && <div className={styles.boxContentMeta}>
-          <span>Isi box</span>
-          <strong>{box.shipmentCount}</strong>
-          <span>shipment</span>
-        </div>}
-      </div>
-
-      {availableAside && (
-        <span className={styles.availableShipmentCount} title={`${box.shipmentCount} shipment`}>
-          {box.shipmentCount}
-        </span>
-      )}
-
-      {(showAssignAction || showShipmentAction || showViewShipmentAction || showIncomingActions || showDriverPickupActions || showMoreMenu) && (
-        <div className={styles.shipmentCountLine}>
-          <div className={styles.cardQuickActions}>
-            {showDriverPickupActions && (
-              <button
-                type="button"
-                className={styles.cardAssignDriver}
-                disabled={isPickupLoading}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onPickup?.(box);
-                }}
-              >
-                <PackageCheck size={13} />
-                {isPickupLoading ? "Memproses..." : "Pickup Sekarang"}
-              </button>
+        className={`${styles.boxCard} ${(showAssignAction && showShipmentAction) || showIncomingActions || showDriverPickupActions || primaryAction || additionalActions.length ? styles.boxCardOperational : ""} ${showDriverPickupActions ? styles.boxCardDriverPickup : ""} ${highlighted ? styles.boxCardIncomingArrived : ""} ${newlyCreated ? styles.boxCardNewlyCreated : ""} ${compact ? styles.boxCardCompact : ""} ${availableAside ? styles.boxCardAvailableAside : ""} ${availableAside && box.status === "open" ? styles.boxCardAvailableOpen : ""} ${draggable ? styles.draggable : ""} ${box.status === "locked" ? styles.boxCardLocked : ""} ${box.status === "completed" ? styles.boxCardCompleted : ""} ${box.status === "picked_up" ? styles.boxCardCarried : ""}`}
+        draggable={draggable}
+        onDragStart={(event) => onDragStart?.(event, box.id)}
+        onClick={() => onClick?.(box)}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if ((event.key === "Enter" || event.key === " ") && onClick) {
+            event.preventDefault();
+            onClick(box);
+          }
+        }}
+        role={onClick ? "button" : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        aria-label={onClick ? `Lihat shipment dalam ${box.code}` : undefined}
+      >
+        {!availableAside && (
+          <div className={styles.boxCardTop}>
+            {box.status === "locked" && (
+              <span className={styles.boxLockIndicator} title="Box terkunci" aria-label="Box terkunci">
+                <LockKeyhole size={15} />
+              </span>
             )}
-            {showIncomingActions && (
-              <button
-                type="button"
-                className={styles.cardUnloadShipment}
-                disabled={box.status !== "arrived"}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onUnloadShipments?.(box);
-                }}
-              >
-                <PackageCheck size={13} /> Keluarkan Shipment
-              </button>
-            )}
-            {showAssignAction && (
-              <button
-                type="button"
-                className={`${styles.cardAssignDriver} ${hasDriverAssignment ? styles.cardCancelAssignment : ""} ${assignmentBlockedMessage ? styles.cardAssignDriverDisabled : ""}`}
-                aria-disabled={Boolean(assignmentBlockedMessage)}
-                title={assignmentBlockedMessage || undefined}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (assignmentBlockedMessage) {
-                    onAssignBlocked?.(assignmentBlockedMessage);
-                    return;
-                  }
-                  if (hasDriverAssignment) {
-                    onCancelAssignment?.(box);
-                    return;
-                  }
-                  onAssignDriver?.(box);
-                }}
-              >
-                {hasDriverAssignment ? "Batalkan penugasan" : "Tugaskan driver"}
-              </button>
-            )}
-            {(showShipmentAction || showViewShipmentAction || showIncomingActions || showDriverPickupActions || showMoreMenu) && (
-              <div className={styles.cardQuickActionRow}>
-                {showDriverPickupActions && (
-                  <button
-                    type="button"
-                    className={styles.cardAddShipment}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onViewShipments?.(box);
-                    }}
-                  >
-                    <ListChecks size={13} /> Lihat Shipment
-                  </button>
-                )}
-                {showShipmentAction && (
-                  <button
-                    type="button"
-                    className={styles.cardAddShipment}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (box.status === "locked") {
-                        onViewShipments?.(box);
-                        return;
-                      }
-                      onAddShipment?.(box);
-                    }}
-                  >
-                    {box.status === "locked" ? (
-                      <><ListChecks size={13} /> Lihat Shipment</>
-                    ) : (
-                      <><PackagePlus size={13} /> Tambah Shipment</>
-                    )}
-                  </button>
-                )}
-                {showViewShipmentAction && (
-                  <button
-                    type="button"
-                    className={styles.cardAddShipment}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onViewShipments?.(box);
-                    }}
-                  >
-                    <ListChecks size={13} /> Lihat Shipment
-                  </button>
-                )}
-                {showIncomingActions && (
-                  <button
-                    type="button"
-                    className={styles.cardAddShipment}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onViewShipments?.(box);
-                    }}
-                  >
-                    <ListChecks size={13} /> Lihat Shipment
-                  </button>
-                )}
-                {showMoreMenu && (
-                  <BoxActionMenu
-                    box={box}
-                    onAction={onBoxAction}
-                    showDestinationAction={showDestinationAction}
-                  />
-                )}
-              </div>
-            )}
+            {draggable && <GripVertical className={styles.dragHandle} size={18} aria-hidden="true" />}
+            <span className={`${styles.statusBadge} ${status.className}`}>
+              <StatusIcon size={13} />
+              {status.label}
+            </span>
           </div>
+        )}
+
+        {availableAside && showDragHandle && (
+          <GripVertical
+            className={`${styles.availableDragHandle} ${draggable ? "" : styles.availableDragHandleDisabled}`}
+            size={18}
+            title={draggable ? "Tarik box ke driver" : "Kunci box agar dapat ditugaskan"}
+            aria-hidden="true"
+          />
+        )}
+
+        <div className={styles.boxCardContent}>
+          <div className={styles.boxIcon}>
+            <Box size={compact ? 32 : 42} strokeWidth={1.75} />
+          </div>
+          <div className={styles.boxCode}>{box.code}</div>
+          <h3 className={`${styles.boxName} ${boxName ? "" : styles.boxNameUnnamed}`}>
+            {availableAside ? (
+              <>
+                <span className={styles.availableBoxNameText}>{availableBoxName}</span>
+                <span>{box.dateCode}</span>
+              </>
+            ) : (
+              <>
+                {boxName || "Box belum diberi nama"} <span>{box.dateCode}</span>
+              </>
+            )}
+          </h3>
+          {box.destinationCode && (
+            <span className={styles.boxDestinationBadge} title={`Tujuan box: ${box.destination}`}>
+              <MapPin size={11} /> Tujuan: {box.destinationCode}
+            </span>
+          )}
+          {!availableAside && (
+            <div className={styles.boxContentMeta}>
+              <span>Isi box</span>
+              <strong>{box.shipmentCount}</strong>
+              <span>shipment</span>
+            </div>
+          )}
         </div>
-      )}
+
+        {availableAside && (
+          <span className={styles.availableShipmentCount} title={`${box.shipmentCount} shipment`}>
+            {box.shipmentCount}
+          </span>
+        )}
+
+        {(showAssignAction ||
+          showShipmentAction ||
+          showViewShipmentAction ||
+          showIncomingActions ||
+          showDriverPickupActions ||
+          showMoreMenu ||
+          primaryAction ||
+          additionalActions.length > 0) && (
+          <div className={styles.shipmentCountLine}>
+            <div className={styles.cardQuickActions}>
+              {primaryAction && (() => {
+                const PrimaryActionIcon = primaryAction.icon;
+
+                return (
+                  <button
+                    type="button"
+                    className={styles.cardAssignDriver}
+                    disabled={primaryAction.disabled || primaryAction.loading}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      primaryAction.onClick?.(box);
+                    }}
+                  >
+                    {PrimaryActionIcon && <PrimaryActionIcon size={13} className={primaryAction.loading ? "spin" : ""} />}
+                    {primaryAction.loading ? primaryAction.loadingLabel || "Memproses..." : primaryAction.label}
+                  </button>
+                );
+              })()}
+              {showDriverPickupActions && (
+                <button
+                  type="button"
+                  className={styles.cardAssignDriver}
+                  disabled={isPickupLoading}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onPickup?.(box);
+                  }}
+                >
+                  <PackageCheck size={13} />
+                  {isPickupLoading ? "Memproses..." : "Pickup Sekarang"}
+                </button>
+              )}
+              {showIncomingActions && (
+                <button
+                  type="button"
+                  className={styles.cardUnloadShipment}
+                  disabled={box.status !== "arrived"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onUnloadShipments?.(box);
+                  }}
+                >
+                  <PackageCheck size={13} /> Keluarkan Shipment
+                </button>
+              )}
+              {showAssignAction && (
+                <button
+                  type="button"
+                  className={`${styles.cardAssignDriver} ${hasDriverAssignment ? styles.cardCancelAssignment : ""} ${assignmentBlockedMessage ? styles.cardAssignDriverDisabled : ""}`}
+                  aria-disabled={Boolean(assignmentBlockedMessage)}
+                  title={assignmentBlockedMessage || undefined}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (assignmentBlockedMessage) {
+                      onAssignBlocked?.(assignmentBlockedMessage);
+                      return;
+                    }
+                    if (hasDriverAssignment) {
+                      onCancelAssignment?.(box);
+                      return;
+                    }
+                    onAssignDriver?.(box);
+                  }}
+                >
+                  {hasDriverAssignment ? "Batalkan penugasan" : "Tugaskan driver"}
+                </button>
+              )}
+              {(showShipmentAction ||
+                showViewShipmentAction ||
+                showIncomingActions ||
+                showDriverPickupActions ||
+                showMoreMenu ||
+                additionalActions.length > 0) && (
+                <div className={styles.cardQuickActionRow}>
+                  {showDriverPickupActions && (
+                    <button
+                      type="button"
+                      className={styles.cardAddShipment}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onViewShipments?.(box);
+                      }}
+                    >
+                      <ListChecks size={13} /> Lihat Shipment
+                    </button>
+                  )}
+                  {showShipmentAction && (
+                    <button
+                      type="button"
+                      className={styles.cardAddShipment}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (box.status === "locked") {
+                          onViewShipments?.(box);
+                          return;
+                        }
+                        onAddShipment?.(box);
+                      }}
+                    >
+                      {box.status === "locked" ? (
+                        <>
+                          <ListChecks size={13} /> Lihat Shipment
+                        </>
+                      ) : (
+                        <>
+                          <PackagePlus size={13} /> Tambah Shipment
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {showViewShipmentAction && (
+                    <button
+                      type="button"
+                      className={styles.cardAddShipment}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onViewShipments?.(box);
+                      }}
+                    >
+                      <ListChecks size={13} /> Lihat Shipment
+                    </button>
+                  )}
+                  {showIncomingActions && (
+                    <button
+                      type="button"
+                      className={styles.cardAddShipment}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onViewShipments?.(box);
+                      }}
+                    >
+                      <ListChecks size={13} /> Lihat Shipment
+                    </button>
+                  )}
+                  {showMoreMenu && (
+                    <BoxActionMenu box={box} onAction={onBoxAction} showDestinationAction={showDestinationAction} />
+                  )}
+                  {additionalActions.map((action) => {
+                    const ActionIcon = action.icon;
+
+                    return (
+                      <button
+                        key={action.key || action.label}
+                        type="button"
+                        className={`${styles.cardAddShipment} ${action.danger ? styles.cardActionDanger : ""}`}
+                        disabled={action.disabled}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          action.onClick?.(box);
+                        }}
+                      >
+                        {ActionIcon && <ActionIcon size={13} />}
+                        {action.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </article>
       {showDriverPlate && (
         <div className={styles.boxAssignedDriverPlate} title={box.driverName}>

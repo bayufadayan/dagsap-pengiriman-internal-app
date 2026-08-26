@@ -19,10 +19,7 @@ import {
 // LIB, STATE, & HOOKS
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import useAuthStore from "@/stores/authStore";
-import {
-  getLocationSubtitle,
-  getUserSubtitle,
-} from "@/features/shipments/utils/shipmentFormatters";
+import { getLocationSubtitle, getUserSubtitle } from "@/features/shipments/utils/shipmentFormatters";
 import { searchShipmentLocations } from "../api/shipmentLookupApi";
 import useCreateShipmentForm from "../hooks/useCreateShipmentForm";
 
@@ -441,7 +438,7 @@ export default function CreateShipmentPage() {
                       title={`Daftar ${shipmentCategory === "document" ? "Dokumen" : "Barang"}`}
                       description={
                         canManageItems
-                          ? "Tambah barang satu per satu, termasuk foto bila diperlukan."
+                          ? `Tambah ${shipmentCategory === "document" ? "dokumen" : "barang"} satu per satu, termasuk foto bila diperlukan.`
                           : "Kunci sampai tujuan dan penerima dipilih."
                       }
                     />
@@ -480,7 +477,7 @@ export default function CreateShipmentPage() {
                           className="body-font mb-0 text-center py-3"
                           style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.84rem" }}
                         >
-                          Belum ada barang ditambahkan.
+                          Belum ada {shipmentCategory === "document" ? "dokumen" : "barang"} ditambahkan.
                         </p>
                       )}
 
@@ -529,8 +526,9 @@ export default function CreateShipmentPage() {
                                   fontSize: "0.76rem",
                                 }}
                               >
-                                Qty {item.quantity}
-                                {item.description ? ` · ${item.description}` : ""}
+                                {shipmentCategory === "goods" && `Qty ${item.quantity}`}
+                                {shipmentCategory === "goods" && item.description ? " · " : ""}
+                                {item.description || (shipmentCategory === "document" ? "Dokumen" : "")}
                               </div>
                             </div>
                           </div>
@@ -561,8 +559,8 @@ export default function CreateShipmentPage() {
                     <DisabledNotice
                       message={
                         !destination?.id
-                          ? "Pilih lokasi tujuan terlebih dahulu sebelum menambah barang."
-                          : "Pilih penerima terlebih dahulu sebelum menambah barang."
+                          ? `Pilih lokasi tujuan terlebih dahulu sebelum menambah ${shipmentCategory === "document" ? "dokumen" : "barang"}.`
+                          : `Pilih penerima terlebih dahulu sebelum menambah ${shipmentCategory === "document" ? "dokumen" : "barang"}.`
                       }
                     />
                   )}
@@ -632,7 +630,9 @@ export default function CreateShipmentPage() {
                       <div>
                         <div className="tracking-code">TOTAL ITEM</div>
                         <div className="body-font" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
-                          {items.length} barang · {totalQuantity} qty
+                          {shipmentCategory === "document"
+                            ? `${items.length} dokumen`
+                            : `${items.length} barang · ${totalQuantity} qty`}
                         </div>
                       </div>
                       <span className="status-stamp status-stamp--pending">Draft</span>
@@ -672,7 +672,8 @@ export default function CreateShipmentPage() {
                       lineHeight: 1.55,
                     }}
                   >
-                    Setelah request dikirim, sistem akan membuat kode shipment secara otomatis. QR dibuat saat dibutuhkan.
+                    Setelah request dikirim, sistem akan membuat kode shipment secara otomatis. QR dibuat saat
+                    dibutuhkan.
                   </p>
                 </SoftContainer>
               </div>
@@ -681,7 +682,12 @@ export default function CreateShipmentPage() {
         </div>
 
         {editingItem && (
-          <ItemModal initialItem={editingItem} onSave={handleSaveItem} onClose={() => setEditingItem(null)} />
+          <ItemModal
+            initialItem={editingItem}
+            shipmentCategory={shipmentCategory}
+            onSave={handleSaveItem}
+            onClose={() => setEditingItem(null)}
+          />
         )}
 
         <ToastNotice message={toastError} onClose={() => setToastError("")} />

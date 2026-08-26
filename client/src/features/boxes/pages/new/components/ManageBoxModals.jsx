@@ -3,25 +3,30 @@ import {
   Box,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Info,
   LockKeyhole,
   LoaderCircle,
   MapPin,
   ListChecks,
+  MoveUpRight,
   PackageCheck,
   PencilLine,
   QrCode,
   RefreshCcw,
   Route,
   Save,
+  Search,
+  Settings,
   Truck,
   Trash2,
   Unlock,
   UserRoundCheck,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import useQrCode from "@/utils/useQrCode";
 import { DriverAvatar } from "./DriverRoster";
@@ -32,10 +37,153 @@ const getBoxDisplayName = (box) => box?.name?.trim() || "Box belum diberi nama";
 function getShipmentTypeLabel(type) {
   const labels = {
     document: "Dokumen",
+    dokumen: "Dokumen",
     goods: "Barang",
+    barang: "Barang",
   };
 
-  return labels[String(type || "").toLowerCase()] || type || "Tidak tersedia";
+  return labels[String(type || "").toLowerCase()] || "Kategori tidak tersedia";
+}
+
+function shortenPersonName(name) {
+  const words = String(name || "Tidak tersedia")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.slice(0, 2).join(" ") || "Tidak tersedia";
+}
+
+function getDestinationLabel(name, code) {
+  const destinationName = String(name || "Tujuan belum ditentukan").toUpperCase();
+  return code ? `${destinationName} (${String(code).toUpperCase()})` : destinationName;
+}
+
+function getLocationMenuPosition(control) {
+  const bounds = control?.getBoundingClientRect();
+  if (!bounds) return null;
+  const spaceBelow = window.innerHeight - bounds.bottom - 16;
+  const spaceAbove = bounds.top - 16;
+  const opensUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+  const maxHeight = Math.min(260, Math.max(120, opensUpward ? spaceAbove - 6 : spaceBelow));
+
+  return {
+    top: opensUpward ? bounds.top - maxHeight - 6 : bounds.bottom + 6,
+    left: bounds.left,
+    width: bounds.width,
+    maxHeight,
+  };
+}
+
+function LocationSearchSelect({
+  locations,
+  value,
+  onChange,
+  disabled = false,
+  disabledOptionId = "",
+  placeholder = "Cari lokasi tujuan...",
+}) {
+  const rootRef = useRef(null);
+  const controlRef = useRef(null);
+  const menuRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [menuPosition, setMenuPosition] = useState(null);
+  const selectedLocation = locations.find((location) => location.id === value);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredLocations = locations.filter((location) =>
+    [location.name, location.code, location.address]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(normalizedQuery)),
+  );
+
+  useEffect(() => {
+    function handleOutsideClick(event) {
+      if (!rootRef.current?.contains(event.target) && !menuRef.current?.contains(event.target)) {
+        setIsOpen(false);
+        setQuery("");
+        setMenuPosition(null);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function syncMenuPosition() {
+      setMenuPosition(getLocationMenuPosition(controlRef.current));
+    }
+
+    window.addEventListener("resize", syncMenuPosition);
+    document.addEventListener("scroll", syncMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", syncMenuPosition);
+      document.removeEventListener("scroll", syncMenuPosition, true);
+    };
+  }, [isOpen]);
+
+  return (
+    <div ref={rootRef} className={styles.locationSelect}>
+      <div ref={controlRef} className={`${styles.locationSelectControl} ${isOpen ? styles.locationSelectControlOpen : ""}`}>
+        <Search size={16} />
+        <input
+          type="text"
+          value={isOpen ? query : selectedLocation ? getDestinationLabel(selectedLocation.name, selectedLocation.code) : ""}
+          placeholder={placeholder}
+          disabled={disabled}
+          onFocus={() => {
+            setQuery("");
+            setMenuPosition(getLocationMenuPosition(controlRef.current));
+            setIsOpen(true);
+          }}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(true);
+          }}
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+        />
+        <ChevronDown size={16} />
+      </div>
+
+      {isOpen && !disabled && menuPosition && createPortal(
+        <div ref={menuRef} className={styles.locationSelectMenu} role="listbox" style={menuPosition}>
+          {filteredLocations.map((location) => {
+            const isDisabled = location.id === disabledOptionId;
+            return (
+              <button
+                key={location.id}
+                type="button"
+                role="option"
+                aria-selected={location.id === value}
+                disabled={isDisabled}
+                onClick={() => {
+                  onChange(location.id);
+                  setIsOpen(false);
+                  setQuery("");
+                  setMenuPosition(null);
+                }}
+              >
+                <MapPin size={15} />
+                <span>
+                  <strong>{location.name}</strong>
+                  <small>{location.code || location.address || "Lokasi tujuan"}</small>
+                </span>
+                {isDisabled && <em>Tujuan saat ini</em>}
+              </button>
+            );
+          })}
+
+          {filteredLocations.length === 0 && (
+            <div className={styles.locationSelectEmpty}>Lokasi tidak ditemukan.</div>
+          )}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
 }
 
 function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
@@ -73,7 +221,7 @@ function ModalShell({ children, onClose, maxWidth = 620, titleId }) {
 
 function ModalHeader({ icon: Icon, eyebrow, title, description, onClose, titleId }) {
   return (
-    <header className={styles.modalHeader}>
+    <header className={`${styles.modalHeader} ${!eyebrow ? styles.modalHeaderWithoutEyebrow : ""}`}>
       <div className={styles.modalHeadingIcon}>
         <Icon size={20} />
       </div>
@@ -309,9 +457,7 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
     <ModalShell onClose={onClose} maxWidth={500} titleId="rename-box-title">
       <ModalHeader
         icon={PencilLine}
-        eyebrow="IDENTITAS BOX"
         title="Ubah Nama Box"
-        description={`Atur nama yang mudah dikenali untuk ${box.code}.`}
         onClose={onClose}
         titleId="rename-box-title"
       />
@@ -350,6 +496,178 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
   );
 }
 
+export function EditPicLocationModal({
+  location,
+  isLoading = false,
+  isSubmitting = false,
+  errorMessage = "",
+  onClose,
+  onSave,
+}) {
+  const [form, setForm] = useState({
+    name: location?.name || "",
+    code: location?.code || "",
+    type: location?.type || "other",
+    phone: location?.phone || "",
+    location_flow_type: location?.location_flow_type || "standard",
+    pickup_assignment_mode: location?.pickup_assignment_mode || "driver_self_service",
+    address: location?.address || "",
+  });
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (isLoading || isSubmitting || !form.name.trim()) return;
+
+    onSave({
+      name: form.name.trim(),
+      code: form.code.trim(),
+      type: form.type,
+      phone: form.phone.trim(),
+      location_flow_type: form.location_flow_type,
+      pickup_assignment_mode: form.pickup_assignment_mode,
+      address: form.address.trim(),
+    });
+  }
+
+  return (
+    <ModalShell onClose={onClose} maxWidth={680} titleId="edit-pic-location-title">
+      <ModalHeader
+        icon={Settings}
+        title="Pengaturan Lokasi"
+        onClose={onClose}
+        titleId="edit-pic-location-title"
+      />
+
+      <form onSubmit={handleSubmit}>
+        <div className={`${styles.modalBody} ${styles.picLocationForm}`}>
+          {isLoading && (
+            <div className={styles.picLocationFormState}>
+              <LoaderCircle size={20} className="spin" /> Memuat data lokasi...
+            </div>
+          )}
+
+          {!isLoading && errorMessage && (
+            <div className={`${styles.picLocationFormState} ${styles.picLocationFormError}`}>
+              <AlertTriangle size={19} /> {errorMessage}
+            </div>
+          )}
+
+          {!isLoading && location && (
+            <div className={styles.picLocationFormGrid}>
+              <label className={`${styles.renameBoxField} ${styles.picLocationNameField}`}>
+                <span>Nama lokasi</span>
+                <input
+                  type="text"
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  minLength={2}
+                  maxLength={150}
+                  required
+                  autoFocus
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Kode</span>
+                <input
+                  type="text"
+                  name="code"
+                  value={form.code}
+                  onChange={handleChange}
+                  minLength={2}
+                  maxLength={50}
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Tipe lokasi</span>
+                <select name="type" value={form.type} onChange={handleChange} disabled={isSubmitting}>
+                  <option value="office">Kantor</option>
+                  <option value="factory">Pabrik</option>
+                  <option value="other">Lainnya</option>
+                </select>
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Telepon</span>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
+                  onChange={handleChange}
+                  placeholder="021-xxxxxxx"
+                  maxLength={30}
+                  disabled={isSubmitting}
+                />
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Tipe alur</span>
+                <select
+                  name="location_flow_type"
+                  value={form.location_flow_type}
+                  onChange={handleChange}
+                  disabled={isSubmitting}
+                >
+                  <option value="standard">Standard</option>
+                  <option value="pic_less">Tanpa PIC</option>
+                </select>
+              </label>
+
+              <label className={styles.renameBoxField}>
+                <span>Mode pickup</span>
+                <select
+                  name="pickup_assignment_mode"
+                  value={form.pickup_assignment_mode}
+                  onChange={handleChange}
+                  disabled={isSubmitting}
+                >
+                  <option value="pic_assigned">Ditugaskan PIC</option>
+                  <option value="driver_self_service">Mandiri oleh driver</option>
+                </select>
+              </label>
+
+              <label className={`${styles.renameBoxField} ${styles.picLocationAddressField}`}>
+                <span>Alamat</span>
+                <textarea
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                  rows={3}
+                  minLength={5}
+                  placeholder="Alamat lengkap lokasi"
+                  disabled={isSubmitting}
+                />
+              </label>
+            </div>
+          )}
+        </div>
+
+        <footer className={styles.modalFooter}>
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            Batal
+          </button>
+          <button
+            type="submit"
+            className={styles.primaryButton}
+            disabled={isLoading || isSubmitting || Boolean(errorMessage) || !location || !form.name.trim()}
+          >
+            <Save size={16} /> {isSubmitting ? "Menyimpan..." : "Simpan Lokasi"}
+          </button>
+        </footer>
+      </form>
+    </ModalShell>
+  );
+}
+
 export function ChangeBoxDestinationModal({
   box,
   locations = [],
@@ -361,7 +679,7 @@ export function ChangeBoxDestinationModal({
   onSave,
 }) {
   const currentDestinationId = box.destinationLocationId || "";
-  const [destinationLocationId, setDestinationLocationId] = useState(currentDestinationId);
+  const [destinationLocationId, setDestinationLocationId] = useState("");
   const canSubmit = Boolean(destinationLocationId) &&
     destinationLocationId !== currentDestinationId &&
     !isLocationsLoading &&
@@ -377,34 +695,31 @@ export function ChangeBoxDestinationModal({
     <ModalShell onClose={onClose} maxWidth={500} titleId="change-box-destination-title">
       <ModalHeader
         icon={MapPin}
-        eyebrow="RUTE BOX"
         title="Ubah Tujuan Box"
-        description={`Pilih tujuan baru untuk ${box.code}.`}
         onClose={onClose}
         titleId="change-box-destination-title"
       />
 
       <form onSubmit={handleSubmit}>
         <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
-          <div className={styles.boxActionTarget}>
+          <div className={styles.currentDestinationField}>
             <span>Tujuan saat ini</span>
-            <strong>{box.destination || "Belum ditentukan"}</strong>
+            <div>
+              <MapPin size={16} />
+              <strong>{getDestinationLabel(box.destination, box.destinationCode)}</strong>
+            </div>
           </div>
 
           <label className={styles.renameBoxField}>
             <span>Tujuan baru</span>
-            <select
+            <LocationSearchSelect
+              locations={locations}
               value={destinationLocationId}
-              onChange={(event) => setDestinationLocationId(event.target.value)}
+              onChange={setDestinationLocationId}
               disabled={isSubmitting || isLocationsLoading}
-            >
-              <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.code} · {location.name}
-                </option>
-              ))}
-            </select>
+              disabledOptionId={currentDestinationId}
+              placeholder={isLocationsLoading ? "Memuat lokasi..." : "Cari lokasi tujuan..."}
+            />
             {locationsError ? (
               <span className={styles.createBoxLocationError}>
                 <AlertTriangle size={14} /> {locationsError}
@@ -489,19 +804,13 @@ export function CreateBoxModal({
           {requireDestination && (
             <label className={styles.renameBoxField}>
               <span>Tujuan box</span>
-              <select
+              <LocationSearchSelect
+                locations={locations}
                 value={destinationLocationId}
-                onChange={(event) => setDestinationLocationId(event.target.value)}
+                onChange={setDestinationLocationId}
                 disabled={isSubmitting || isLocationsLoading}
-                required
-              >
-                <option value="">{isLocationsLoading ? "Memuat lokasi..." : "Pilih lokasi tujuan"}</option>
-                {locations.map((location) => (
-                  <option key={location.id} value={location.id}>
-                    {location.code} · {location.name}
-                  </option>
-                ))}
-              </select>
+                placeholder={isLocationsLoading ? "Memuat lokasi..." : "Cari lokasi tujuan..."}
+              />
               {locationsError ? (
                 <span className={styles.createBoxLocationError}>
                   <AlertTriangle size={14} /> {locationsError}
@@ -771,59 +1080,99 @@ export function LockBoxesBeforeLeaveModal({
   );
 }
 
-export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
+export function BoxShipmentListModal({
+  box,
+  isLoading = false,
+  errorMessage = "",
+  removingShipmentId = "",
+  onClose,
+  onViewDetail,
+  onLockBox,
+  onRemoveShipment,
+}) {
   const shipments = box?.shipments || [];
+  const destination = getDestinationLabel(box.destination, box.destinationCode);
+  const canLockBox = box.status === "open" && typeof onLockBox === "function";
 
   return (
     <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
       <ModalHeader
         icon={ListChecks}
-        eyebrow="DAFTAR SHIPMENT"
-        title={getBoxDisplayName(box)}
-        description={`${box.code} · ${box.shipmentCount} shipment`}
+        eyebrow=""
+        title="DAFTAR PENGIRIMAN"
         onClose={onClose}
         titleId="box-shipment-list-title"
       />
 
       <div className={styles.modalBody}>
-        {box.destination && !["Tujuan belum ditentukan", "Lokasi tujuan"].includes(box.destination) && (
-          <div className={styles.boxShipmentDestination}>
-            <MapPin size={16} />
-            <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
+        <section className={styles.boxShipmentOverview}>
+          <div className={styles.boxShipmentOverviewIdentity}>
+            <strong>{getBoxDisplayName(box)}</strong>
+            <span>{box.code}</span>
           </div>
-        )}
-        <div className={`${styles.boxShipmentModalList} ${styles.boxShipmentModalDetailedList}`}>
-          {shipments.map((shipment, index) => (
-            <article key={shipment.id || shipment.code}>
-              <span className={styles.boxShipmentModalIndex}>{String(index + 1).padStart(2, "0")}</span>
-              <div className={styles.boxShipmentModalContent}>
-                <div className={styles.boxShipmentModalHeader}>
-                  <strong>{shipment.code}</strong>
-                  <span>{getShipmentTypeLabel(shipment.type)}</span>
-                </div>
-                <div className={styles.boxShipmentModalInfo}>
-                  <div>
-                    <span>PENGIRIM</span>
-                    <strong>{shipment.sender || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>PENERIMA</span>
-                    <strong>{shipment.recipient || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>TUJUAN</span>
-                    <strong>{shipment.destination || "Tidak tersedia"}</strong>
-                  </div>
-                  <div>
-                    <span>TIPE DOKUMEN</span>
-                    <strong>{getShipmentTypeLabel(shipment.type)}</strong>
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
+          <div className={styles.boxShipmentOverviewMeta}>
+            <span><MapPin size={14} /> {destination}</span>
+            <strong>{isLoading ? box.shipmentCount : shipments.length} kiriman</strong>
+          </div>
+        </section>
 
-          {shipments.length === 0 && (
+        <div className={styles.boxShipmentDeck}>
+          {isLoading && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <LoaderCircle size={24} className="spin" />
+              <span>Memuat daftar pengiriman...</span>
+            </div>
+          )}
+
+          {!isLoading && errorMessage && (
+            <div className={styles.boxShipmentModalEmpty}>
+              <AlertTriangle size={24} />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+
+          {!isLoading && !errorMessage && shipments.map((shipment) => {
+            return (
+              <article key={shipment.id || shipment.code} className={styles.boxShipmentDeckCard}>
+                {onRemoveShipment && (
+                  <button
+                    type="button"
+                    className={styles.boxShipmentRemoveButton}
+                    onClick={() => onRemoveShipment(shipment)}
+                    disabled={Boolean(removingShipmentId)}
+                    title={`Keluarkan ${shipment.code} dari box`}
+                    aria-label={`Keluarkan ${shipment.code} dari box`}
+                  >
+                    {removingShipmentId === shipment.id
+                      ? <LoaderCircle size={13} className="spin" />
+                      : <X size={13} />}
+                  </button>
+                )}
+                <span className={styles.boxShipmentCategoryBadge}>
+                  {getShipmentTypeLabel(shipment.type)}
+                </span>
+                <div className={styles.boxShipmentDeckCenter}>
+                  <strong>{shipment.code}</strong>
+                  <div className={styles.boxShipmentRouteLine}>
+                    <MoveUpRight size={14} />
+                    <span>{shipment.destination || destination}</span>
+                  </div>
+                </div>
+                <div className={styles.boxShipmentPeopleBadge}>
+                  <div>
+                    <span className={styles.boxShipmentPersonLabel}>Dari</span>
+                    <strong className={styles.boxShipmentSenderBadge}>{shortenPersonName(shipment.sender)}</strong>
+                  </div>
+                  <div>
+                    <span className={styles.boxShipmentPersonLabel}>Ke</span>
+                    <strong className={styles.boxShipmentRecipientBadge}>{shortenPersonName(shipment.recipient)}</strong>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+          {!isLoading && !errorMessage && shipments.length === 0 && (
             <div className={styles.boxShipmentModalEmpty}>
               <ListChecks size={25} />
               <span>Belum ada shipment di dalam box ini.</span>
@@ -834,6 +1183,11 @@ export function BoxShipmentListModal({ box, onClose, onViewDetail }) {
 
       <footer className={styles.modalFooter}>
         <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        {canLockBox && (
+          <button type="button" className={styles.lockBoxButton} onClick={() => onLockBox(box)}>
+            <LockKeyhole size={16} /> Kunci Box
+          </button>
+        )}
         <button type="button" className={styles.primaryButton} onClick={() => onViewDetail(box)}>
           Lihat Detail Box
         </button>

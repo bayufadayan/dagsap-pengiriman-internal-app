@@ -1,4 +1,5 @@
 import axiosInstance from "@/lib/api/axiosInstance";
+import { normalizeBoxShipmentEntry } from "./utils/boxShipments";
 
 const PAGE_LIMIT = 100;
 const LOCATION_BOX_STATUSES = ["open", "locked", "picked_up", "completed"];
@@ -55,21 +56,6 @@ function formatDateTime(value) {
   }).format(date);
 }
 
-function normalizeShipment(entry) {
-  const shipment = entry?.shipment || entry;
-
-  return {
-    id: shipment?.id || entry?.id,
-    code: shipment?.code || "-",
-    recipient: shipment?.recipient_name || shipment?.recipient?.name || "-",
-    sender: shipment?.sender_name || shipment?.sender?.name || "-",
-    destination: shipment?.destinationLocation?.name || "-",
-    time: formatDateTime(entry?.added_at || shipment?.created_at),
-    type: shipment?.shipment_category || "Shipment",
-    destinationLocationId: shipment?.destination_location_id || "",
-  };
-}
-
 function normalizeLocationBox(box) {
   const trip = box?.driverTrip || box?.driver_trip || {};
   const boxDestination = box?.destinationLocation || box?.destination_location;
@@ -79,7 +65,7 @@ function normalizeLocationBox(box) {
   const status = String(box?.status || "open").toLowerCase();
   const destination = boxDestination?.name || tripDestination?.name || "Tujuan belum ditentukan";
   const shipmentEntries = status === "completed" ? boxShipments : activeShipments;
-  const shipments = shipmentEntries.map(normalizeShipment);
+  const shipments = shipmentEntries.map(normalizeBoxShipmentEntry);
   const destinationLocationIds = [
     ...new Set(shipments.map((shipment) => shipment.destinationLocationId).filter(Boolean)),
   ];

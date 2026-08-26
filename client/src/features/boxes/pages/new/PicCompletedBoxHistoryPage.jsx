@@ -2,13 +2,12 @@ import {
   ArrowLeft,
   Boxes,
   CalendarRange,
-  CheckCircle2,
   ChevronDown,
   PackageOpen,
   Search,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
 import MainLayout from "@/layouts/MainLayout";
@@ -17,8 +16,10 @@ import useAuthStore from "@/stores/authStore";
 
 import BoxCard from "./components/BoxCard";
 import { BoxShipmentListModal } from "./components/ManageBoxModals";
+import { getActiveBoxShipmentsRequest } from "./api/manageBoxApi";
 import { getCompletedIncomingBoxes } from "./manageIncomingBoxesApi";
 import { getCompletedLocationBoxes, resolvePicLocationId } from "./manageLocationBoxesApi";
+import { normalizeBoxShipmentEntries } from "./utils/boxShipments";
 import styles from "./PicManageBoxPage.module.css";
 
 const HISTORY_TABS = [
@@ -37,13 +38,6 @@ const TAB_CONTENT = {
   },
 };
 
-const TIME_FILTERS = [
-  { id: "all", label: "Semua waktu", days: null },
-  { id: "7days", label: "7 hari terakhir", days: 7 },
-  { id: "30days", label: "30 hari terakhir", days: 30 },
-  { id: "3months", label: "3 bulan terakhir", days: 90 },
-];
-
 function getDateFromCode(dateCode) {
   if (!dateCode || dateCode.length !== 6) return null;
   return new Date(
@@ -51,6 +45,25 @@ function getDateFromCode(dateCode) {
     Number(dateCode.slice(2, 4)) - 1,
     Number(dateCode.slice(4, 6)),
   );
+}
+
+function formatHistoryDate(value) {
+  if (!value) return "";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function getTodayInputDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function getCompletedDate(box) {
@@ -69,11 +82,45 @@ export default function PicCompletedBoxHistoryPage() {
   const locationId = resolvePicLocationId(user);
   const [activeTab, setActiveTab] = useState("local");
   const [searchValue, setSearchValue] = useState("");
-  const [timeFilter, setTimeFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [completedBoxes, setCompletedBoxes] = useState({ local: [], incoming: [] });
   const [shipmentListBox, setShipmentListBox] = useState(null);
+  const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
+  const [shipmentListError, setShipmentListError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const shipmentListRequestRef = useRef(0);
+
+  function closeShipmentList() {
+    shipmentListRequestRef.current += 1;
+    setShipmentListBox(null);
+    setIsShipmentListLoading(false);
+    setShipmentListError("");
+  }
+
+  async function handleOpenShipmentList(box) {
+    if (!box?.id) return;
+    const requestId = shipmentListRequestRef.current + 1;
+    shipmentListRequestRef.current = requestId;
+    setShipmentListBox({ ...box, shipments: [] });
+    setIsShipmentListLoading(true);
+    setShipmentListError("");
+
+    try {
+      const entries = await getActiveBoxShipmentsRequest(box.id, { activeOnly: false });
+      if (shipmentListRequestRef.current !== requestId) return;
+      const shipments = normalizeBoxShipmentEntries(entries);
+      setShipmentListBox({ ...box, shipments, shipmentCount: shipments.length });
+    } catch (error) {
+      if (shipmentListRequestRef.current !== requestId) return;
+      setShipmentListError(
+        error?.response?.data?.message || error?.message || "Daftar pengiriman belum dapat ditampilkan.",
+      );
+    } finally {
+      if (shipmentListRequestRef.current === requestId) setIsShipmentListLoading(false);
+    }
+  }
 
   const fetchCompletedBoxes = useCallback(async () => {
     if (!locationId) {
@@ -108,7 +155,6 @@ export default function PicCompletedBoxHistoryPage() {
     fetchCompletedBoxes();
   }, [fetchCompletedBoxes]);
 
-  const selectedTimeFilter = TIME_FILTERS.find((item) => item.id === timeFilter) || TIME_FILTERS[0];
   const normalizedSearch = searchValue.trim().toLowerCase();
   const activeBoxes = useMemo(() => completedBoxes[activeTab].filter((box) => {
     const matchesSearch = !normalizedSearch || [
@@ -119,33 +165,33 @@ export default function PicCompletedBoxHistoryPage() {
       box.driverName,
     ].some((value) => String(value || "").toLowerCase().includes(normalizedSearch));
 
-    if (!matchesSearch || selectedTimeFilter.days === null) return matchesSearch;
+    if (!matchesSearch || (!dateFrom && !dateTo)) return matchesSearch;
 
     const completedDate = getCompletedDate(box);
     if (!completedDate) return false;
-
-    const threshold = new Date();
-    threshold.setHours(0, 0, 0, 0);
-    threshold.setDate(threshold.getDate() - selectedTimeFilter.days);
-    return completedDate >= threshold;
-  }), [activeTab, completedBoxes, normalizedSearch, selectedTimeFilter.days]);
+    const rangeStart = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+    const rangeEnd = dateTo ? new Date(`${dateTo}T23:59:59.999`) : null;
+    if (rangeStart && completedDate < rangeStart) return false;
+    if (rangeEnd && completedDate > rangeEnd) return false;
+    return true;
+  }), [activeTab, completedBoxes, dateFrom, dateTo, normalizedSearch]);
   const content = TAB_CONTENT[activeTab];
+  const today = getTodayInputDate();
+  const dateRangeLabel = dateFrom || dateTo
+    ? `${formatHistoryDate(dateFrom) || "Awal"} - ${formatHistoryDate(dateTo) || "Sekarang"}`
+    : "Semua tanggal";
 
   return (
     <MainLayout navItems={NAV_ITEMS_PIC} greeting={<Greeting />}>
       <main className={`${styles.page} ${styles.historyPage}`}>
         <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <Link to="/pic/boxes" className={styles.historyBackLink}>
+        <button type="button" className={styles.historyBackLink} onClick={() => navigate("/pic/boxes")}>
           <ArrowLeft size={16} /> Kembali ke Kelola Box
-        </Link>
+        </button>
 
         <header className={styles.historyHeader}>
-          <div className={styles.eyebrow}><CheckCircle2 size={14} /> ARSIP OPERASIONAL</div>
           <h1>Riwayat Box Selesai</h1>
-          <p>
-            Tinjau box yang prosesnya telah selesai berdasarkan asal pembuatannya.
-          </p>
         </header>
 
         <div className={styles.historyTabs} role="tablist" aria-label="Jenis riwayat box selesai">
@@ -185,24 +231,38 @@ export default function PicCompletedBoxHistoryPage() {
           <details className={styles.historyTimeFilter}>
             <summary>
               <CalendarRange size={16} />
-              <span>{selectedTimeFilter.label}</span>
+              <span>{dateRangeLabel}</span>
               <ChevronDown size={15} />
             </summary>
-            <div className={styles.historyTimeMenu}>
-              {TIME_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  className={timeFilter === filter.id ? styles.historyTimeOptionActive : ""}
-                  onClick={(event) => {
-                    setTimeFilter(filter.id);
-                    event.currentTarget.closest("details")?.removeAttribute("open");
-                  }}
-                >
-                  {filter.label}
-                  {timeFilter === filter.id && <CheckCircle2 size={14} />}
+            <div className={`${styles.dateRangePopover} ${styles.historyDateRangePopover}`}>
+              <div className={styles.dateRangeInputs}>
+                <label>
+                  <span>Dari tanggal</span>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(event) => setDateFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Sampai tanggal</span>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(event) => setDateTo(event.target.value)}
+                  />
+                </label>
+              </div>
+              <div className={styles.dateRangeQuickActions}>
+                <button type="button" onClick={() => { setDateFrom(""); setDateTo(""); }}>
+                  Semua tanggal
                 </button>
-              ))}
+                <button type="button" onClick={() => { setDateFrom(today); setDateTo(today); }}>
+                  Hari ini
+                </button>
+              </div>
             </div>
           </details>
         </div>
@@ -218,7 +278,7 @@ export default function PicCompletedBoxHistoryPage() {
 
           <div className={styles.historyList}>
             {activeBoxes.map((box) => (
-              <BoxCard key={box.id} box={box} onClick={setShipmentListBox} />
+              <BoxCard key={box.id} box={box} compact onClick={handleOpenShipmentList} />
             ))}
           </div>
           {isLoading && (
@@ -237,9 +297,11 @@ export default function PicCompletedBoxHistoryPage() {
         {shipmentListBox && (
           <BoxShipmentListModal
             box={shipmentListBox}
-            onClose={() => setShipmentListBox(null)}
+            isLoading={isShipmentListLoading}
+            errorMessage={shipmentListError}
+            onClose={closeShipmentList}
             onViewDetail={(box) => {
-              setShipmentListBox(null);
+              closeShipmentList();
               navigate(`/pic/boxes/${box.id}`);
             }}
           />

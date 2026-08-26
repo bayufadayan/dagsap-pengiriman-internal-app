@@ -51,7 +51,7 @@ import MyShipmentTrackingModal from "../components/tracking/MyShipmentTrackingMo
 // Global variable
 const PAGE_LIMIT = SHIPMENT_PAGE_LIMITS.my;
 
-export default function MyShipmentPage() {
+export default function MyShipmentPage({ embedded = false }) {
   const navigate = useNavigate();
 
   const [page, setPage] = useState(1);
@@ -206,19 +206,19 @@ export default function MyShipmentPage() {
     }
   }
 
-  return (
-    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+  const content = (
+    <>
       <ShipmentToast toast={toast} onClose={() => setToast(null)} />
 
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
-        <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
+        {!embedded && <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />}
 
         <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
         <div className="px-md-0">
-          <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
+          {!embedded && <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
             <div>
               <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
                 Daftar shipment yang Anda buat
@@ -245,7 +245,7 @@ export default function MyShipmentPage() {
               <Package size={16} />
               Buat Shipment
             </button>
-          </div>
+          </div>}
 
           <div className="row g-4">
             <div className="col-12 col-lg-8">
@@ -461,6 +461,14 @@ export default function MyShipmentPage() {
           />
         )}
       </div>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+      {content}
     </MainLayout>
   );
 }

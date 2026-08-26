@@ -3,14 +3,15 @@ import {
   ArrowDownToLine,
   Box,
   Boxes,
+  CalendarRange,
   CheckCircle2,
+  ChevronDown,
   Inbox,
   Info,
   LockKeyhole,
   LoaderCircle,
   PackageCheck,
   PackagePlus,
-  RefreshCcw,
   Route,
   Search,
   Truck,
@@ -18,10 +19,40 @@ import {
   UserRoundCheck,
   X,
 } from "lucide-react";
+import { useState } from "react";
 
 import BoxCard from "./BoxCard";
 import { DriverAvatar, DriverPool } from "./DriverRoster";
 import styles from "../PicManageBoxPage.module.css";
+
+function getTodayInputDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatRangeDate(value) {
+  if (!value) return "Semua";
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function isBoxWithinDateRange(box, dateFrom, dateTo) {
+  if (!dateFrom && !dateTo) return true;
+  const boxDate = String(box?.box_date || "").slice(0, 10);
+  if (!boxDate) return false;
+  if (dateFrom && boxDate < dateFrom) return false;
+  if (dateTo && boxDate > dateTo) return false;
+  return true;
+}
 
 function StatCard({ icon: Icon, label, value, helper, tone = "blue" }) {
   return (
@@ -80,12 +111,19 @@ function BoxSection({
   showMoreMenu = false,
   showDestinationAction = false,
   onBoxAction,
+  highlightedBoxId = "",
   headerAction,
   footer,
 }) {
   return (
     <section className={styles.boxSection}>
-      <SectionHeader title={title} description={description} count={boxes.length} icon={icon} action={headerAction} />
+      <SectionHeader
+        title={title}
+        description={description}
+        count={boxes.length}
+        icon={icon}
+        action={headerAction}
+      />
       <div className={styles.boxGrid}>
         {boxes.map((item) => (
           <BoxCard
@@ -103,15 +141,14 @@ function BoxSection({
             showIncomingActions={showIncomingActions}
             onUnloadShipments={onUnloadShipments}
             highlighted={highlightCards || item.status === "arrived"}
+            newlyCreated={item.id === highlightedBoxId}
             showMoreMenu={showMoreMenu}
             showDestinationAction={showDestinationAction}
             onBoxAction={onBoxAction}
           />
         ))}
       </div>
-      {boxes.length === 0 && (
-        <div className={styles.boxEmptyState}>Belum ada box pada bagian ini.</div>
-      )}
+      {boxes.length === 0 && <div className={styles.boxEmptyState}>Belum ada box pada bagian ini.</div>}
       {footer}
     </section>
   );
@@ -132,10 +169,13 @@ export function LocationPanel({
   enableDriverAssignment = false,
   onOpenShipmentQueue,
   shipmentQueueCount,
+  recentlyCreatedBoxId = "",
   isLoading = false,
-  isFetching = false,
   errorMessage = "",
 }) {
+  const today = getTodayInputDate();
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const normalizedSearch = searchValue.trim().toLowerCase();
   const filteredActiveBoxes = boxes.active
     .filter((box) =>
@@ -143,6 +183,7 @@ export function LocationPanel({
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(normalizedSearch)),
     )
+    .filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo))
     .sort((firstBox, secondBox) => {
       const getPriority = (box) => {
         if (box.status === "locked" && box.driverTripId) return 0;
@@ -152,6 +193,10 @@ export function LocationPanel({
 
       return getPriority(firstBox) - getPriority(secondBox);
     });
+  const filteredPickedUpBoxes = boxes.pickedUp.filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo));
+  const filteredCompletedBoxes = boxes.completed.filter((box) => isBoxWithinDateRange(box, dateFrom, dateTo));
+  const dateRangeLabel =
+    dateFrom || dateTo ? `${formatRangeDate(dateFrom)} - ${formatRangeDate(dateTo)}` : "Semua tanggal";
 
   return (
     <div className={styles.panelStack}>
@@ -159,40 +204,65 @@ export function LocationPanel({
         <StatCard icon={Boxes} label="Box aktif" value={boxes.active.length} />
         <StatCard
           icon={Unlock}
-          label="Box open"
+          label="Box terbuka"
           value={boxes.active.filter((item) => item.status === "open").length}
           tone="pale"
         />
-        <StatCard
-          icon={Truck}
-          label="Dalam perjalanan"
-          value={boxes.pickedUp.length}
-          tone="warm"
-        />
+        <StatCard icon={Truck} label="Dalam perjalanan" value={boxes.pickedUp.length} tone="warm" />
       </div>
 
       <div className={styles.locationToolbar}>
-        <label className={styles.locationSearch}>
-          <Search size={16} />
-          <input
-            type="search"
-            value={searchValue}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Cari kode atau nama box..."
-            aria-label="Cari box operasional"
-          />
-        </label>
+        <div className={styles.locationFilterGroup}>
+          <label className={styles.locationSearch}>
+            <Search size={16} />
+            <input
+              type="search"
+              value={searchValue}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Cari kode atau nama box..."
+              aria-label="Cari box operasional"
+            />
+          </label>
+
+          <details className={styles.dateRangeFilter}>
+            <summary>
+              <CalendarRange size={16} />
+              <span>{dateRangeLabel}</span>
+              <ChevronDown size={15} />
+            </summary>
+            <div className={styles.dateRangePopover}>
+              <div className={styles.dateRangeInputs}>
+                <label>
+                  <span>Dari tanggal</span>
+                  <input
+                    type="date"
+                    value={dateFrom}
+                    max={dateTo || undefined}
+                    onChange={(event) => setDateFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Sampai tanggal</span>
+                  <input
+                    type="date"
+                    value={dateTo}
+                    min={dateFrom || undefined}
+                    onChange={(event) => setDateTo(event.target.value)}
+                  />
+                </label>
+              </div>
+              <div className={styles.dateRangeQuickActions}>
+                <button type="button" onClick={() => { setDateFrom(""); setDateTo(""); }}>
+                  Semua tanggal
+                </button>
+                <button type="button" onClick={() => { setDateFrom(today); setDateTo(today); }}>
+                  Hari ini
+                </button>
+              </div>
+            </div>
+          </details>
+        </div>
         <div className={styles.locationToolbarActions}>
-          <button
-            type="button"
-            className={styles.refreshBoxButton}
-            onClick={onRefresh}
-            disabled={isLoading || isFetching}
-            title="Refresh daftar box"
-            aria-label="Refresh daftar box"
-          >
-            <RefreshCcw size={16} className={isFetching ? "spin" : ""} />
-          </button>
           <button type="button" className={styles.createBoxButton} onClick={onCreateBox}>
             <PackagePlus size={16} />
             Buat Box Baru
@@ -212,65 +282,71 @@ export function LocationPanel({
           <AlertTriangle size={24} />
           <strong>Daftar box gagal dimuat</strong>
           <span>{errorMessage}</span>
-          <button type="button" onClick={onRefresh}>Coba lagi</button>
+          <button type="button" onClick={onRefresh}>
+            Coba lagi
+          </button>
         </div>
       )}
 
-      {!isLoading && !errorMessage && <BoxSection
-        title="Box operasional"
-        description="Pantau kapasitas dan kesiapan setiap box di lokasi."
-        boxes={filteredActiveBoxes}
-        icon={Box}
-        onBoxClick={onBoxClick}
-        showAssignAction={enableDriverAssignment}
-        onAssignDriver={onAssignDriver}
-        onAssignBlocked={onAssignBlocked}
-        onCancelAssignment={onCancelAssignment}
-        showShipmentAction
-        onAddShipment={onOpenShipmentQueue}
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-        headerAction={(
-          <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
-            <Inbox size={16} />
-            Antrean Shipment
-            <span>{shipmentQueueCount}</span>
-          </button>
-        )}
-      />}
-      {!isLoading && !errorMessage && <BoxSection
-        title="Dalam perjalanan"
-        description="Box telah diserahkan dan sedang dibawa oleh driver."
-        boxes={boxes.pickedUp}
-        icon={Truck}
-        onBoxClick={onBoxClick}
-        showViewShipmentAction
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-      />}
-      {!isLoading && !errorMessage && <BoxSection
-        title="Box selesai"
-        description="Box telah tiba di tujuan dan seluruh prosesnya selesai."
-        boxes={boxes.completed}
-        icon={CheckCircle2}
-        onBoxClick={onBoxClick}
-        showViewShipmentAction
-        onViewShipments={onBoxClick}
-        showMoreMenu
-        showDestinationAction={enableDriverAssignment}
-        onBoxAction={onBoxAction}
-        footer={(
-          <div className={styles.boxHistoryLinkRow}>
-            <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
-              Lihat seluruh riwayat box selesai
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Box operasional"
+          boxes={filteredActiveBoxes}
+          icon={Box}
+          onBoxClick={onBoxClick}
+          showAssignAction={enableDriverAssignment}
+          onAssignDriver={onAssignDriver}
+          onAssignBlocked={onAssignBlocked}
+          onCancelAssignment={onCancelAssignment}
+          showShipmentAction
+          onAddShipment={onOpenShipmentQueue}
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+          highlightedBoxId={recentlyCreatedBoxId}
+          headerAction={
+            <button type="button" className={styles.queueTriggerButton} onClick={() => onOpenShipmentQueue(null)}>
+              <Inbox size={16} />
+              Antrean Shipment
+              <span>{shipmentQueueCount}</span>
             </button>
-          </div>
-        )}
-      />}
+          }
+        />
+      )}
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Dalam perjalanan"
+          boxes={filteredPickedUpBoxes}
+          icon={Truck}
+          onBoxClick={onBoxClick}
+          showViewShipmentAction
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+        />
+      )}
+      {!isLoading && !errorMessage && (
+        <BoxSection
+          title="Box selesai"
+          boxes={filteredCompletedBoxes}
+          icon={CheckCircle2}
+          onBoxClick={onBoxClick}
+          showViewShipmentAction
+          onViewShipments={onBoxClick}
+          showMoreMenu
+          showDestinationAction={enableDriverAssignment}
+          onBoxAction={onBoxAction}
+          footer={
+            <div className={styles.boxHistoryLinkRow}>
+              <button type="button" className={styles.boxHistoryLink} onClick={onViewBoxHistory}>
+                Lihat seluruh riwayat box selesai
+              </button>
+            </div>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -317,7 +393,9 @@ export function IncomingPanel({
           <AlertTriangle size={24} />
           <strong>Daftar box masuk gagal dimuat</strong>
           <span>{errorMessage}</span>
-          <button type="button" onClick={onRefresh}>Coba lagi</button>
+          <button type="button" onClick={onRefresh}>
+            Coba lagi
+          </button>
         </div>
       )}
 
@@ -360,7 +438,10 @@ function PlottingBoard({
   onBoxClick,
   onDragStart,
 }) {
-  const driverNameParts = String(driver.name || "Driver").trim().split(/\s+/).filter(Boolean);
+  const driverNameParts = String(driver.name || "Driver")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const firstDriverName = driverNameParts[0] || "Driver";
   const remainingDriverName = driverNameParts.slice(1).join(" ");
 
@@ -455,17 +536,15 @@ export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, 
 
   return (
     <aside className={`${styles.availableBoxesPanel} ${embedded ? styles.availableBoxesPanelEmbedded : ""}`}>
-      <SectionHeader
-        title="Box tersedia"
-        count={availableBoxes.length}
-        icon={Box}
-      />
+      <SectionHeader title="Box tersedia" count={availableBoxes.length} icon={Box} />
       <div className={styles.availableBoxInfo}>
         <Info size={14} />
         <span>Tarik box ke area driver untuk menugaskan.</span>
       </div>
       <div className={styles.availableGroup}>
-        <h3><LockKeyhole size={15} /> Siap dijemput</h3>
+        <h3>
+          <LockKeyhole size={15} /> Siap dijemput
+        </h3>
         <div className={styles.availableBoxGrid}>
           {readyBoxes.map((item) => (
             <BoxCard
@@ -483,7 +562,9 @@ export function AvailableBoxesPanel({ boxes, plotting, onBoxClick, onDragStart, 
         </div>
       </div>
       <div className={styles.availableGroup}>
-        <h3><Unlock size={15} /> Belum dikunci</h3>
+        <h3>
+          <Unlock size={15} /> Belum dikunci
+        </h3>
         <div className={styles.availableBoxGrid}>
           {unlockedBoxes.map((item) => (
             <BoxCard
@@ -525,7 +606,12 @@ export function PlottingPanel({
   return (
     <div className={styles.panelStack}>
       <div className={styles.statsGridTwo}>
-        <StatCard icon={LockKeyhole} label="Siap dijemput" value={readyBoxes.length} helper="Terkunci dan siap ditugaskan" />
+        <StatCard
+          icon={LockKeyhole}
+          label="Siap dijemput"
+          value={readyBoxes.length}
+          helper="Terkunci dan siap ditugaskan"
+        />
         <StatCard
           icon={UserRoundCheck}
           label="Driver tersedia"

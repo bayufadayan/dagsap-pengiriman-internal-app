@@ -11,6 +11,7 @@ export async function searchShipmentLocations(keyword) {
 export async function searchShipmentUsers(keyword, locationId) {
   const params = {
     q: keyword,
+    role: "user",
     exclude_self: true,
   };
 

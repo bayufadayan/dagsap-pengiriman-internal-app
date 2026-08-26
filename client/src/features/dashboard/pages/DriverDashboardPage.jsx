@@ -3,17 +3,17 @@ import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   Box,
+  CalendarRange,
   CheckCircle2,
-  Clock3,
+  ChevronDown,
+  ImagePlus,
+  ListChecks,
   Loader2,
   MapPin,
-  MoreVertical,
-  Package,
   PackageCheck,
   QrCode,
-  RefreshCcw,
   Route,
-  ScanLine,
+  Search,
   Truck,
   X,
   XCircle,
@@ -25,6 +25,7 @@ import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 import BoxCard from "@/features/boxes/pages/new/components/BoxCard";
+import { BoxShipmentListModal } from "@/features/boxes/pages/new/components/ManageBoxModals";
 import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
 
 const PAGE_LIMIT = 100;
@@ -35,35 +36,6 @@ const CARRYING_TRIP_STATUSES = ["departed", "arrived"];
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
   return value;
-}
-
-// eslint-disable-next-line no-unused-vars
-function formatDate(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-}
-
-function formatDateTime(value) {
-  if (!value) return "-";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
 }
 
 function getTodayKey(date = new Date()) {
@@ -82,6 +54,19 @@ function isToday(value) {
   return getTodayKey(date) === getTodayKey();
 }
 
+function formatRangeDate(value) {
+  if (!value) return "Semua";
+
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 function getMinutesSince(value) {
   if (!value) return 0;
 
@@ -91,91 +76,17 @@ function getMinutesSince(value) {
   return Math.max(0, Math.floor((Date.now() - date.getTime()) / 60000));
 }
 
-function getStatusMeta(status) {
-  const normalizedStatus = String(status || "preparing").toLowerCase();
-
-  const map = {
-    preparing: {
-      label: "Menunggu Pickup",
-      variant: "pending",
-      icon: Clock3,
-      description: "Trip sudah dibuat dan menunggu driver melakukan pickup box.",
-    },
-    departed: {
-      label: "Sedang Dibawa",
-      variant: "transit",
-      icon: Truck,
-      description: "Box sedang dibawa oleh driver menuju lokasi tujuan.",
-    },
-    arrived: {
-      label: "Sudah Sampai",
-      variant: "transit",
-      icon: MapPin,
-      description: "Driver sudah sampai. Lanjutkan konfirmasi delivery / scan box.",
-    },
-    completed: {
-      label: "Selesai",
-      variant: "done",
-      icon: CheckCircle2,
-      description: "Trip sudah selesai diproses.",
-    },
-    cancelled: {
-      label: "Dibatalkan",
-      variant: "urgent",
-      icon: XCircle,
-      description: "Trip pickup dibatalkan.",
-    },
-  };
-
-  return (
-    map[normalizedStatus] || {
-      label: normalizedStatus.replaceAll("_", " ") || "Tidak Diketahui",
-      variant: "pending",
-      icon: Clock3,
-      description: "Status trip belum dikenali oleh tampilan.",
-    }
-  );
-}
-
-function getBoxStatusMeta(status) {
-  const normalizedStatus = String(status || "locked").toLowerCase();
-
-  const map = {
-    open: { label: "Open", variant: "pending" },
-    locked: { label: "Terkunci", variant: "pending" },
-    picked_up: { label: "Dipickup", variant: "transit" },
-    completed: { label: "Selesai", variant: "done" },
-    cancelled: { label: "Batal", variant: "urgent" },
-  };
-
-  return map[normalizedStatus] || { label: safeText(status), variant: "pending" };
-}
-
-function getShipmentStatusMeta(status) {
-  const normalizedStatus = String(status || "pending").toLowerCase();
-
-  const map = {
-    pending: { label: "Pending", variant: "pending" },
-    at_origin: { label: "Di Asal", variant: "pending" },
-    boxed: { label: "Dalam Box", variant: "transit" },
-    ready_for_pickup: { label: "Siap Pickup", variant: "transit" },
-    picked_up: { label: "Dipickup", variant: "transit" },
-    in_transit: { label: "Transit", variant: "transit" },
-    at_location: { label: "Tiba", variant: "transit" },
-    delivered: { label: "Terkirim", variant: "done" },
-    confirmed: { label: "Dikonfirmasi", variant: "done" },
-    completed: { label: "Selesai", variant: "done" },
-    cancelled: { label: "Batal", variant: "urgent" },
-  };
-
-  return map[normalizedStatus] || { label: safeText(status), variant: "pending" };
-}
-
 function getLocationLabel(location) {
   if (!location) return "-";
 
   const codeAndType = [location.code, location.type].filter(Boolean).join(" · ");
   return codeAndType ? `${location.name || "-"} · ${codeAndType}` : location.name || "-";
+}
+
+function getLocationName(location) {
+  if (typeof location === "string") return location.trim();
+
+  return String(location?.name || location?.location_name || "").trim();
 }
 
 function resolveRows(response) {
@@ -221,6 +132,54 @@ function resolveDriverTripShipments(response) {
     }));
 }
 
+function resolveBoxShipmentRows(response) {
+  const data = resolveData(response);
+  const rows = data?.box_shipments || data?.boxShipments || data?.rows || data;
+
+  if (!Array.isArray(rows)) return [];
+
+  return rows
+    .map((item) => item?.shipment || item?.Shipment || item)
+    .filter(Boolean)
+    .map((shipment) => ({
+      ...shipment,
+      id: shipment.id || shipment.shipment_id,
+      code: shipment.code || shipment.shipment_code,
+      sender_name: shipment.sender_name || shipment.sender?.name,
+      recipient_name: shipment.recipient_name || shipment.recipient?.name,
+      destinationLocation: shipment.destinationLocation || shipment.destination_location,
+    }));
+}
+
+function getBoxOriginLocation(box) {
+  return box?.location || box?.fromLocation || box?.from_location || null;
+}
+
+function getBoxOriginLocationId(box) {
+  return box?.location_id || getBoxOriginLocation(box)?.id || "";
+}
+
+function getKnownBoxShipmentCount(box) {
+  const value =
+    box?.active_shipments_count ??
+    box?.active_shipment_count ??
+    box?.shipment_count ??
+    box?.shipments_count;
+
+  return value === null || value === undefined || value === "" ? null : Number(value);
+}
+
+function normalizeBoxCode(value) {
+  return String(value || "")
+    .trim()
+    .replace(/^https?:\/\/[^/]+\//i, "")
+    .split(/[?#]/)[0]
+    .split("/")
+    .pop()
+    .trim()
+    .toUpperCase();
+}
+
 function getTripShipmentCount(trip, shipments = []) {
   if (shipments.length) return shipments.length;
 
@@ -239,23 +198,76 @@ function getPendingCancellationRequest(trip) {
   return requests.find((request) => request?.status === "pending") || null;
 }
 
-function normalizeAssignedBox(trip, shipments = []) {
+function normalizeDriverBox(trip, shipments = []) {
   const box = trip?.box || {};
-  const boxDate = String(box.box_date || "").slice(0, 10);
+  const boxDate = String(box.box_date || trip?.created_at || "").slice(0, 10);
   const destinationLocation = box.destinationLocation || box.destination_location || trip?.toLocation || trip?.to_location;
+  const tripStatus = String(trip?.status || "preparing").toLowerCase();
+  const boxStatusByTrip = {
+    preparing: "locked",
+    departed: "picked_up",
+    arrived: "arrived",
+    completed: "completed",
+  };
 
   return {
     ...box,
     id: box.id || trip.box_id,
     code: box.code || trip.box_code || "-",
     name: typeof box.name === "string" ? box.name.trim() : "",
-    status: String(box.status || "locked").toLowerCase(),
+    status: boxStatusByTrip[tripStatus] || String(box.status || "locked").toLowerCase(),
     shipmentCount: getTripShipmentCount(trip, shipments),
     dateCode: boxDate ? boxDate.replaceAll("-", "").slice(2) : "",
     destination: destinationLocation?.name || "Tujuan belum tersedia",
     destinationCode: destinationLocation?.code || "",
     tripId: trip.id,
+    shipments: shipments.map((shipment) => ({
+      ...shipment,
+      type: shipment.type || shipment.shipment_type,
+      destination:
+        shipment.destination ||
+        shipment.destinationLocation?.name ||
+        shipment.destination_location?.name ||
+        destinationLocation?.name,
+      sender: shipment.sender_name || shipment.sender?.name || shipment.sender,
+      recipient: shipment.recipient_name || shipment.recipient?.name || shipment.recipient,
+    })),
   };
+}
+
+function getTripFilterDate(trip) {
+  const value =
+    trip?.completed_at ||
+    trip?.arrived_at ||
+    trip?.departed_at ||
+    trip?.box?.box_date ||
+    trip?.created_at ||
+    trip?.updated_at;
+
+  if (!value) return "";
+  return String(value).slice(0, 10);
+}
+
+function isTripWithinDateRange(trip, dateFrom, dateTo) {
+  if (!dateFrom && !dateTo) return true;
+
+  const tripDate = getTripFilterDate(trip);
+  if (!tripDate) return false;
+  if (dateFrom && tripDate < dateFrom) return false;
+  if (dateTo && tripDate > dateTo) return false;
+  return true;
+}
+
+function doesTripMatchSearch(trip, searchValue) {
+  const normalizedSearch = searchValue.trim().toLowerCase();
+  if (!normalizedSearch) return true;
+
+  const box = trip?.box || {};
+  const destination = box.destinationLocation || box.destination_location || trip?.toLocation || trip?.to_location;
+
+  return [trip?.code, box?.code, box?.name, destination?.name, destination?.code]
+    .filter(Boolean)
+    .some((value) => String(value).toLowerCase().includes(normalizedSearch));
 }
 
 function getArriveDelayInfo(trip) {
@@ -273,7 +285,7 @@ function getArriveDelayInfo(trip) {
   return {
     isReady: remainingMinutes <= 0,
     remainingMinutes,
-    label: remainingMinutes <= 0 ? "Bisa ditandai sampai" : `Tunggu ${remainingMinutes} menit lagi`,
+    label: remainingMinutes <= 0 ? "Bisa ditandai selesai" : `Tunggu ${remainingMinutes} menit lagi`,
   };
 }
 
@@ -325,38 +337,107 @@ function SectionTitle({ icon: Icon, title, description }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, description }) {
+function DriverStatCard({ icon: Icon, label, value, tone = "blue" }) {
   return (
-    <SoftCard>
-      <div className="d-flex align-items-start justify-content-between gap-3">
-        <div>
-          <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
-            {label}
-          </p>
+    <article className={`${boxStyles.statCard} ${boxStyles[`statCard${tone}`]} ${boxStyles.driverStatCard}`}>
+      <div className={boxStyles.statIcon}>
+        <Icon size={20} />
+      </div>
+      <div>
+        <span>{label}</span>
+        <strong>{value ?? 0}</strong>
+      </div>
+    </article>
+  );
+}
 
-          <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.45rem" }}>
-            {value ?? 0}
-          </h2>
+function ActiveDriverTripCard({
+  trip,
+  shipments,
+  isBusy,
+  onViewShipments,
+  onArrive,
+  onConfirmDelivery,
+}) {
+  if (!trip) return null;
 
-          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.55, fontSize: "0.76rem" }}>
-            {description}
+  const box = normalizeDriverBox(trip, shipments);
+  const delayInfo = getArriveDelayInfo(trip);
+  const pendingCancellation = getPendingCancellationRequest(trip);
+  const isDeparted = trip.status === "departed";
+  const origin = trip.fromLocation || trip.from_location;
+  const destination = trip.toLocation || trip.to_location || trip.box?.destinationLocation || trip.box?.destination_location;
+  const actionDisabled = isBusy || (isDeparted && (!delayInfo.isReady || Boolean(pendingCancellation)));
+  const actionLabel = pendingCancellation
+    ? "Menunggu PIC"
+    : isDeparted
+      ? "Tandai Selesai"
+      : "Selesaikan Trip";
+
+  return (
+    <article className={boxStyles.driverActiveTripCard}>
+      <div className={boxStyles.driverActiveTripMain}>
+        <div className={boxStyles.driverActiveTripIcon} aria-hidden="true">
+          <Truck size={34} />
+        </div>
+
+        <div className={boxStyles.driverActiveTripIdentity}>
+          <span>{isDeparted ? "SEDANG DIBAWA" : "SUDAH SAMPAI"}</span>
+          <h2>{box.name || box.code}</h2>
+          <p>
+            {box.code} · {box.shipmentCount} kiriman
           </p>
         </div>
 
-        <div
-          className="d-flex align-items-center justify-content-center flex-shrink-0"
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 8,
-            backgroundColor: "var(--airmail-pale)",
-            color: "var(--airmail-ink)",
-          }}
-        >
-          <Icon size={20} />
+        <div className={boxStyles.driverActiveTripActions}>
+          <button type="button" onClick={() => onViewShipments(trip)}>
+            <ListChecks size={15} />
+            Lihat Daftar Kiriman
+          </button>
+          <button
+            type="button"
+            className={boxStyles.driverActiveTripPrimaryAction}
+            disabled={actionDisabled}
+            title={isDeparted && !delayInfo.isReady ? delayInfo.label : undefined}
+            onClick={() => (isDeparted ? onArrive(trip) : onConfirmDelivery(trip))}
+          >
+            {isBusy ? <Loader2 size={15} className="spin" /> : isDeparted ? <MapPin size={15} /> : <CheckCircle2 size={15} />}
+            {isBusy ? "Memproses..." : actionLabel}
+          </button>
         </div>
       </div>
-    </SoftCard>
+
+      <div className={boxStyles.driverActiveTripRoute}>
+        Dari {safeText(origin?.name, "Lokasi asal")} ke {safeText(destination?.name, "Lokasi tujuan")}
+      </div>
+    </article>
+  );
+}
+
+function DriverBoxSection({ title, description, icon: Icon, trips, renderCard }) {
+  return (
+    <section className={boxStyles.boxSection}>
+      <div className={boxStyles.sectionHeadingRow}>
+        <div className={boxStyles.sectionHeadingWithIcon}>
+          <span>
+            <Icon size={17} />
+          </span>
+          <div>
+            <h2 className={boxStyles.sectionTitle}>{title}</h2>
+            {description && <p className={boxStyles.sectionDescription}>{description}</p>}
+          </div>
+        </div>
+        <div className={boxStyles.sectionHeaderActions}>
+          <span className={boxStyles.countPill}>{trips.length} box</span>
+        </div>
+      </div>
+
+      {trips.length > 0 ? (
+        <div className={boxStyles.boxGrid}>{trips.map(renderCard)}</div>
+      ) : (
+        <div className={boxStyles.boxEmptyState}>Belum ada box pada bagian ini.</div>
+      )}
+    </section>
   );
 }
 
@@ -368,354 +449,6 @@ function InfoRow({ label, value }) {
         {safeText(value)}
       </div>
     </div>
-  );
-}
-
-function QuickAction({ icon: Icon, label, description, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="btn w-100 text-start d-flex align-items-center gap-3"
-      style={{
-        border: "1px solid #c3c6d6",
-        borderRadius: 8,
-        padding: "0.85rem",
-        color: "var(--airmail-ink)",
-        backgroundColor: "#fff",
-      }}
-    >
-      <div
-        className="d-flex align-items-center justify-content-center flex-shrink-0"
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 8,
-          backgroundColor: "var(--airmail-pale)",
-        }}
-      >
-        <Icon size={18} />
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div className="body-font fw-semibold" style={{ fontSize: "0.84rem" }}>
-          {label}
-        </div>
-        <div className="body-font" style={{ opacity: 0.58, fontSize: "0.75rem" }}>
-          {description}
-        </div>
-      </div>
-    </button>
-  );
-}
-
-function ShipmentMiniRow({ shipment }) {
-  const statusMeta = getShipmentStatusMeta(shipment?.status);
-
-  return (
-    <div
-      className="d-flex align-items-start justify-content-between gap-3"
-      style={{ borderTop: "1px solid var(--airmail-pale)", paddingTop: "0.7rem" }}
-    >
-      <div style={{ minWidth: 0 }}>
-        <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
-        <div className="body-font text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}>
-          {safeText(shipment?.sender_name)} → {safeText(shipment?.recipient_name)}
-        </div>
-      </div>
-
-      <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
-    </div>
-  );
-}
-
-function DriverBoxCard({
-  trip,
-  shipments = [],
-  openActionId,
-  onToggleAction,
-  onViewBox,
-  onArrive,
-  onOpenDelivery,
-  onRequestCancellation,
-  isBusy,
-}) {
-  const statusMeta = getStatusMeta(trip.status);
-  const boxMeta = getBoxStatusMeta(trip.box?.status);
-  const StatusIcon = statusMeta.icon;
-  const shipmentCount = getTripShipmentCount(trip, shipments);
-  const delayInfo = getArriveDelayInfo(trip);
-  const isActionOpen = openActionId === trip.id;
-  const pendingCancellationRequest = getPendingCancellationRequest(trip);
-  const hasPendingCancellation = Boolean(pendingCancellationRequest);
-  const destinationCode = trip.box?.destinationLocation?.code || trip.toLocation?.code || trip.to_location?.code;
-
-  const canArrive = trip.status === "departed";
-  const canConfirmDelivery = trip.status === "arrived";
-
-  return (
-    <div
-      className="tracking-row position-relative"
-      style={{ backgroundColor: "#F8F9FA", borderRadius: 8, padding: "1rem", border: "1px solid #c3c6d6" }}
-    >
-      <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-        <div style={{ minWidth: 0 }}>
-          <div className="tracking-code mb-1">{safeText(trip.code)}</div>
-          <h3
-            className="header-font fw-bold mb-1 text-truncate"
-            style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}
-          >
-            {safeText(trip.box?.code || trip.box_code || "Box Driver")}
-          </h3>
-          <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.78rem" }}>
-            {safeText(trip.fromLocation?.name)} → {safeText(trip.toLocation?.name, "Tujuan belum tersedia")}
-          </p>
-          {destinationCode && (
-            <span
-              className="d-inline-flex align-items-center gap-1 mt-2 body-font fw-semibold"
-              style={{ color: "var(--airmail-mid)", backgroundColor: "var(--airmail-pale)", borderRadius: 999, padding: ".24rem .48rem", fontSize: ".68rem" }}
-            >
-              <MapPin size={11} /> Tujuan: {destinationCode}
-            </span>
-          )}
-        </div>
-
-        <div className="d-flex align-items-start gap-2">
-          <span className={`status-stamp status-stamp--${statusMeta.variant}`}>{statusMeta.label}</span>
-
-          <button
-            type="button"
-            onClick={() => onToggleAction(isActionOpen ? null : trip.id)}
-            className="btn d-flex align-items-center justify-content-center"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 6,
-              border: "1px solid #c3c6d6",
-              color: "var(--airmail-ink)",
-              backgroundColor: "#fff",
-            }}
-          >
-            <MoreVertical size={16} />
-          </button>
-        </div>
-      </div>
-
-      {isActionOpen && (
-        <div
-          className="position-absolute end-0 mt-1 bg-white"
-          style={{
-            top: 46,
-            zIndex: 10,
-            width: 230,
-            border: "1px solid #c3c6d6",
-            borderRadius: 8,
-            boxShadow: "0 12px 30px rgba(26, 43, 76, 0.1)",
-            overflow: "hidden",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              onToggleAction(null);
-              onViewBox(trip);
-            }}
-            className="btn w-100 text-start body-font d-flex align-items-center gap-2"
-            style={{ color: "var(--airmail-ink)", fontSize: "0.82rem", padding: "0.75rem" }}
-          >
-            <Box size={15} />
-            Lihat Detail Box
-          </button>
-
-          {trip.status === "departed" && (
-            <button
-              type="button"
-              disabled={hasPendingCancellation}
-              onClick={() => {
-                onToggleAction(null);
-                onRequestCancellation(trip);
-              }}
-              className="btn w-100 text-start body-font d-flex align-items-center gap-2"
-              style={{
-                color: "#b43b3b",
-                fontSize: "0.82rem",
-                padding: "0.75rem",
-                borderTop: "1px solid var(--airmail-pale)",
-                opacity: hasPendingCancellation ? 0.55 : 1,
-              }}
-            >
-              <XCircle size={15} />
-              {hasPendingCancellation ? "Pembatalan menunggu PIC" : "Ajukan Pembatalan Pickup"}
-            </button>
-          )}
-
-        </div>
-      )}
-
-      <div className="row g-2 mb-3">
-        <div className="col-6 col-md-3">
-          <MiniBox label="SHIPMENT" value={`${shipmentCount} item`} />
-        </div>
-        <div className="col-6 col-md-3">
-          <MiniBox label="BOX" value={boxMeta.label} />
-        </div>
-        <div className="col-6 col-md-3">
-          <MiniBox label="PICKUP" value={formatDateTime(trip.departed_at)} />
-        </div>
-        <div className="col-6 col-md-3">
-          <MiniBox label="SAMPAI" value={formatDateTime(trip.arrived_at)} />
-        </div>
-      </div>
-
-      <div
-        style={{
-          border: "1px solid #c3c6d6",
-          borderRadius: 8,
-          padding: "0.85rem",
-          backgroundColor: "rgba(234, 241, 251, 0.35)",
-        }}
-      >
-        <div className="d-flex align-items-start gap-3">
-          <div
-            className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 8,
-              backgroundColor: "#fff",
-              color: "var(--airmail-ink)",
-              border: "1px solid #c3c6d6",
-            }}
-          >
-            <StatusIcon size={18} />
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <div className="tracking-code mb-1">STATUS OPERASIONAL</div>
-            <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.84rem" }}>
-              {statusMeta.description}
-            </div>
-            <div className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.76rem" }}>
-              {hasPendingCancellation
-                ? "Pengajuan pembatalan sedang menunggu keputusan PIC."
-                : canArrive
-                  ? delayInfo.label
-                  : safeText(trip.notes, "Tidak ada catatan trip.")}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {shipments.length > 0 && (
-        <div className="d-flex flex-column gap-2 mt-3">
-          {shipments.slice(0, 3).map((shipment) => (
-            <ShipmentMiniRow key={shipment.id || shipment.code} shipment={shipment} />
-          ))}
-
-          {shipments.length > 3 && (
-            <p className="body-font mb-0" style={{ color: "var(--airmail-mid)", fontSize: "0.78rem" }}>
-              +{shipments.length - 3} shipment lainnya di dalam box
-            </p>
-          )}
-        </div>
-      )}
-
-      <div
-        className="d-flex flex-column flex-md-row align-items-stretch gap-2 mt-3 pt-3"
-        style={{ borderTop: "1px solid var(--airmail-pale)" }}
-      >
-        <button
-          type="button"
-          onClick={() => onViewBox(trip)}
-          className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold"
-          style={{
-            border: "1px solid #c3c6d6",
-            color: "var(--airmail-ink)",
-            borderRadius: 6,
-            minHeight: 42,
-            fontSize: "0.82rem",
-          }}
-        >
-          <Box size={15} />
-          Detail Box
-        </button>
-
-        {canArrive && (
-          <button
-            type="button"
-            disabled={isBusy || !delayInfo.isReady || hasPendingCancellation}
-            onClick={() => onArrive(trip)}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-grow-1"
-            style={{
-              backgroundColor: delayInfo.isReady && !hasPendingCancellation ? "var(--airmail-mid)" : "var(--airmail-pale)",
-              color: delayInfo.isReady && !hasPendingCancellation ? "var(--airmail-white)" : "var(--airmail-ink)",
-              borderRadius: 6,
-              border: "none",
-              minHeight: 42,
-              fontSize: "0.82rem",
-              opacity: isBusy ? 0.65 : 1,
-            }}
-          >
-            {isBusy ? <Loader2 size={15} className="spin" /> : <MapPin size={15} />}
-            {hasPendingCancellation ? "Menunggu Persetujuan PIC" : "Sudah Sampai"}
-          </button>
-        )}
-
-        {canConfirmDelivery && (
-          <button
-            type="button"
-            onClick={() => onOpenDelivery(trip)}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-grow-1"
-            style={{
-              backgroundColor: "var(--airmail-mid)",
-              color: "var(--airmail-white)",
-              borderRadius: 6,
-              border: "none",
-              minHeight: 42,
-              fontSize: "0.82rem",
-            }}
-          >
-            <ScanLine size={15} />
-            Konfirmasi Delivery
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function MiniBox({ label, value }) {
-  return (
-    <div
-      style={{
-        border: "1px solid #c3c6d6",
-        borderRadius: 8,
-        padding: "0.72rem",
-        backgroundColor: "#fff",
-        minHeight: "100%",
-      }}
-    >
-      <div className="tracking-code mb-1">{label}</div>
-      <div className="body-font fw-semibold text-truncate" style={{ color: "var(--airmail-ink)", fontSize: "0.8rem" }}>
-        {safeText(value)}
-      </div>
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <SoftCard>
-      <div className="text-center py-5">
-        <Truck size={36} color="var(--airmail-ink)" style={{ opacity: 0.45 }} />
-        <h2 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-          Belum ada box yang dibawa
-        </h2>
-        <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.84rem" }}>
-          Box pickup atau delivery aktif akan muncul di sini.
-        </p>
-      </div>
-    </SoftCard>
   );
 }
 
@@ -835,6 +568,354 @@ function ModalShell({ children, maxWidth = 460 }) {
         {children}
       </div>
     </div>
+  );
+}
+
+function ManualDeliveryProofStep({ trip, isSubmitting, errorMessage, onBack, onSubmit }) {
+  const [proofFile, setProofFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const box = trip?.box || {};
+
+  useEffect(() => {
+    if (!proofFile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPreviewUrl("");
+      return undefined;
+    }
+
+    const nextPreviewUrl = URL.createObjectURL(proofFile);
+    setPreviewUrl(nextPreviewUrl);
+    return () => URL.revokeObjectURL(nextPreviewUrl);
+  }, [proofFile]);
+
+  return (
+    <div className={boxStyles.manualFlowStep}>
+      <div className={boxStyles.manualDeliveryIdentity}>
+        <span>BOX YANG DIANTAR</span>
+        <h3>{box.name || box.code || trip.box_code}</h3>
+        <p>{box.code || trip.box_code} · {safeText(trip.toLocation?.name || trip.to_location?.name, "Lokasi tujuan")}</p>
+      </div>
+
+      <label className={boxStyles.manualProofPicker}>
+        {previewUrl ? (
+          <img src={previewUrl} alt="Preview bukti sampai" />
+        ) : (
+          <>
+            <ImagePlus size={40} />
+            <strong>Ambil Foto</strong>
+            <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
+          </>
+        )}
+        <input
+          type="file"
+          accept="image/jpeg,image/jpg,image/png,image/webp"
+          capture="environment"
+          disabled={isSubmitting}
+          onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+        />
+      </label>
+
+      {proofFile && <div className={boxStyles.manualSelectedFile}>{proofFile.name}</div>}
+      {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
+
+      <div className={boxStyles.manualFlowFooter}>
+        <button type="button" onClick={onBack} disabled={isSubmitting}>
+          Kembali
+        </button>
+        <button
+          type="button"
+          className={boxStyles.manualFlowPrimaryButton}
+          disabled={!proofFile || isSubmitting}
+          onClick={() => onSubmit(proofFile)}
+        >
+          {isSubmitting ? <Loader2 size={16} className="spin" /> : <MapPin size={16} />}
+          {isSubmitting ? "Memproses..." : "Tandai Selesai"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ManualPickupDeliveryModal({
+  activeTab,
+  onTabChange,
+  locations,
+  destinationId,
+  onDestinationChange,
+  pickupBoxes,
+  pickupSelection,
+  selectedShipmentIds,
+  onSelectedShipmentIdsChange,
+  deliveryTrips,
+  deliveryTrip,
+  isLoading,
+  isSubmitting,
+  errorMessage,
+  onSelectPickupBox,
+  onManualCodeSubmit,
+  onBackFromPickupShipments,
+  onSubmitPickup,
+  onSelectDeliveryTrip,
+  onBackFromDeliveryProof,
+  onSubmitDelivery,
+  onClose,
+}) {
+  const [pickupEntryMode, setPickupEntryMode] = useState("available");
+  const [manualCode, setManualCode] = useState("");
+  const pickupShipments = pickupSelection?.shipments || [];
+  const allShipmentsSelected =
+    pickupShipments.length > 0 && selectedShipmentIds.length === pickupShipments.length;
+
+  function handleManualSubmit(event) {
+    event.preventDefault();
+    if (!manualCode.trim() || isLoading || isSubmitting) return;
+    onManualCodeSubmit(manualCode);
+  }
+
+  return (
+    <ModalShell maxWidth={840}>
+      <div className={boxStyles.manualFlowModal}>
+        <header className={boxStyles.manualFlowHeader}>
+          <div>
+            <h2>Manual Pickup dan Delivery</h2>
+            <p>Pilih proses operasional yang akan dilakukan.</p>
+          </div>
+          <button type="button" onClick={onClose} disabled={isSubmitting} aria-label="Tutup modal">
+            <X size={19} />
+          </button>
+        </header>
+
+        <div className={boxStyles.manualFlowTabs}>
+          <button
+            type="button"
+            className={activeTab === "pickup" ? boxStyles.manualFlowTabActive : ""}
+            onClick={() => onTabChange("pickup")}
+            disabled={isSubmitting}
+          >
+            Pickup
+          </button>
+          <button
+            type="button"
+            className={activeTab === "delivery" ? boxStyles.manualFlowTabActive : ""}
+            onClick={() => onTabChange("delivery")}
+            disabled={isSubmitting}
+          >
+            Delivery
+          </button>
+        </div>
+
+        <div className={boxStyles.manualFlowBody}>
+          {activeTab === "pickup" && !pickupSelection && (
+            <div className={boxStyles.manualFlowStep}>
+              <label className={boxStyles.manualDestinationField}>
+                <span>PILIH TUJUAN</span>
+                <select
+                  value={destinationId}
+                  onChange={(event) => onDestinationChange(event.target.value)}
+                  disabled={isLoading || isSubmitting}
+                >
+                  <option value="">Pilih lokasi tujuan</option>
+                  {locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {getLocationLabel(location)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className={boxStyles.manualPickupChooserHeader}>
+                <div>
+                  <h3>{pickupEntryMode === "available" ? "Pilih Box Tersedia" : "Box yang Dipickup"}</h3>
+                  <p>
+                    {pickupEntryMode === "available"
+                      ? `${pickupBoxes.length} box siap dipilih`
+                      : "Masukkan kode box secara manual"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPickupEntryMode((current) => (current === "available" ? "manual" : "available"));
+                    setManualCode("");
+                  }}
+                  disabled={isLoading || isSubmitting}
+                >
+                  {pickupEntryMode === "available" ? "Masukkan Kode Manual" : "Pilih Box Tersedia"}
+                </button>
+              </div>
+
+              {pickupEntryMode === "available" ? (
+                <div className={boxStyles.manualBoxGrid}>
+                  {isLoading && (
+                    <div className={boxStyles.manualFlowState}>
+                      <Loader2 size={22} className="spin" /> Memuat box tersedia...
+                    </div>
+                  )}
+                  {!isLoading && pickupBoxes.map((box) => (
+                    <button
+                      key={box.id}
+                      type="button"
+                      className={boxStyles.manualBoxOption}
+                      disabled={!destinationId || isSubmitting}
+                      onClick={() => onSelectPickupBox(box)}
+                    >
+                      <span><Box size={28} /></span>
+                      <strong>{box.name || box.code}</strong>
+                      <small>{box.code} · {getKnownBoxShipmentCount(box) ?? "?"} kiriman</small>
+                    </button>
+                  ))}
+                  {!isLoading && pickupBoxes.length === 0 && (
+                    <div className={boxStyles.manualFlowState}>
+                      {destinationId ? "Belum ada box yang tersedia." : "Pilih tujuan untuk melihat box tersedia."}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <form className={boxStyles.manualCodeForm} onSubmit={handleManualSubmit}>
+                  <label>
+                    <span>INPUT KODE BOX</span>
+                    <input
+                      type="text"
+                      value={manualCode}
+                      onChange={(event) => setManualCode(event.target.value.toUpperCase())}
+                      placeholder="Contoh: BOX-260824-STL-001"
+                      disabled={isLoading || isSubmitting}
+                    />
+                  </label>
+                  <small>Box tersedia: {pickupBoxes.length}</small>
+                  <button
+                    type="submit"
+                    className={boxStyles.manualFlowPrimaryButton}
+                    disabled={!destinationId || !manualCode.trim() || isLoading || isSubmitting}
+                  >
+                    {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+                    Pickup Sekarang
+                  </button>
+                </form>
+              )}
+
+              {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
+            </div>
+          )}
+
+          {activeTab === "pickup" && pickupSelection && (
+            <div className={boxStyles.manualFlowStep}>
+              <div className={boxStyles.manualPickupSummary}>
+                <div>
+                  <span>BOX</span>
+                  <strong>{pickupSelection.box.name || pickupSelection.box.code}</strong>
+                  <small>{pickupSelection.box.code}</small>
+                </div>
+                <div>
+                  <span>RUTE</span>
+                  <strong>{pickupSelection.sourceName} → {pickupSelection.destinationName}</strong>
+                  <small>{selectedShipmentIds.length} dari {pickupShipments.length} kiriman dipilih</small>
+                </div>
+              </div>
+
+              <div className={boxStyles.manualShipmentToolbar}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={allShipmentsSelected}
+                    disabled={isSubmitting || pickupShipments.length === 0}
+                    onChange={() => onSelectedShipmentIdsChange(
+                      allShipmentsSelected ? [] : pickupShipments.map((shipment) => shipment.id),
+                    )}
+                  />
+                  Pilih semua kiriman
+                </label>
+                <span>{selectedShipmentIds.length} / {pickupShipments.length}</span>
+              </div>
+
+              <div className={boxStyles.manualShipmentList}>
+                {pickupShipments.map((shipment) => {
+                  const checked = selectedShipmentIds.includes(shipment.id);
+                  return (
+                    <label key={shipment.id || shipment.code} className={checked ? boxStyles.manualShipmentSelected : ""}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={isSubmitting}
+                        onChange={() => onSelectedShipmentIdsChange(
+                          checked
+                            ? selectedShipmentIds.filter((id) => id !== shipment.id)
+                            : [...selectedShipmentIds, shipment.id],
+                        )}
+                      />
+                      <div>
+                        <strong>{shipment.code}</strong>
+                        <span>{safeText(shipment.sender_name)} → {safeText(shipment.recipient_name)}</span>
+                      </div>
+                      <small>{String(shipment.status || "").replaceAll("_", " ")}</small>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
+
+              <div className={boxStyles.manualFlowFooter}>
+                <button type="button" onClick={onBackFromPickupShipments} disabled={isSubmitting}>
+                  Kembali
+                </button>
+                <button
+                  type="button"
+                  className={boxStyles.manualFlowPrimaryButton}
+                  disabled={selectedShipmentIds.length === 0 || isSubmitting}
+                  onClick={onSubmitPickup}
+                >
+                  {isSubmitting ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+                  {isSubmitting ? "Memproses..." : "Pickup Sekarang"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "delivery" && !deliveryTrip && (
+            <div className={boxStyles.manualFlowStep}>
+              <div className={boxStyles.manualPickupChooserHeader}>
+                <div>
+                  <h3>Pilih Box</h3>
+                  <p>Box yang sedang dibawa dan siap ditandai selesai.</p>
+                </div>
+              </div>
+              <div className={boxStyles.manualBoxGrid}>
+                {deliveryTrips.map((trip) => {
+                  const box = trip.box || {};
+                  return (
+                    <button
+                      key={trip.id}
+                      type="button"
+                      className={boxStyles.manualBoxOption}
+                      onClick={() => onSelectDeliveryTrip(trip)}
+                    >
+                      <span><Truck size={28} /></span>
+                      <strong>{box.name || box.code || trip.box_code}</strong>
+                      <small>{box.code || trip.box_code} · {safeText(trip.toLocation?.name, "Lokasi tujuan")}</small>
+                    </button>
+                  );
+                })}
+                {deliveryTrips.length === 0 && (
+                  <div className={boxStyles.manualFlowState}>Belum ada box yang sedang dibawa.</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "delivery" && deliveryTrip && (
+            <ManualDeliveryProofStep
+              key={deliveryTrip.id}
+              trip={deliveryTrip}
+              isSubmitting={isSubmitting}
+              errorMessage={errorMessage}
+              onBack={onBackFromDeliveryProof}
+              onSubmit={onSubmitDelivery}
+            />
+          )}
+        </div>
+      </div>
+    </ModalShell>
   );
 }
 
@@ -1078,41 +1159,6 @@ function AssignedBoxPickupModal({
   );
 }
 
-function AssignedBoxShipmentModal({ trip, shipments, isLoading, onClose }) {
-  if (!trip) return null;
-
-  const destination = trip.box?.destinationLocation || trip.box?.destination_location || trip.toLocation || trip.to_location;
-
-  return (
-    <ModalShell maxWidth={620}>
-      <div className="p-3 p-md-4" style={{ maxHeight: "calc(100vh - 2rem)", overflowY: "auto" }}>
-        <div className="d-flex align-items-start justify-content-between gap-3 mb-3">
-          <SectionTitle icon={Package} title="Daftar Shipment" description={`${safeText(trip.box?.code)} · ${shipments.length} shipment`} />
-          <button type="button" onClick={onClose} className="btn d-flex align-items-center justify-content-center" style={{ width: 34, height: 34, border: "1px solid #c3c6d6" }} aria-label="Tutup daftar shipment">
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="mb-3">
-          <InfoRow label="TUJUAN BOX" value={getLocationLabel(destination)} />
-        </div>
-
-        <div className="d-flex flex-column gap-2" style={{ maxHeight: "55vh", overflowY: "auto" }}>
-          {isLoading && <div className="text-center py-4 body-font">Memuat shipment...</div>}
-          {!isLoading && shipments.map((shipment) => <ShipmentMiniRow key={shipment.id || shipment.code} shipment={shipment} />)}
-          {!isLoading && shipments.length === 0 && (
-            <div className="text-center py-4 body-font" style={{ opacity: .62 }}>Belum ada shipment aktif dalam box ini.</div>
-          )}
-        </div>
-
-        <button type="button" onClick={onClose} className="btn fw-semibold w-100 mt-3" style={{ border: "1px solid #c3c6d6", minHeight: 44 }}>
-          Tutup
-        </button>
-      </div>
-    </ModalShell>
-  );
-}
-
 function PickupCancellationModal({ trip, reason, onReasonChange, errorMessage, isLoading, onClose, onSubmit }) {
   if (!trip) return null;
 
@@ -1217,79 +1263,6 @@ function PickupCancellationModal({ trip, reason, onReasonChange, errorMessage, i
   );
 }
 
-function DeliveryConfirmModal({ trip, onClose, onScan }) {
-  if (!trip) return null;
-
-  return (
-    <ModalShell>
-      <div className="p-3 p-md-4">
-        <div className="d-flex align-items-start gap-3 mb-3">
-          <div
-            className="d-flex align-items-center justify-content-center flex-shrink-0"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 8,
-              backgroundColor: "var(--airmail-pale)",
-              color: "var(--airmail-ink)",
-            }}
-          >
-            <QrCode size={20} />
-          </div>
-
-          <div>
-            <h2 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.05rem" }}>
-              Konfirmasi Delivery
-            </h2>
-            <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
-              Lanjut ke halaman detail box untuk scan / konfirmasi delivery shipment di dalam box.
-            </p>
-          </div>
-        </div>
-
-        <div className="d-flex flex-column gap-2 mb-3">
-          <InfoRow label="TRIP" value={trip.code} />
-          <InfoRow label="BOX" value={trip.box?.code} />
-          <InfoRow label="TUJUAN" value={getLocationLabel(trip.toLocation)} />
-        </div>
-
-        <div className="d-flex flex-column flex-md-row gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn fw-semibold flex-fill"
-            style={{
-              border: "1px solid #c3c6d6",
-              color: "var(--airmail-ink)",
-              borderRadius: 6,
-              minHeight: 44,
-              fontSize: "0.84rem",
-            }}
-          >
-            Batalkan
-          </button>
-          <button
-            type="button"
-            onClick={onScan}
-            className="btn d-flex align-items-center justify-content-center gap-2 fw-semibold flex-fill"
-            style={{
-              backgroundColor: "var(--airmail-mid)",
-              color: "var(--airmail-white)",
-              borderRadius: 6,
-              border: "none",
-              minHeight: 44,
-              fontSize: "0.84rem",
-            }}
-          >
-            <ScanLine size={16} />
-            Scan
-          </button>
-        </div>
-      </div>
-    </ModalShell>
-  );
-}
-
 export default function DriverDashboardPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -1298,11 +1271,11 @@ export default function DriverDashboardPage() {
   const [trips, setTrips] = useState([]);
   const [shipmentsByTrip, setShipmentsByTrip] = useState({});
   const [isLoading, setIsLoading] = useState(true);
-  const [isFetching, setIsFetching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [openActionId, setOpenActionId] = useState(null);
+  const [searchValue, setSearchValue] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [busyTripId, setBusyTripId] = useState(null);
-  const [deliveryTarget, setDeliveryTarget] = useState(null);
   const [pickupTarget, setPickupTarget] = useState(null);
   const [pickupStep, setPickupStep] = useState("destination");
   const [pickupLocations, setPickupLocations] = useState([]);
@@ -1316,6 +1289,17 @@ export default function DriverDashboardPage() {
   const [cancellationReason, setCancellationReason] = useState("");
   const [cancellationError, setCancellationError] = useState("");
   const [isCancellationSubmitting, setIsCancellationSubmitting] = useState(false);
+  const [isManualFlowOpen, setIsManualFlowOpen] = useState(false);
+  const [manualFlowTab, setManualFlowTab] = useState("pickup");
+  const [manualLocations, setManualLocations] = useState([]);
+  const [manualPickupPool, setManualPickupPool] = useState([]);
+  const [manualDestinationId, setManualDestinationId] = useState("");
+  const [manualPickupSelection, setManualPickupSelection] = useState(null);
+  const [manualSelectedShipmentIds, setManualSelectedShipmentIds] = useState([]);
+  const [manualDeliveryTrip, setManualDeliveryTrip] = useState(null);
+  const [isManualFlowLoading, setIsManualFlowLoading] = useState(false);
+  const [isManualFlowSubmitting, setIsManualFlowSubmitting] = useState(false);
+  const [manualFlowError, setManualFlowError] = useState("");
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((payload) => {
@@ -1325,14 +1309,14 @@ export default function DriverDashboardPage() {
 
   const fetchDashboard = useCallback(
     async ({ silent = false } = {}) => {
-      if (silent) setIsFetching(true);
-      else setIsLoading(true);
+      if (!silent) setIsLoading(true);
 
       setErrorMessage("");
 
       try {
         const profileResponse = await axiosInstance.get("/users/me");
-        const currentProfile = resolveData(profileResponse) || user || null;
+        const profileData = resolveData(profileResponse);
+        const currentProfile = profileData?.user || profileData?.profile || profileData || user || null;
         setProfile(currentProfile);
 
         const tripResponse = await axiosInstance.get("/driver-trips", {
@@ -1370,7 +1354,6 @@ export default function DriverDashboardPage() {
         setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat dashboard driver.");
       } finally {
         setIsLoading(false);
-        setIsFetching(false);
       }
     },
     [user],
@@ -1398,35 +1381,272 @@ export default function DriverDashboardPage() {
     () => activeTrips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status)),
     [activeTrips],
   );
+  const featuredCarryingTrip = carryingTrips[0] || null;
 
-  const pickupAssignmentMode =
-    profile?.defaultLocation?.pickup_assignment_mode ||
-    profile?.location?.pickup_assignment_mode ||
-    user?.defaultLocation?.pickup_assignment_mode ||
-    user?.location?.pickup_assignment_mode ||
-    activeTrips.find((trip) => trip?.fromLocation?.pickup_assignment_mode)?.fromLocation?.pickup_assignment_mode ||
-    "";
-  const isPicAssignedLocation = pickupAssignmentMode === "pic_assigned";
+  const completedTrips = useMemo(
+    () => trips.filter((trip) => trip.status === "completed"),
+    [trips],
+  );
+
+  const tripWithOrigin = trips.find(
+    (trip) => trip?.fromLocation || trip?.from_location || trip?.from_location_name || trip?.box?.location,
+  );
+  const driverLocationName =
+    getLocationName(profile?.defaultLocation) ||
+    getLocationName(profile?.default_location) ||
+    getLocationName(profile?.location) ||
+    String(profile?.default_location_name || profile?.location_name || "").trim() ||
+    getLocationName(user?.defaultLocation) ||
+    getLocationName(user?.default_location) ||
+    getLocationName(user?.location) ||
+    String(user?.default_location_name || user?.location_name || "").trim() ||
+    getLocationName(tripWithOrigin?.fromLocation) ||
+    getLocationName(tripWithOrigin?.from_location) ||
+    String(tripWithOrigin?.from_location_name || "").trim() ||
+    getLocationName(tripWithOrigin?.box?.location) ||
+    "Lokasi belum tersedia";
 
   const stats = useMemo(() => {
     const todayTrips = trips.filter((trip) => isToday(trip.created_at) || isToday(trip.departed_at));
     const carryingTrips = trips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status));
     const completedToday = trips.filter((trip) => trip.status === "completed" && isToday(trip.completed_at));
-    const carriedShipments = carryingTrips.reduce((total, trip) => {
-      return total + getTripShipmentCount(trip, shipmentsByTrip[trip.id] || []);
-    }, 0);
 
     return {
       tripsToday: todayTrips.length,
       carryingBoxes: carryingTrips.length,
-      carryingShipments: carriedShipments,
       completedToday: completedToday.length,
     };
-  }, [trips, shipmentsByTrip]);
+  }, [trips]);
+
+  const filterTrips = useCallback(
+    (items) =>
+      items.filter(
+        (trip) => doesTripMatchSearch(trip, searchValue) && isTripWithinDateRange(trip, dateFrom, dateTo),
+      ),
+    [dateFrom, dateTo, searchValue],
+  );
+
+  const filteredAssignedTrips = useMemo(() => filterTrips(assignedTrips), [assignedTrips, filterTrips]);
+  const filteredCarryingTrips = useMemo(() => filterTrips(carryingTrips), [carryingTrips, filterTrips]);
+  const filteredCompletedTrips = useMemo(() => filterTrips(completedTrips), [completedTrips, filterTrips]);
+  const manualDeliveryTrips = useMemo(
+    () => carryingTrips.filter((trip) => trip.status === "departed"),
+    [carryingTrips],
+  );
+  const manualPickupBoxes = useMemo(
+    () =>
+      manualDestinationId
+        ? manualPickupPool.filter(
+            (box) => String(getBoxOriginLocationId(box)) !== String(manualDestinationId),
+          )
+        : [],
+    [manualDestinationId, manualPickupPool],
+  );
+  const dateRangeLabel =
+    dateFrom || dateTo ? `${formatRangeDate(dateFrom)} - ${formatRangeDate(dateTo)}` : "Semua tanggal";
 
   async function refreshAfterAction(message) {
     await fetchDashboard({ silent: true });
     if (message) showToast({ type: "success", title: message });
+  }
+
+  const fetchManualFlowData = useCallback(async () => {
+    setIsManualFlowLoading(true);
+    setManualFlowError("");
+
+    try {
+      const [locationsResponse, boxesResponse] = await Promise.all([
+        axiosInstance.get("/locations/search", { params: { q: "" } }),
+        axiosInstance.get("/boxes", { params: { page: 1, limit: PAGE_LIMIT } }),
+      ]);
+      const locations = resolveRows(locationsResponse);
+      const boxes = resolveRows(boxesResponse);
+      const readyBoxes = await Promise.all(
+        boxes.map(async (box) => {
+          const status = String(box.status || "").toLowerCase();
+          const assigned = Boolean(box.driverTrip || box.driver_trip || box.driver_trip_id || box.driverTripId);
+          const knownShipmentCount = getKnownBoxShipmentCount(box);
+
+          if (assigned || knownShipmentCount === 0 || !["open", "locked"].includes(status)) return null;
+          if (status === "locked") return box;
+
+          let flowType = String(box.location?.location_flow_type || "").toLowerCase();
+          const originLocationId = getBoxOriginLocationId(box);
+          if (!flowType && originLocationId) {
+            try {
+              const flowResponse = await axiosInstance.get(`/locations/check-flow/${originLocationId}`);
+              flowType = String(resolveData(flowResponse) || "").toLowerCase();
+            } catch {
+              return null;
+            }
+          }
+
+          return flowType === "pic_less" ? box : null;
+        }),
+      );
+
+      setManualLocations(locations.filter((location) => location.is_active !== false));
+      setManualPickupPool(readyBoxes.filter(Boolean));
+    } catch (error) {
+      setManualLocations([]);
+      setManualPickupPool([]);
+      setManualFlowError(error?.response?.data?.message || error?.message || "Data pickup manual gagal dimuat.");
+    } finally {
+      setIsManualFlowLoading(false);
+    }
+  }, []);
+
+  function resetManualFlowSelections() {
+    setManualDestinationId("");
+    setManualPickupSelection(null);
+    setManualSelectedShipmentIds([]);
+    setManualDeliveryTrip(null);
+    setManualFlowError("");
+  }
+
+  function openManualFlow(tab = "pickup", selectedDeliveryTrip = null) {
+    resetManualFlowSelections();
+    setManualFlowTab(tab);
+    setManualDeliveryTrip(selectedDeliveryTrip);
+    setIsManualFlowOpen(true);
+    fetchManualFlowData();
+  }
+
+  function closeManualFlow() {
+    if (isManualFlowSubmitting) return;
+    setIsManualFlowOpen(false);
+    resetManualFlowSelections();
+  }
+
+  function handleManualFlowTabChange(tab) {
+    if (isManualFlowSubmitting) return;
+    setManualFlowTab(tab);
+    setManualPickupSelection(null);
+    setManualSelectedShipmentIds([]);
+    setManualDeliveryTrip(null);
+    setManualFlowError("");
+  }
+
+  async function handlePrepareManualPickup(box) {
+    if (!box || !manualDestinationId || isManualFlowLoading) return;
+
+    const fromLocationId = getBoxOriginLocationId(box);
+    const destination = manualLocations.find(
+      (location) => String(location.id) === String(manualDestinationId),
+    );
+    if (!fromLocationId) {
+      setManualFlowError("Lokasi asal box tidak tersedia.");
+      return;
+    }
+    if (String(fromLocationId) === String(manualDestinationId)) {
+      setManualFlowError("Lokasi tujuan tidak boleh sama dengan lokasi asal box.");
+      return;
+    }
+
+    setIsManualFlowLoading(true);
+    setManualFlowError("");
+
+    try {
+      const shipmentResponse = await axiosInstance.get(`/boxes/${box.id}/shipments`, {
+        params: { active_only: true },
+      });
+      const shipments = resolveBoxShipmentRows(shipmentResponse);
+      if (!shipments.length) throw new Error("Box ini belum memiliki shipment aktif untuk dibawa.");
+
+      setManualPickupSelection({
+        box,
+        shipments,
+        fromLocationId,
+        toLocationId: manualDestinationId,
+        sourceName: getBoxOriginLocation(box)?.name || "Lokasi asal",
+        destinationName: destination?.name || "Lokasi tujuan",
+      });
+      setManualSelectedShipmentIds(shipments.map((shipment) => shipment.id));
+    } catch (error) {
+      setManualFlowError(error?.response?.data?.message || error?.message || "Shipment box gagal dimuat.");
+    } finally {
+      setIsManualFlowLoading(false);
+    }
+  }
+
+  function handleManualCodeSubmit(code) {
+    const normalizedCode = normalizeBoxCode(code);
+    const matchedBox = manualPickupBoxes.find((box) => normalizeBoxCode(box.code) === normalizedCode);
+
+    if (!matchedBox) {
+      setManualFlowError("Kode tidak cocok dengan box yang tersedia untuk pickup.");
+      return;
+    }
+
+    handlePrepareManualPickup(matchedBox);
+  }
+
+  async function handleSubmitManualPickup() {
+    if (!manualPickupSelection || !manualSelectedShipmentIds.length || isManualFlowSubmitting) return;
+
+    const selectedShipments = manualPickupSelection.shipments.filter((shipment) =>
+      manualSelectedShipmentIds.includes(shipment.id),
+    );
+
+    setIsManualFlowSubmitting(true);
+    setManualFlowError("");
+
+    try {
+      const createResponse = await axiosInstance.post("/driver-trips", {
+        driver_id: profile?.id || user?.id,
+        box_id: manualPickupSelection.box.id,
+        from_location_id: manualPickupSelection.fromLocationId,
+        to_location_id: manualPickupSelection.toLocationId,
+        notes: `Pickup manual box ${manualPickupSelection.box.code} menuju ${manualPickupSelection.destinationName}`,
+        shipments: selectedShipments.map((shipment) => ({ shipment_id: shipment.id })),
+      });
+      const createData = resolveData(createResponse);
+      const createdTrip = createData?.trip || createData?.driverTrip || createData;
+      if (!createdTrip?.id) throw new Error("ID trip tidak ditemukan setelah pickup dibuat.");
+
+      await axiosInstance.post(`/driver-trips/${createdTrip.id}/depart`, {
+        notes: `Driver ${profile?.name || user?.name || ""} pickup manual box ${manualPickupSelection.box.code}`.trim(),
+      });
+
+      setIsManualFlowOpen(false);
+      resetManualFlowSelections();
+      await refreshAfterAction("Pickup manual berhasil. Box sudah diberangkatkan.");
+    } catch (error) {
+      setManualFlowError(error?.response?.data?.message || error?.message || "Pickup manual gagal diproses.");
+    } finally {
+      setIsManualFlowSubmitting(false);
+    }
+  }
+
+  async function handleSubmitManualDelivery(proofFile) {
+    if (!manualDeliveryTrip || !proofFile || isManualFlowSubmitting) return;
+
+    setIsManualFlowSubmitting(true);
+    setManualFlowError("");
+
+    try {
+      const uploadFieldName = `driver_arrival_proof_${manualDeliveryTrip.id}_${Date.now()}`;
+      const formData = new FormData();
+      formData.append(uploadFieldName, proofFile);
+      const uploadResponse = await axiosInstance.post("/uploads", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const uploadData = resolveData(uploadResponse) || {};
+      const proofUrl = Object.values(uploadData)[0];
+
+      await axiosInstance.post(`/driver-trips/${manualDeliveryTrip.id}/arrive`, {
+        notes: proofUrl || "Bukti sampai diupload oleh driver.",
+        complete_trip: true,
+      });
+
+      setIsManualFlowOpen(false);
+      resetManualFlowSelections();
+      await refreshAfterAction("Delivery selesai. Foto bukti berhasil disimpan.");
+    } catch (error) {
+      setManualFlowError(error?.response?.data?.message || error?.message || "Delivery gagal diproses.");
+    } finally {
+      setIsManualFlowSubmitting(false);
+    }
   }
 
   async function handleOpenAssignedPickup(trip) {
@@ -1529,291 +1749,310 @@ export default function DriverDashboardPage() {
     }
   }
 
-  async function handleArrive(trip) {
+  function handleViewBox(trip) {
+    if (!trip?.box?.id && !trip?.box_id) return;
+    navigate(`/driver/box/${trip.box?.id || trip.box_id}?tripId=${trip.id}`);
+  }
+
+  async function handleCompleteArrivedTrip(trip) {
+    if (!trip?.id || busyTripId) return;
+
     setBusyTripId(trip.id);
-
     try {
-      await axiosInstance.post(`/driver-trips/${trip.id}/arrive`, {
-        notes: "Driver sudah sampai di lokasi tujuan dari dashboard.",
+      await axiosInstance.post(`/driver-trips/${trip.id}/complete`, {
+        notes: "Trip diselesaikan tanpa scan ulang setelah bukti sampai dikirim.",
       });
-
-      await refreshAfterAction("Trip berhasil ditandai sampai lokasi.");
+      await refreshAfterAction("Trip berhasil diselesaikan tanpa scan ulang.");
     } catch (error) {
       showToast({
         type: "error",
-        title: "Gagal menandai sampai",
-        message: error?.response?.data?.message || error?.message,
+        title: "Trip gagal diselesaikan",
+        message: error?.response?.data?.message || error?.message || "Silakan coba lagi.",
       });
     } finally {
       setBusyTripId(null);
     }
   }
 
-  function handleViewBox(trip) {
-    if (!trip?.box?.id && !trip?.box_id) return;
-    navigate(`/driver/box/${trip.box?.id || trip.box_id}?tripId=${trip.id}`);
+  function renderAssignedTripCard(trip) {
+    const shipments = shipmentsByTrip[trip.id] || [];
+
+    return (
+      <BoxCard
+        key={trip.id}
+        box={normalizeDriverBox(trip, shipments)}
+        onClick={() => handleViewBox(trip)}
+        showDriverPickupActions
+        onPickup={() => handleOpenAssignedPickup(trip)}
+        onViewShipments={() => handleViewAssignedShipments(trip)}
+        isPickupLoading={busyTripId === trip.id}
+      />
+    );
   }
 
-  function handleOpenDelivery(trip) {
-    setDeliveryTarget(trip);
+  function renderCarryingTripCard(trip) {
+    const shipments = shipmentsByTrip[trip.id] || [];
+    const delayInfo = getArriveDelayInfo(trip);
+    const pendingCancellation = getPendingCancellationRequest(trip);
+    const isBusy = busyTripId === trip.id;
+    const isDeparted = trip.status === "departed";
+    const primaryAction = isDeparted
+      ? {
+          label: pendingCancellation ? "Menunggu Persetujuan PIC" : delayInfo.label,
+          loadingLabel: "Memproses...",
+          icon: isBusy ? Loader2 : MapPin,
+          disabled: !delayInfo.isReady || Boolean(pendingCancellation),
+          loading: isBusy,
+          onClick: () => openManualFlow("delivery", trip),
+        }
+      : {
+          label: "Selesaikan Trip",
+          icon: CheckCircle2,
+          loadingLabel: "Memproses...",
+          loading: isBusy,
+          disabled: isBusy,
+          onClick: () => handleCompleteArrivedTrip(trip),
+        };
+    const additionalActions = isDeparted
+      ? [
+          {
+            key: "cancel-pickup",
+            label: pendingCancellation ? "Menunggu PIC" : "Ajukan Pembatalan",
+            icon: XCircle,
+            danger: true,
+            disabled: Boolean(pendingCancellation),
+            onClick: () => handleOpenCancellation(trip),
+          },
+        ]
+      : [];
+
+    return (
+      <BoxCard
+        key={trip.id}
+        box={normalizeDriverBox(trip, shipments)}
+        onClick={() => handleViewBox(trip)}
+        showViewShipmentAction
+        onViewShipments={() => handleViewAssignedShipments(trip)}
+        primaryAction={primaryAction}
+        additionalActions={additionalActions}
+      />
+    );
   }
 
-  function handleScanDelivery() {
-    if (!deliveryTarget) return;
+  function renderCompletedTripCard(trip) {
+    const shipments = shipmentsByTrip[trip.id] || [];
 
-    const boxId = deliveryTarget.box?.id || deliveryTarget.box_id;
-    setDeliveryTarget(null);
-
-    if (boxId) {
-      navigate(`/driver/box/${boxId}?tripId=${deliveryTarget.id}&mode=delivery`);
-    } else {
-      navigate(`/driver/trips/${deliveryTarget.id}`);
-    }
+    return (
+      <BoxCard
+        key={trip.id}
+        box={normalizeDriverBox(trip, shipments)}
+        onClick={() => handleViewBox(trip)}
+        showViewShipmentAction
+        onViewShipments={() => handleViewAssignedShipments(trip)}
+      />
+    );
   }
 
   return (
     <MainLayout navItems={NAV_ITEMS_DRIVER} greeting={<Greeting />}>
-      <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
+      <div className={`${boxStyles.page} min-vh-100 min-vh-md-auto pb-5 pb-md-0`}>
         <div className="airmail-stripe airmail-stripe--top d-md-none" style={{ height: "10px" }} />
 
         <div className="pt-4 pb-2 d-none">
           <Greeting />
         </div>
 
-        <div className="px-md-0">
-          <div className="d-flex align-items-start justify-content-between gap-3 mt-3 mt-md-0 mb-4">
+        <main>
+          <header className={boxStyles.pageHeader}>
             <div>
-              <p className="body-font mb-1" style={{ color: "var(--airmail-ink)", opacity: 0.65, fontSize: "0.8rem" }}>
-                Operasional driver {isFetching && !isLoading ? "· memperbarui..." : ""}
-              </p>
-
-              <h1 className="header-font fw-bold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1.35rem" }}>
-                Dashboard Driver
-              </h1>
-
-              <div className="d-flex align-items-center gap-2">
-                <Truck size={15} color="var(--airmail-ink)" style={{ opacity: 0.58 }} />
-                <span className="body-font" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}>
-                  {safeText(profile?.name || user?.name, "Driver")}
-                </span>
+              <h1>Dashboard</h1>
+              <div className={`${boxStyles.pageLocation} ${boxStyles.driverPageLocation}`}>
+                <MapPin size={14} />
+                <span>{driverLocationName}</span>
               </div>
             </div>
+          </header>
 
-            <button
-              type="button"
-              onClick={() => navigate("/driver/scan")}
-              className="btn d-none d-md-flex align-items-center justify-content-center gap-2 fw-semibold"
-              style={{
-                backgroundColor: "var(--airmail-mid)",
-                color: "var(--airmail-white)",
-                borderRadius: 6,
-                border: "none",
-                padding: "0.7rem 1.15rem",
-                fontSize: "0.86rem",
-              }}
-            >
-              <QrCode size={16} />
-              Scan Box
-            </button>
-          </div>
+          <div className={boxStyles.driverDashboardContent}>
+            {isLoading && <LoadingState />}
 
-          {isLoading && <LoadingState />}
+            {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />}
 
-          {!isLoading && errorMessage && <ErrorState message={errorMessage} onRetry={() => fetchDashboard()} />}
-
-          {!isLoading && !errorMessage && (
-            <div className="row g-4">
-              <div className="col-12 col-lg-8">
-                <div className="row g-3 mb-4">
-                  <div className="col-12 col-md-6">
-                    <StatCard
-                      icon={Route}
-                      label="Trips Hari Ini"
-                      value={stats.tripsToday}
-                      description="Total trip driver yang dibuat / pickup hari ini."
-                    />
-                  </div>
-
-                  <div className="col-12 col-md-6">
-                    <StatCard
-                      icon={Box}
-                      label="Box Dibawa"
-                      value={stats.carryingBoxes}
-                      description="Box yang sedang dalam perjalanan / belum selesai."
-                    />
-                  </div>
-
-                  <div className="col-12 col-md-6">
-                    <StatCard
-                      icon={Package}
-                      label="Shipment Dibawa"
-                      value={stats.carryingShipments}
-                      description="Estimasi shipment aktif di box yang sedang dibawa."
-                    />
-                  </div>
-
-                  <div className="col-12 col-md-6">
-                    <StatCard
-                      icon={CheckCircle2}
-                      label="Trips Selesai"
-                      value={stats.completedToday}
-                      description="Trip yang sudah completed pada hari ini."
-                    />
-                  </div>
-                </div>
-
-                {isPicAssignedLocation && <SoftCard className={`mb-4 ${boxStyles.page}`}>
-                  <SectionTitle
-                    icon={PackageCheck}
-                    title="Box yang Ditugaskan"
-                    description="Box yang sudah ditugaskan dan siap kamu pickup."
-                  />
-
-                  {assignedTrips.length > 0 ? (
-                    <div className={boxStyles.driverAssignedGrid}>
-                      {assignedTrips.map((trip) => (
-                        <BoxCard
-                          key={trip.id}
-                          box={normalizeAssignedBox(trip, shipmentsByTrip[trip.id] || [])}
-                          showDriverPickupActions
-                          onPickup={() => handleOpenAssignedPickup(trip)}
-                          onViewShipments={() => handleViewAssignedShipments(trip)}
-                          isPickupLoading={busyTripId === trip.id}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-5">
-                      <Box size={34} color="var(--airmail-ink)" style={{ opacity: 0.42 }} />
-                      <h3 className="header-font fw-bold mt-3 mb-1" style={{ color: "var(--airmail-ink)", fontSize: "1rem" }}>
-                        Belum ada box yang ditugaskan
-                      </h3>
-                      <p className="body-font mb-0" style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.82rem" }}>
-                        Box dari PIC akan muncul di sini setelah ditugaskan kepadamu.
-                      </p>
-                    </div>
-                  )}
-                </SoftCard>}
-
-                <SoftCard>
-                  <SectionTitle
-                    icon={Truck}
-                    title="Box yang Dibawa"
-                    description="Daftar box yang sedang dibawa atau sudah sampai tujuan."
-                  />
-
-                  {carryingTrips.length === 0 && <EmptyState />}
-
-                  {carryingTrips.length > 0 && (
-                    <div className="d-flex flex-column gap-2">
-                      {carryingTrips.map((trip) => (
-                        <DriverBoxCard
-                          key={trip.id}
-                          trip={trip}
-                          shipments={shipmentsByTrip[trip.id] || []}
-                          openActionId={openActionId}
-                          onToggleAction={setOpenActionId}
-                          onViewBox={handleViewBox}
-                          onArrive={handleArrive}
-                          onOpenDelivery={handleOpenDelivery}
-                          onRequestCancellation={handleOpenCancellation}
-                          isBusy={busyTripId === trip.id}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </SoftCard>
+            {!isLoading && !errorMessage && (
+              <div className={boxStyles.panelStack}>
+              <div className={`${boxStyles.statsGridThree} ${boxStyles.driverStatsGrid}`}>
+                <DriverStatCard icon={Route} label="Trip Hari Ini" value={stats.tripsToday} />
+                <DriverStatCard
+                  icon={Truck}
+                  label="Dalam Perjalanan"
+                  value={stats.carryingBoxes}
+                  tone="pale"
+                />
+                <DriverStatCard
+                  icon={CheckCircle2}
+                  label="Trip Selesai"
+                  value={stats.completedToday}
+                  tone="warm"
+                />
               </div>
 
-              <div className="col-12 col-lg-4">
-                <div className="position-sticky" style={{ top: 24 }}>
-                  <SoftCard>
-                    <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
+              {featuredCarryingTrip && (
+                <ActiveDriverTripCard
+                  trip={featuredCarryingTrip}
+                  shipments={shipmentsByTrip[featuredCarryingTrip.id] || []}
+                  isBusy={busyTripId === featuredCarryingTrip.id}
+                  onViewShipments={handleViewAssignedShipments}
+                  onArrive={(trip) => openManualFlow("delivery", trip)}
+                  onConfirmDelivery={handleCompleteArrivedTrip}
+                />
+              )}
 
-                    <SectionTitle
-                      icon={QrCode}
-                      title="Aksi Cepat"
-                      description="Shortcut kerja utama driver saat pickup dan delivery."
+              <div className={boxStyles.locationToolbar}>
+                <div className={boxStyles.locationFilterGroup}>
+                  <label className={boxStyles.locationSearch}>
+                    <Search size={16} />
+                    <input
+                      type="search"
+                      value={searchValue}
+                      onChange={(event) => setSearchValue(event.target.value)}
+                      placeholder="Cari kode atau nama box..."
+                      aria-label="Cari box driver"
                     />
+                  </label>
 
-                    <div className="d-flex flex-column gap-2">
-                      <QuickAction
-                        icon={ScanLine}
-                        label="Scan Box"
-                        description="Scan QR box untuk pickup atau delivery."
-                        onClick={() => navigate("/driver/scan")}
-                      />
-
-                      <QuickAction
-                        icon={Route}
-                        label="Daftar Trip"
-                        description="Lihat riwayat dan trip aktif driver."
-                        onClick={() => navigate("/driver/trips")}
-                      />
-
-                      <QuickAction
-                        icon={Box}
-                        label="Box Saya"
-                        description="Cek box yang sedang ditugaskan."
-                        onClick={() => navigate("/driver/box")}
-                      />
+                  <details className={boxStyles.dateRangeFilter}>
+                    <summary>
+                      <CalendarRange size={16} />
+                      <span>{dateRangeLabel}</span>
+                      <ChevronDown size={15} />
+                    </summary>
+                    <div className={boxStyles.dateRangePopover}>
+                      <div className={boxStyles.dateRangeInputs}>
+                        <label>
+                          <span>Dari tanggal</span>
+                          <input
+                            type="date"
+                            value={dateFrom}
+                            max={dateTo || undefined}
+                            onChange={(event) => setDateFrom(event.target.value)}
+                          />
+                        </label>
+                        <label>
+                          <span>Sampai tanggal</span>
+                          <input
+                            type="date"
+                            value={dateTo}
+                            min={dateFrom || undefined}
+                            onChange={(event) => setDateTo(event.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <div className={boxStyles.dateRangeQuickActions}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDateFrom("");
+                            setDateTo("");
+                          }}
+                        >
+                          Semua tanggal
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const today = getTodayKey();
+                            setDateFrom(today);
+                            setDateTo(today);
+                          }}
+                        >
+                          Hari ini
+                        </button>
+                      </div>
                     </div>
-                  </SoftCard>
+                  </details>
+                </div>
 
-                  <SoftCard className="mt-3">
-                    <SectionTitle
-                      icon={Clock3}
-                      title="Ringkasan Operasional"
-                      description="Informasi cepat kondisi tugas driver."
-                    />
-
-                    <div className="d-flex flex-column gap-2">
-                      <InfoRow label="DRIVER" value={profile?.name || user?.name} />
-                      <InfoRow label="TRIP AKTIF" value={`${activeTrips.length} trip`} />
-                      <InfoRow label="BOX DALAM PERJALANAN" value={`${stats.carryingBoxes} box`} />
-                      {/* <InfoRow
-                        label="DELAY TOMBOL SAMPAI"
-                        value={`${ARRIVE_DELAY_MINUTES} menit setelah pickup`}
-                      /> */}
-                    </div>
-                  </SoftCard>
-
-                  <SoftCard className="mt-3 d-none" style={{ backgroundColor: "rgba(234, 241, 251, 0.45)" }}>
-                    <div className="d-flex align-items-center gap-2 mb-2">
-                      <RefreshCcw size={16} color="var(--airmail-ink)" />
-                      <div className="tracking-code">CATATAN</div>
-                    </div>
-
-                    <p
-                      className="body-font mb-0"
-                      style={{ color: "var(--airmail-ink)", opacity: 0.68, fontSize: "0.8rem" }}
-                    >
-                      Alur driver: pickup box, tunggu jeda perjalanan, tandai sampai lokasi, lalu konfirmasi delivery
-                      melalui scan box.
-                    </p>
-                  </SoftCard>
-
+                <div className={boxStyles.locationToolbarActions}>
                   <button
                     type="button"
-                    onClick={() => navigate("/driver/scan")}
-                    className="btn d-md-none d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold mt-3"
-                    style={{
-                      backgroundColor: "var(--airmail-mid)",
-                      color: "var(--airmail-white)",
-                      borderRadius: 6,
-                      border: "none",
-                      minHeight: 48,
-                      fontSize: "0.9rem",
-                    }}
+                    className={boxStyles.createBoxButton}
+                    onClick={() => openManualFlow("pickup")}
                   >
-                    <QrCode size={17} />
-                    Scan Box
+                    <QrCode size={16} />
+                    Pickup Manual
                   </button>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+
+              <DriverBoxSection
+                title="Box Ditugaskan"
+                description="Box dari PIC yang siap kamu pickup."
+                icon={PackageCheck}
+                trips={filteredAssignedTrips}
+                renderCard={renderAssignedTripCard}
+              />
+
+              <DriverBoxSection
+                title="Box Dibawa"
+                description="Box yang sedang dalam perjalanan atau sudah sampai tujuan."
+                icon={Truck}
+                trips={filteredCarryingTrips}
+                renderCard={renderCarryingTripCard}
+              />
+
+              <DriverBoxSection
+                title="Box Selesai"
+                description="Box dengan trip yang sudah selesai diproses."
+                icon={CheckCircle2}
+                trips={filteredCompletedTrips}
+                renderCard={renderCompletedTripCard}
+              />
+              </div>
+            )}
+          </div>
+        </main>
+
+        {isManualFlowOpen && (
+          <ManualPickupDeliveryModal
+            activeTab={manualFlowTab}
+            onTabChange={handleManualFlowTabChange}
+            locations={manualLocations}
+            destinationId={manualDestinationId}
+            onDestinationChange={(locationId) => {
+              setManualDestinationId(locationId);
+              setManualPickupSelection(null);
+              setManualSelectedShipmentIds([]);
+              setManualFlowError("");
+            }}
+            pickupBoxes={manualPickupBoxes}
+            pickupSelection={manualPickupSelection}
+            selectedShipmentIds={manualSelectedShipmentIds}
+            onSelectedShipmentIdsChange={setManualSelectedShipmentIds}
+            deliveryTrips={manualDeliveryTrips}
+            deliveryTrip={manualDeliveryTrip}
+            isLoading={isManualFlowLoading}
+            isSubmitting={isManualFlowSubmitting}
+            errorMessage={manualFlowError}
+            onSelectPickupBox={handlePrepareManualPickup}
+            onManualCodeSubmit={handleManualCodeSubmit}
+            onBackFromPickupShipments={() => {
+              setManualPickupSelection(null);
+              setManualSelectedShipmentIds([]);
+              setManualFlowError("");
+            }}
+            onSubmitPickup={handleSubmitManualPickup}
+            onSelectDeliveryTrip={(trip) => {
+              setManualDeliveryTrip(trip);
+              setManualFlowError("");
+            }}
+            onBackFromDeliveryProof={() => {
+              setManualDeliveryTrip(null);
+              setManualFlowError("");
+            }}
+            onSubmitDelivery={handleSubmitManualDelivery}
+            onClose={closeManualFlow}
+          />
+        )}
 
         <AssignedBoxPickupModal
           trip={pickupTarget}
@@ -1846,12 +2085,18 @@ export default function DriverDashboardPage() {
           onConfirm={() => handlePickup(pickupTarget)}
         />
 
-        <AssignedBoxShipmentModal
-          trip={shipmentViewTarget}
-          shipments={shipmentViewTarget ? shipmentsByTrip[shipmentViewTarget.id] || [] : []}
-          isLoading={isShipmentViewLoading}
-          onClose={() => setShipmentViewTarget(null)}
-        />
+        {shipmentViewTarget && (
+          <BoxShipmentListModal
+            box={normalizeDriverBox(shipmentViewTarget, shipmentsByTrip[shipmentViewTarget.id] || [])}
+            isLoading={isShipmentViewLoading}
+            onClose={() => setShipmentViewTarget(null)}
+            onViewDetail={() => {
+              const target = shipmentViewTarget;
+              setShipmentViewTarget(null);
+              handleViewBox(target);
+            }}
+          />
+        )}
 
         <PickupCancellationModal
           trip={cancellationTarget}
@@ -1867,12 +2112,6 @@ export default function DriverDashboardPage() {
             }
           }}
           onSubmit={handleSubmitCancellation}
-        />
-
-        <DeliveryConfirmModal
-          trip={deliveryTarget}
-          onClose={() => setDeliveryTarget(null)}
-          onScan={handleScanDelivery}
         />
 
         <Toast toast={toast} onClose={() => setToast(null)} />

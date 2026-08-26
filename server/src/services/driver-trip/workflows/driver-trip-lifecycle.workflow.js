@@ -437,23 +437,50 @@ export const arriveDriverTripPicLessService = async (
   payload = {}
 ) => {
   return await sequelize.transaction(async (transaction) => {
-    await arriveDriverTripService(id, actor, payload, { transaction });
-    console.log('Arrive berhasil');
+    const arrivalResult = await arriveDriverTripService(id, actor, payload, {
+      transaction,
+    });
 
     const unloadPayload = {
       ...payload,
       unload_all: true,
     };
 
-    const result = await unloadDriverTripService(id, actor, unloadPayload, {
+    const unloadResult = await unloadDriverTripService(id, actor, unloadPayload, {
       transaction,
     });
-    console.log('Unload berhasil');
 
-    await completeDriverTripService(id, actor, payload, { transaction });
-    console.log('Complete berhasil');
+    const completionResult = await completeDriverTripService(id, actor, payload, {
+      transaction,
+    });
 
-    return result;
+    return {
+      ...arrivalResult,
+      ...unloadResult,
+      ...completionResult,
+      trip: completionResult.trip,
+    };
+  });
+};
+
+export const arriveAndCompleteDriverTripService = async (
+  id,
+  actor,
+  payload = {}
+) => {
+  return await sequelize.transaction(async (transaction) => {
+    const arrivalResult = await arriveDriverTripService(id, actor, payload, {
+      transaction,
+    });
+    const completionResult = await completeDriverTripService(id, actor, payload, {
+      transaction,
+    });
+
+    return {
+      ...arrivalResult,
+      ...completionResult,
+      trip: completionResult.trip,
+    };
   });
 };
 
@@ -576,7 +603,6 @@ export const unloadDriverTripService = async (
       },
       transaction,
     });
-
     if (remainingActiveCount === 0) {
       await box.update(
         {
@@ -620,7 +646,10 @@ export const completeDriverTripService = async (
 
     assertActorCanOperateTrip(driverTrip, actor);
 
-    if (driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED) {
+    if (
+      driverTrip.status !== DRIVER_TRIP_STATUS.ARRIVED &&
+      driverTrip.status !== DRIVER_TRIP_STATUS.COMPLETED
+    ) {
       throw new AppError(
         'Trip driver hanya bisa diselesaikan setelah status arrived',
         409
@@ -636,6 +665,8 @@ export const completeDriverTripService = async (
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
+    const wasAlreadyCompleted =
+      driverTrip.status === DRIVER_TRIP_STATUS.COMPLETED;
 
     // if (remainingActiveCount > 0) {
     //   throw new AppError(
@@ -646,16 +677,21 @@ export const completeDriverTripService = async (
 
     const now = new Date();
 
-    await driverTrip.update(
-      {
-        status: DRIVER_TRIP_STATUS.COMPLETED,
-        completed_at: now,
-        notes: payload.notes ?? driverTrip.notes,
-      },
-      { transaction }
-    );
+    if (driverTrip.status !== DRIVER_TRIP_STATUS.COMPLETED) {
+      await driverTrip.update(
+        {
+          status: DRIVER_TRIP_STATUS.COMPLETED,
+          completed_at: now,
+          notes: payload.notes ?? driverTrip.notes,
+        },
+        { transaction }
+      );
+    }
 
-    if (box.status !== BOXES_STATUS.COMPLETED || !box.completed_at) {
+    if (
+      remainingActiveCount === 0 &&
+      (box.status !== BOXES_STATUS.COMPLETED || !box.completed_at)
+    ) {
       await box.update(
         {
           status: BOXES_STATUS.COMPLETED,
@@ -668,6 +704,7 @@ export const completeDriverTripService = async (
     return {
       driver_trip_id: driverTrip.id,
       remaining_active_count: remainingActiveCount,
+      already_completed: wasAlreadyCompleted,
     };
   };
 

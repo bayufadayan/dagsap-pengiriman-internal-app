@@ -1,6 +1,8 @@
 import {
   CODE_PREFIX,
   CODE_SEQUENCE_TYPE,
+  ROLE,
+  SHIPMENT_CATEGORY,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
@@ -26,6 +28,7 @@ const {
   sequelize,
   Shipment,
   User,
+  UserRole,
   Location,
   ShipmentItem,
   ShipmentTracking,
@@ -65,17 +68,37 @@ const validateShipmentRelations = async (payload, transaction) => {
     transaction,
   });
 
-  await validateActiveRecord(User, payload.recipient_id, 'Penerima', {
-    attributes: userSafeAttributes,
-    optional: true,
-    transaction,
-  });
+  if (payload.recipient_id) {
+    const recipient = await User.findOne({
+      where: {
+        id: payload.recipient_id,
+        is_active: true,
+      },
+      attributes: userSafeAttributes,
+      include: [
+        {
+          model: UserRole,
+          as: 'userRoles',
+          attributes: [],
+          required: true,
+          where: { role: ROLE.USER },
+        },
+      ],
+      transaction,
+    });
+
+    if (!recipient) {
+      throw new AppError(
+        'Penerima tidak ditemukan, tidak aktif, atau tidak memiliki role user',
+        404
+      );
+    }
+  }
 
   if (payload.parent_shipment_id) {
-    const parentShipment = await Shipment.findByPk(
-      payload.parent_shipment_id,
-      { transaction }
-    );
+    const parentShipment = await Shipment.findByPk(payload.parent_shipment_id, {
+      transaction,
+    });
 
     if (!parentShipment) {
       throw new AppError('Parent shipment tidak ditemukan', 404);
@@ -94,10 +117,7 @@ const createShipmentWithinTransaction = async ({
   payload,
   transaction,
 }) => {
-  const originLocation = await validateShipmentRelations(
-    payload,
-    transaction
-  );
+  const originLocation = await validateShipmentRelations(payload, transaction);
   const operationalDate = getOperationalDate();
 
   const sequenceNumber = await getNextCodeSequence({
@@ -139,8 +159,16 @@ const createShipmentWithinTransaction = async ({
   );
 
   if (payload.items?.length) {
+    const normalizedItems = payload.items.map((item) => ({
+      ...item,
+      quantity:
+        payload.shipment_category === SHIPMENT_CATEGORY.DOCUMENT
+          ? 1
+          : item.quantity,
+    }));
+
     await ShipmentItem.bulkCreate(
-      buildShipmentItemRows(shipment.id, payload.items),
+      buildShipmentItemRows(shipment.id, normalizedItems),
       { transaction }
     );
   }
@@ -246,12 +274,13 @@ export const createShipmentStandardService = async (userId, payload) => {
 
 export const createShipmentPicLessService = async (userId, payload) => {
   const shipmentId = await sequelize.transaction(async (transaction) => {
-    const { shipment, operationalDate } =
-      await createShipmentWithinTransaction({
+    const { shipment, operationalDate } = await createShipmentWithinTransaction(
+      {
         userId,
         payload,
         transaction,
-      });
+      }
+    );
 
     await addShipmentToPicLessBox({
       shipment,

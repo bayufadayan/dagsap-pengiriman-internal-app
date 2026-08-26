@@ -82,3 +82,15 @@ export const locationIdParamSchema = z.object({
 });
 
 export const updateLocationSchema = createLocationSchema.partial();
+
+export const updatePicLocationSchema = createLocationSchema
+  .pick({
+    name: true,
+    code: true,
+    type: true,
+    location_flow_type: true,
+    pickup_assignment_mode: true,
+    address: true,
+    phone: true,
+  })
+  .partial();

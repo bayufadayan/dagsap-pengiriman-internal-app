@@ -23,7 +23,7 @@ const MAX_VISIBLE_ITEMS = 4;
  * Props:
  * - navItems: array of { label, path, icon, isMain? }
  */
-export default function BottomNav({ navItems = [], notifications = {} }) {
+export default function BottomNav({ navItems = [], notifications = {}, onMainNavClick }) {
   const [showMore, setShowMore] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,6 +48,15 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
     setShowMore(false);
   }
 
+  function handleMainItemClick() {
+    if (onMainNavClick) {
+      onMainNavClick(mainItem);
+      return;
+    }
+
+    handleNavigate(mainItem.path);
+  }
+
   const MainIcon = mainItem?.icon;
 
   return (
@@ -55,7 +64,7 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
       {mainItem && (
         <button
           type="button"
-          onClick={() => handleNavigate(mainItem.path)}
+          onClick={handleMainItemClick}
           aria-label={mainItem.label}
           className="d-md-none position-fixed d-flex align-items-center justify-content-center border-0 rounded-circle shadow"
           style={{
@@ -83,7 +92,12 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
-            const hasNotification = Boolean(notifications[item.path]);
+            const notification = notifications[item.path];
+            const notificationCount =
+              typeof notification === "number" ? notification : Number(notification?.count || 0);
+            const notificationLabel = notification?.label || "kiriman datang aktif";
+            const isSoftOrange = notification?.tone === "soft-orange";
+            const hasNotification = Boolean(notification);
             return (
               <button
                 key={item.path}
@@ -94,14 +108,34 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
               >
                 <span className="position-relative d-inline-flex">
                   <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
-                  {hasNotification && (
+                  {notificationCount > 0 ? (
+                    <span
+                      className="position-absolute d-inline-flex align-items-center justify-content-center rounded-pill fw-bold"
+                      title={`${notificationCount} ${notificationLabel}`}
+                      aria-label={`${notificationCount} ${notificationLabel}`}
+                      style={{
+                        minWidth: 16,
+                        height: 16,
+                        paddingInline: 4,
+                        top: -7,
+                        right: -10,
+                        color: "#fff",
+                        backgroundColor: isSoftOrange ? "#e5902f" : "#d92d20",
+                        border: isSoftOrange ? "none" : "1.5px solid #fff",
+                        fontSize: "0.56rem",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {notificationCount > 99 ? "99+" : notificationCount}
+                    </span>
+                  ) : hasNotification ? (
                     <span
                       className="position-absolute rounded-circle"
                       title={`Ada data baru di ${item.label}`}
                       aria-label={`Ada data baru di ${item.label}`}
                       style={{ width: 7, height: 7, top: -2, right: -4, backgroundColor: "#d92d20" }}
                     />
-                  )}
+                  ) : null}
                 </span>
                 <span
                   className="body-font text-truncate w-100 text-center"
@@ -159,7 +193,12 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
             {overflowItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.path);
-              const hasNotification = Boolean(notifications[item.path]);
+              const notification = notifications[item.path];
+              const notificationCount =
+                typeof notification === "number" ? notification : Number(notification?.count || 0);
+              const notificationLabel = notification?.label || "kiriman datang aktif";
+              const isSoftOrange = notification?.tone === "soft-orange";
+              const hasNotification = Boolean(notification);
               return (
                 <button
                   key={item.path}
@@ -173,14 +212,32 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
                   >
                     <Icon size={20} />
                     <span className="body-font fw-medium flex-grow-1">{item.label}</span>
-                    {hasNotification && (
+                    {notificationCount > 0 ? (
+                      <span
+                        className="d-inline-flex align-items-center justify-content-center rounded-pill fw-bold"
+                        title={`${notificationCount} ${notificationLabel}`}
+                        aria-label={`${notificationCount} ${notificationLabel}`}
+                        style={{
+                          minWidth: 22,
+                          height: 22,
+                          paddingInline: 6,
+                          color: "#fff",
+                          backgroundColor: isSoftOrange ? "#e5902f" : "#d92d20",
+                          border: "none",
+                          boxShadow: "none",
+                          fontSize: "0.68rem",
+                        }}
+                      >
+                        {notificationCount > 99 ? "99+" : notificationCount}
+                      </span>
+                    ) : hasNotification ? (
                       <span
                         className="rounded-circle"
                         title={`Ada data baru di ${item.label}`}
                         aria-label={`Ada data baru di ${item.label}`}
                         style={{ width: 8, height: 8, backgroundColor: "#d92d20" }}
                       />
-                    )}
+                    ) : null}
                   </div>
                 </button>
               );

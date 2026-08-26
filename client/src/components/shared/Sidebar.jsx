@@ -6,12 +6,13 @@ import styles from "./Sidebar.module.css";
 import { Button } from "react-bootstrap";
 import appLogo from "@/assets/app-logo.svg";
 
-export default function Sidebar({ greeting, navItems = [], notifications = {} }) {
+export default function Sidebar({ greeting, navItems = [], notifications = {}, onMainNavClick }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const toggleSidebar = useSidebarStore((state) => state.toggleSidebar);
+  const appRelease = import.meta.env.VITE_APP_RELEASE || "-";
 
   const mainItem = navItems.find((item) => item.isMain);
   const regularItems = navItems.filter((item) => !item.isMain);
@@ -21,6 +22,15 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
 
   function isActive(path) {
     return activePath === path;
+  }
+
+  function handleMainItemClick() {
+    if (onMainNavClick) {
+      onMainNavClick(mainItem);
+      return;
+    }
+
+    navigate(mainItem.path);
   }
 
   const asideClassName = [styles.sidebar, isCollapsed ? styles.sidebarCollapsed : "", "d-none d-md-block"].join(" ");
@@ -50,7 +60,7 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
         {mainItem && (
           <Button
             type="button"
-            onClick={() => navigate(mainItem.path)}
+            onClick={handleMainItemClick}
             className={`btn-solid w-100 d-flex align-items-center gap-2 rounded-3 font-small ${
               styles.mainNavItem
             } ${isCollapsed ? "justify-content-center" : "justify-content-start"}`}
@@ -66,7 +76,12 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
           {regularItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.path);
-            const hasNotification = Boolean(notifications[item.path]);
+            const notification = notifications[item.path];
+            const notificationCount =
+              typeof notification === "number" ? notification : Number(notification?.count || 0);
+            const notificationLabel = notification?.label || "kiriman datang aktif";
+            const isSoftOrange = notification?.tone === "soft-orange";
+            const hasNotification = Boolean(notification);
 
             const itemClassName = [
               styles.navItem,
@@ -85,13 +100,23 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
                 <div className={itemClassName}>
                   {Icon && <Icon size={18} />}
                   {!isCollapsed && <span className={styles.navItemLabel}>{item.label}</span>}
-                  {hasNotification && (
+                  {notificationCount > 0 ? (
+                    <span
+                      className={`${styles.notificationBadge} ${isSoftOrange ? styles.notificationBadgeSoftOrange : ""} ${
+                        isCollapsed ? styles.notificationBadgeCollapsed : ""
+                      }`}
+                      title={`${notificationCount} ${notificationLabel}`}
+                      aria-label={`${notificationCount} ${notificationLabel}`}
+                    >
+                      {notificationCount > 99 ? "99+" : notificationCount}
+                    </span>
+                  ) : hasNotification ? (
                     <span
                       className={`${styles.notificationDot} ${isCollapsed ? styles.notificationDotCollapsed : ""}`}
                       title={`Ada data baru di ${item.label}`}
                       aria-label={`Ada data baru di ${item.label}`}
                     />
-                  )}
+                  ) : null}
                 </div>
               </button>
             );
@@ -104,6 +129,12 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
             {greeting && !isCollapsed && <div className={styles.greetingSlot}>{greeting}</div>}
           </div>
           <LogoutButton variant="sidebar" collapsed={isCollapsed} />
+          <div
+            className={`${styles.releaseVersion} ${isCollapsed ? styles.releaseVersionCollapsed : ""}`}
+            title={`${appRelease}`}
+          >
+            {isCollapsed ? appRelease : `Versi ${appRelease}`}
+          </div>
         </div>
       </div>
     </aside>

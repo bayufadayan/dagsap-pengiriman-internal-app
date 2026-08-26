@@ -4,15 +4,10 @@ import imageCompression from "browser-image-compression";
 
 import { getApiErrorMessage } from "@/utils/apiErrorMessage";
 
-import {
-  searchShipmentUsers,
-} from "../api/shipmentLookupApi";
+import { searchShipmentUsers } from "../api/shipmentLookupApi";
 import { uploadShipmentItemImagesRequest } from "../api/shipmentApi";
 import { useCreateShipmentMutation } from "./useShipmentMutations";
-import {
-  getLocationId,
-  getLocationName,
-} from "../utils/shipmentFormatters";
+import { getLocationId, getLocationName } from "../utils/shipmentFormatters";
 import { createEmptyShipmentItem } from "../utils/shipmentItems";
 import { resolveShipmentDetailResponse } from "../utils/shipmentResponse";
 
@@ -42,32 +37,20 @@ export default function useCreateShipmentForm(currentUser) {
   const [editingItem, setEditingItem] = useState(null);
   const [formError, setFormError] = useState("");
   const [toastError, setToastError] = useState("");
-  const [isPreparingSubmission, setIsPreparingSubmission] =
-    useState(false);
+  const [isPreparingSubmission, setIsPreparingSubmission] = useState(false);
   const [createdShipment, setCreatedShipment] = useState(null);
   const [recipientPrefix, setRecipientPrefix] = useState("");
   const [recipientAlias, setRecipientAlias] = useState("");
-  const [shipmentCategory, setShipmentCategory] = useState("document");
+  const [shipmentCategory, setShipmentCategoryState] = useState("document");
   const itemsRef = useRef(items);
 
   const originLocationName = getLocationName(currentUser, overrideOrigin);
   const originLocationId = getLocationId(currentUser, overrideOrigin);
-  const itemsWithPhoto = useMemo(
-    () => items.filter((item) => item.imageFile),
-    [items],
-  );
-  const totalQuantity = useMemo(
-    () =>
-      items.reduce(
-        (total, item) => total + (Number(item.quantity) || 0),
-        0,
-      ),
-    [items],
-  );
+  const itemsWithPhoto = useMemo(() => items.filter((item) => item.imageFile), [items]);
+  const totalQuantity = useMemo(() => items.reduce((total, item) => total + (Number(item.quantity) || 0), 0), [items]);
   const canManageRecipient = Boolean(destination?.id);
   const canManageItems = Boolean(destination?.id && recipient?.id);
-  const isSubmitting =
-    isPreparingSubmission || createShipmentMutation.isPending;
+  const isSubmitting = isPreparingSubmission || createShipmentMutation.isPending;
 
   const searchUsersByDestination = useMemo(() => {
     const locationId = destination?.id;
@@ -106,15 +89,23 @@ export default function useCreateShipmentForm(currentUser) {
     setEditingItem(item);
   }
 
+  function setShipmentCategory(nextCategory) {
+    setShipmentCategoryState(nextCategory);
+
+    if (nextCategory === "document") {
+      setItems((current) => current.map((item) => ({ ...item, quantity: 1 })));
+    }
+  }
+
   function handleSaveItem(updatedItem) {
+    const normalizedItem = shipmentCategory === "document" ? { ...updatedItem, quantity: 1 } : updatedItem;
+
     setItems((current) => {
-      const exists = current.some((item) => item.id === updatedItem.id);
+      const exists = current.some((item) => item.id === normalizedItem.id);
       if (exists) {
-        return current.map((item) =>
-          item.id === updatedItem.id ? updatedItem : item,
-        );
+        return current.map((item) => (item.id === normalizedItem.id ? normalizedItem : item));
       }
-      return [...current, updatedItem];
+      return [...current, normalizedItem];
     });
     setEditingItem(null);
   }
@@ -156,7 +147,7 @@ export default function useCreateShipmentForm(currentUser) {
     setCreatedShipment(null);
     setRecipientPrefix("");
     setRecipientAlias("");
-    setShipmentCategory("document");
+    setShipmentCategoryState("document");
     createShipmentMutation.reset();
   }
 
@@ -173,14 +164,16 @@ export default function useCreateShipmentForm(currentUser) {
     if (recipient.id === currentUser.id) {
       return "Penerima tidak boleh sama dengan pengirim.";
     }
-    if (items.length === 0) return "Tambahkan minimal satu barang.";
+    if (items.length === 0) {
+      return `Tambahkan minimal satu ${shipmentCategory === "document" ? "dokumen" : "barang"}.`;
+    }
 
     const emptyItem = items.find((item) => !item.item_name?.trim());
-    if (emptyItem) return "Nama barang tidak boleh kosong.";
+    if (emptyItem) {
+      return `Nama ${shipmentCategory === "document" ? "dokumen" : "barang"} tidak boleh kosong.`;
+    }
 
-    const invalidQuantity = items.find(
-      (item) => Number(item.quantity) < 1,
-    );
+    const invalidQuantity = shipmentCategory === "goods" ? items.find((item) => Number(item.quantity) < 1) : null;
     if (invalidQuantity) return "Jumlah barang minimal 1.";
 
     return "";
@@ -199,16 +192,10 @@ export default function useCreateShipmentForm(currentUser) {
     await Promise.all(
       itemsWithPhoto.map(async (item) => {
         try {
-          const compressedFile = await imageCompression(
-            item.imageFile,
-            options,
-          );
+          const compressedFile = await imageCompression(item.imageFile, options);
           formData.append(item.fieldName, compressedFile);
         } catch (error) {
-          console.error(
-            `Gagal kompres foto ${item.item_name}:`,
-            error,
-          );
+          console.error(`Gagal kompres foto ${item.item_name}:`, error);
           formData.append(item.fieldName, item.imageFile);
         }
       }),
@@ -238,12 +225,10 @@ export default function useCreateShipmentForm(currentUser) {
         sender_name: currentUser.name,
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
-        recipient_name: recipientPrefix
-          ? `${recipientPrefix} ${recipient.name}`
-          : recipient.name,
-        recipient_alias: recipientPrefix
-          ? `${recipientPrefix} ${recipientAlias}`
-          : recipientAlias || null,
+        recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
+        recipient_alias: recipientAlias
+          ? [recipientPrefix, recipientAlias].filter(Boolean).join(" ")
+          : null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,
@@ -251,26 +236,17 @@ export default function useCreateShipmentForm(currentUser) {
         notes: notes.trim() || null,
         items: items.map((item) => ({
           item_name: item.item_name.trim(),
-          quantity: Number(item.quantity) || 1,
+          quantity: shipmentCategory === "document" ? 1 : Number(item.quantity) || 1,
           description: item.description?.trim() || null,
-          img_item_url:
-            uploadedUrls[item.fieldName.trim()] || null,
+          img_item_url: uploadedUrls[item.fieldName.trim()] || null,
         })),
       };
       const response = await createShipmentMutation.mutateAsync(payload);
-      const shipment =
-        resolveShipmentDetailResponse(response) ||
-        response?.data ||
-        response;
+      const shipment = resolveShipmentDetailResponse(response) || response?.data || response;
 
       setCreatedShipment(shipment);
     } catch (error) {
-      showError(
-        getApiErrorMessage(
-          error,
-          "Gagal membuat pengiriman. Silakan coba lagi.",
-        ),
-      );
+      showError(getApiErrorMessage(error, "Gagal membuat pengiriman. Silakan coba lagi."));
     } finally {
       setIsPreparingSubmission(false);
     }

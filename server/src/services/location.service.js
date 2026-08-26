@@ -2,7 +2,7 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { Location, Shipment } = db;
+const { Location, Shipment, User } = db;
 
 // HELPER FUNCTION
 const buildLocationSearchWhere = (q = '') => {
@@ -166,6 +166,32 @@ export const updateLocationService = async (id, payload) => {
   await location.update(payload);
 
   return location;
+};
+
+const resolvePicLocationId = async (userId) => {
+  const user = await User.findByPk(userId, {
+    attributes: ['default_location_id'],
+  });
+
+  if (!user) {
+    throw new AppError('User PIC tidak ditemukan', 404);
+  }
+
+  if (!user.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  return user.default_location_id;
+};
+
+export const getPicLocationService = async (userId) => {
+  const locationId = await resolvePicLocationId(userId);
+  return getLocationByIdService(locationId);
+};
+
+export const updatePicLocationService = async (userId, payload) => {
+  const locationId = await resolvePicLocationId(userId);
+  return updateLocationService(locationId, payload);
 };
 
 export const deleteLocationService = async (id) => {

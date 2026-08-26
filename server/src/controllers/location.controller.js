@@ -5,6 +5,7 @@ import {
   searchLocationQuerySchema,
   createLocationSchema,
   updateLocationSchema,
+  updatePicLocationSchema,
 } from '#validations/location.validation';
 import {
   searchLocationsService,
@@ -15,6 +16,8 @@ import {
   deleteLocationService,
   locationFlowTypeCheckService,
   getShipmentUnboxedByLocationIdService,
+  getPicLocationService,
+  updatePicLocationService,
 } from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
@@ -98,6 +101,27 @@ export const updateLocation = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Lokasi berhasil diperbarui',
+    data: location,
+  });
+});
+
+export const getCurrentPicLocation = asyncHandler(async (req, res) => {
+  const location = await getPicLocationService(req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Lokasi PIC berhasil diambil',
+    data: location,
+  });
+});
+
+export const updateCurrentPicLocation = asyncHandler(async (req, res) => {
+  const validatedData = updatePicLocationSchema.parse(req.body);
+  const location = await updatePicLocationService(req.user.id, validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Lokasi PIC berhasil diperbarui',
     data: location,
   });
 });
