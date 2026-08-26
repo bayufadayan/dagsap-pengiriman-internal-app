@@ -19,9 +19,11 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import Greeting from "../components/Greeting";
+import DashboardCreateShipmentModal from "../components/DashboardCreateShipmentModal";
 import { useUserDashboardQuery } from "../hooks/useDashboardQueries";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+import useAuthStore from "@/stores/authStore";
 import {
   useIncomingShipmentsQuery,
   useMyShipmentsQuery,
@@ -605,6 +607,8 @@ function RecentMineShipmentsSection({ shipments, onViewAll, onOpenShipment }) {
 
 export default function DashboardUserV2() {
   const navigate = useNavigate();
+  const currentUser = useAuthStore((state) => state.user);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [requestedTab, setRequestedTab] = useState(null);
   const [requestedCompletedTab, setRequestedCompletedTab] = useState(null);
   const [selectedShipmentIds, setSelectedShipmentIds] = useState({});
@@ -674,7 +678,11 @@ export default function DashboardUserV2() {
   }
 
   return (
-    <MainLayout navItems={NAV_ITEMS_USER} greeting={<Greeting />}>
+    <MainLayout
+      navItems={NAV_ITEMS_USER}
+      greeting={<Greeting />}
+      onMainNavClick={() => setIsCreateModalOpen(true)}
+    >
       <div className="min-vh-100 min-vh-md-auto pb-5 pb-md-0">
         <div className="airmail-stripe airmail-stripe--top d-md-none mb-3" />
 
@@ -688,7 +696,7 @@ export default function DashboardUserV2() {
 
           <StatisticsGrid stats={stats} isLoading={dashboardQuery.isPending} />
 
-          <ShipmentToolbar onCreateShipment={() => navigate("/user/shipments/new")} />
+          <ShipmentToolbar onCreateShipment={() => setIsCreateModalOpen(true)} />
 
           {!dashboardQuery.isPending && dashboardQuery.error && (
             <div className={styles.errorMessage} role="alert">
@@ -753,6 +761,23 @@ export default function DashboardUserV2() {
           </div>
         </div>
       </div>
+
+      {isCreateModalOpen && (
+        <DashboardCreateShipmentModal
+          currentUser={currentUser}
+          onClose={() => setIsCreateModalOpen(false)}
+          onCreated={() => {
+            dashboardQuery.refetch();
+            mineShipmentsQuery.refetch();
+            incomingShipmentsQuery.refetch();
+          }}
+          onOpenDetail={(shipment) => {
+            const shipmentId = shipment?.id || shipment?.data?.id;
+            setIsCreateModalOpen(false);
+            if (shipmentId) navigate(`/user/shipments/${shipmentId}`);
+          }}
+        />
+      )}
     </MainLayout>
   );
 }

@@ -6,7 +6,7 @@ import styles from "./Sidebar.module.css";
 import { Button } from "react-bootstrap";
 import appLogo from "@/assets/app-logo.svg";
 
-export default function Sidebar({ greeting, navItems = [], notifications = {} }) {
+export default function Sidebar({ greeting, navItems = [], notifications = {}, onMainNavClick }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -22,6 +22,15 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
 
   function isActive(path) {
     return activePath === path;
+  }
+
+  function handleMainItemClick() {
+    if (onMainNavClick) {
+      onMainNavClick(mainItem);
+      return;
+    }
+
+    navigate(mainItem.path);
   }
 
   const asideClassName = [styles.sidebar, isCollapsed ? styles.sidebarCollapsed : "", "d-none d-md-block"].join(" ");
@@ -51,7 +60,7 @@ export default function Sidebar({ greeting, navItems = [], notifications = {} })
         {mainItem && (
           <Button
             type="button"
-            onClick={() => navigate(mainItem.path)}
+            onClick={handleMainItemClick}
             className={`btn-solid w-100 d-flex align-items-center gap-2 rounded-3 font-small ${
               styles.mainNavItem
             } ${isCollapsed ? "justify-content-center" : "justify-content-start"}`}

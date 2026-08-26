@@ -23,7 +23,7 @@ const MAX_VISIBLE_ITEMS = 4;
  * Props:
  * - navItems: array of { label, path, icon, isMain? }
  */
-export default function BottomNav({ navItems = [], notifications = {} }) {
+export default function BottomNav({ navItems = [], notifications = {}, onMainNavClick }) {
   const [showMore, setShowMore] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,6 +48,15 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
     setShowMore(false);
   }
 
+  function handleMainItemClick() {
+    if (onMainNavClick) {
+      onMainNavClick(mainItem);
+      return;
+    }
+
+    handleNavigate(mainItem.path);
+  }
+
   const MainIcon = mainItem?.icon;
 
   return (
@@ -55,7 +64,7 @@ export default function BottomNav({ navItems = [], notifications = {} }) {
       {mainItem && (
         <button
           type="button"
-          onClick={() => handleNavigate(mainItem.path)}
+          onClick={handleMainItemClick}
           aria-label={mainItem.label}
           className="d-md-none position-fixed d-flex align-items-center justify-content-center border-0 rounded-circle shadow"
           style={{

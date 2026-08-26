@@ -1,19 +1,25 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "@/components/shared/Sidebar";
 import BottomNav from "@/components/shared/BottomNav";
+import DashboardCreateShipmentModal from "@/features/dashboard/components/DashboardCreateShipmentModal";
 import usePicBoxNotificationPolling from "@/features/boxes/hooks/usePicBoxNotificationPolling";
 import useUserShipmentNavCounts from "@/features/shipments/hooks/useUserShipmentNavCounts";
+import useAuthStore from "@/stores/authStore";
 import useSidebarStore from "@/stores/sidebarStore";
 import "./MainLayout.css";
 
 const SIDEBAR_WIDTH = 240;
 const SIDEBAR_WIDTH_COLLAPSED = 76;
+const CREATE_SHIPMENT_PATH = "/user/shipments/new";
 
-export default function MainLayout({ navItems = [], greeting, children }) {
+export default function MainLayout({ navItems = [], greeting, children, onMainNavClick }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const currentUser = useAuthStore((state) => state.user);
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
+  const [isCreateShipmentModalOpen, setIsCreateShipmentModalOpen] = useState(false);
   const hasSidebar = navItems.length > 0;
   const { counts: picBoxCounts } = usePicBoxNotificationPolling();
   const { counts: userShipmentCounts } = useUserShipmentNavCounts();
@@ -42,9 +48,30 @@ export default function MainLayout({ navItems = [], greeting, children }) {
       }
     : {};
 
+  function handleMainNavClick(mainItem) {
+    if (onMainNavClick) {
+      onMainNavClick(mainItem);
+      return;
+    }
+
+    if (mainItem?.path === CREATE_SHIPMENT_PATH) {
+      setIsCreateShipmentModalOpen(true);
+      return;
+    }
+
+    if (mainItem?.path) navigate(mainItem.path);
+  }
+
   return (
     <div className="main-layout d-flex min-vh-100" style={{ backgroundColor: "var(--bg-color)" }}>
-      {hasSidebar && <Sidebar greeting={greeting} navItems={navItems} notifications={navNotifications} />}
+      {hasSidebar && (
+        <Sidebar
+          greeting={greeting}
+          navItems={navItems}
+          notifications={navNotifications}
+          onMainNavClick={handleMainNavClick}
+        />
+      )}
 
       <div className="main-layout__wrapper flex-grow-1">
         <div className={`main-layout__content ${hasSidebar ? "has-sidebar" : ""}`} style={contentStyle}>
@@ -52,7 +79,23 @@ export default function MainLayout({ navItems = [], greeting, children }) {
         </div>
       </div>
 
-      <BottomNav navItems={navItems} notifications={navNotifications} />
+      <BottomNav
+        navItems={navItems}
+        notifications={navNotifications}
+        onMainNavClick={handleMainNavClick}
+      />
+
+      {isCreateShipmentModalOpen && (
+        <DashboardCreateShipmentModal
+          currentUser={currentUser}
+          onClose={() => setIsCreateShipmentModalOpen(false)}
+          onOpenDetail={(shipment) => {
+            const shipmentId = shipment?.id || shipment?.data?.id;
+            setIsCreateShipmentModalOpen(false);
+            if (shipmentId) navigate(`/user/shipments/${shipmentId}`);
+          }}
+        />
+      )}
     </div>
   );
 }
