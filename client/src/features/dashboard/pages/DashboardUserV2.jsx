@@ -60,6 +60,7 @@ const STAT_ITEMS = [
 ];
 
 const ACTIVE_LIST_PARAMS = { page: 1, limit: 20 };
+const COMPLETED_LIST_PARAMS = { page: 1, limit: 3, status: "completed" };
 const FINISHED_STATUS_SET = new Set(FINISHED_SHIPMENT_STATUSES);
 
 function resolveDashboard(response) {
@@ -277,7 +278,7 @@ function ActiveTrackingAside({
   const isIncoming = activeTab === "incoming";
 
   return (
-    <aside className={styles.trackingAside} aria-label="Tracking shipment aktif">
+    <section className={styles.activeTrackingSection} aria-label="Tracking shipment aktif">
       <div className={styles.trackingSectionHeader}>
         <div>
           <h2>Tracking Shipment</h2>
@@ -369,22 +370,258 @@ function ActiveTrackingAside({
           <ArrowRight size={15} />
         </button>
       </article>
-    </aside>
+    </section>
+  );
+}
+
+function CompletedShipmentRow({ shipment, direction, onOpen }) {
+  const detailQuery = useShipmentDetailQuery(shipment?.id, {
+    enabled: Boolean(shipment?.id),
+  });
+  const detail = detailQuery.data ? resolveShipmentDetailResponse(detailQuery.data) : null;
+  const items = Array.isArray(detail?.items) ? detail.items : [];
+  const firstItem = items[0] || null;
+  const isIncoming = direction === "incoming";
+
+  return (
+    <button type="button" className={styles.completedShipmentRow} onClick={onOpen}>
+      <ShipmentVisual item={firstItem} />
+      <span className={styles.completedShipmentCopy}>
+        <strong>{shipment?.code || "-"}</strong>
+        <small>
+          {isIncoming
+            ? `Dari: ${shipment?.sender_name || "-"}`
+            : `Kepada: ${shipment?.recipient_name || "-"}`}
+        </small>
+      </span>
+      <ArrowRight size={16} />
+    </button>
+  );
+}
+
+function CompletedShipmentSection({
+  activeTab,
+  onTabChange,
+  mineShipments,
+  incomingShipments,
+  isLoading,
+  onOpenShipment,
+}) {
+  const currentShipments = activeTab === "incoming" ? incomingShipments : mineShipments;
+
+  return (
+    <section className={styles.completedSection} aria-label="Daftar paket selesai">
+      <div className={styles.completedSectionHeader}>
+        <h2>Daftar Paket Selesai Terbaru</h2>
+      </div>
+
+      <div className={styles.completedTabs} role="tablist" aria-label="Jenis paket selesai">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "mine"}
+          className={activeTab === "mine" ? styles.completedTabActive : ""}
+          onClick={() => onTabChange("mine")}
+        >
+          Kiriman Saya
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "incoming"}
+          className={activeTab === "incoming" ? styles.completedTabActive : ""}
+          onClick={() => onTabChange("incoming")}
+        >
+          Kiriman Datang
+        </button>
+      </div>
+
+      <div className={styles.completedShipmentList} role="tabpanel">
+        {isLoading && (
+          <div className={styles.completedLoading}>
+            <Loader2 className="spin" size={18} />
+            Memuat paket selesai...
+          </div>
+        )}
+
+        {!isLoading && currentShipments.length === 0 && (
+          <div className={styles.completedEmpty}>
+            <CheckCircle2 size={22} />
+            <span>Belum ada paket selesai.</span>
+          </div>
+        )}
+
+        {!isLoading && currentShipments.slice(0, 3).map((shipment) => (
+          <CompletedShipmentRow
+            key={shipment.id}
+            shipment={shipment}
+            direction={activeTab === "incoming" ? "incoming" : "mine"}
+            onOpen={() => onOpenShipment(shipment, activeTab)}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function IncomingShipmentCard({ shipment, onOpenTracking }) {
+  const detailQuery = useShipmentDetailQuery(shipment?.id, {
+    enabled: Boolean(shipment?.id),
+  });
+  const detail = detailQuery.data ? resolveShipmentDetailResponse(detailQuery.data) : null;
+  const items = Array.isArray(detail?.items) ? detail.items : [];
+  const firstItem = items[0] || null;
+  const statusMeta = getStatusMeta(shipment?.status);
+  const originName = shipment?.origin_location?.name || shipment?.origin_location || "Lokasi asal belum tersedia";
+
+  return (
+    <article className={styles.incomingShipmentCard}>
+      <div className={styles.incomingShipmentBody}>
+        <div className={styles.incomingShipmentTop}>
+          <ShipmentVisual item={firstItem} />
+          <div>
+            <span>Kode shipment</span>
+            <h3>{shipment?.code || "-"}</h3>
+          </div>
+        </div>
+
+        <div className={styles.incomingShipmentMeta}>
+          <div>
+            <span>Dari:</span>
+            <strong>{shipment?.sender_name || "-"}</strong>
+            <small>{originName}</small>
+          </div>
+          <button type="button" onClick={onOpenTracking}>
+            Lihat tracking
+          </button>
+        </div>
+      </div>
+
+      <div className={`${styles.incomingShipmentStatus} ${styles[`incomingStatus_${statusMeta.variant}`]}`}>
+        <Truck size={15} />
+        <span>{statusMeta.label}</span>
+      </div>
+    </article>
+  );
+}
+
+function IncomingShipmentsSection({ shipments, onViewAll, onOpenTracking }) {
+  return (
+    <section className={styles.incomingSection} aria-label="Kiriman datang aktif">
+      <div className={styles.incomingSectionHeader}>
+        <div>
+          <span className={styles.incomingSectionIcon}><PackageCheck size={17} /></span>
+          <div>
+            <h2>Kiriman Datang</h2>
+          </div>
+        </div>
+        <button type="button" onClick={onViewAll}>
+          Lihat Semua
+          <ArrowRight size={15} />
+        </button>
+      </div>
+
+      {shipments.length === 0 ? (
+        <div className={styles.incomingEmpty}>
+          <PackageCheck size={24} />
+          <span>Belum ada kiriman yang sedang menuju Anda.</span>
+        </div>
+      ) : (
+        <div className={styles.incomingScroller}>
+          {shipments.map((shipment) => (
+            <IncomingShipmentCard
+              key={shipment.id}
+              shipment={shipment}
+              onOpenTracking={() => onOpenTracking(shipment)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RecentMineShipmentRow({ shipment, onOpen }) {
+  const detailQuery = useShipmentDetailQuery(shipment?.id, {
+    enabled: Boolean(shipment?.id),
+  });
+  const detail = detailQuery.data ? resolveShipmentDetailResponse(detailQuery.data) : null;
+  const items = Array.isArray(detail?.items) ? detail.items : [];
+  const statusMeta = getStatusMeta(shipment?.status);
+
+  return (
+    <button type="button" className={styles.recentMineRow} onClick={onOpen}>
+      <ShipmentVisual item={items[0] || null} />
+
+      <span className={styles.recentMineCopy}>
+        <strong>{shipment?.code || "-"}</strong>
+        <small><b>Dari</b> {shipment?.sender_name || "-"}</small>
+        <small><b>Ke</b> {shipment?.recipient_name || "-"}</small>
+      </span>
+
+      <span className={styles.recentMineMeta}>
+        <time>{formatDateTime(shipment?.created_at)}</time>
+        <em className={styles[`status_${statusMeta.variant}`]}>{statusMeta.label}</em>
+      </span>
+
+      <ArrowRight className={styles.recentMineArrow} size={17} />
+    </button>
+  );
+}
+
+function RecentMineShipmentsSection({ shipments, onViewAll, onOpenShipment }) {
+  return (
+    <section className={styles.recentMineSection} aria-label="Kiriman saya terbaru">
+      <div className={styles.recentMineHeader}>
+        <div>
+          <span><Send size={17} /></span>
+          <h2>Kiriman Saya</h2>
+        </div>
+        <button type="button" onClick={onViewAll}>
+          Lihat Semua
+          <ArrowRight size={15} />
+        </button>
+      </div>
+
+      {shipments.length === 0 ? (
+        <div className={styles.recentMineEmpty}>
+          <Package size={24} />
+          <span>Belum ada riwayat kiriman.</span>
+        </div>
+      ) : (
+        <div className={styles.recentMineList}>
+          {shipments.slice(0, 5).map((shipment) => (
+            <RecentMineShipmentRow
+              key={shipment.id}
+              shipment={shipment}
+              onOpen={() => onOpenShipment(shipment)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
 export default function DashboardUserV2() {
   const navigate = useNavigate();
   const [requestedTab, setRequestedTab] = useState(null);
+  const [requestedCompletedTab, setRequestedCompletedTab] = useState(null);
   const [selectedShipmentIds, setSelectedShipmentIds] = useState({});
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const dashboardQuery = useUserDashboardQuery({ retry: false });
   const mineShipmentsQuery = useMyShipmentsQuery(ACTIVE_LIST_PARAMS, { retry: false });
   const incomingShipmentsQuery = useIncomingShipmentsQuery(ACTIVE_LIST_PARAMS, { retry: false });
+  const completedMineQuery = useMyShipmentsQuery(COMPLETED_LIST_PARAMS, { retry: false });
+  const completedIncomingQuery = useIncomingShipmentsQuery(COMPLETED_LIST_PARAMS, { retry: false });
   const dashboard = resolveDashboard(dashboardQuery.data);
   const stats = dashboard?.stats || {};
   const mineShipments = getActiveShipments(mineShipmentsQuery.data);
   const incomingShipments = getActiveShipments(incomingShipmentsQuery.data);
+  const { rows: recentMineShipments } = resolveShipmentListResponse(mineShipmentsQuery.data, {
+    fallbackPage: 1,
+    fallbackLimit: ACTIVE_LIST_PARAMS.limit,
+  });
   const defaultTab = mineShipments.length > 0 ? "mine" : incomingShipments.length > 0 ? "incoming" : null;
   const activeTab = requestedTab === "mine" && mineShipments.length > 0
     ? "mine"
@@ -408,6 +645,23 @@ export default function DashboardUserV2() {
     : { shipment: null, timeline: [] };
   const isTrackingLoading = detailQuery.isPending || trackingQuery.isPending;
   const hasActiveShipment = mineShipments.length > 0 || incomingShipments.length > 0;
+  const { rows: completedMineShipments } = resolveShipmentListResponse(completedMineQuery.data, {
+    fallbackPage: 1,
+    fallbackLimit: COMPLETED_LIST_PARAMS.limit,
+  });
+  const { rows: completedIncomingShipments } = resolveShipmentListResponse(completedIncomingQuery.data, {
+    fallbackPage: 1,
+    fallbackLimit: COMPLETED_LIST_PARAMS.limit,
+  });
+  const defaultCompletedTab = completedMineShipments.length > 0
+    ? "mine"
+    : completedIncomingShipments.length > 0
+      ? "incoming"
+      : "mine";
+  const completedTab = requestedCompletedTab || defaultCompletedTab;
+  const isCompletedLoading = completedTab === "mine"
+    ? completedMineQuery.isPending
+    : completedIncomingQuery.isPending;
 
   function handleTabChange(tab) {
     setRequestedTab(tab);
@@ -446,28 +700,57 @@ export default function DashboardUserV2() {
             </div>
           )}
 
-          {hasActiveShipment && activeTab && selectedShipment && (
-            <div className={styles.dashboardContent}>
-              <ActiveTrackingAside
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                mineShipments={mineShipments}
-                incomingShipments={incomingShipments}
-                selectedShipment={selectedShipment}
-                selectedDetail={selectedDetail}
-                trackingTimeline={trackingData.timeline}
-                isDetailLoading={isTrackingLoading}
-                isPickerOpen={isPickerOpen}
-                onPickerToggle={() => setIsPickerOpen((current) => !current)}
-                onShipmentSelect={handleShipmentSelect}
-                onOpenDetail={() => navigate(
-                  activeTab === "incoming"
-                    ? `/user/shipments/incoming/${selectedShipment.id}`
-                    : `/user/shipments/${selectedShipment.id}`,
-                )}
+          <div className={styles.dashboardContent}>
+            <div className={styles.mainContent}>
+              <IncomingShipmentsSection
+                shipments={incomingShipments}
+                onViewAll={() => navigate("/user/shipments?tab=incoming")}
+                onOpenTracking={(shipment) => navigate(`/user/tracking/${shipment.id}`)}
+              />
+
+              <RecentMineShipmentsSection
+                shipments={recentMineShipments}
+                onViewAll={() => navigate("/user/shipments")}
+                onOpenShipment={(shipment) => navigate(`/user/shipments/${shipment.id}`)}
               />
             </div>
-          )}
+
+            <aside className={styles.trackingAside}>
+              {hasActiveShipment && activeTab && selectedShipment && (
+                <ActiveTrackingAside
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  mineShipments={mineShipments}
+                  incomingShipments={incomingShipments}
+                  selectedShipment={selectedShipment}
+                  selectedDetail={selectedDetail}
+                  trackingTimeline={trackingData.timeline}
+                  isDetailLoading={isTrackingLoading}
+                  isPickerOpen={isPickerOpen}
+                  onPickerToggle={() => setIsPickerOpen((current) => !current)}
+                  onShipmentSelect={handleShipmentSelect}
+                  onOpenDetail={() => navigate(
+                    activeTab === "incoming"
+                      ? `/user/shipments/incoming/${selectedShipment.id}`
+                      : `/user/shipments/${selectedShipment.id}`,
+                  )}
+                />
+              )}
+
+              <CompletedShipmentSection
+                activeTab={completedTab}
+                onTabChange={setRequestedCompletedTab}
+                mineShipments={completedMineShipments}
+                incomingShipments={completedIncomingShipments}
+                isLoading={isCompletedLoading}
+                onOpenShipment={(shipment, tab) => navigate(
+                  tab === "incoming"
+                    ? `/user/shipments/incoming/${shipment.id}`
+                    : `/user/shipments/${shipment.id}`,
+                )}
+              />
+            </aside>
+          </div>
         </div>
       </div>
     </MainLayout>
