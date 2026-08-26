@@ -23,7 +23,7 @@ import DetailShipmentPage from "@/features/shipments/pages/DetailShipmentPage";
 import IncomingShipmentDetailPage from "@/features/shipments/pages/IncomingShipmentDetailPage";
 import TrackingShipmentPage from "@/features/shipments/pages/TrackingShipmentPage";
 import TrackingDetailPage from "@/features/shipments/pages/TrackingDetailPage";
-import MyProfile from "@/features/users/pages/MyProfile";
+import UserProfilePageV2 from "@/features/users/pages/UserProfilePageV2";
 import DriverTripsPage from "@/features/driver-trips/pages/DriverTripsPage";
 import DetailDriverTripPage from "@/features/driver-trips/pages/DetailDriverTripsPage";
 import DriverScanPage from "@/features/driver-trips/pages/DriverScanPage";
@@ -49,7 +49,6 @@ import PicCompletedBoxHistoryPage from "@/features/boxes/pages/new/PicCompletedB
 import { NAV_ITEMS_ADMIN } from "@/lib/constants/navAdmin";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
-import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 
 export default function AppRoutes() {
   const { isBootstrapping } = useAuthBootstrap();
@@ -89,7 +88,7 @@ export default function AppRoutes() {
             <Route path="/user/tracking" element={<TrackingShipmentPage />} />
             <Route path="/user/tracking/:id" element={<TrackingDetailPage />} />
 
-            <Route path="/user/me" element={<MyProfile navItems={NAV_ITEMS_USER} />} />
+            <Route path="/user/me" element={<UserProfilePageV2 />} />
 
             <Route path="/user/complaints" element={<ComingSoonPage />} />
             <Route path="/user/complaints/create" element={<ComingSoonPage />} />
@@ -104,7 +103,7 @@ export default function AppRoutes() {
             <Route path="/driver/trips" element={<DriverTripsPage />} />
             <Route path="/driver/trips/:id" element={<DetailDriverTripPage />} />
 
-            <Route path="/driver/me" element={<MyProfile navItems={NAV_ITEMS_DRIVER} />} />
+            <Route path="/driver/me" element={<UserProfilePageV2 navItems={NAV_ITEMS_DRIVER} />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
@@ -124,7 +123,7 @@ export default function AppRoutes() {
             {/* <Route path="/pic/scan" element={<PicScanPage />} />
             <Route path="/pic/scan/run" element={<PicScanExecutePage />} /> */}
 
-            <Route path="/pic/me" element={<MyProfile navItems={NAV_ITEMS_PIC} />} />
+            <Route path="/pic/me" element={<UserProfilePageV2 navItems={NAV_ITEMS_PIC} />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
@@ -135,7 +134,7 @@ export default function AppRoutes() {
             <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
             <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
             <Route path="/admin/boxes" element={<AdminBoxesPage />} />
-            <Route path="/admin/me" element={<MyProfile navItems={NAV_ITEMS_ADMIN} />} />
+            <Route path="/admin/me" element={<UserProfilePageV2 navItems={NAV_ITEMS_ADMIN} />} />
           </Route>
 
           <Route path="/coming-soon" element={<ComingSoonPage />} />

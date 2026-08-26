@@ -226,7 +226,9 @@ export default function useCreateShipmentForm(currentUser) {
         sender_phone: currentUser.phone || null,
         recipient_id: recipient.id,
         recipient_name: recipientPrefix ? `${recipientPrefix} ${recipient.name}` : recipient.name,
-        recipient_alias: recipientPrefix ? `${recipientPrefix} ${recipientAlias}` : recipientAlias || null,
+        recipient_alias: recipientAlias
+          ? [recipientPrefix, recipientAlias].filter(Boolean).join(" ")
+          : null,
         recipient_phone: recipient.phone || null,
         origin_location_id: originLocationId,
         destination_location_id: destination.id,

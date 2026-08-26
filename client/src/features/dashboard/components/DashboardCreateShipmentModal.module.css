@@ -241,6 +241,15 @@
   font-weight: 650;
 }
 
+.searchPrefix {
+  flex: 0 0 auto;
+  padding-right: 0.45rem;
+  border-right: 1px solid #d7e1ed;
+  color: var(--airmail-ink);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
 .searchResults {
   position: absolute;
   top: calc(100% + 6px);
@@ -318,6 +327,10 @@
   margin-top: 1.1rem;
 }
 
+.recipientSection > h2 {
+  margin-bottom: 0.55rem;
+}
+
 .categoryGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -338,8 +351,7 @@
   cursor: pointer;
 }
 
-.categoryCard > input,
-.prefixGrid input {
+.categoryCard > input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -419,38 +431,168 @@
   font-size: 0.68rem;
 }
 
-.prefixGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
+.fieldHint {
+  display: block;
+  margin-top: 0.35rem;
+  color: #8290a3;
+  font-size: 0.62rem;
+}
+
+.recentRecipients {
   margin-top: 0.55rem;
 }
 
-.prefixGrid label {
+.recentRecipientScroller {
   display: flex;
-  min-height: 40px;
+  gap: 0.42rem;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: rgba(30, 95, 191, 0.24) transparent;
+  scrollbar-width: thin;
+}
+
+.recentRecipientScroller > button {
+  display: inline-flex;
+  max-width: 150px;
+  min-height: 26px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  padding: 0.16rem 0.65rem;
+  overflow: hidden;
+  border: 1px solid #d5e0ed;
+  border-radius: 999px;
+  background: #eef3f8;
+  color: var(--airmail-ink);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentRecipientScroller > button:hover,
+.recentRecipientScroller > .recentRecipientSelected {
+  border-color: #9cb5d4;
+  background: #e4eefc;
+  color: var(--airmail-mid);
+}
+
+.aliasFieldLabel {
+  display: flex;
+  flex-direction: column;
   gap: 0.35rem;
-  border: 1px solid #cbd9eb;
-  border-radius: 8px;
+}
+
+.aliasFieldLabel > span:first-child,
+.prefixFieldset > legend {
+  color: var(--airmail-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.aliasLine {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1.5px solid #8794a7;
+  transition: border-color 0.18s ease;
+}
+
+.aliasLine:focus-within {
+  border-color: var(--airmail-mid);
+}
+
+.aliasLine strong {
+  flex: 0 0 auto;
+  color: var(--airmail-ink);
+  font-size: 0.76rem;
+}
+
+.aliasLine input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--airmail-ink);
+  font: 0.76rem "DM Sans", sans-serif;
+}
+
+.prefixFieldset {
+  padding: 0;
+  border: 0;
+}
+
+.prefixFieldset > legend {
+  float: none;
+  width: auto;
+  margin: 0 0 0.45rem;
+}
+
+.prefixRadioList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+}
+
+.prefixRadioList label {
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.55rem;
+  border-radius: 6px;
   color: #65748a;
   font-size: 0.68rem;
   font-weight: 650;
   cursor: pointer;
 }
 
-.prefixGrid .prefixSelected {
-  border-color: var(--airmail-mid);
-  background: #eaf1fb;
+.prefixRadioList label:hover {
+  background: #f4f7fb;
+}
+
+.prefixRadioList input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.prefixRadioList label > span {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border: 1.5px solid #aebdd0;
+  border-radius: 50%;
+}
+
+.prefixRadioList label > span::after {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  content: "";
+}
+
+.prefixRadioList .prefixRadioSelected {
+  background: #edf4fd;
   color: var(--airmail-mid);
 }
 
-.fieldHint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #8290a3;
-  font-size: 0.62rem;
+.prefixRadioList .prefixRadioSelected > span {
+  border-color: var(--airmail-mid);
+}
+
+.prefixRadioList .prefixRadioSelected > span::after {
+  background: var(--airmail-mid);
 }
 
 .textFieldLabel {
@@ -854,11 +996,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .prefixGrid {
-    gap: 0.3rem;
-  }
-
-  .prefixGrid label {
+  .prefixRadioList label {
     font-size: 0.61rem;
   }
 

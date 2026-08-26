@@ -26,6 +26,40 @@ import {
 } from "@/features/shipments/utils/shipmentFormatters";
 import styles from "./DashboardCreateShipmentModal.module.css";
 
+const RECENT_RECIPIENTS_KEY = "spid_recent_shipment_recipients_v1";
+const MAX_RECENT_RECIPIENTS = 8;
+
+function readRecentRecipients() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(RECENT_RECIPIENTS_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function createRecipientHistoryEntry(recipient, destination) {
+  return {
+    id: recipient?.id,
+    name: recipient?.name || "-",
+    phone: recipient?.phone || null,
+    position: recipient?.position || null,
+    defaultLocation: recipient?.defaultLocation || recipient?.default_location || null,
+    destinationId: destination?.id == null ? "" : String(destination.id),
+    destinationName: destination?.name || "",
+    selectedAt: new Date().toISOString(),
+  };
+}
+
+function getShortRecipientName(name) {
+  return String(name || "-")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(" ");
+}
+
 function SearchPicker({
   value,
   onChange,
@@ -33,6 +67,7 @@ function SearchPicker({
   placeholder,
   getSubtitle,
   disabledOptionId,
+  prefix,
 }) {
   const wrapperRef = useRef(null);
   const [keyword, setKeyword] = useState("");
@@ -74,6 +109,7 @@ function SearchPicker({
 
   return (
     <div className={styles.searchPicker} ref={wrapperRef}>
+      {prefix && <span className={styles.searchPrefix}>{prefix}</span>}
       <Search size={16} />
       <input
         type="text"
@@ -310,7 +346,7 @@ function StepOne({ form, onNext, onClose }) {
         }}
       />
 
-      <div className={styles.formSection}>
+      <div className={`${styles.formSection} ${styles.recipientSection}`}>
         <h2>Kategori Pengiriman</h2>
         <div className={styles.categoryGrid}>
           <CategoryCard
@@ -343,11 +379,35 @@ function StepOne({ form, onNext, onClose }) {
 }
 
 function StepTwo({ form, onBack, onNext }) {
+  const [recipientHistory, setRecipientHistory] = useState(readRecentRecipients);
   const prefixOptions = [
-    { value: "Bapak", label: "Bapak", icon: UserRound },
-    { value: "Ibu", label: "Ibu", icon: UserRound },
-    { value: "", label: "Tanpa Sapaan", icon: CheckCircle2 },
+    { value: "Bapak", label: "Bapak" },
+    { value: "Ibu", label: "Ibu" },
+    { value: "", label: "Tanpa Sapaan" },
   ];
+  const recentRecipients = recipientHistory.filter(
+    (item) => item.destinationId === String(form.destination?.id ?? ""),
+  );
+
+  function selectRecipient(recipient, remember = true) {
+    form.setRecipient(recipient);
+    form.clearItems();
+
+    if (!remember || !recipient?.id || !form.destination?.id) return;
+
+    const nextEntry = createRecipientHistoryEntry(recipient, form.destination);
+    const nextHistory = [
+      nextEntry,
+      ...recipientHistory.filter((item) => String(item.id) !== String(recipient.id)),
+    ].slice(0, MAX_RECENT_RECIPIENTS);
+
+    setRecipientHistory(nextHistory);
+    try {
+      window.localStorage.setItem(RECENT_RECIPIENTS_KEY, JSON.stringify(nextHistory));
+    } catch {
+      // Suggestion penerima tetap berfungsi selama modal terbuka jika storage tidak tersedia.
+    }
+  }
 
   return (
     <>
@@ -357,52 +417,66 @@ function StepTwo({ form, onBack, onNext }) {
         shipmentCategory={form.shipmentCategory}
       />
 
-      <div className={styles.formSection}>
-        <h2>Pilih Sapaan</h2>
-        <div className={styles.prefixGrid}>
-          {prefixOptions.map((option) => {
-            const Icon = option.icon;
-            const selected = form.recipientPrefix === option.value;
-            return (
-              <label key={option.label} className={selected ? styles.prefixSelected : ""}>
-                <input
-                  type="radio"
-                  name="modal-prefix"
-                  value={option.value}
-                  checked={selected}
-                  onChange={(event) => form.setRecipientPrefix(event.target.value)}
-                />
-                <Icon size={16} />
-                {option.label}
-              </label>
-            );
-          })}
+      <fieldset className={`${styles.formSection} ${styles.prefixFieldset}`}>
+        <legend>Sapaan Penerima</legend>
+        <div className={styles.prefixRadioList}>
+          {prefixOptions.map((option) => (
+            <label key={option.label} className={form.recipientPrefix === option.value ? styles.prefixRadioSelected : ""}>
+              <input
+                type="radio"
+                name="modal-prefix"
+                value={option.value}
+                checked={form.recipientPrefix === option.value}
+                onChange={(event) => form.setRecipientPrefix(event.target.value)}
+              />
+              <span aria-hidden="true" />
+              {option.label}
+            </label>
+          ))}
         </div>
-      </div>
+      </fieldset>
 
       <div className={styles.formSection}>
         <h2>Pilih Penerima</h2>
         <SearchPicker
           value={form.recipient}
-          onChange={(recipient) => {
-            form.setRecipient(recipient);
-            form.clearItems();
-          }}
+          onChange={selectRecipient}
           searchFn={form.searchUsersByDestination}
           placeholder="Cari penerima di lokasi tujuan..."
           getSubtitle={getUserSubtitle}
+          prefix={form.recipientPrefix}
         />
-        <small className={styles.fieldHint}>Cari berdasarkan nama penerima di lokasi tujuan.</small>
+
+        {recentRecipients.length > 0 && (
+          <div className={styles.recentRecipients}>
+            <div className={styles.recentRecipientScroller}>
+              {recentRecipients.map((recipient) => (
+                <button
+                  key={recipient.id}
+                  type="button"
+                  title={recipient.name}
+                  className={form.recipient?.id === recipient.id ? styles.recentRecipientSelected : ""}
+                  onClick={() => selectRecipient(recipient)}
+                >
+                  {getShortRecipientName(recipient.name)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={styles.formSection}>
-        <label className={styles.textFieldLabel}>
+        <label className={styles.aliasFieldLabel}>
           <span>Nama Panggilan (Opsional)</span>
-          <input
-            value={form.recipientAlias}
-            onChange={(event) => form.setRecipientAlias(event.target.value)}
-            placeholder="Contoh: Pak Budi Manager"
-          />
+          <span className={styles.aliasLine}>
+            {form.recipientPrefix && <strong>{form.recipientPrefix}</strong>}
+            <input
+              value={form.recipientAlias}
+              onChange={(event) => form.setRecipientAlias(event.target.value)}
+              placeholder="Masukkan nama panggilan"
+            />
+          </span>
         </label>
       </div>
 
@@ -438,7 +512,9 @@ function StepThree({ form, onBack }) {
         </div>
 
         <div className={styles.itemsList}>
-          {form.items.length === 0 && <div className={styles.itemsEmpty}>Belum ada item ditambahkan.</div>}
+          {form.items.length === 0 && !form.editingItem && (
+            <div className={styles.itemsEmpty}>Belum ada item ditambahkan.</div>
+          )}
           {form.items.map((item) => (
             <div className={styles.itemRow} key={item.id}>
               <span className={styles.itemThumbnail}>
