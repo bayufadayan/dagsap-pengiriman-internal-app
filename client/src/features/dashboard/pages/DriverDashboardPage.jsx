@@ -84,6 +84,12 @@ function getLocationLabel(location) {
   return codeAndType ? `${location.name || "-"} · ${codeAndType}` : location.name || "-";
 }
 
+function getLocationName(location) {
+  if (typeof location === "string") return location.trim();
+
+  return String(location?.name || location?.location_name || "").trim();
+}
+
 function resolveRows(response) {
   const payload = response?.data ?? response;
   const data = payload?.data ?? payload;
@@ -1384,7 +1390,8 @@ export default function DriverDashboardPage() {
 
       try {
         const profileResponse = await axiosInstance.get("/users/me");
-        const currentProfile = resolveData(profileResponse) || user || null;
+        const profileData = resolveData(profileResponse);
+        const currentProfile = profileData?.user || profileData?.profile || profileData || user || null;
         setProfile(currentProfile);
 
         const tripResponse = await axiosInstance.get("/driver-trips", {
@@ -1456,16 +1463,23 @@ export default function DriverDashboardPage() {
     [trips],
   );
 
-  const driverLocation =
-    profile?.defaultLocation ||
-    profile?.default_location ||
-    profile?.location ||
-    user?.defaultLocation ||
-    user?.default_location ||
-    user?.location ||
-    activeTrips.find((trip) => trip?.fromLocation || trip?.from_location)?.fromLocation ||
-    activeTrips.find((trip) => trip?.from_location)?.from_location;
-  const driverLocationName = driverLocation?.name || profile?.location_name || user?.location_name || "Lokasi belum tersedia";
+  const tripWithOrigin = trips.find(
+    (trip) => trip?.fromLocation || trip?.from_location || trip?.from_location_name || trip?.box?.location,
+  );
+  const driverLocationName =
+    getLocationName(profile?.defaultLocation) ||
+    getLocationName(profile?.default_location) ||
+    getLocationName(profile?.location) ||
+    String(profile?.default_location_name || profile?.location_name || "").trim() ||
+    getLocationName(user?.defaultLocation) ||
+    getLocationName(user?.default_location) ||
+    getLocationName(user?.location) ||
+    String(user?.default_location_name || user?.location_name || "").trim() ||
+    getLocationName(tripWithOrigin?.fromLocation) ||
+    getLocationName(tripWithOrigin?.from_location) ||
+    String(tripWithOrigin?.from_location_name || "").trim() ||
+    getLocationName(tripWithOrigin?.box?.location) ||
+    "Lokasi belum tersedia";
 
   const stats = useMemo(() => {
     const todayTrips = trips.filter((trip) => isToday(trip.created_at) || isToday(trip.departed_at));
