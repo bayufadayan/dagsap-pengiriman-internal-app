@@ -94,7 +94,11 @@ function normalizeIncomingBox(trip) {
     arrived: "arrived",
     completed: "completed",
   };
-  const shipmentEntries = tripStatus === "completed" ? boxShipments : activeShipments;
+  const hasActiveShipments = activeShipments.length > 0;
+  const normalizedStatus = tripStatus === "completed" && hasActiveShipments
+    ? "arrived"
+    : statusMap[tripStatus] || "in_transit";
+  const shipmentEntries = normalizedStatus === "completed" ? boxShipments : activeShipments;
   const origin = trip?.fromLocation?.name || trip?.from_location?.name || box?.location?.name || "Lokasi asal";
   const destination = boxDestination?.name || tripDestination?.name || "Lokasi tujuan";
 
@@ -103,7 +107,7 @@ function normalizeIncomingBox(trip) {
     id: box.id || trip.id,
     code: box.code || trip.code,
     name: typeof box?.name === "string" ? box.name.trim() : "",
-    status: statusMap[tripStatus] || "in_transit",
+    status: normalizedStatus,
     shipmentCount: shipmentEntries.length,
     date: formatDate(box.box_date),
     dateCode: String(box.box_date || "").replaceAll("-", "").slice(2),
@@ -155,7 +159,11 @@ export async function getIncomingBoxGroups(locationId) {
   );
   const trips = statusResults.flat().filter((trip) => {
     if (trip.status !== "completed") return Boolean(trip.box);
-    return Boolean(trip.box) && isSameLocalDate(trip.completed_at || trip.updated_at, today);
+    const boxShipments = trip?.box?.boxShipments || trip?.box?.box_shipments || [];
+    const hasActiveShipments = boxShipments.some((item) => !item?.removed_at);
+    return Boolean(trip.box) && (
+      hasActiveShipments || isSameLocalDate(trip.completed_at || trip.updated_at, today)
+    );
   });
 
   const detailedTrips = await Promise.all(
@@ -189,5 +197,7 @@ export async function getCompletedIncomingBoxes(locationId) {
     }),
   );
 
-  return detailedTrips.map(normalizeIncomingBox);
+  return detailedTrips
+    .map(normalizeIncomingBox)
+    .filter((box) => box.status === "completed");
 }

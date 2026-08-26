@@ -21,6 +21,7 @@ import {
   getDriverTripByIdService,
   departDriverTripService,
   arriveDriverTripService,
+  arriveAndCompleteDriverTripService,
   arriveDriverTripPicLessService,
   unloadDriverTripService,
   completeDriverTripService,
@@ -115,10 +116,15 @@ export const arriveDriverTrip = asyncHandler(async (req, res) => {
   const destiationLocationId = driverTripsData.to_location_id;
   const flowType = await locationFlowTypeCheckService(destiationLocationId);
 
-  const result =
-    flowType === LOCATION_FLOW_TYPE.PIC_LESS || validatedData.complete_trip
-      ? await arriveDriverTripPicLessService(id, req.user, validatedData)
-      : await arriveDriverTripService(id, req.user, validatedData);
+  let result;
+
+  if (flowType === LOCATION_FLOW_TYPE.PIC_LESS) {
+    result = await arriveDriverTripPicLessService(id, req.user, validatedData);
+  } else if (validatedData.complete_trip) {
+    result = await arriveAndCompleteDriverTripService(id, req.user, validatedData);
+  } else {
+    result = await arriveDriverTripService(id, req.user, validatedData);
+  }
 
   return res.status(200).json({
     success: true,
