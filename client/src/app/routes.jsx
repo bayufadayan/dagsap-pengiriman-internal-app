@@ -12,7 +12,7 @@ import LoginPage from "@/features/auth/pages/LoginPage";
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
  
-import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
+import DashboardUserV2 from "@/features/dashboard/pages/DashboardUserV2";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
 // import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
@@ -76,7 +76,7 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
             <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
-            <Route path="/user/dashboard" element={<UserDashboardPage />} />
+            <Route path="/user/dashboard" element={<DashboardUserV2 />} />
 
             <Route path="/user/shipments" element={<UserShipmentsPage />} />
             <Route path="/user/shipments/new" element={<CreateShipmentPage />} />
