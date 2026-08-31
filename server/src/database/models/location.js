@@ -4,7 +4,7 @@ import {
   LOCATION_TYPE,
   LOCATION_FLOW_TYPE,
   PICKUP_ASSIGNMENT_MODE,
-} from '#constants/enums.constants';
+} from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
   class Location extends Model {

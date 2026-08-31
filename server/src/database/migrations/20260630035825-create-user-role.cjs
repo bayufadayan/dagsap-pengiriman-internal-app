@@ -1,6 +1,6 @@
 'use strict';
 
-const { ROLE } = require('#constants/enums.constants');
+const { ROLE } = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {

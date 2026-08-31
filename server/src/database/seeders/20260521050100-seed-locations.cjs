@@ -1,7 +1,7 @@
 'use strict';
 
 const { v4: uuidv4 } = require('uuid');
-const { LOCATION_FLOW_TYPE } = require('#constants/enums.constants');
+const { LOCATION_FLOW_TYPE } = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -15,7 +15,8 @@ module.exports = {
         code: 'STL',
         type: 'factory',
         location_flow_type: LOCATION_FLOW_TYPE.STANDARD,
-        address: 'Leuwinutug, Jl. Olympic Raya No.Kav. H-3, Kawasan Industri, Sentul, Kec. Citeureup, Kabupaten Bogor, Jawa Barat 16810',
+        address:
+          'Leuwinutug, Jl. Olympic Raya No.Kav. H-3, Kawasan Industri, Sentul, Kec. Citeureup, Kabupaten Bogor, Jawa Barat 16810',
         phone: null,
         is_active: true,
         created_at: now,
@@ -51,7 +52,8 @@ module.exports = {
         code: 'GW',
         type: 'office',
         location_flow_type: LOCATION_FLOW_TYPE.PIC_LESS,
-        address: 'Grand Wijaya Center, Jl. Wijaya II Blok F 83 B, RT.6/RW.1, Pulo, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160',
+        address:
+          'Grand Wijaya Center, Jl. Wijaya II Blok F 83 B, RT.6/RW.1, Pulo, Kec. Kby. Baru, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12160',
         phone: null,
         is_active: true,
         created_at: now,

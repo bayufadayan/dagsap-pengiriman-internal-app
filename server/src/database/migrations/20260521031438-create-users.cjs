@@ -1,5 +1,5 @@
 'use strict';
-const { ROLE } = require('#constants/enums.constants');
+const { ROLE } = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -38,7 +38,7 @@ module.exports = {
       },
       phone: {
         type: Sequelize.STRING(30),
-        allowNull: true,  
+        allowNull: true,
       },
       position: {
         type: Sequelize.STRING(100),

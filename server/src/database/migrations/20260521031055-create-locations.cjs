@@ -1,5 +1,9 @@
 'use strict';
-const { LOCATION_TYPE, LOCATION_FLOW_TYPE } = require('#constants/enums.constants');
+const {
+  LOCATION_TYPE,
+  LOCATION_FLOW_TYPE,
+  PICKUP_ASSIGNMENT_MODE,
+} = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -29,6 +33,11 @@ module.exports = {
         type: Sequelize.ENUM(...Object.values(LOCATION_FLOW_TYPE)),
         allowNull: false,
         defaultValue: LOCATION_FLOW_TYPE.STANDARD,
+      },
+      pickup_assignment_mode: {
+        type: Sequelize.ENUM(...Object.values(PICKUP_ASSIGNMENT_MODE)),
+        allowNull: false,
+        defaultValue: PICKUP_ASSIGNMENT_MODE.DRIVER_SELF_SERVICE,
       },
       address: {
         type: Sequelize.TEXT,

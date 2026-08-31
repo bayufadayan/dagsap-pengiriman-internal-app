@@ -1,7 +1,7 @@
 'use strict';
 
 import { Model } from 'sequelize';
-import { ROLE } from '#constants/enums.constants';
+import { ROLE } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
   class UserRole extends Model {
