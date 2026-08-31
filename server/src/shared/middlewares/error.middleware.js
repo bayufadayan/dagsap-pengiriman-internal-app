@@ -1,4 +1,4 @@
-import { AppError } from "#shared/errors/app.error";
+import { AppError } from '#shared/errors/app.error';
 
 export const notFoundHandler = (req, res, next) => {
   next(new AppError('Route not found', 404));
@@ -17,9 +17,7 @@ export const errorHandler = (err, req, res, next) => {
       field: e.path.join('.'),
       message: e.message,
     }));
-  } 
-  // Biarkan err.errors untuk Sequelize
-  else if (err.name === 'SequelizeUniqueConstraintError') {
+  } else if (err.name === 'SequelizeUniqueConstraintError') {
     statusCode = 409;
     message = 'Data already exists';
     data = err.errors.map((e) => ({

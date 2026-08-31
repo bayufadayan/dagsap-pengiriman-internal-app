@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { AppError } from '#errors/app.error';
+import { AppError } from '#shared/errors/app.error';
 
 export const authenticate = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -23,14 +23,17 @@ export const authenticate = (req, res, next) => {
   }
 };
 
-export const authorize = (...allowedRoles) => {
+export const authorize = (allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
       return next(new AppError('Unauthorized - User context not found', 401));
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
-      return next(new AppError('Forbidden - You do not have access to this resource', 403));
+    const userRole = req.user.role;
+    const isAllowed = allowedRoles.includes(userRole);
+
+    if (!isAllowed) {
+      return next(new AppError('Forbidden - You do not have access to this resource', 402));
     }
 
     return next();
