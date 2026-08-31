@@ -57,14 +57,8 @@
   },
   "imports": {
     "#config/*": "./src/config/*.js",
-    "#constants/*": "./src/constants/*.js",
-    "#controllers/*": "./src/controllers/*.js",
     "#database/*": "./src/database/*.js",
-    "#errors/*": "./src/errors/*.js",
-    "#middlewares/*": "./src/middlewares/*.js",
-    "#routes/*": "./src/routes/*.js",
-    "#services/*": "./src/services/*.js",
-    "#utils/*": "./src/utils/*.js",
-    "#validations/*": "./src/validations/*.js"
+    "#modules/*": "./src/modules/*.js",
+    "#shared/*": "./src/shared/*.js"
   }
 }

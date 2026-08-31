@@ -1,178 +1,70 @@
-Nama file → kebab-case
-Nama fungsi / variabel → camelCase
-Nama class → PascalCase
-Nama konstanta tetap → UPPER_SNAKE_CASE
+### Standar Penamaan
 
-# Backend API - Dagsap JNT Internal App
+| Jenis | Format | Contoh |
+|---|---|---|
+| Nama file | **kebab-case** | `shipment-service.js` |
+| Nama func/var | **camelCase** | `getShipmentById` |
+| Nama class | **PascalCase** | `AppError` |
+| Nama constant | **UPPER_SNAKE_CASE** | `SHIPMENT_STATUS` |
 
-REST API Backend untuk aplikasi Dagsap JNT Internal menggunakan Express.js, Sequelize, dan MySQL.
+---
+### Perintah berguna untuk efektifitas
+1. Cek Unused Dependency: *`npx depcheck`*
+2. Cek Outdated Dependency: *`npm outdated`*
+3. Go to definition *`F12`*
+4. Cari tempat fungsi dipakai *`Shift + F12`*
+5. Bandigin sebelum commit *`git diff`*
 
-## 🏗️ Struktur Project
+### Extentions yang membantu
+1. Cek Jumlah Line Code: *`VS Code Counter (Kentaro Ushiyama)`*
+2. Cek Folder Tree: *`file-tree-generator (Shinotatwu-DS)`*
+3. Copy file/folder ke Prompt: *`Files2Prompt (Thomas McKanna)`*
+4. Share Workspace: *`Live Share (Microsoft)`*
 
-```
-src/
-├── app.js              # Express app configuration
-├── config/             # Database & environment configuration
-├── constants/          # Application constants
-├── controllers/        # Request handlers
-├── database/           # Models, migrations, seeders
-├── middlewares/        # Express middlewares
-├── routes/             # API routes
-├── services/           # Business logic
-├── utils/              # Helper utilities
-├── validations/        # Input validation
-└── tests/              # Test files
-public/                 # Static files & uploads
-```
+### Commit message (Conventional Commit)
+`type(scope): description`
 
-## 🚀 Installation
+| Type | Kegunaan | Contoh |
+|---|---|---|
+| `feat` | Menambah fitur baru | `feat(auth): add switch role` |
+| `fix` | Memperbaiki bug | `fix(shipment): prevent duplicate tracking` |
+| `refactor` | Refactor tanpa mengubah behavior | `refactor(box): move query to repository` |
+| `chore` | Maintenance / dependency / config | `chore: update dependencies` |
+| `docs` | Perubahan dokumentasi | `docs: add backend architecture guide` |
+| `style` | Format code tanpa mengubah logic | `style: format shipment module` |
+| `test` | Menambah / memperbaiki test | `test(auth): add login service test` |
 
-```bash
-# Install dependencies
-npm install
+#### Aturan Commit
+1. Gunakan huruf kecil pada `type` dan `scope`.
+2. Description singkat dan jelas.
+3. Tidak perlu titik di akhir commit.
+4. Satu commit sebaiknya mewakili **satu perubahan logis**.
+5. `scope` opsional jika perubahan bersifat global.
 
-# Setup environment
-cp .env.example .env
+### Nama Branch
 
-# Edit .env dengan konfigurasi database Anda
-nano .env
-```
+| Type | Kegunaan | Contoh |
+|---|---|---|
+| `master` | Branch utama pengembangan / integrasi code |
+| `production` | Branch yang selalu digunakan untuk versi website production |
+| `archive/` | Menyimpan versi / implementasi lama sebelum ditinggalkan |
+| `bugfix/` | Perbaikan bug / behavior yang salah / maintenance |
+| `exp/` | Eksperimen / proof of concept yang belum pasti dipakai | 
+| `feature/` | Fitur / Flow / Concept baru |
+| `refactor/` | Refactor code tanpa mengubah tujuan utama fitur | 
+| `release/` | Persiapan versi yang akan dirilis |
 
-## 📋 Scripts
+### Versi Aplikasi Naming
 
-```bash
-# Development
-npm run dev              # Start with nodemon (auto-restart)
+***Tidak memakai Semantic Versioning***
 
-# Production
-npm start                # Run production server
+Format:
 
-# Testing & Quality
-npm test                 # Run tests with coverage
-npm run format           # Format code with Prettier
-```
+`v1.2026.08-FE2.BE1`
 
-## 🗄️ Database Setup
-
-```bash
-# Create database (based on .env DB_NAME)
-npx sequelize-cli db:create
-
-# Run migrations
-npx sequelize-cli db:migrate
-
-# Seed database (optional)
-npx sequelize-cli db:seed:all
-
-# Create new migration
-npx sequelize-cli migration:generate --name migration_name
-
-# Create new model
-npx sequelize-cli model:generate --name User --attributes firstName:string,lastName:string
-```
-
-## 🔑 Environment Variables
-
-Lihat `.env.example` untuk semua variable yang tersedia.
-
-## 🛣️ API Routes
-
-- `GET /api/health` - Health check
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
-- `POST /api/auth/refresh` - Refresh JWT token
-- `POST /api/auth/logout` - User logout
-- `POST /api/auth/change-password` - Change password
-- `POST /api/auth/forgot-password` - Request password reset
-
-## 🔐 Authentication
-
-Aplikasi menggunakan JWT (JSON Web Tokens) untuk autentikasi.
-
-- Token disimpan di header: `Authorization: Bearer <token>`
-- Token expiry configurable via `.env`
-
-## 📁 Public Folder (Uploads)
-
-Folder `public/uploads/` digunakan untuk menyimpan file yang diupload pengguna:
-
-```
-public/
-└── uploads/
-    ├── bucket_1/       # Bucket untuk jenis file tertentu
-    ├── bucket_2/
-    └── ...
-```
-
-## 🧪 Testing
-
-```bash
-npm test
-```
-
-Test coverage dilaporkan di folder `coverage/`
-
-## 🎨 Code Style
-
-Project menggunakan:
-
-- **Prettier** - Code formatter
-- **ESLint** - Code linter
-
-```bash
-npm run format           # Format code
-```
-
-## 📦 Dependencies
-
-### Production
-
-- **express** - Web framework
-- **sequelize** - ORM untuk MySQL
-- **mysql2** - MySQL driver
-- **jsonwebtoken** - JWT authentication
-- **bcryptjs** - Password hashing
-- **dotenv** - Environment variables
-- **cors** - CORS middleware
-- **helmet** - Security headers
-- **morgan** - HTTP logging
-- **zod** - Schema validation
-
-### Development
-
-- **nodemon** - Auto-restart during development
-- **eslint** - Code linting
-- **prettier** - Code formatting
-- **jest** - Testing framework
-- **sequelize-cli** - Database migrations
-
-## 🚨 Troubleshooting
-
-### Database Connection Error
-
-- Pastikan MySQL server running
-- Periksa konfigurasi di `.env` (DB_HOST, DB_USER, DB_PASSWORD, DB_NAME)
-- Pastikan database sudah dibuat: `npx sequelize-cli db:create`
-
-### Port Sudah Digunakan
-
-- Change `PORT` in `.env` file
-- Atau kill process yang menggunakan port tersebut
-
-### Migration Issues
-
-- Reset database: `npx sequelize-cli db:migrate:undo:all`
-- Kemudian jalankan lagi: `npx sequelize-cli db:migrate`
-
-## 📝 Notes
-
-- Pastikan menggunakan Node.js 16+ untuk ES Module support
-- Database migrations harus dijalankan sebelum menjalankan aplikasi di environment baru
-- JWT secret key harus di-set di `.env` untuk production
-
-## 📚 Resources
-
-- [Express Documentation](https://expressjs.com/)
-- [Sequelize Documentation](https://sequelize.org/)
-- [JWT Documentation](https://jwt.io/)
-- [Zod Validation](https://zod.dev/)
+| Bagian    | Arti                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------- |
+| `1`       | Major version aplikasi                                                                   |
+| `2026.08` | Periode rilis / update / deploy                                                          |
+| `FE2`     | Frontend yang di-deploy ke staging / production untuk ke-x kalinya pada periode tersebut |
+| `BE1`     | Backend yang di-deploy ke staging / production untuk ke-x kalinya pada periode tersebut  |

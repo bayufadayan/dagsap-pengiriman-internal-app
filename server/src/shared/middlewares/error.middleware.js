@@ -1,4 +1,4 @@
-import { AppError } from '#errors/app.error';
+import { AppError } from "#shared/errors/app.error";
 
 export const notFoundHandler = (req, res, next) => {
   next(new AppError('Route not found', 404));
