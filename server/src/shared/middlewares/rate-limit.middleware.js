@@ -1,14 +1,13 @@
-import { rateLimit } from 'express-rate-limit';
+import rateLimit from 'express-rate-limit';
 
-export const authLimiter = rateLimit({
+export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  limit: 20,
   standardHeaders: true,
-  legacyHeaders: false,
-
+  legacyHeaders: true,
   message: {
     success: false,
-    message: 'Too many login attempts, please try again later.',
-    data: null, 
+    message: 'Terlalu banyak percobaan login, silakan coba lagi nanti.',
+    data: null,
   },
 });

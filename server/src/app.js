@@ -1,12 +1,16 @@
+import { corsOptions } from '#config/cors.config';
+import sequelize from '#config/db.config';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
-import cors from 'cors';
-import morgan from 'morgan';
 import helmet from 'helmet';
-import cookieParser from 'cookie-parser';
-import sequelize from '#config/db.config';
-import { corsOptions } from '#config/cors.config';
-import { errorHandler, notFoundHandler } from '#shared/middlewares/error.middleware';
+import morgan from 'morgan';
+import {
+  errorHandler,
+  notFoundHandler,
+} from '#shared/middlewares/error.middleware';
+import authRoutes from '#modules/auth/auth.route';
 
 dotenv.config();
 const app = express();
@@ -48,6 +52,8 @@ app.get('/ping', (req, res) => {
   });
 });
 
+app.use('/api/auth', authRoutes);
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -58,12 +64,12 @@ const startServer = async () => {
     console.log('Database connected sucessfully');
 
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`)
+      console.log(`Server running on http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error('Database connection failed:', error)
+    console.error('Database connection failed:', error);
     process.exit(1);
   }
-}
+};
 
 startServer();

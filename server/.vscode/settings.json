@@ -3,7 +3,9 @@
     "prettier.requireConfig": true,
     "editor.formatOnSave": true,
     "[javascript]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
     },
     "[javascriptreact]": {
         "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -24,5 +26,4 @@
         "**/node_modules": true
     },
     "tailwindCSS.validate": false,
-    "postman.settings.dotenv-detection-notification-visibility": false
 }
