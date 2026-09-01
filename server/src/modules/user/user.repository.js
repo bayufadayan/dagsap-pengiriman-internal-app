@@ -12,3 +12,9 @@ export const findByIdentifier = async (identifier) => {
 
   return user;
 };
+
+export const findById = async (id) => {
+  const user = await User.findByPk(id);
+
+  return user;
+};

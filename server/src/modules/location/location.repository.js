@@ -3,7 +3,7 @@ import db from '#database/models/index';
 const { Location } = db;
 
 /**
- * @param {number} id
+ * @param {string} id
  * @param {import('sequelize').FindOptions} [options={}]
  */
 export const findById = async (id, options = {}) => {
