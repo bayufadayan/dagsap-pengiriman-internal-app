@@ -1,13 +1,13 @@
 import bcrypt from 'bcryptjs';
 import { AppError } from '#shared/errors/app.error';
-import {
-  generateAccessToken,
-  generateRefreshToken,
-  verifyRefreshToken,
-} from '#shared/utils/jwt';
-import * as locationRepository from '#modules/location/location.repository';
+import { verifyRefreshToken } from '#shared/utils/jwt';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
 import * as userRepository from '#modules/user/user.repository';
+import {
+  buildAuthSession,
+  buildUserInfo,
+  getUserRolesAndLocation,
+} from './auth.helper.js';
 
 export const loginService = async ({ identifier, password }) => {
   const user = await userRepository.findByIdentifier(identifier);
@@ -21,33 +21,14 @@ export const loginService = async ({ identifier, password }) => {
     throw new AppError('Email atau NIK Karyawan atau password salah', 401);
   }
 
-  const [userLocation, userRoles] = await Promise.all([
-    locationRepository.findById(user.default_location_id, {
-      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
-    }),
-    userRoleRepository.findByUserId(user.id),
-  ]);
+  const { roles, location } = await getUserRolesAndLocation(user);
+  const userInfo = buildUserInfo(user, {
+    roles,
+    location,
+    activeRole: user.role,
+  });
 
-  const additionalRoles = userRoles.map((item) => item.role);
-  const roles = [...new Set([user.role, ...additionalRoles])];
-
-  const userInfo = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    employee_id: user.employee_id,
-    role: user.role,
-    roles: roles,
-    phone: user.phone,
-    position: user.position,
-    location: userLocation,
-  };
-
-  return {
-    accessToken: generateAccessToken(userInfo),
-    refreshToken: generateRefreshToken(userInfo),
-    user: userInfo,
-  };
+  return buildAuthSession(userInfo);
 };
 
 export const refreshSessionService = async (token) => {
@@ -75,33 +56,11 @@ export const refreshSessionService = async (token) => {
     throw new AppError('Akun tidak aktif', 403);
   }
 
-  const [userLocation, userRoles] = await Promise.all([
-    locationRepository.findById(user.default_location_id, {
-      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
-    }),
-    userRoleRepository.findByUserId(user.id),
-  ]);
+  const { roles, location } = await getUserRolesAndLocation(user);
+  const activeRole = roles.includes(decode.role) ? decode.role : user.role;
+  const userInfo = buildUserInfo(user, { roles, location, activeRole });
 
-  const additionalRoles = userRoles.map((item) => item.role);
-  const roles = [...new Set([user.role, ...additionalRoles])];
-
-  const userInfo = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    employee_id: user.employee_id,
-    role: roles.includes(decode.role) ? decode.role : user.role,
-    roles: roles,
-    phone: user.phone,
-    position: user.position,
-    location: userLocation,
-  };
-
-  return {
-    accessToken: generateAccessToken(userInfo),
-    refreshToken: generateRefreshToken(userInfo),
-    user: userInfo,
-  };
+  return buildAuthSession(userInfo);
 };
 
 export const registerService = async ({
@@ -114,15 +73,20 @@ export const registerService = async ({
   position,
   default_location_id,
 }) => {
-  if (email) {
-    const isEmailExist = await userRepository.findByIdentifier(email);
-    if (isEmailExist) {
-      throw new AppError('Email sudah terdaftar', 409);
-    }
-  }
+  const checkEmailPromise = email
+    ? userRepository.findByIdentifier(email)
+    : null;
+  const checkEmployeeIdPromise = userRepository.findByIdentifier(employee_id);
 
-  const isEmployeeIdUnique = await userRepository.findByIdentifier(employee_id);
-  if (isEmployeeIdUnique) {
+  const [existingEmail, existingEmployeeId] = await Promise.all([
+    checkEmailPromise,
+    checkEmployeeIdPromise,
+  ]);
+
+  if (existingEmail) {
+    throw new AppError('Email sudah terdaftar', 409);
+  }
+  if (existingEmployeeId) {
     throw new AppError('NIK Karyawan sudah terdaftar', 409);
   }
 
@@ -169,36 +133,16 @@ export const switchRoleService = async ({ userId, role }) => {
     throw new AppError('Akun tidak aktif', 403);
   }
 
-  const userRoles = await userRoleRepository.findByUserId(userId);
-  const additionalRoles = userRoles.map((item) => item.role);
-  const roles = [...new Set([user.role, ...additionalRoles])];
-
+  const { roles, location } = await getUserRolesAndLocation(user);
   if (!roles.includes(requestedRole)) {
     throw new AppError('Role tidak tersedia untuk akun ini', 403);
   }
 
-  const userLocation = await locationRepository.findById(
-    user.default_location_id,
-    {
-      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
-    }
-  );
+  const userInfo = buildUserInfo(user, {
+    roles,
+    location,
+    activeRole: requestedRole,
+  });
 
-  const userInfo = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    employee_id: user.employee_id,
-    role: requestedRole,
-    roles: roles,
-    phone: user.phone,
-    position: user.position,
-    location: userLocation,
-  };
-
-  return {
-    accessToken: generateAccessToken(userInfo),
-    refreshToken: generateRefreshToken(userInfo),
-    user: userInfo,
-  };
+  return buildAuthSession(userInfo);
 };

@@ -1,4 +1,5 @@
 import { asyncHandler } from '#shared/utils/async-handler';
+import { setRefreshTokenCookie } from './auth.helper.js';
 import {
   loginService,
   refreshSessionService,
@@ -15,12 +16,7 @@ export const loginController = asyncHandler(async (req, res) => {
   const validatedData = loginSchema.parse(req.body);
   const { accessToken, refreshToken, user } = await loginService(validatedData);
 
-  res.cookie('refreshToken', refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setRefreshTokenCookie(res, refreshToken);
 
   return res.status(200).json({
     success: true,
@@ -40,12 +36,7 @@ export const refreshSessionController = asyncHandler(async (req, res) => {
     user,
   } = await refreshSessionService(refreshToken);
 
-  res.cookie('refreshToken', newRefreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setRefreshTokenCookie(res, newRefreshToken);
 
   return res.status(200).json({
     success: true,
@@ -77,12 +68,7 @@ export const switchRoleController = asyncHandler(async (req, res) => {
     role,
   });
 
-  res.cookie('refreshToken', refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setRefreshTokenCookie(res, refreshToken);
 
   return res.status(200).json({
     success: true,
