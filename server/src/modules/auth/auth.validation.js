@@ -1,10 +1,39 @@
 import z from 'zod';
+import { ROLE } from '#shared/constants/enum.constants';
 
 export const loginSchema = z.object({
   identifier: z
-    .string({ required_error: 'Email atau ID Pegawai wajib diisi' })
-    .min(1, 'Email atau ID Pegawai tidak boleh kosong'),
+    .string({ required_error: 'Email atau NIK Karyawan wajib diisi' })
+    .min(1, 'Email atau NIK Karyawan tidak boleh kosong'),
   password: z
     .string({ required_error: 'Password wajib diisi' })
     .min(1, 'Password tidak boleh kosong'),
+});
+
+export const registerSchema = z.object({
+  employee_id: z.string({ required_error: 'NIK Karyawan wajib diisi' }),
+  name: z
+    .string({ required_error: 'Nama lengkap wajib diisi' })
+    .min(3, 'Nama lengkap minimal 3 karakter')
+    .max(150, 'Nama lengkap maksimal 150 karakter'),
+  email: z
+    .string({ required_error: 'Email wajib diisi' })
+    .email('Format email tidak valid')
+    .optional(),
+  password: z
+    .string({ required_error: 'Password wajib diisi' })
+    .min(6, 'Password minimal 6 karakter'),
+  role: z
+    .enum([ROLE.USER, ROLE.DRIVER, ROLE.PIC, ROLE.SUPER_ADMIN])
+    .default(ROLE.USER),
+  phone: z.string().max(30, 'Nomor telepon maksimal 30 karakter').optional(),
+  position: z.string().optional(),
+  default_location_id: z.string().optional(),
+});
+
+export const switchRoleSchema = z.object({
+  role: z
+    .string({ required_error: 'Role wajib diisi' })
+    .trim()
+    .min(1, 'Role tidak boleh kosong'),
 });

@@ -10,3 +10,12 @@ export const findByUserId = async (userId) => {
 
   return roles;
 };
+
+export const create = async ({ userId, role }) => {
+  const roles = await UserRole.create({
+    user_id: userId,
+    role: role,
+  });
+
+  return roles;
+};
