@@ -9,16 +9,18 @@ export const loginService = async ({ identifier, password }) => {
   const user = await findUserByIdentifier(identifier);
 
   if (!user) {
-    throw new AppError('Invalid email/employee_id or password', 401);
+    throw new AppError('NIK Pegawai atau password salah', 401);
   }
 
   const isPasswordMatch = await bcrypt.compare(password, user.password);
   if (!isPasswordMatch) {
-    throw new AppError('Invalid email/employee_id or password', 401);
+    throw new AppError('NIK Pegawai atau password salah', 401);
   }
 
   const [userLocation, userRoles] = await Promise.all([
-    findLocationById(user.default_location_id),
+    findLocationById(user.default_location_id, {
+      attributes: ['id', 'name', 'code', 'pickup_assignment_mode'],
+    }),
     findRolesByUserId(user.id),
   ]);
   const additionalRoles = userRoles.map((item) => item.role);

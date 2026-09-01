@@ -15,7 +15,7 @@ export const loginController = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: 'Login successful',
+    message: 'Login berhasil',
     data: {
       accessToken,
       user,
