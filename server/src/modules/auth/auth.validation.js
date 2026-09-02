@@ -50,8 +50,8 @@ export const changePasswordSchema = z.object({
 export const forgotPasswordSchema = z.object({
   email: z
     .string({ required_error: 'Email wajib diisi' })
-    .email('Format email tidak valid')
-    .optional(),
+    .min(1, 'Email tidak boleh kosong')
+    .email('Format email tidak valid'),
 });
 
 export const resetPasswordSchema = z.object({

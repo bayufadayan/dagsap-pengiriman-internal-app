@@ -174,7 +174,7 @@ export const changePasswordService = async ({
 };
 
 export const forgotPasswordService = async ({ email }) => {
-  const user = userRepository.findByEmail(email);
+  const user = await userRepository.findByEmail(email);
   if (!user) {
     throw new AppError('Email tidak ditemukan', 404);
   }
@@ -191,7 +191,7 @@ export const forgotPasswordService = async ({ email }) => {
   const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
   const message = `
     <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #333;">
-      <h2>Halo ${user.fullname},</h2>
+      <h2>Halo ${user.name},</h2>
       <p>Kamu baru saja meminta instruksi untuk mereset password akunmu.</p>
       <p>Silakan klik tombol di bawah ini untuk membuat password baru:</p>
       <a href="${resetUrl}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Reset Password</a>
@@ -201,7 +201,7 @@ export const forgotPasswordService = async ({ email }) => {
   `;
 
   await sendMail({
-    email: user.emal,
+    email: user.email,
     subject: 'Reset Password - Sistem Pengiriman Internal Dagsap',
     message: message,
   });
@@ -210,18 +210,18 @@ export const forgotPasswordService = async ({ email }) => {
 };
 
 export const resetPasswordService = async ({ token, newPassword }) => {
-  const user = userRepository.findByResetToken(token);
+  const user = await userRepository.findByResetToken(token);
   if (!user) {
     throw new AppError('Token tidak valid atau sudah kedaluwarsa', 400);
   }
 
   const newHashedPassword = await bcrypt.hash(newPassword, 10);
-  const isResetSucces = await userRepository.resetPasswordWithToken(
+  const isResetSuccess = await userRepository.resetPasswordWithToken(
     user.id,
     newHashedPassword
   );
 
-  if (!isResetSucces) {
+  if (!isResetSuccess) {
     throw new AppError('Gagal memperbarui password', 500);
   }
 
