@@ -30,6 +30,15 @@ body,
     font-family: 'DM Sans', 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/*
+ * Skala tipografi operasional untuk User, Driver, dan PIC.
+ * Komponen memakai satuan rem, sehingga satu pengaturan ini menjaga ukuran
+ * teks dan hierarki visual tetap konsisten di seluruh halaman ketiga role.
+ */
+html.operational-role-typography {
+    font-size: 112.5%;
+}
+
 #root {
     display: flex;
     flex-direction: column;

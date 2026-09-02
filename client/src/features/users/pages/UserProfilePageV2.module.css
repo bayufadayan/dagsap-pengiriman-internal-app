@@ -231,6 +231,34 @@
   white-space: nowrap;
 }
 
+.roleDetailControl {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.roleDetailControl button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.6rem;
+  border: 1px solid #b9cce4;
+  border-radius: 7px;
+  background: #eef4fc;
+  color: var(--airmail-mid);
+  font-size: 0.64rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.roleDetailControl button:hover {
+  border-color: var(--airmail-mid);
+  background: #e4eefb;
+}
+
 .locationCard {
   padding-bottom: 0.9rem;
 }
@@ -528,6 +556,75 @@
   line-height: 1.5;
 }
 
+.roleOptionList {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.roleOptionList > button {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cfdae9;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--airmail-ink);
+  text-align: left;
+}
+
+.roleOptionList > button:hover {
+  border-color: #8ca9cd;
+  background: #f7faff;
+}
+
+.roleOptionList > button > span:first-child {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 8px;
+  background: #eef4fc;
+  color: var(--airmail-mid);
+}
+
+.roleOptionList > button > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.roleOptionList strong {
+  font-size: 0.75rem;
+}
+
+.roleOptionList small {
+  color: #748196;
+  font-size: 0.62rem;
+}
+
+.roleOptionList i {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #cbd8e8;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.roleOptionList > .roleOptionSelected {
+  border-color: var(--airmail-mid);
+  background: #f2f7fd;
+}
+
+.roleOptionList > .roleOptionSelected i {
+  border-color: var(--airmail-mid);
+  background: var(--airmail-mid);
+}
+
 .modalActions {
   display: flex;
   justify-content: flex-end;
@@ -615,6 +712,19 @@
 
   .identityActions .logoutButton {
     grid-column: 1 / -1;
+  }
+
+  .roleDetailRow {
+    min-height: auto;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-block: 0.6rem;
+  }
+
+  .roleDetailControl {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 

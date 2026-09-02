@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeftRight,
   Building2,
+  Check,
   Edit3,
   Eye,
   EyeOff,
@@ -310,20 +312,87 @@ function DetailRow({ label, value }) {
   );
 }
 
+function RoleSwitchModal({ roles, currentRole, isSaving, apiError, onClose, onSave }) {
+  const [selectedRole, setSelectedRole] = useState(currentRole);
+
+  return (
+    <ModalShell
+      title="Ganti Role"
+      description="Pilih role yang ingin digunakan untuk melanjutkan pekerjaan."
+      onClose={onClose}
+      disabled={isSaving}
+      width="480px"
+    >
+      <div className={styles.modalBody}>
+        {apiError && <div className={styles.formError}>{apiError}</div>}
+
+        <div className={styles.roleOptionList}>
+          {roles.map((role) => {
+            const isSelected = selectedRole === role;
+            const isCurrent = currentRole === role;
+
+            return (
+              <button
+                key={role}
+                type="button"
+                className={isSelected ? styles.roleOptionSelected : ""}
+                aria-pressed={isSelected}
+                disabled={isSaving}
+                onClick={() => setSelectedRole(role)}
+              >
+                <span><ShieldCheck size={18} /></span>
+                <span>
+                  <strong>{getRoleLabel(role)}</strong>
+                  <small>{isCurrent ? "Sedang digunakan" : "Gunakan role ini"}</small>
+                </span>
+                <i>{isSelected && <Check size={15} />}</i>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={styles.modalActions}>
+          <button type="button" onClick={onClose} disabled={isSaving}>Batal</button>
+          <button
+            type="button"
+            className={styles.primaryButton}
+            disabled={isSaving || !selectedRole || selectedRole === currentRole}
+            onClick={() => onSave(selectedRole)}
+          >
+            {isSaving ? <Loader2 className="spin" size={15} /> : <ArrowLeftRight size={15} />}
+            {isSaving ? "Memproses..." : "Ganti Role"}
+          </button>
+        </div>
+      </div>
+    </ModalShell>
+  );
+}
+
 export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
   const updateProfileStore = useAuthStore((state) => state.updateProfile);
+  const authUser = useAuthStore((state) => state.user);
+  const setAuth = useAuthStore((state) => state.setAuth);
   const profileQuery = useMyProfileQuery({ retry: false });
   const logoutMutation = useLogoutMutation();
   const profile = resolveProfile(profileQuery.data);
   const initials = useMemo(() => getInitials(profile?.name), [profile?.name]);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
+  const [isRoleOpen, setIsRoleOpen] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isSwitchingRole, setIsSwitchingRole] = useState(false);
   const [editError, setEditError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [roleError, setRoleError] = useState("");
   const [toast, setToast] = useState(null);
+  const activeRole = authUser?.role || profile?.role;
+  const assignedRoles = useMemo(
+    () => [...new Set([activeRole, ...(authUser?.roles || []), ...(profile?.roles || [])].filter(Boolean))],
+    [activeRole, authUser?.roles, profile?.roles],
+  );
+  const hasMultipleRoles = assignedRoles.length > 1;
 
   useEffect(() => {
     if (!toast?.message) return undefined;
@@ -361,6 +430,28 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
       setPasswordError(getApiMessage(error, "Gagal mengubah password."));
     } finally {
       setIsChangingPassword(false);
+    }
+  }
+
+  async function switchRole(role) {
+    if (!role || role === activeRole) return;
+
+    setIsSwitchingRole(true);
+    setRoleError("");
+
+    try {
+      const response = await axiosInstance.post("/auth/switch-role", { role });
+      const nextAuth = response?.data?.data;
+
+      if (!nextAuth?.accessToken || !nextAuth?.user) {
+        throw new Error("Data role baru tidak lengkap.");
+      }
+
+      setAuth({ accessToken: nextAuth.accessToken, user: nextAuth.user });
+      window.location.href = "/";
+    } catch (error) {
+      setRoleError(getApiMessage(error, "Gagal mengganti role."));
+      setIsSwitchingRole(false);
     }
   }
 
@@ -406,7 +497,7 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
                     </span>
                   </div>
                   <p>ID Karyawan: <strong>{safeText(profile.employee_id)}</strong></p>
-                  <p>{safeText(profile.position)} <i>·</i> {getRoleLabel(profile.role)}</p>
+                  <p>{safeText(profile.position)} <i>·</i> {getRoleLabel(activeRole)}</p>
                 </div>
               </div>
 
@@ -441,7 +532,21 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
                 <DetailRow label="ID Karyawan" value={profile.employee_id} />
                 <DetailRow label="Email" value={profile.email} />
                 <DetailRow label="No. HP" value={profile.phone} />
-                <DetailRow label="Role" value={getRoleLabel(profile.role)} />
+                <div className={`${styles.detailRow} ${styles.roleDetailRow}`}>
+                  <span>Role Aktif</span>
+                  <div className={styles.roleDetailControl}>
+                    <strong>{getRoleLabel(activeRole)}</strong>
+                    {hasMultipleRoles && (
+                      <button type="button" onClick={() => {
+                        setRoleError("");
+                        setIsRoleOpen(true);
+                      }}>
+                        <ArrowLeftRight size={14} />
+                        Ganti Role
+                      </button>
+                    )}
+                  </div>
+                </div>
                 <DetailRow label="Posisi" value={profile.position} />
               </div>
             </section>
@@ -488,6 +593,17 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
           apiError={passwordError}
           onClose={() => !isChangingPassword && setIsPasswordOpen(false)}
           onSave={changePassword}
+        />
+      )}
+
+      {isRoleOpen && hasMultipleRoles && (
+        <RoleSwitchModal
+          roles={assignedRoles}
+          currentRole={activeRole}
+          isSaving={isSwitchingRole}
+          apiError={roleError}
+          onClose={() => !isSwitchingRole && setIsRoleOpen(false)}
+          onSave={switchRole}
         />
       )}
 

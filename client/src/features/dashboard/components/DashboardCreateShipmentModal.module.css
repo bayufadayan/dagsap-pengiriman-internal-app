@@ -86,7 +86,7 @@
 .stepIntro h2,
 .formSection h2,
 .itemsHeading h2 {
-  margin: 0 0 0.15rem;
+  margin: 0 0 0.5rem;
   color: var(--airmail-ink);
   font-family: "Figtree", sans-serif;
   font-size: 0.95rem;
@@ -102,9 +102,10 @@
 
 .routePicker {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 0.65rem;
-  padding: 0.9rem;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 1rem;
   border: 1px solid #cbd9eb;
   border-radius: 12px;
   background: #fff;
@@ -115,13 +116,13 @@
   display: flex;
   align-items: center;
   flex-direction: column;
-  padding: 0.15rem 0;
+  padding: 0.2rem 0;
 }
 
 .routeRail span {
   display: grid;
-  width: 25px;
-  height: 25px;
+  width: 27px;
+  height: 27px;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
@@ -149,21 +150,31 @@
 
 .routeRail i {
   width: 2px;
-  min-height: 45px;
+  min-height: 52px;
   flex: 1;
   background: #d8e1ec;
 }
 
 .routeFields {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
 }
 
 .routeFieldRow {
   display: flex;
-  min-height: 55px;
+  min-height: 58px;
   align-items: center;
   justify-content: space-between;
   gap: 0.7rem;
+}
+
+.routeFieldRow:first-child {
+  padding-bottom: 0.65rem;
+}
+
+.routeFieldRow:last-child {
+  padding-top: 0.65rem;
 }
 
 .routeFieldRow > div {
@@ -173,7 +184,7 @@
 
 .routeFieldRow > div > span {
   display: block;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.28rem;
   color: #748196;
   font-size: 0.62rem;
 }
@@ -183,6 +194,7 @@
   overflow: hidden;
   color: var(--airmail-ink);
   font-size: 0.82rem;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -201,7 +213,7 @@
 
 .routeDivider {
   height: 1px;
-  background: #dce5f0;
+  background: #e1e8f1;
 }
 
 .searchPicker {
@@ -224,10 +236,18 @@
 
 .routeFieldRow .searchPicker {
   min-height: 38px;
-  padding-left: 0;
-  border: 0;
-  border-radius: 0;
+  margin-top: 0.05rem;
+  padding: 0 0.6rem;
+  border: 1px solid #dce5f0;
+  border-radius: 7px;
+  background: #f8fbff;
   box-shadow: none;
+}
+
+.routeFieldRow .searchPicker:focus-within {
+  border-color: var(--airmail-mid);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(30, 95, 191, 0.1);
 }
 
 .searchPicker input {
@@ -772,6 +792,10 @@
   margin-top: 0.7rem;
 }
 
+.itemEditorGridCompact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .itemPhoto {
   position: relative;
   display: grid;
@@ -787,6 +811,38 @@
 
 .itemPhoto input {
   display: none;
+}
+
+.itemPhotoButton {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 38px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  border: 1px dashed var(--airmail-mid);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--airmail-mid);
+  cursor: pointer;
+}
+
+.itemPhotoButton input {
+  display: none;
+}
+
+.itemPhotoButton > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.63rem;
+  font-weight: 700;
+}
+
+.itemPhotoButton small {
+  color: #748196;
+  font-size: 0.56rem;
+  font-weight: 600;
 }
 
 .itemPhoto > span {

@@ -111,6 +111,7 @@ function ShipmentVisual({ shipment }) {
 function ShipmentCard({ shipment, direction, onOpen }) {
   const statusMeta = getStatusMeta(shipment?.status);
   const StatusIcon = statusMeta.icon;
+  const isCompleted = statusMeta.variant === "done";
   const originName = getLocationName(shipment?.origin_location || shipment?.originLocation);
   const destinationName = getLocationName(
     shipment?.destination_location || shipment?.destinationLocation,
@@ -121,7 +122,11 @@ function ShipmentCard({ shipment, direction, onOpen }) {
     : shipment?.recipient_name;
 
   return (
-    <button type="button" className={styles.shipmentCard} onClick={onOpen}>
+    <button
+      type="button"
+      className={`${styles.shipmentCard} ${isCompleted ? styles.shipmentCardCompleted : ""}`}
+      onClick={onOpen}
+    >
       <span className={styles.cardTop}>
         <ShipmentVisual shipment={shipment} />
         <span className={styles.cardIdentity}>
