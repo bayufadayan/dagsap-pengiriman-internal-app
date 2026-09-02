@@ -13,6 +13,7 @@ import "./MainLayout.css";
 const SIDEBAR_WIDTH = 240;
 const SIDEBAR_WIDTH_COLLAPSED = 76;
 const CREATE_SHIPMENT_PATH = "/user/shipments/new";
+const READABLE_TYPOGRAPHY_ROLES = new Set(["user", "driver", "pic"]);
 
 export default function MainLayout({ navItems = [], greeting, children, onMainNavClick }) {
   const { pathname } = useLocation();
@@ -21,6 +22,9 @@ export default function MainLayout({ navItems = [], greeting, children, onMainNa
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const [isCreateShipmentModalOpen, setIsCreateShipmentModalOpen] = useState(false);
   const hasSidebar = navItems.length > 0;
+  const usesReadableTypography = READABLE_TYPOGRAPHY_ROLES.has(
+    String(currentUser?.role || "").toLowerCase(),
+  );
   const { counts: picBoxCounts } = usePicBoxNotificationPolling();
   const { counts: userShipmentCounts } = useUserShipmentNavCounts();
   const navNotifications = {
@@ -41,6 +45,16 @@ export default function MainLayout({ navItems = [], greeting, children, onMainNa
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!usesReadableTypography) return undefined;
+
+    document.documentElement.classList.add("operational-role-typography");
+
+    return () => {
+      document.documentElement.classList.remove("operational-role-typography");
+    };
+  }, [usesReadableTypography]);
 
   const contentStyle = hasSidebar
     ? {

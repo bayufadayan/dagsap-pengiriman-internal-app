@@ -320,6 +320,15 @@
   transform: translateY(-2px);
 }
 
+.shipmentCardCompleted {
+  border: 2px solid #3b9968;
+}
+
+.shipmentCardCompleted:hover {
+  border-color: #267355;
+  box-shadow: 0 9px 22px rgba(38, 115, 85, 0.14);
+}
+
 .cardTop {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

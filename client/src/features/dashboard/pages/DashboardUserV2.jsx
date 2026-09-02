@@ -58,6 +58,7 @@ const STAT_ITEMS = [
     label: "Kiriman Selesai",
     icon: CheckCircle2,
     tone: "warm",
+    hideOnMobile: true,
   },
 ];
 
@@ -103,9 +104,11 @@ function getActiveShipments(response) {
   });
 }
 
-function StatisticCard({ icon: Icon, label, value, tone, isLoading }) {
+function StatisticCard({ icon: Icon, label, value, tone, isLoading, hideOnMobile = false }) {
   return (
-    <article className={`${styles.statCard} ${styles[`statCard_${tone}`]}`}>
+    <article
+      className={`${styles.statCard} ${styles[`statCard_${tone}`]} ${hideOnMobile ? styles.statCardMobileHidden : ""}`}
+    >
       <div className={styles.statIcon}>
         {isLoading ? <Loader2 className="spin" size={20} /> : <Icon size={20} />}
       </div>
@@ -129,6 +132,7 @@ function StatisticsGrid({ stats, isLoading }) {
           value={stats?.[item.key]}
           tone={item.tone}
           isLoading={isLoading}
+          hideOnMobile={item.hideOnMobile}
         />
       ))}
     </section>
@@ -466,7 +470,7 @@ function CompletedShipmentSection({
   );
 }
 
-function IncomingShipmentCard({ shipment, onOpenTracking }) {
+function IncomingShipmentCard({ shipment, onOpenDetail }) {
   const detailQuery = useShipmentDetailQuery(shipment?.id, {
     enabled: Boolean(shipment?.id),
   });
@@ -493,8 +497,8 @@ function IncomingShipmentCard({ shipment, onOpenTracking }) {
             <strong>{shipment?.sender_name || "-"}</strong>
             <small>{originName}</small>
           </div>
-          <button type="button" onClick={onOpenTracking}>
-            Lihat tracking
+          <button type="button" onClick={onOpenDetail}>
+            Lihat Detail
           </button>
         </div>
       </div>
@@ -507,7 +511,7 @@ function IncomingShipmentCard({ shipment, onOpenTracking }) {
   );
 }
 
-function IncomingShipmentsSection({ shipments, onViewAll, onOpenTracking }) {
+function IncomingShipmentsSection({ shipments, onViewAll, onOpenDetail }) {
   return (
     <section className={styles.incomingSection} aria-label="Kiriman datang aktif">
       <div className={styles.incomingSectionHeader}>
@@ -534,7 +538,7 @@ function IncomingShipmentsSection({ shipments, onViewAll, onOpenTracking }) {
             <IncomingShipmentCard
               key={shipment.id}
               shipment={shipment}
-              onOpenTracking={() => onOpenTracking(shipment)}
+              onOpenDetail={() => onOpenDetail(shipment)}
             />
           ))}
         </div>
@@ -713,7 +717,7 @@ export default function DashboardUserV2() {
               <IncomingShipmentsSection
                 shipments={incomingShipments}
                 onViewAll={() => navigate("/user/shipments?tab=incoming")}
-                onOpenTracking={(shipment) => navigate(`/user/tracking/${shipment.id}`)}
+                onOpenDetail={(shipment) => navigate(`/user/shipments/incoming/${shipment.id}`)}
               />
 
               <RecentMineShipmentsSection

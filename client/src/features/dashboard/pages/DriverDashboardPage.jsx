@@ -29,7 +29,7 @@ import { BoxShipmentListModal } from "@/features/boxes/pages/new/components/Mana
 import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
 
 const PAGE_LIMIT = 100;
-const ARRIVE_DELAY_MINUTES = 3;
+const ARRIVE_DELAY_MINUTES = 0;
 const ACTIVE_TRIP_STATUSES = ["preparing", "departed", "arrived"];
 const CARRYING_TRIP_STATUSES = ["departed", "arrived"];
 
@@ -223,7 +223,11 @@ function normalizeDriverBox(trip, shipments = []) {
     tripId: trip.id,
     shipments: shipments.map((shipment) => ({
       ...shipment,
-      type: shipment.type || shipment.shipment_type,
+      type:
+        shipment.type ||
+        shipment.shipment_type ||
+        shipment.shipment_category ||
+        shipment.category,
       destination:
         shipment.destination ||
         shipment.destinationLocation?.name ||

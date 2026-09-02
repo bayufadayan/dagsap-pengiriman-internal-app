@@ -1133,7 +1133,10 @@ export function BoxShipmentListModal({
 
           {!isLoading && !errorMessage && shipments.map((shipment) => {
             return (
-              <article key={shipment.id || shipment.code} className={styles.boxShipmentDeckCard}>
+              <article
+                key={shipment.id || shipment.code}
+                className={`${styles.boxShipmentDeckCard} ${!onRemoveShipment ? styles.boxShipmentDeckCardReadOnly : ""}`}
+              >
                 {onRemoveShipment && (
                   <button
                     type="button"
@@ -1149,7 +1152,12 @@ export function BoxShipmentListModal({
                   </button>
                 )}
                 <span className={styles.boxShipmentCategoryBadge}>
-                  {getShipmentTypeLabel(shipment.type)}
+                  {getShipmentTypeLabel(
+                    shipment.type ||
+                    shipment.shipment_type ||
+                    shipment.shipment_category ||
+                    shipment.category,
+                  )}
                 </span>
                 <div className={styles.boxShipmentDeckCenter}>
                   <strong>{shipment.code}</strong>

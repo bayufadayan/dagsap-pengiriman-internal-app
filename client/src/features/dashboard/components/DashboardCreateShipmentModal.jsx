@@ -269,11 +269,15 @@ function ItemEditor({ item, shipmentCategory, onSave, onCancel }) {
         <button type="button" onClick={onCancel}><X size={15} /></button>
       </div>
 
-      <div className={styles.itemEditorGrid}>
-        <label className={styles.itemPhoto}>
-          {preview ? <img src={preview} alt="Preview item" /> : <FileImage size={24} />}
+      <div className={`${styles.itemEditorGrid} ${!preview ? styles.itemEditorGridCompact : ""}`}>
+        <label className={preview ? styles.itemPhoto : styles.itemPhotoButton}>
+          {preview ? <img src={preview} alt="Preview item" /> : <FileImage size={17} />}
           <input type="file" accept="image/*" onChange={handleImage} />
-          <span><Upload size={13} /> Foto</span>
+          <span>
+            <Upload size={13} />
+            {preview ? "Ubah Foto" : "Tambah Foto"}
+            {!preview && <small>Opsional</small>}
+          </span>
         </label>
 
         <div className={styles.itemFields}>
@@ -574,8 +578,8 @@ function SuccessStep({ shipment, onClose, onDetail, onCreateAnother }) {
       <p>Shipment sudah tercatat dan menunggu proses dari PIC.</p>
       <div><small>Kode Shipment</small><strong>{shipment?.code || "-"}</strong></div>
       <div className={styles.successActions}>
-        <button type="button" onClick={onClose}>Kembali ke Dashboard</button>
         <button type="button" onClick={onDetail}>Lihat Detail</button>
+        <button type="button" onClick={onClose}>Keluar</button>
       </div>
       <button type="button" onClick={onCreateAnother}>Buat pengiriman lain</button>
     </div>
@@ -625,7 +629,7 @@ export default function DashboardCreateShipmentModal({ currentUser, onClose, onC
         <header className={styles.modalHeader}>
           <div>
             <h1 id="create-shipment-title">Buat Pengiriman Baru</h1>
-            {!form.createdShipment && <p>Lengkapi data pengiriman dalam tiga langkah sederhana.</p>}
+            {/* {!form.createdShipment && <p>Lengkapi data pengiriman dalam tiga langkah sederhana.</p>} */}
           </div>
           {!form.createdShipment && <span>{step}/3</span>}
           <button type="button" onClick={closeModal} aria-label="Tutup modal"><X size={20} /></button>
