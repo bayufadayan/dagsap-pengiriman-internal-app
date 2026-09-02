@@ -37,3 +37,28 @@ export const switchRoleSchema = z.object({
     .trim()
     .min(1, 'Role tidak boleh kosong'),
 });
+
+export const changePasswordSchema = z.object({
+  old_password: z
+    .string({ required_error: 'Password lama wajib diisi' })
+    .min(1, 'Password lama tidak boleh kosong'),
+  new_password: z
+    .string({ required_error: 'Password baru wajib diisi' })
+    .min(6, 'Password baru minimal 6 karakter'),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string({ required_error: 'Email wajib diisi' })
+    .email('Format email tidak valid')
+    .optional(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z
+    .string({ required_error: 'Token reset password wajib disertakan' })
+    .min(1, 'Token tidak boleh kosong'),
+  new_password: z
+    .string({ required_error: 'Password baru wajib diisi' })
+    .min(6, 'Password baru minimal 6 karakter'),
+});

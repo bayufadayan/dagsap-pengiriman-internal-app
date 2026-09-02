@@ -19,6 +19,27 @@ export const findById = async (id) => {
   return user;
 };
 
+export const findByEmail = async (email) => {
+  const user = await User.findOne({
+    where: { email: email },
+  });
+
+  return user;
+};
+
+export const findByResetToken = async (token) => {
+  const user = await User.findOne({
+    where: {
+      reset_password_token: token,
+      reset_password_expires: {
+        [Op.gt]: new Date(),
+      },
+    },
+  });
+
+  return user;
+};
+
 export const create = async ({
   employee_id,
   name,
@@ -41,4 +62,47 @@ export const create = async ({
   });
 
   return user;
+};
+
+export const updatePassword = async (id, newPassword) => {
+  const updateResult = await User.update(
+    { password: newPassword },
+    { where: { id: id } }
+  );
+
+  const affectedRows = updateResult[0];
+  const isUpdateSuccess = affectedRows > 0;
+
+  return isUpdateSuccess;
+};
+
+export const resetPasswordWithToken = async (id, newPassword) => {
+  const updateResult = await User.update(
+    {
+      password: newPassword,
+      reset_password_token: null,
+      reset_password_expires: null,
+    },
+    { where: { id: id } }
+  );
+
+  const affectedRows = updateResult[0];
+  const isUpdateSuccess = affectedRows > 0;
+
+  return isUpdateSuccess;
+};
+
+export const updateResetPasswordToken = async (id, token, expiresAt) => {
+  const updateResult = await User.update(
+    {
+      reset_password_token: token,
+      reset_password_expires: expiresAt,
+    },
+    { where: { id: id } }
+  );
+
+  const affectedRows = updateResult[0];
+  const isUpdateSuccess = affectedRows > 0;
+
+  return isUpdateSuccess;
 };

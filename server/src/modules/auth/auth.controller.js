@@ -1,14 +1,21 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 import { setRefreshTokenCookie } from './auth.helper.js';
 import {
+  changePasswordService,
+  forgotPasswordService,
   loginService,
+  logoutService,
   refreshSessionService,
   registerService,
+  resetPasswordService,
   switchRoleService,
 } from './auth.service.js';
 import {
+  changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   switchRoleSchema,
 } from './auth.validation.js';
 
@@ -34,7 +41,7 @@ export const refreshSessionController = asyncHandler(async (req, res) => {
     accessToken,
     refreshToken: newRefreshToken,
     user,
-  } = await refreshSessionService(refreshToken);
+  } = await refreshSessionService({ token: refreshToken });
 
   setRefreshTokenCookie(res, newRefreshToken);
 
@@ -77,5 +84,65 @@ export const switchRoleController = asyncHandler(async (req, res) => {
       accessToken,
       user,
     },
+  });
+});
+
+export const changePasswordController = asyncHandler(async (req, res) => {
+  const { old_password: oldPassword, new_password: newPassword } =
+    changePasswordSchema.parse(req.body);
+  const userId = req.user.id;
+
+  await changePasswordService({
+    userId,
+    oldPassword,
+    newPassword,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Password berhasil diubah',
+    data: null,
+  });
+});
+
+export const forgotPasswordController = asyncHandler(async (req, res) => {
+  const validatedData = forgotPasswordSchema.parse(req.body);
+
+  await forgotPasswordService(validatedData);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Intruksi reset password telah dikirim ke email Anda',
+    data: null,
+  });
+});
+
+export const resetPasswordController = asyncHandler(async (req, res) => {
+  const { token, new_password: newPassword } = resetPasswordSchema.parse(
+    req.body
+  );
+
+  await resetPasswordService({ token, newPassword });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Password berhasil direset. Silakan login kembali',
+    data: null,
+  });
+});
+
+export const logoutController = asyncHandler(async (req, res) => {
+  await logoutService();
+
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Berhasil logout',
+    data: null,
   });
 });
