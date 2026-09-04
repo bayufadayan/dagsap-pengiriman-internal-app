@@ -1011,10 +1011,10 @@ export default function DriverBoxDetailPage() {
   const shipmentCount = getShipmentCount(box, trip, shipments);
   const { qrDataUrl, isGenerating: isGeneratingQr, error: qrError } = useQrCode(box?.code);
 
-  const canArrive =
-    trip?.id && ["departed", "in_transit", "picked_up"].includes(String(trip?.status || "").toLowerCase());
-  const canComplete = trip?.id && !["completed", "cancelled"].includes(String(trip?.status || "").toLowerCase());
-  const canScan = Boolean(trip?.id && box?.code);
+  // const canArrive =
+  //   trip?.id && ["departed", "in_transit", "picked_up"].includes(String(trip?.status || "").toLowerCase());
+  // const canComplete = trip?.id && !["completed", "cancelled"].includes(String(trip?.status || "").toLowerCase());
+  // const canScan = Boolean(trip?.id && box?.code);
 
   const targetShipmentList = useMemo(() => {
     if (selectedShipmentId === "all") return shipments;
@@ -1229,7 +1229,7 @@ export default function DriverBoxDetailPage() {
               </div>
             </div>
 
-            <button
+            {/* <button
               type="button"
               onClick={() => setIsScanOpen(true)}
               disabled={!canScan}
@@ -1246,7 +1246,7 @@ export default function DriverBoxDetailPage() {
             >
               <ScanLine size={16} />
               Scan Delivery
-            </button>
+            </button> */}
           </div>
 
           {isLoading && <LoadingState />}
@@ -1371,7 +1371,7 @@ export default function DriverBoxDetailPage() {
                   </div>
                 </SoftCard>
 
-                <SoftCard className="mb-4">
+                {/* <SoftCard className="mb-4">
                   <SectionTitle
                     icon={Truck}
                     title="Aksi Delivery"
@@ -1460,7 +1460,7 @@ export default function DriverBoxDetailPage() {
                       </button>
                     </div>
                   </div>
-                </SoftCard>
+                </SoftCard> */}
 
                 <SoftCard className="d-none">
                   <SectionTitle

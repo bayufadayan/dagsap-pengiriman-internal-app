@@ -126,11 +126,16 @@ function LocationSearchSelect({
 
   return (
     <div ref={rootRef} className={styles.locationSelect}>
-      <div ref={controlRef} className={`${styles.locationSelectControl} ${isOpen ? styles.locationSelectControlOpen : ""}`}>
+      <div
+        ref={controlRef}
+        className={`${styles.locationSelectControl} ${isOpen ? styles.locationSelectControlOpen : ""}`}
+      >
         <Search size={16} />
         <input
           type="text"
-          value={isOpen ? query : selectedLocation ? getDestinationLabel(selectedLocation.name, selectedLocation.code) : ""}
+          value={
+            isOpen ? query : selectedLocation ? getDestinationLabel(selectedLocation.name, selectedLocation.code) : ""
+          }
           placeholder={placeholder}
           disabled={disabled}
           onFocus={() => {
@@ -148,40 +153,43 @@ function LocationSearchSelect({
         <ChevronDown size={16} />
       </div>
 
-      {isOpen && !disabled && menuPosition && createPortal(
-        <div ref={menuRef} className={styles.locationSelectMenu} role="listbox" style={menuPosition}>
-          {filteredLocations.map((location) => {
-            const isDisabled = location.id === disabledOptionId;
-            return (
-              <button
-                key={location.id}
-                type="button"
-                role="option"
-                aria-selected={location.id === value}
-                disabled={isDisabled}
-                onClick={() => {
-                  onChange(location.id);
-                  setIsOpen(false);
-                  setQuery("");
-                  setMenuPosition(null);
-                }}
-              >
-                <MapPin size={15} />
-                <span>
-                  <strong>{location.name}</strong>
-                  <small>{location.code || location.address || "Lokasi tujuan"}</small>
-                </span>
-                {isDisabled && <em>Tujuan saat ini</em>}
-              </button>
-            );
-          })}
+      {isOpen &&
+        !disabled &&
+        menuPosition &&
+        createPortal(
+          <div ref={menuRef} className={styles.locationSelectMenu} role="listbox" style={menuPosition}>
+            {filteredLocations.map((location) => {
+              const isDisabled = location.id === disabledOptionId;
+              return (
+                <button
+                  key={location.id}
+                  type="button"
+                  role="option"
+                  aria-selected={location.id === value}
+                  disabled={isDisabled}
+                  onClick={() => {
+                    onChange(location.id);
+                    setIsOpen(false);
+                    setQuery("");
+                    setMenuPosition(null);
+                  }}
+                >
+                  <MapPin size={15} />
+                  <span>
+                    <strong>{location.name}</strong>
+                    <small>{location.code || location.address || "Lokasi tujuan"}</small>
+                  </span>
+                  {isDisabled && <em>Tujuan saat ini</em>}
+                </button>
+              );
+            })}
 
-          {filteredLocations.length === 0 && (
-            <div className={styles.locationSelectEmpty}>Lokasi tidak ditemukan.</div>
-          )}
-        </div>,
-        document.body,
-      )}
+            {filteredLocations.length === 0 && (
+              <div className={styles.locationSelectEmpty}>Lokasi tidak ditemukan.</div>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -259,7 +267,14 @@ export function DriverAssignmentModal({
   onAssignDriver,
 }) {
   const [selectedDriverId, setSelectedDriverId] = useState(assignedDriver?.id || "");
+  const [driverSearch, setDriverSearch] = useState("");
   const availableDrivers = drivers.filter((driver) => driver.status === "available");
+  const normalizedDriverSearch = driverSearch.trim().toLowerCase();
+  const filteredDrivers = availableDrivers.filter((driver) =>
+    [driver.name, driver.employee_id]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(normalizedDriverSearch)),
+  );
 
   function handleConfirm() {
     const driver = drivers.find((item) => item.id === selectedDriverId);
@@ -278,50 +293,99 @@ export function DriverAssignmentModal({
 
       <div className={styles.modalBody}>
         <div className={styles.assignmentBoxInfo}>
-          <span className={styles.boxChoiceIcon}><Box size={18} /></span>
+          <span className={styles.boxChoiceIcon}>
+            <Box size={18} />
+          </span>
           <div>
-            <strong>{getBoxDisplayName(box)} {box.dateCode}</strong>
-            <small>{box.code} · {box.shipmentCount} shipment</small>
+            <strong>
+              {getBoxDisplayName(box)} {box.dateCode}
+            </strong>
+            <small>
+              {box.code} · {box.shipmentCount} shipment
+            </small>
           </div>
         </div>
 
         {isLoading && (
-          <div className={styles.driverAssignmentState}><LoaderCircle size={20} className="spin" /> Memuat driver...</div>
+          <div className={styles.driverAssignmentState}>
+            <LoaderCircle size={20} className="spin" /> Memuat driver...
+          </div>
         )}
         {!isLoading && errorMessage && (
           <div className={styles.driverAssignmentState}>
             <AlertTriangle size={20} />
             <span>{errorMessage}</span>
-            <button type="button" onClick={onRefresh}><RefreshCcw size={14} /> Muat ulang</button>
+            <button type="button" onClick={onRefresh}>
+              <RefreshCcw size={14} /> Muat ulang
+            </button>
           </div>
         )}
-        {!isLoading && !errorMessage && <div className={styles.driverAssignmentGrid}>
-          {availableDrivers.map((driver) => {
-            const selected = selectedDriverId === driver.id;
-
-            return (
-              <button
-                key={driver.id}
-                type="button"
-                className={`${styles.driverAssignmentCard} ${selected ? styles.driverPickerSelected : ""}`}
-                onClick={() => setSelectedDriverId(driver.id)}
+        {!isLoading && !errorMessage && (
+          <>
+            <label className={styles.driverAssignmentSearch}>
+              <Search size={17} />
+              <input
+                type="search"
+                value={driverSearch}
+                onChange={(event) => setDriverSearch(event.target.value)}
+                placeholder="Cari nama atau ID karyawan..."
+                aria-label="Cari driver berdasarkan nama atau ID karyawan"
                 disabled={isSubmitting}
-              >
-                <DriverAvatar driver={driver} />
-                <strong>{driver.name}</strong>
-                {selected && <CheckCircle2 className={styles.driverSelectionCheck} size={18} />}
-              </button>
-            );
-          })}
-          {availableDrivers.length === 0 && (
-            <div className={styles.driverAssignmentEmpty}>Tidak ada driver yang tersedia di lokasi ini.</div>
-          )}
-        </div>}
+              />
+              {driverSearch && (
+                <button
+                  type="button"
+                  onClick={() => setDriverSearch("")}
+                  aria-label="Hapus pencarian driver"
+                  disabled={isSubmitting}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+
+            <div className={styles.driverAssignmentGrid}>
+              {filteredDrivers.map((driver) => {
+                const selected = selectedDriverId === driver.id;
+
+                return (
+                  <button
+                    key={driver.id}
+                    type="button"
+                    className={`${styles.driverAssignmentCard} ${selected ? styles.driverPickerSelected : ""}`}
+                    onClick={() => setSelectedDriverId(driver.id)}
+                    disabled={isSubmitting}
+                  >
+                    <DriverAvatar driver={driver} />
+                    <strong>{driver.name}</strong>
+                    {driver.employee_id && <small>{driver.employee_id}</small>}
+                    {selected && <CheckCircle2 className={styles.driverSelectionCheck} size={18} />}
+                  </button>
+                );
+              })}
+              {availableDrivers.length === 0 && (
+                <div className={styles.driverAssignmentEmpty}>Tidak ada driver yang tersedia di lokasi ini.</div>
+              )}
+              {availableDrivers.length > 0 && filteredDrivers.length === 0 && (
+                <div className={styles.driverAssignmentEmpty}>
+                  Driver dengan nama atau ID karyawan tersebut tidak ditemukan.
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
-        <button type="button" className={styles.primaryButton} disabled={!selectedDriverId || isSubmitting} onClick={handleConfirm}>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Batal
+        </button>
+        <button
+          type="button"
+          className={styles.primaryButton}
+          disabled={!selectedDriverId || isSubmitting}
+          onClick={handleConfirm}
+        >
           <UserRoundCheck size={16} /> {isSubmitting ? "Menugaskan..." : "Konfirmasi driver"}
         </button>
       </footer>
@@ -354,11 +418,16 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
         {!showDrivers ? (
           <>
             <div className={styles.summaryHero}>
-              <div className={styles.summaryBoxIllustration}><Box size={32} /></div>
+              <div className={styles.summaryBoxIllustration}>
+                <Box size={32} />
+              </div>
               <div>
                 <span className={styles.summaryStatus}>{box.status.replaceAll("_", " ")}</span>
                 <h3>{getBoxDisplayName(box)}</h3>
-                <p><MapPin size={14} /> {box.origin ? `${box.origin} → ` : ""}{box.destination}</p>
+                <p>
+                  <MapPin size={14} /> {box.origin ? `${box.origin} → ` : ""}
+                  {box.destination}
+                </p>
               </div>
               <button type="button" className={styles.assignDriverButton} onClick={() => setShowDrivers(true)}>
                 <UserRoundCheck size={16} />
@@ -378,20 +447,35 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
 
             <div className={styles.summaryRoute}>
               <Route size={17} />
-              <div><span>RUTE TUJUAN</span><strong>{box.destination}</strong></div>
-              <div><span>STATUS OPERASIONAL</span><strong>{box.status === "open" ? "Dapat menerima shipment" : "Siap diproses"}</strong></div>
+              <div>
+                <span>RUTE TUJUAN</span>
+                <strong>{box.destination}</strong>
+              </div>
+              <div>
+                <span>STATUS OPERASIONAL</span>
+                <strong>{box.status === "open" ? "Dapat menerima shipment" : "Siap diproses"}</strong>
+              </div>
             </div>
 
             <p className={styles.modalSectionLabel}>SHIPMENT DI DALAM BOX</p>
             <div className={styles.summaryShipmentList}>
               {box.shipments.map((shipment) => (
                 <div key={shipment.id}>
-                  <span className={styles.summaryShipmentIcon}><PackageCheck size={15} /></span>
-                  <div><strong>{shipment.code}</strong><small>{shipment.recipient} · {shipment.destination}</small></div>
+                  <span className={styles.summaryShipmentIcon}>
+                    <PackageCheck size={15} />
+                  </span>
+                  <div>
+                    <strong>{shipment.code}</strong>
+                    <small>
+                      {shipment.recipient} · {shipment.destination}
+                    </small>
+                  </div>
                   <Check size={15} />
                 </div>
               ))}
-              {box.shipments.length === 0 && <div className={styles.summaryEmpty}>Belum ada shipment di dalam box.</div>}
+              {box.shipments.length === 0 && (
+                <div className={styles.summaryEmpty}>Belum ada shipment di dalam box.</div>
+              )}
               {box.shipmentCount > box.shipments.length && (
                 <button type="button" className={styles.showMoreButton}>
                   Lihat {box.shipmentCount - box.shipments.length} shipment lainnya
@@ -403,7 +487,10 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
           <div className={styles.driverPicker}>
             <div className={styles.driverPickerIntro}>
               <UserRoundCheck size={21} />
-              <div><h3>Tugaskan driver</h3><p>Pilih driver yang akan bertanggung jawab membawa {box.code}.</p></div>
+              <div>
+                <h3>Tugaskan driver</h3>
+                <p>Pilih driver yang akan bertanggung jawab membawa {box.code}.</p>
+              </div>
             </div>
             <div className={styles.driverPickerList}>
               {availableDrivers.map((driver) => {
@@ -416,7 +503,10 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
                     onClick={() => setSelectedDriverId(driver.id)}
                   >
                     <DriverAvatar driver={driver} />
-                    <span><strong>{driver.name}</strong><small>{driver.vehicle} · Tersedia di lokasi</small></span>
+                    <span>
+                      <strong>{driver.name}</strong>
+                      <small>{driver.vehicle} · Tersedia di lokasi</small>
+                    </span>
                     {selected && <CheckCircle2 size={19} />}
                   </button>
                 );
@@ -429,13 +519,22 @@ export function BoxSummaryModal({ box, drivers, assignedDriver, onClose, onAssig
       <footer className={styles.modalFooter}>
         {showDrivers ? (
           <>
-            <button type="button" className={styles.secondaryButton} onClick={() => setShowDrivers(false)}>Kembali</button>
-            <button type="button" className={styles.primaryButton} disabled={!selectedDriverId} onClick={handleConfirmDriver}>
+            <button type="button" className={styles.secondaryButton} onClick={() => setShowDrivers(false)}>
+              Kembali
+            </button>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled={!selectedDriverId}
+              onClick={handleConfirmDriver}
+            >
               <UserRoundCheck size={16} /> Konfirmasi driver
             </button>
           </>
         ) : (
-          <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+          <button type="button" className={styles.secondaryButton} onClick={onClose}>
+            Tutup
+          </button>
         )}
       </footer>
     </ModalShell>
@@ -455,12 +554,7 @@ export function RenameBoxModal({ box, isSubmitting, onClose, onSave }) {
 
   return (
     <ModalShell onClose={onClose} maxWidth={500} titleId="rename-box-title">
-      <ModalHeader
-        icon={PencilLine}
-        title="Ubah Nama Box"
-        onClose={onClose}
-        titleId="rename-box-title"
-      />
+      <ModalHeader icon={PencilLine} title="Ubah Nama Box" onClose={onClose} titleId="rename-box-title" />
 
       <form onSubmit={handleSubmit}>
         <div className={styles.modalBody}>
@@ -536,12 +630,7 @@ export function EditPicLocationModal({
 
   return (
     <ModalShell onClose={onClose} maxWidth={680} titleId="edit-pic-location-title">
-      <ModalHeader
-        icon={Settings}
-        title="Pengaturan Lokasi"
-        onClose={onClose}
-        titleId="edit-pic-location-title"
-      />
+      <ModalHeader icon={Settings} title="Pengaturan Lokasi" onClose={onClose} titleId="edit-pic-location-title" />
 
       <form onSubmit={handleSubmit}>
         <div className={`${styles.modalBody} ${styles.picLocationForm}`}>
@@ -680,7 +769,8 @@ export function ChangeBoxDestinationModal({
 }) {
   const currentDestinationId = box.destinationLocationId || "";
   const [destinationLocationId, setDestinationLocationId] = useState("");
-  const canSubmit = Boolean(destinationLocationId) &&
+  const canSubmit =
+    Boolean(destinationLocationId) &&
     destinationLocationId !== currentDestinationId &&
     !isLocationsLoading &&
     !locationsError &&
@@ -693,12 +783,7 @@ export function ChangeBoxDestinationModal({
 
   return (
     <ModalShell onClose={onClose} maxWidth={500} titleId="change-box-destination-title">
-      <ModalHeader
-        icon={MapPin}
-        title="Ubah Tujuan Box"
-        onClose={onClose}
-        titleId="change-box-destination-title"
-      />
+      <ModalHeader icon={MapPin} title="Ubah Tujuan Box" onClose={onClose} titleId="change-box-destination-title" />
 
       <form onSubmit={handleSubmit}>
         <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
@@ -723,7 +808,9 @@ export function ChangeBoxDestinationModal({
             {locationsError ? (
               <span className={styles.createBoxLocationError}>
                 <AlertTriangle size={14} /> {locationsError}
-                <button type="button" onClick={onRefreshLocations}>Muat ulang</button>
+                <button type="button" onClick={onRefreshLocations}>
+                  Muat ulang
+                </button>
               </span>
             ) : (
               <small className={styles.modalInfoHint}>
@@ -759,10 +846,8 @@ export function CreateBoxModal({
   const [name, setName] = useState("");
   const [destinationLocationId, setDestinationLocationId] = useState("");
   const normalizedName = name.trim();
-  const canSubmit = !isSubmitting &&
-    !isLocationsLoading &&
-    !locationsError &&
-    (!requireDestination || Boolean(destinationLocationId));
+  const canSubmit =
+    !isSubmitting && !isLocationsLoading && !locationsError && (!requireDestination || Boolean(destinationLocationId));
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -775,17 +860,14 @@ export function CreateBoxModal({
 
   return (
     <ModalShell onClose={onClose} maxWidth={500} titleId="create-box-title">
-      <ModalHeader
-        icon={Box}
-        title="Buat Box Baru"
-        onClose={onClose}
-        titleId="create-box-title"
-      />
+      <ModalHeader icon={Box} title="Buat Box Baru" onClose={onClose} titleId="create-box-title" />
 
       <form onSubmit={handleSubmit}>
         <div className={`${styles.modalBody} ${styles.createBoxFields}`}>
           <label className={styles.renameBoxField}>
-            <span>Nama box <small>(opsional)</small></span>
+            <span>
+              Nama box <small>(opsional)</small>
+            </span>
             <input
               type="text"
               value={name}
@@ -814,7 +896,9 @@ export function CreateBoxModal({
               {locationsError ? (
                 <span className={styles.createBoxLocationError}>
                   <AlertTriangle size={14} /> {locationsError}
-                  <button type="button" onClick={onRefreshLocations}>Muat ulang</button>
+                  <button type="button" onClick={onRefreshLocations}>
+                    Muat ulang
+                  </button>
                 </span>
               ) : (
                 <small className={styles.modalInfoHint}>
@@ -827,19 +911,10 @@ export function CreateBoxModal({
         </div>
 
         <footer className={styles.modalFooter}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
+          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
             Batal
           </button>
-          <button
-            type="submit"
-            className={styles.primaryButton}
-            disabled={!canSubmit}
-          >
+          <button type="submit" className={styles.primaryButton} disabled={!canSubmit}>
             <PackageCheck size={16} /> {isSubmitting ? "Membuat..." : "Buat Box"}
           </button>
         </footer>
@@ -853,12 +928,7 @@ export function BoxQrModal({ box, onClose }) {
 
   return (
     <ModalShell onClose={onClose} maxWidth={520} titleId="box-qr-title">
-      <ModalHeader
-        icon={QrCode}
-        title="QR Code Box"
-        onClose={onClose}
-        titleId="box-qr-title"
-      />
+      <ModalHeader icon={QrCode} title="QR Code Box" onClose={onClose} titleId="box-qr-title" />
 
       <div className={styles.modalBody}>
         <div className={styles.boxQrPreview}>
@@ -872,13 +942,21 @@ export function BoxQrModal({ box, onClose }) {
           )}
         </div>
         <div className={styles.boxQrDetails}>
-          <div><span>Nama box</span><strong>{getBoxDisplayName(box)}</strong></div>
-          <div><span>Kode box</span><strong>{box.code}</strong></div>
+          <div>
+            <span>Nama box</span>
+            <strong>{getBoxDisplayName(box)}</strong>
+          </div>
+          <div>
+            <span>Kode box</span>
+            <strong>{box.code}</strong>
+          </div>
         </div>
       </div>
 
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.primaryButton} onClick={onClose}>Tutup</button>
+        <button type="button" className={styles.primaryButton} onClick={onClose}>
+          Tutup
+        </button>
       </footer>
     </ModalShell>
   );
@@ -915,7 +993,9 @@ export function ConfirmEmptyBoxModal({ box, shipmentCount, isSubmitting, onClose
         </label>
       </div>
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Batal
+        </button>
         <button
           type="button"
           className={styles.primaryButton}
@@ -937,7 +1017,9 @@ export function ConfirmBoxStatusModal({ box, isSubmitting, onClose, onConfirm })
       <ModalHeader
         icon={isLocked ? Unlock : LockKeyhole}
         title={isLocked ? "Buka Box" : "Kunci Box"}
-        description={isLocked ? "Box dapat menerima shipment kembali setelah dibuka." : "Box yang dikunci siap dijemput driver."}
+        description={
+          isLocked ? "Box dapat menerima shipment kembali setelah dibuka." : "Box yang dikunci siap dijemput driver."
+        }
         onClose={onClose}
         titleId="box-status-title"
       />
@@ -948,7 +1030,9 @@ export function ConfirmBoxStatusModal({ box, isSubmitting, onClose, onConfirm })
         </div>
       </div>
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Batal
+        </button>
         <button type="button" className={styles.primaryButton} onClick={onConfirm} disabled={isSubmitting}>
           {isLocked ? <Unlock size={16} /> : <LockKeyhole size={16} />}
           {isSubmitting ? "Memproses..." : isLocked ? "Buka Box" : "Kunci Box"}
@@ -975,7 +1059,9 @@ export function ConfirmCancelAssignmentModal({ box, isSubmitting, onClose, onCon
         </div>
       </div>
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Kembali</button>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Kembali
+        </button>
         <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={isSubmitting}>
           <X size={16} /> {isSubmitting ? "Membatalkan..." : "Batalkan penugasan"}
         </button>
@@ -997,11 +1083,15 @@ export function ConfirmDeleteBoxModal({ box, isSubmitting, onClose, onConfirm })
       <div className={styles.modalBody}>
         <div className={styles.boxDeleteWarning}>
           <AlertTriangle size={18} />
-          <span>Hapus <strong>{getBoxDisplayName(box)}</strong> ({box.code})?</span>
+          <span>
+            Hapus <strong>{getBoxDisplayName(box)}</strong> ({box.code})?
+          </span>
         </div>
       </div>
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>Batal</button>
+        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+          Batal
+        </button>
         <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={isSubmitting}>
           <Trash2 size={16} /> {isSubmitting ? "Menghapus..." : "Hapus Box"}
         </button>
@@ -1040,14 +1130,18 @@ export function LockBoxesBeforeLeaveModal({
             <span>
               {boxCount === 1
                 ? "Box perlu dikunci agar siap diproses untuk pickup."
-                : boxes.slice(0, 3).map((box) => box.code).join(", ")}
+                : boxes
+                    .slice(0, 3)
+                    .map((box) => box.code)
+                    .join(", ")}
               {boxCount > 3 ? ` dan ${boxCount - 3} lainnya` : ""}
             </span>
           </div>
         </div>
 
         <p className={styles.leaveReminderMessage}>
-          Anda tetap dapat meninggalkan halaman tanpa mengunci box. Pastikan box tidak terlupa agar proses pickup tidak tertunda.
+          Anda tetap dapat meninggalkan halaman tanpa mengunci box. Pastikan box tidak terlupa agar proses pickup tidak
+          tertunda.
         </p>
 
         <label className={styles.leaveReminderSnooze}>
@@ -1111,7 +1205,9 @@ export function BoxShipmentListModal({
             <span>{box.code}</span>
           </div>
           <div className={styles.boxShipmentOverviewMeta}>
-            <span><MapPin size={14} /> {destination}</span>
+            <span>
+              <MapPin size={14} /> {destination}
+            </span>
             <strong>{isLoading ? box.shipmentCount : shipments.length} kiriman</strong>
           </div>
         </section>
@@ -1131,54 +1227,57 @@ export function BoxShipmentListModal({
             </div>
           )}
 
-          {!isLoading && !errorMessage && shipments.map((shipment) => {
-            return (
-              <article
-                key={shipment.id || shipment.code}
-                className={`${styles.boxShipmentDeckCard} ${!onRemoveShipment ? styles.boxShipmentDeckCardReadOnly : ""}`}
-              >
-                {onRemoveShipment && (
-                  <button
-                    type="button"
-                    className={styles.boxShipmentRemoveButton}
-                    onClick={() => onRemoveShipment(shipment)}
-                    disabled={Boolean(removingShipmentId)}
-                    title={`Keluarkan ${shipment.code} dari box`}
-                    aria-label={`Keluarkan ${shipment.code} dari box`}
-                  >
-                    {removingShipmentId === shipment.id
-                      ? <LoaderCircle size={13} className="spin" />
-                      : <X size={13} />}
-                  </button>
-                )}
-                <span className={styles.boxShipmentCategoryBadge}>
-                  {getShipmentTypeLabel(
-                    shipment.type ||
-                    shipment.shipment_type ||
-                    shipment.shipment_category ||
-                    shipment.category,
+          {!isLoading &&
+            !errorMessage &&
+            shipments.map((shipment) => {
+              return (
+                <article
+                  key={shipment.id || shipment.code}
+                  className={`${styles.boxShipmentDeckCard} ${!onRemoveShipment ? styles.boxShipmentDeckCardReadOnly : ""}`}
+                >
+                  {onRemoveShipment && (
+                    <button
+                      type="button"
+                      className={styles.boxShipmentRemoveButton}
+                      onClick={() => onRemoveShipment(shipment)}
+                      disabled={Boolean(removingShipmentId)}
+                      title={`Keluarkan ${shipment.code} dari box`}
+                      aria-label={`Keluarkan ${shipment.code} dari box`}
+                    >
+                      {removingShipmentId === shipment.id ? (
+                        <LoaderCircle size={13} className="spin" />
+                      ) : (
+                        <X size={13} />
+                      )}
+                    </button>
                   )}
-                </span>
-                <div className={styles.boxShipmentDeckCenter}>
-                  <strong>{shipment.code}</strong>
-                  <div className={styles.boxShipmentRouteLine}>
-                    <MoveUpRight size={14} />
-                    <span>{shipment.destination || destination}</span>
+                  <span className={styles.boxShipmentCategoryBadge}>
+                    {getShipmentTypeLabel(
+                      shipment.type || shipment.shipment_type || shipment.shipment_category || shipment.category,
+                    )}
+                  </span>
+                  <div className={styles.boxShipmentDeckCenter}>
+                    <strong>{shipment.code}</strong>
+                    <div className={styles.boxShipmentRouteLine}>
+                      <MoveUpRight size={14} />
+                      <span>{shipment.destination || destination}</span>
+                    </div>
                   </div>
-                </div>
-                <div className={styles.boxShipmentPeopleBadge}>
-                  <div>
-                    <span className={styles.boxShipmentPersonLabel}>Dari</span>
-                    <strong className={styles.boxShipmentSenderBadge}>{shortenPersonName(shipment.sender)}</strong>
+                  <div className={styles.boxShipmentPeopleBadge}>
+                    <div>
+                      <span className={styles.boxShipmentPersonLabel}>Dari</span>
+                      <strong className={styles.boxShipmentSenderBadge}>{shortenPersonName(shipment.sender)}</strong>
+                    </div>
+                    <div>
+                      <span className={styles.boxShipmentPersonLabel}>Ke</span>
+                      <strong className={styles.boxShipmentRecipientBadge}>
+                        {shortenPersonName(shipment.recipient)}
+                      </strong>
+                    </div>
                   </div>
-                  <div>
-                    <span className={styles.boxShipmentPersonLabel}>Ke</span>
-                    <strong className={styles.boxShipmentRecipientBadge}>{shortenPersonName(shipment.recipient)}</strong>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
 
           {!isLoading && !errorMessage && shipments.length === 0 && (
             <div className={styles.boxShipmentModalEmpty}>
@@ -1190,7 +1289,9 @@ export function BoxShipmentListModal({
       </div>
 
       <footer className={styles.modalFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose}>Tutup</button>
+        <button type="button" className={styles.secondaryButton} onClick={onClose}>
+          Tutup
+        </button>
         {canLockBox && (
           <button type="button" className={styles.lockBoxButton} onClick={() => onLockBox(box)}>
             <LockKeyhole size={16} /> Kunci Box
@@ -1236,7 +1337,10 @@ export function ConfirmUnloadIncomingBoxModal({
         {box.destination && !["Tujuan belum ditentukan", "Lokasi tujuan"].includes(box.destination) && (
           <div className={styles.boxShipmentDestination}>
             <MapPin size={16} />
-            <div><span>TUJUAN BOX</span><strong>{box.destination}</strong></div>
+            <div>
+              <span>TUJUAN BOX</span>
+              <strong>{box.destination}</strong>
+            </div>
           </div>
         )}
 
@@ -1263,7 +1367,9 @@ export function ConfirmUnloadIncomingBoxModal({
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <div>
                   <strong>{shipment.code}</strong>
-                  <small>{shipment.recipient} · {shipment.destination}</small>
+                  <small>
+                    {shipment.recipient} · {shipment.destination}
+                  </small>
                 </div>
                 <PackageCheck size={16} />
               </article>
