@@ -112,7 +112,7 @@ export const forgotPasswordController = asyncHandler(async (req, res) => {
 
   return res.status(200).json({
     success: true,
-    message: 'Intruksi reset password telah dikirim ke email Anda',
+    message: 'Instruksi reset kata sandi telah dikirim ke email Anda. Silakan periksa juga folder spam jika email belum terlihat.',
     data: null,
   });
 });

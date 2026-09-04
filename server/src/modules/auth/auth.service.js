@@ -111,17 +111,14 @@ export const registerService = async ({
     role: defaultRole,
   });
 
-  return {
-    id: newUser.id,
-    employee_id: newUser.employee_id,
-    name: newUser.name,
-    email: newUser.email,
-    role: newUser.role,
-    roles: [defaultRole],
-    phone: newUser.phone,
-    position: newUser.position,
-    default_location_id: newUser.default_location_id,
-  };
+  const { roles, location } = await getUserRolesAndLocation(newUser);
+  const userInfo = buildUserInfo(newUser, {
+    roles,
+    location,
+    activeRole: newUser.role,
+  });
+
+  return userInfo;
 };
 
 export const switchRoleService = async ({ userId, role }) => {
