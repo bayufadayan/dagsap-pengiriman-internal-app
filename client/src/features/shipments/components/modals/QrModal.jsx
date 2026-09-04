@@ -117,7 +117,7 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
                         }}
                     >
                         <Download size={16} />
-                        Download QR
+                        Download PDF
                     </button>
 
                     <button
@@ -134,7 +134,7 @@ export default function QrModal({ shipment, onClose, onDownload, onPrint }) {
                         }}
                     >
                         <Printer size={16} />
-                        Print QR
+                        Print PDF
                     </button>
                 </div>
             </div>

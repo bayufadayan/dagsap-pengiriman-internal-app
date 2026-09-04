@@ -24,13 +24,12 @@ import {
 // LIB, STATE, & HOOKS
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
 import { formatDate, fallbackText } from "@/utils/formatters";
-import { downloadQrCode } from "@/utils/qrCode";
 import {
   useShipmentDetailQuery,
   useShipmentTrackingQuery,
 } from "../hooks/useShipmentQueries";
 import { useCancelShipmentMutation } from "../hooks/useShipmentMutations";
-import { printShipmentQr } from "../utils/shipmentPrint";
+import { downloadShipmentPdf, printShipmentQr } from "../utils/shipmentPrint";
 import { getStatusMeta } from "../utils/shipmentMeta";
 import {
   canCancelShipment,
@@ -58,6 +57,7 @@ import DeliveryProofCard from "../components/detail/DeliveryProofCard";
 import ItemCard from "../components/detail/ItemCard";
 import CancelConfirmModal from "../components/modals/CancelConfirmModal";
 import CannotCancelModal from "../components/modals/CannotCancelModal";
+import PrintFallbackModal from "../components/modals/PrintFallbackModal";
 import QrModal from "../components/modals/QrModal";
 import TrackingTimelineItem from "../components/tracking/TrackingTimelineItem";
 
@@ -85,6 +85,8 @@ export default function DetailShipmentPage() {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isCannotCancelOpen, setIsCannotCancelOpen] = useState(false);
+  const [isPrintFallbackOpen, setIsPrintFallbackOpen] = useState(false);
+  const [printFallbackMessage, setPrintFallbackMessage] = useState("");
   const [cannotCancelMessage, setCannotCancelMessage] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [toast, setToast] = useState("");
@@ -151,13 +153,28 @@ export default function DetailShipmentPage() {
     }
   }
 
-  async function handleDownloadQr() {
+  async function handleDownloadPdf() {
     if (!shipment?.code) return;
-    await downloadQrCode(shipment.code, `${shipment.code}-qr.png`);
+
+    try {
+      await downloadShipmentPdf(shipment);
+    } catch {
+      setToast("PDF shipment gagal dibuat. Silakan coba kembali.");
+    }
   }
 
-  function handlePrintQr() {
-    printShipmentQr(shipment);
+  async function handlePrintQr() {
+    try {
+      await printShipmentQr(shipment);
+    } catch (error) {
+      const message =
+        error?.code === "PRINT_POPUP_BLOCKED"
+          ? "Browser memblokir halaman print. Izinkan pop-up untuk situs ini, atau download PDF dan print secara manual."
+          : "Dokumen print tidak berhasil disiapkan oleh browser. Download PDF, lalu buka dan print file tersebut secara manual.";
+
+      setPrintFallbackMessage(message);
+      setIsPrintFallbackOpen(true);
+    }
   }
 
   return (
@@ -593,7 +610,7 @@ export default function DetailShipmentPage() {
                         <button
                           type="button"
                           disabled={!shipment?.code}
-                          onClick={handleDownloadQr}
+                          onClick={handleDownloadPdf}
                           className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
                           style={{
                             border: "1px solid var(--airmail-pale)",
@@ -605,7 +622,7 @@ export default function DetailShipmentPage() {
                           }}
                         >
                           <Download size={16} />
-                          Download QR
+                          Download PDF
                         </button>
 
                         <button
@@ -621,7 +638,7 @@ export default function DetailShipmentPage() {
                           }}
                         >
                           <Printer size={16} />
-                          Print QR
+                          Print PDF
                         </button>
                       </div>
                     </SoftContainer>
@@ -677,7 +694,7 @@ export default function DetailShipmentPage() {
           <QrModal
             shipment={shipment}
             onClose={() => setIsQrOpen(false)}
-            onDownload={handleDownloadQr}
+            onDownload={handleDownloadPdf}
             onPrint={handlePrintQr}
           />
         )}
@@ -694,6 +711,17 @@ export default function DetailShipmentPage() {
 
         {isCannotCancelOpen && (
           <CannotCancelModal message={cannotCancelMessage} onClose={() => setIsCannotCancelOpen(false)} />
+        )}
+
+        {isPrintFallbackOpen && (
+          <PrintFallbackModal
+            message={printFallbackMessage}
+            onClose={() => setIsPrintFallbackOpen(false)}
+            onDownloadPdf={async () => {
+              await handleDownloadPdf();
+              setIsPrintFallbackOpen(false);
+            }}
+          />
         )}
 
         <ToastMessage message={toast} type="info" onClose={() => setToast("")} title={"info"} />
