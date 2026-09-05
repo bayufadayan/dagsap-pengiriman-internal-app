@@ -81,16 +81,6 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'shipment_id',
         as: 'deliveryProofs',
       });
-
-      Shipment.hasMany(models.Complaint, {
-        foreignKey: 'shipment_id',
-        as: 'complaints',
-      });
-
-      Shipment.hasMany(models.NotificationLog, {
-        foreignKey: 'shipment_id',
-        as: 'notifications',
-      });
     }
   }
   Shipment.init(

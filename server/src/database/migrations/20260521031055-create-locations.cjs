@@ -1,8 +1,8 @@
 'use strict';
 const {
   LOCATION_TYPE,
-  LOCATION_FLOW_TYPE,
-  PICKUP_ASSIGNMENT_MODE,
+  OPERATION_MODE,
+  PICKUP_METHOD,
 } = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
@@ -29,15 +29,15 @@ module.exports = {
         allowNull: false,
         defaultValue: LOCATION_TYPE.OFFICE,
       },
-      location_flow_type: {
-        type: Sequelize.ENUM(...Object.values(LOCATION_FLOW_TYPE)),
+      operation_mode: {
+        type: Sequelize.ENUM(...Object.values(OPERATION_MODE)),
         allowNull: false,
-        defaultValue: LOCATION_FLOW_TYPE.STANDARD,
+        defaultValue: OPERATION_MODE.STANDARD,
       },
-      pickup_assignment_mode: {
-        type: Sequelize.ENUM(...Object.values(PICKUP_ASSIGNMENT_MODE)),
+      pickup_method: {
+        type: Sequelize.ENUM(...Object.values(PICKUP_METHOD)),
         allowNull: false,
-        defaultValue: PICKUP_ASSIGNMENT_MODE.DRIVER_SELF_SERVICE,
+        defaultValue: PICKUP_METHOD.DRIVER_SELF_SERVICE,
       },
       address: {
         type: Sequelize.TEXT,

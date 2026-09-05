@@ -1,5 +1,5 @@
 'use strict';
-const { SHIPMENT_TRACKING_EVENT_TYPE } = require('#shared/constants/enum.constants');
+const { SHIPMENT_TRACKING_EVENT } = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -85,7 +85,7 @@ module.exports = {
         comment: 'User yang melakukan aksi: PIC, driver, penerima, admin, dll',
       },
       event_type: {
-        type: Sequelize.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT_TYPE)),
+        type: Sequelize.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT)),
         allowNull: false,
       },
       shipment_status: {

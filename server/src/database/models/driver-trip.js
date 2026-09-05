@@ -1,6 +1,7 @@
 'use strict';
+
 import { Model } from 'sequelize';
-import { DRIVER_TRIP_STATUS } from '#shared/constants/enum.constants';
+import { TRIP_STATUS } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
   class DriverTrip extends Model {
@@ -71,9 +72,9 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       status: {
-        type: DataTypes.ENUM(...Object.values(DRIVER_TRIP_STATUS)),
+        type: DataTypes.ENUM(...Object.values(TRIP_STATUS)),
         allowNull: false,
-        defaultValue: DRIVER_TRIP_STATUS.PREPARING,
+        defaultValue: TRIP_STATUS.PREPARING,
       },
       departed_at: {
         type: DataTypes.DATE,

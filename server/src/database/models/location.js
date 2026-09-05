@@ -1,9 +1,10 @@
 'use strict';
+
 import { Model } from 'sequelize';
 import {
   LOCATION_TYPE,
-  LOCATION_FLOW_TYPE,
-  PICKUP_ASSIGNMENT_MODE,
+  OPERATION_MODE,
+  PICKUP_METHOD,
 } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -68,15 +69,15 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: LOCATION_TYPE.OFFICE,
       },
-      location_flow_type: {
-        type: DataTypes.ENUM(...Object.values(LOCATION_FLOW_TYPE)),
+      operation_mode: {
+        type: DataTypes.ENUM(...Object.values(OPERATION_MODE)),
         allowNull: false,
-        defaultValue: LOCATION_FLOW_TYPE.STANDARD,
+        defaultValue: OPERATION_MODE.STANDARD,
       },
-      pickup_assignment_mode: {
-        type: DataTypes.ENUM(...Object.values(PICKUP_ASSIGNMENT_MODE)),
+      pickup_method: {
+        type: DataTypes.ENUM(...Object.values(PICKUP_METHOD)),
         allowNull: false,
-        defaultValue: PICKUP_ASSIGNMENT_MODE.DRIVER_SELF_SERVICE,
+        defaultValue: PICKUP_METHOD.DRIVER_SELF_SERVICE,
       },
       address: {
         type: DataTypes.TEXT,

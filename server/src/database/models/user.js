@@ -49,26 +49,6 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'uploaded_by_id',
         as: 'deliveryProofs',
       });
-
-      User.hasMany(models.Complaint, {
-        foreignKey: 'reported_by_id',
-        as: 'reportedComplaints',
-      });
-
-      User.hasMany(models.Complaint, {
-        foreignKey: 'assigned_to_id',
-        as: 'assignedComplaints',
-      });
-
-      User.hasMany(models.NotificationLog, {
-        foreignKey: 'receiver_id',
-        as: 'notifications',
-      });
-
-      User.hasMany(models.NotificationLog, {
-        foreignKey: 'sender_id',
-        as: 'sentNotifications',
-      });
     }
   }
 

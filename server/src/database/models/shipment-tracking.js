@@ -1,6 +1,7 @@
 'use strict';
+
 import { Model } from 'sequelize';
-import { SHIPMENT_TRACKING_EVENT_TYPE } from '#shared/constants/enum.constants';
+import { SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
   class ShipmentTracking extends Model {
@@ -79,7 +80,7 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       event_type: {
-        type: DataTypes.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT_TYPE)),
+        type: DataTypes.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT)),
         allowNull: false,
       },
       shipment_status: {

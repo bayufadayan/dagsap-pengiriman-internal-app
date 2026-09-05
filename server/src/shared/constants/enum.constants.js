@@ -4,12 +4,12 @@ export const LOCATION_TYPE = Object.freeze({
   OTHER: 'other',
 });
 
-export const LOCATION_FLOW_TYPE = Object.freeze({
+export const OPERATION_MODE = Object.freeze({
   STANDARD: 'standard',
   PIC_LESS: 'pic_less',
 });
 
-export const PICKUP_ASSIGNMENT_MODE = Object.freeze({
+export const PICKUP_METHOD = Object.freeze({
   PIC_ASSIGNED: 'pic_assigned',
   DRIVER_SELF_SERVICE: 'driver_self_service',
 });
@@ -24,15 +24,15 @@ export const ROLE = Object.freeze({
 export const BOXES_STATUS = Object.freeze({
   OPEN: 'open',
   LOCKED: 'locked',
+  ASSIGNED: 'assigned',
   PICKED_UP: 'picked_up',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
 });
 
-export const DRIVER_TRIP_STATUS = Object.freeze({
-  PREPARING: 'preparing',
+export const TRIP_STATUS = Object.freeze({
+  ASSIGNED: 'assigned',
   DEPARTED: 'departed',
-  ARRIVED: 'arrived',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
 });
@@ -45,17 +45,13 @@ export const PICKUP_CANCELLATION_STATUS = Object.freeze({
 
 export const SHIPMENT_STATUS = Object.freeze({
   PENDING: 'pending',
-  AT_ORIGIN: 'at_origin',
-  BOXED: 'BOXED',
+  BOXED: 'boxed',
   READY_FOR_PICKUP: 'ready_for_pickup',
-  PICKED_UP: 'picked_up',
-  IN_TRANSIT: 'in_transit',
-  AT_LOCATION: 'at_location',
+  ON_THE_WAY: 'on_the_way',
+  AT_TRANSIT: 'at_transit',
+  AT_DESTINATION: 'at_destination',
+  UNBOXED: 'unboxed',
   DELIVERED: 'delivered',
-  CONFIRMED: 'confirmed',
-  COMPLETED: 'completed',
-  RETURN_REQUESTED: 'return_requested',
-  RETURNING: 'returning',
   CANCELLED: 'cancelled',
 });
 
@@ -64,48 +60,22 @@ export const SHIPMENT_CATEGORY = Object.freeze({
   GOODS: 'goods',
 });
 
-export const BOX_SHIPMENT_STATUS = Object.freeze({
-  PIC_SCAN: 'pic_scan',
-  DRIVER_MANUAL: 'driver_manual',
+export const BOX_SHIPMENT_SOURCE = Object.freeze({
+  PIC: 'pic',
   SYSTEM: 'system',
 });
 
-export const SHIPMENT_TRACKING_EVENT_TYPE = Object.freeze({
+export const SHIPMENT_TRACKING_EVENT = Object.freeze({
   CREATED: 'created',
-  SCANNED_BY_ORIGIN_PIC: 'scanned_by_origin_pic',
-  ADDED_TO_BOX: 'added_to_box',
-  RE_ADDED_TO_BOX: 're_added_to_box',
-  BOX_LOCKED: 'box_locked',
-  PICKUP_SCANNED_BY_DRIVER: 'pickup_scanned_by_driver',
-  DRIVER_DESTINATION_SET: 'driver_destination_set',
-  DEPARTED: 'departed',
-  ARRIVED_AT_LOCATION: 'arrived_at_location',
-  SCANNED_BY_PIC_AT_LOCATION: 'scanned_by_pic_at_location',
-  SORTED_AT_LOCATION: 'sorted_at_location',
-  FORWARDED_TO_NEXT_BOX: 'forwarded_to_next_box',
-  ARRIVED_AT_DESTINATION: 'arrived_at_destination',
-  HANDED_TO_RECIPIENT: 'handed_to_recipient',
-  CONFIRMED_BY_RECIPIENT: 'confirmed_by_recipient',
-  RETURN_REQUESTED: 'return_requested',
-  RETURN_SHIPMENT_CREATED: 'return_shipment_created',
-  COMPLAINT_CREATED: 'complaint_created',
-  STATUS_CHANGED: 'status_changed',
+  BOXED: 'boxed',
+  READY_FOR_PICKUP: 'ready_for_pickup',
+  ON_THE_WAY: 'on_the_way',
+  AT_TRANSIT: 'at_transit',
+  AT_DESTINATION: 'at_destination',
+  UNBOXED: 'unboxed',
+  DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
-});
-
-export const COMPLAINT_STATUS = Object.freeze({
-  OPEN: 'open',
-  IN_REVIEW: 'in_review',
-  RESOLVED: 'resolved',
-  CLOSED: 'closed',
-  REJECTED: 'rejected',
-});
-
-export const NOTIFICATION_LOG_TYPE = Object.freeze({
-  SHIPMENT: 'shipment',
-  COMPLAINT: 'complaint',
-  ROUND_TRIP: 'round_trip',
-  SYSTEM: 'system',
+  DELIVERY_FAILED: 'delivery_failed',
 });
 
 export const CODE_PREFIX = Object.freeze({

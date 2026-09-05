@@ -18,7 +18,7 @@ export const setRefreshTokenCookie = (res, token) => {
 };
 
 // --------- SERVICE HELPER ---------
-const LOCATION_ATTRIBUTES = ['id', 'name', 'code', 'pickup_assignment_mode'];
+const LOCATION_ATTRIBUTES = ['id', 'name', 'code', 'pickup_method'];
 
 export const getUserRolesAndLocation = async (user) => {
   const [location, userRoles] = await Promise.all([
@@ -46,8 +46,15 @@ export const buildUserInfo = (user, { roles, location, activeRole }) => ({
   location,
 });
 
-export const buildAuthSession = (userInfo) => ({
-  accessToken: generateAccessToken(userInfo),
-  refreshToken: generateRefreshToken(userInfo),
-  user: userInfo,
-});
+export const buildAuthSession = (userInfo) => {
+  const tokenPayload = {
+    id: userInfo.id,
+    role: userInfo.role,
+  };
+
+  return {
+    accessToken: generateAccessToken(tokenPayload),
+    refreshToken: generateRefreshToken(tokenPayload),
+    user: userInfo,
+  };
+};
