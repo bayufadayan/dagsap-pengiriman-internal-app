@@ -20,8 +20,11 @@ import {
 } from './auth.validation.js';
 
 export const loginController = asyncHandler(async (req, res) => {
-  const validatedData = loginSchema.parse(req.body);
-  const { accessToken, refreshToken, user } = await loginService(validatedData);
+  const { identifier, password } = loginSchema.parse(req.body);
+  const { accessToken, refreshToken, user } = await loginService({
+    identifier,
+    password,
+  });
 
   setRefreshTokenCookie(res, refreshToken);
 
@@ -29,14 +32,14 @@ export const loginController = asyncHandler(async (req, res) => {
     success: true,
     message: 'Login berhasil',
     data: {
-      accessToken,
-      user,
+      access_token: accessToken,
+      user: user,
     },
   });
 });
 
 export const refreshSessionController = asyncHandler(async (req, res) => {
-  const refreshToken = req.cookies?.refreshToken;
+  const refreshToken = req.cookies?.refresh_token;
   const {
     accessToken,
     refreshToken: newRefreshToken,
@@ -49,15 +52,34 @@ export const refreshSessionController = asyncHandler(async (req, res) => {
     success: true,
     message: 'Sesi berhasil diperbarui',
     data: {
-      accessToken,
-      user,
+      access_token: accessToken,
+      user: user,
     },
   });
 });
 
 export const registerController = asyncHandler(async (req, res) => {
-  const validatedData = registerSchema.parse(req.body);
-  const newUser = await registerService(validatedData);
+  const {
+    employee_id: employeeId,
+    name,
+    email,
+    password,
+    role,
+    phone,
+    position,
+    default_location_id: defaultLocationId,
+  } = registerSchema.parse(req.body);
+
+  const newUser = await registerService({
+    employeeId,
+    name,
+    email,
+    password,
+    role,
+    phone,
+    position,
+    defaultLocationId,
+  });
 
   return res.status(201).json({
     success: true,
@@ -81,8 +103,8 @@ export const switchRoleController = asyncHandler(async (req, res) => {
     success: true,
     message: 'Role berhasil diubah',
     data: {
-      accessToken,
-      user,
+      access_token: accessToken,
+      user: user,
     },
   });
 });
@@ -106,21 +128,20 @@ export const changePasswordController = asyncHandler(async (req, res) => {
 });
 
 export const forgotPasswordController = asyncHandler(async (req, res) => {
-  const validatedData = forgotPasswordSchema.parse(req.body);
+  const { email } = forgotPasswordSchema.parse(req.body);
 
-  await forgotPasswordService(validatedData);
+  await forgotPasswordService({ email });
 
   return res.status(200).json({
     success: true,
-    message: 'Instruksi reset kata sandi telah dikirim ke email Anda. Silakan periksa juga folder spam jika email belum terlihat.',
+    message:
+      'Instruksi reset kata sandi telah dikirim ke email Anda. Silakan periksa juga folder spam jika email belum terlihat.',
     data: null,
   });
 });
 
 export const resetPasswordController = asyncHandler(async (req, res) => {
-  const { token, new_password: newPassword } = resetPasswordSchema.parse(
-    req.body
-  );
+  const { token, new_password: newPassword } = resetPasswordSchema.parse(req.body);
 
   await resetPasswordService({ token, newPassword });
 
@@ -134,7 +155,7 @@ export const resetPasswordController = asyncHandler(async (req, res) => {
 export const logoutController = asyncHandler(async (req, res) => {
   await logoutService();
 
-  res.clearCookie('refreshToken', {
+  res.clearCookie('refresh_token', {
     httpOnly: true,
     secure: true,
     sameSite: 'none',

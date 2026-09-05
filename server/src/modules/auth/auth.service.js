@@ -66,19 +66,17 @@ export const refreshSessionService = async ({ token }) => {
 };
 
 export const registerService = async ({
-  employee_id,
+  employeeId,
   name,
   email,
   password,
   phone,
   role,
   position,
-  default_location_id,
+  defaultLocationId,
 }) => {
-  const checkEmailPromise = email
-    ? userRepository.findByIdentifier(email)
-    : null;
-  const checkEmployeeIdPromise = userRepository.findByIdentifier(employee_id);
+  const checkEmailPromise = email ? userRepository.findByIdentifier(email) : null;
+  const checkEmployeeIdPromise = userRepository.findByIdentifier(employeeId);
 
   const [existingEmail, existingEmployeeId] = await Promise.all([
     checkEmailPromise,
@@ -96,14 +94,14 @@ export const registerService = async ({
   const defaultRole = role || 'user';
 
   const newUser = await userRepository.create({
-    employee_id,
+    employeeId,
     name,
     email,
     hashedPassword,
     phone,
     defaultRole,
     position,
-    default_location_id,
+    defaultLocationId,
   });
 
   await userRoleRepository.create({
@@ -146,11 +144,7 @@ export const switchRoleService = async ({ userId, role }) => {
   return buildAuthSession(userInfo);
 };
 
-export const changePasswordService = async ({
-  userId,
-  oldPassword,
-  newPassword,
-}) => {
+export const changePasswordService = async ({ userId, oldPassword, newPassword }) => {
   const user = await userRepository.findById(userId);
   if (!user) {
     throw new AppError('User tidak ditemukan', 404);
@@ -162,10 +156,7 @@ export const changePasswordService = async ({
   }
 
   const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-  const isUpdateSuccess = await userRepository.updatePassword(
-    userId,
-    hashedNewPassword
-  );
+  const isUpdateSuccess = await userRepository.updatePassword(userId, hashedNewPassword);
 
   return isUpdateSuccess;
 };

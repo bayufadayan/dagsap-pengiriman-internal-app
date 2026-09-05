@@ -9,11 +9,11 @@ export const createLocationService = async ({
   name,
   code,
   type,
-  operation_mode,
-  pickup_method,
+  operationMode,
+  pickupMethod,
   address,
   phone,
-  is_active,
+  isActive,
 }) => {
   let locationCode = code?.trim() ?? '';
 
@@ -34,7 +34,7 @@ export const createLocationService = async ({
 
     locationCode = generatedCode;
   } else {
-    let existingLocation = await locationRepository.findByCode(locationCode);
+    const existingLocation = await locationRepository.findByCode(locationCode);
 
     if (existingLocation) {
       throw new AppError('Kode lokasi sudah digunakan', 409);
@@ -45,11 +45,11 @@ export const createLocationService = async ({
     name,
     code: locationCode,
     type,
-    operation_mode,
-    pickup_method,
+    operationMode,
+    pickupMethod,
     address,
     phone,
-    is_active,
+    isActive,
   });
 
   return newLocation;

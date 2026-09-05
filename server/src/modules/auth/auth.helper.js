@@ -9,7 +9,7 @@ import { REFRESH_TOKEN_MAX_AGE } from './auth.constant.js';
  * @param {string} token
  */
 export const setRefreshTokenCookie = (res, token) => {
-  res.cookie('refreshToken', token, {
+  res.cookie('refresh_token', token, {
     httpOnly: true,
     secure: true,
     sameSite: 'none',
@@ -18,12 +18,10 @@ export const setRefreshTokenCookie = (res, token) => {
 };
 
 // --------- SERVICE HELPER ---------
-const LOCATION_ATTRIBUTES = ['id', 'name', 'code', 'pickup_method'];
-
 export const getUserRolesAndLocation = async (user) => {
   const [location, userRoles] = await Promise.all([
     locationRepository.findById(user.default_location_id, {
-      attributes: LOCATION_ATTRIBUTES,
+      attributes: ['id', 'name', 'code', 'pickup_method'],
     }),
     userRoleRepository.findByUserId(user.id),
   ]);

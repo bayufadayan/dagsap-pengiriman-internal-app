@@ -162,3 +162,11 @@ Format:
 | **Delete** | `delete` | `destroy` / `delete` | **Bukan** *remove* / *drop* |
 
 Paramter di Service wajib Object, di Repository parameter biasa (object kalau memang banyak)
+key json untuk req = snake_case
+
+JSON request/response  -> snake_case
+Database column        -> snake_case
+Variable JS            -> camelCase
+Cookie name            -> camelCase
+
+Controller: destucture to camelCase dan repository destructure di snake_case

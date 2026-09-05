@@ -24,21 +24,21 @@ export const create = async ({
   name,
   code,
   type,
-  operation_mode,
-  pickup_method,
+  operationMode,
+  pickupMethod,
   address,
   phone,
-  is_active,
+  isActive,
 }) => {
   const location = Location.create({
-    name,
-    code,
-    type,
-    operation_mode,
-    pickup_method,
-    address,
-    phone,
-    is_active,
+    name: name,
+    code: code,
+    type: type,
+    operation_mode: operationMode,
+    pickup_method: pickupMethod,
+    address: address,
+    phone: phone,
+    is_active: isActive,
   });
 
   return location;
