@@ -76,7 +76,7 @@ export const updatePassword = async (id, newPassword) => {
   return isUpdateSuccess;
 };
 
-export const resetPasswordWithToken = async (id, newPassword) => {
+export const updatePasswordAndClearResetToken = async (id, newPassword) => {
   const updateResult = await User.update(
     {
       password: newPassword,
@@ -92,7 +92,7 @@ export const resetPasswordWithToken = async (id, newPassword) => {
   return isUpdateSuccess;
 };
 
-export const updateResetPasswordToken = async (id, token, expiresAt) => {
+export const updateResetTokenById = async (id, token, expiresAt) => {
   const updateResult = await User.update(
     {
       reset_password_token: token,

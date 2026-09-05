@@ -140,3 +140,23 @@ Format:
 | `2026.08` | Periode rilis / update / deploy                                                          |
 | `FE2`     | Frontend yang di-deploy ke staging / production untuk ke-x kalinya pada periode tersebut |
 | `BE1`     | Backend yang di-deploy ke staging / production untuk ke-x kalinya pada periode tersebut  |
+
+### Aturan Penamaan Konvensi Kode (Architecture Pattern)
+
+| Layer | Format / Pola Penamaan | Contoh Penamaan | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Controller** | `[action][Entity]Controller` | `getAllLocationsController`<br>`getLocationByIdController`<br>`createLocationController`<br>`updateLocationController`<br>`deleteLocationController` | Menangani *request/response* HTTP & validasi awal. |
+| **Service** | `[action][Entity]Service` | `getAllLocationsService`<br>`getLocationByIdService`<br>`createLocationService`<br>`updateLocationService`<br>`deleteLocationService` | Menangani logika bisnis & *workflow* aplikasi. |
+| **Repository** | `[action][WhereClause]` | `findAll`<br>`findById`<br>`create`<br>`update`<br>`destroy` | Akses langsung ke query database / ORM (Sequelize). |
+
+---
+
+### Pemetaan Aksi (Action Mapping)
+
+| Operasi | Controller / Service Action | Repository Action | Standard Terms |
+| :--- | :--- | :--- | :--- |
+| **Read (Banyak Data)** | `get` | `find` / `findAll` | **Bukan** *fetch* / *read* |
+| **Read (Satu Data)** | `get` | `find` / `findById` | **Bukan** *search* / *query* |
+| **Create** | `create` | `create` | **Bukan** *add* / *insert* |
+| **Update** | `update` | `update` | **Bukan** *modify* / *edit* |
+| **Delete** | `delete` | `destroy` / `delete` | **Bukan** *remove* / *drop* |

@@ -179,11 +179,7 @@ export const forgotPasswordService = async ({ email }) => {
   const resetToken = crypto.randomBytes(32).toString('hex');
   const tokenExpires = new Date(Date.now() + 15 * 60 * 1000);
 
-  await userRepository.updateResetPasswordToken(
-    user.id,
-    resetToken,
-    tokenExpires
-  );
+  await userRepository.updateResetTokenById(user.id, resetToken, tokenExpires);
 
   const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
   const message = `
@@ -213,7 +209,7 @@ export const resetPasswordService = async ({ token, newPassword }) => {
   }
 
   const newHashedPassword = await bcrypt.hash(newPassword, 10);
-  const isResetSuccess = await userRepository.resetPasswordWithToken(
+  const isResetSuccess = await userRepository.updatePasswordAndClearResetToken(
     user.id,
     newHashedPassword
   );
