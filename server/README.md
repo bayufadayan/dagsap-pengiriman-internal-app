@@ -160,3 +160,5 @@ Format:
 | **Create** | `create` | `create` | **Bukan** *add* / *insert* |
 | **Update** | `update` | `update` | **Bukan** *modify* / *edit* |
 | **Delete** | `delete` | `destroy` / `delete` | **Bukan** *remove* / *drop* |
+
+Paramter di Service wajib Object, di Repository parameter biasa (object kalau memang banyak)
