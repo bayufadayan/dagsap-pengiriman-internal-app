@@ -1,9 +1,13 @@
 import { Op } from 'sequelize';
-import { ROLE } from '#constants/enums.constants';
+import {
+  ROLE,
+  DRIVER_TRIP_STATUS,
+  PICKUP_CANCELLATION_STATUS,
+} from '#constants/enums.constants';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
-const { User, UserRole, Location, sequelize } = db;
+const { User, UserRole, Location, DriverTrip, sequelize } = db;
 
 const USER_SAFE_ATTRIBUTES = {
   exclude: ['password', 'reset_password_token', 'reset_password_expires'],
@@ -239,7 +243,7 @@ export const getDriversByPicLocationService = async (
 ) => {
   const locationId = await resolveDriverLocationId(actor, requestedLocationId);
 
-  return User.findAll({
+  const drivers = await User.findAll({
     where: {
       is_active: true,
       ...(locationId ? { default_location_id: locationId } : {}),
@@ -268,6 +272,73 @@ export const getDriversByPicLocationService = async (
       },
     ],
     order: [['name', 'ASC']],
+  });
+
+  if (!drivers.length) {
+    return [];
+  }
+
+  const driverIds = drivers.map((driver) => driver.id);
+
+  const activeTrips = await DriverTrip.findAll({
+    where: {
+      driver_id: {
+        [Op.in]: driverIds,
+      },
+
+      status: {
+        [Op.in]: [
+          DRIVER_TRIP_STATUS.PREPARING,
+          DRIVER_TRIP_STATUS.DEPARTED,
+          DRIVER_TRIP_STATUS.ARRIVED,
+        ],
+      },
+    },
+
+    include: [
+      {
+        association: 'fromLocation',
+        attributes: ['id', 'name', 'code'],
+      },
+      {
+        association: 'toLocation',
+        attributes: ['id', 'name', 'code'],
+        required: false,
+      },
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'status'],
+      },
+      {
+        association: 'cancellationRequests',
+        required: false,
+        where: {
+          status: PICKUP_CANCELLATION_STATUS.PENDING,
+        },
+      },
+    ],
+
+    order: [['created_at', 'DESC']],
+  });
+
+  const activeTripByDriver = new Map();
+
+  for (const trip of activeTrips) {
+    if (!activeTripByDriver.has(trip.driver_id)) {
+      activeTripByDriver.set(trip.driver_id, trip);
+    }
+  }
+
+  return drivers.map((driver) => {
+    const activeTrip = activeTripByDriver.get(driver.id) || null;
+
+    return {
+      ...driver.toJSON(),
+
+      status: activeTrip ? 'busy' : 'available',
+
+      activeTrip,
+    };
   });
 };
 
