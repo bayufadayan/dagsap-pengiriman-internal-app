@@ -29,7 +29,7 @@ function resolveRows(payload) {
   if (Array.isArray(payload?.rows)) return payload.rows;
   return [];
 }
-
+ 
 export async function getLocationDriversRequest() {
   const response = await axiosInstance.get("/users/drivers");
   const rows = resolveRows(response.data?.data);
