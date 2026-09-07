@@ -12,6 +12,11 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, "");
 
   const iconFolder = env.VITE_APP_ENV === "staging" ? "staging" : "production";
+  const appName =
+    env.VITE_APP_ENV === "staging"
+      ? "Sistem Pengiriman Internal Dagsap - Staging"
+      : "Sistem Pengiriman Internal Dagsap";
+  const appShortName = env.VITE_APP_ENV === "staging" ? "SPID Dev" : "SPID";
 
   return {
     plugins: [
@@ -20,8 +25,8 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: "autoUpdate",
         manifest: {
-          name: "Sistem Pengiriman Internal Dagsap",
-          short_name: "SPID",
+          name: appName,
+          short_name: appShortName,
           description: "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
           start_url: "/",
           display: "standalone",
