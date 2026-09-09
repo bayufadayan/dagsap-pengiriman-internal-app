@@ -13,6 +13,7 @@ import AdminDataGrid, {
 } from "../components/AdminDataGrid";
 import {
   createAdminShipment,
+  completeAdminShipment,
   deleteAdminShipment,
   getAdminBoxes,
   getAdminDriverTrips,
@@ -174,6 +175,13 @@ export default function AdminShipmentsPage() {
     setModalError("");
   }
 
+  function openCompleteModal(row) {
+    setSelectedRow(row);
+    setModalMode("complete");
+    setModalError("");
+    setSuccess("");
+  }
+
   function closeModal() {
     if (!saving) resetModal();
   }
@@ -212,6 +220,7 @@ export default function AdminShipmentsPage() {
   function handleRowAction(label, row) {
     if (label === "Detail") openDetailModal(row);
     if (label === "Edit") openEditModal(row);
+    if (label === "Selesaikan pesanan") openCompleteModal(row);
     if (label === "Hapus") openDeleteModal(row);
   }
 
@@ -294,6 +303,26 @@ export default function AdminShipmentsPage() {
       setSuccess("Shipment berhasil dihapus.");
     } catch (error) {
       setModalError(getApiErrorMessage(error, "Gagal menghapus shipment."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleComplete() {
+    if (!selectedRow) return;
+
+    setSaving(true);
+    setModalError("");
+
+    try {
+      await completeAdminShipment(selectedRow.id, {
+        notes: "Shipment diselesaikan oleh admin melalui halaman manajemen kiriman.",
+      });
+      await loadData();
+      resetModal();
+      setSuccess(`Shipment ${selectedRow.code || ""} berhasil diselesaikan.`);
+    } catch (error) {
+      setModalError(getApiErrorMessage(error, "Gagal menyelesaikan shipment."));
     } finally {
       setSaving(false);
     }
@@ -385,12 +414,23 @@ export default function AdminShipmentsPage() {
       {
         headerName: "Aksi",
         pinned: "right",
-        minWidth: 235,
+        width: 82,
+        minWidth: 82,
+        maxWidth: 82,
         sortable: false,
         filter: false,
         floatingFilter: false,
         cellRenderer: (params) => (
-          <RowActions onAction={(label) => handleRowAction(label, params.data)} />
+          <RowActions
+            compact
+            labels={["Detail", "Edit", "Selesaikan pesanan", "Hapus"]}
+            disabledLabels={
+              ["completed", "cancelled"].includes(params.data?.status)
+                ? ["Selesaikan pesanan"]
+                : []
+            }
+            onAction={(label) => handleRowAction(label, params.data)}
+          />
         ),
       },
     ],
@@ -809,6 +849,32 @@ export default function AdminShipmentsPage() {
             </div>
           )}
         </Modal.Body>
+      </Modal>
+
+      <Modal
+        show={modalMode === "complete"}
+        onHide={closeModal}
+        centered
+        backdrop={saving ? "static" : true}
+      >
+        <Modal.Header closeButton={!saving}>
+          <Modal.Title className="header-font fw-bold">Selesaikan Pesanan?</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {modalError && <Alert variant="danger">{modalError}</Alert>}
+          <p className="mb-0">
+            Shipment <strong>{selectedRow?.code}</strong> akan ditandai selesai. Status shipment
+            akan berubah menjadi <strong>Completed</strong>.
+          </p>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={closeModal} disabled={saving}>
+            Batal
+          </Button>
+          <Button variant="success" onClick={handleComplete} disabled={saving}>
+            {saving ? "Menyelesaikan..." : "Ya, Selesaikan"}
+          </Button>
+        </Modal.Footer>
       </Modal>
 
       <Modal

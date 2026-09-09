@@ -25,6 +25,7 @@ export {
   confirmShipmentReceivedService,
   cancelShipmentService,
   createReturnShipmentService,
+  completeShipmentByAdminService,
 } from './workflows/shipment-lifecycle.workflow.js';
 
 export {

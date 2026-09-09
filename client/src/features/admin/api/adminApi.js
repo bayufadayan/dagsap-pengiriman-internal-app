@@ -161,6 +161,10 @@ export async function updateAdminShipment(shipmentId, payload) {
   return axiosInstance.patch(`/shipments/${shipmentId}`, cleanPayload(payload));
 }
 
+export async function completeAdminShipment(shipmentId, payload = {}) {
+  return axiosInstance.post(`/shipments/${shipmentId}/complete`, cleanPayload(payload));
+}
+
 export async function deleteAdminShipment(shipmentId) {
   return axiosInstance.delete(`/shipments/${shipmentId}`);
 }

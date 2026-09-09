@@ -21,6 +21,7 @@ import {
   createComplaintService,
   getDeliveryProofsByShipmentService,
   createDeliveryProofService,
+  completeShipmentByAdminService,
 } from '#services/shipment/shipment.service';
 
 import { asyncHandler } from '#utils/async-handler';
@@ -112,7 +113,9 @@ export const createShipment = asyncHandler(async (req, res) => {
   const validatedData = createShipmentSchema.parse(req.body);
   const userId = req.user.id;
 
-  const flowType = await locationFlowTypeCheckService(validatedData.origin_location_id);
+  const flowType = await locationFlowTypeCheckService(
+    validatedData.origin_location_id
+  );
 
   const shipment =
     flowType === LOCATION_FLOW_TYPE.PIC_LESS
@@ -188,7 +191,11 @@ export const confirmShipmentReceived = asyncHandler(async (req, res) => {
   const validatedData = confirmShipmentReceivedSchema.parse(req.body);
   const userId = req.user.id;
 
-  const shipment = await confirmShipmentReceivedService(id, userId, validatedData);
+  const shipment = await confirmShipmentReceivedService(
+    id,
+    userId,
+    validatedData
+  );
 
   return res.status(200).json({
     success: true,
@@ -244,7 +251,11 @@ export const createReturnShipment = asyncHandler(async (req, res) => {
   const validatedData = createReturnShipmentSchema.parse(req.body);
   const userId = req.user.id;
 
-  const returnShipment = await createReturnShipmentService(id, userId, validatedData);
+  const returnShipment = await createReturnShipmentService(
+    id,
+    userId,
+    validatedData
+  );
 
   return res.status(201).json({
     success: true,
@@ -292,11 +303,30 @@ export const createDeliveryProof = asyncHandler(async (req, res) => {
   const validatedData = createDeliveryProofSchema.parse(req.body);
   const userId = req.user.id;
 
-  const deliveryProof = await createDeliveryProofService(id, userId, validatedData);
+  const deliveryProof = await createDeliveryProofService(
+    id,
+    userId,
+    validatedData
+  );
 
   return res.status(201).json({
     success: true,
     message: 'Bukti pengiriman berhasil disimpan',
     data: deliveryProof,
+  });
+});
+
+export const completeShipmentByAdmin = asyncHandler(async (req, res) => {
+  const { id } = shipmentIdParamSchema.parse(req.params);
+
+  const userId = req.user.id;
+  const payload = req.body ?? {};
+
+  const shipment = await completeShipmentByAdminService(id, userId, payload);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Shipment berhasil diselesaikan oleh admin',
+    data: shipment,
   });
 });
