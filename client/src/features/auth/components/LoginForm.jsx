@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Alert, Form } from "react-bootstrap";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
-import { TriangleAlert, Lock, User } from "lucide-react";
+import { CircleHelp, TriangleAlert, Lock, User } from "lucide-react";
 
 import TextField from "@/components/ui/TextField";
 // eslint-disable-next-line no-unused-vars
@@ -17,6 +18,7 @@ import { useLoginMutation } from "../hooks/useAuthMutations";
 
 export default function LoginForm() {
   const navigate = useNavigate();
+  const [saveCredentials, setSaveCredentials] = useState(true);
   const {
     control,
     handleSubmit,
@@ -47,8 +49,21 @@ export default function LoginForm() {
       const response = await loginMutation.mutateAsync(validation.data);
       const user = response?.data?.user;
 
-      const redirectPath = getRedirectPathByRole(user?.role);
+      if (saveCredentials && window.isSecureContext && "PasswordCredential" in window && navigator.credentials?.store) {
+        try {
+          const credential = new window.PasswordCredential({
+            id: validation.data.identifier,
+            password: validation.data.password,
+            origin: window.location.origin,
+          });
 
+          await navigator.credentials.store(credential);
+        } catch {
+          // Password manager browser tidak boleh menggagalkan proses login.
+        }
+      }
+
+      const redirectPath = getRedirectPathByRole(user?.role);
       navigate(redirectPath, { replace: true });
     } catch {
       // Error sudah ditampilkan lewat loginMutation.error
@@ -87,15 +102,13 @@ export default function LoginForm() {
                 loginMutation.reset();
               }}
               disabled={loginMutation.isPending}
-              autoComplete="off"
+              autoComplete="username"
             />
           )}
         />
 
         {errors.identifier?.message && (
-          <div className="small text-danger mt-1 d-flex align-items-center gap-1">
-            {errors.identifier.message}
-          </div>
+          <div className="small text-danger mt-1 d-flex align-items-center gap-1">{errors.identifier.message}</div>
         )}
       </div>
 
@@ -118,14 +131,12 @@ export default function LoginForm() {
                 loginMutation.reset();
               }}
               disabled={loginMutation.isPending}
-              autoComplete="off"
+              autoComplete="current-password"
             />
           )}
         />
 
-        {errors.password?.message && (
-          <div className="small text-danger mt-1">{errors.password.message}</div>
-        )}
+        {errors.password?.message && <div className="small text-danger mt-1">{errors.password.message}</div>}
       </div>
 
       {/* <MyTextLink
@@ -135,6 +146,29 @@ export default function LoginForm() {
       >
         Lupa kata sandi
       </MyTextLink> */}
+
+      <div className="d-flex gap-1 align-items-center">
+        <Form.Check
+          id="save-login-credentials"
+          type="checkbox"
+          label="Simpan data login di browser"
+          checked={saveCredentials}
+          onChange={(event) => setSaveCredentials(event.target.checked)}
+          disabled={loginMutation.isPending}
+          className="small"
+        />
+        <a
+          href="https://drive.google.com/file/d/1dxrQXJH6jVsRRyeEQ-Wzv7ySpfLztu30/view?usp=drive_link"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="d-flex text-decoration-none h-100 mb-1"
+          style={{ color: "var(--airmail-mid)" }}
+          title="Lihat tutorial menyimpan data login"
+          aria-label="Buka tutorial menyimpan data login di tab baru"
+        >
+          <CircleHelp size={15} />
+        </a>
+      </div>
 
       <MyButton type="submit" disabled={loginMutation.isPending}>
         {loginMutation.isPending ? (

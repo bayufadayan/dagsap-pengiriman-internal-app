@@ -275,6 +275,77 @@
     gap: 6px;
 }
 
+.admin-row-actions--compact {
+    width: 100%;
+    justify-content: center;
+}
+
+.admin-row-actions-menu-toggle {
+    display: inline-flex;
+    width: 32px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--airmail-pale);
+    border-radius: 7px;
+    background: #ffffff;
+    color: var(--airmail-ink);
+}
+
+.admin-row-actions-menu-toggle:hover,
+.admin-row-actions-menu-toggle[aria-expanded="true"] {
+    border-color: rgba(30, 95, 191, 0.32);
+    background: rgba(30, 95, 191, 0.07);
+    color: var(--airmail-mid);
+}
+
+.admin-row-actions-menu {
+    width: 210px;
+    overflow: hidden;
+    border: 1px solid var(--airmail-pale);
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(26, 43, 76, 0.16);
+}
+
+.admin-row-actions-menu-item {
+    display: flex;
+    width: 100%;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-bottom: 1px solid var(--airmail-pale);
+    background: #ffffff;
+    color: var(--airmail-ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.admin-row-actions-menu-item:last-child {
+    border-bottom: 0;
+}
+
+.admin-row-actions-menu-item:hover:not(:disabled) {
+    background: rgba(30, 95, 191, 0.07);
+}
+
+.admin-row-actions-menu-item--complete {
+    color: #267355;
+}
+
+.admin-row-actions-menu-item--delete {
+    color: #c8482a;
+}
+
+.admin-row-actions-menu-item:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
 .admin-row-action {
     display: inline-flex;
     min-height: 28px;

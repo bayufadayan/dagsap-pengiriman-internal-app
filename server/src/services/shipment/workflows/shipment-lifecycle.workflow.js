@@ -53,6 +53,7 @@ const RETURNABLE_SHIPMENT_STATUSES = [
  * - confirmShipmentReceivedService
  * - cancelShipmentService
  * - createReturnShipmentService
+ * - completeShipmentByAdminService
  */
 
 // ======================================================
@@ -147,11 +148,7 @@ const validateBoxCanReleaseShipment = (activeBoxShipment) => {
 
   const { box } = activeBoxShipment;
 
-  if (
-    box.status !== BOXES_STATUS.OPEN ||
-    box.locked_at ||
-    box.picked_up_at
-  ) {
+  if (box.status !== BOXES_STATUS.OPEN || box.locked_at || box.picked_up_at) {
     throw new AppError(
       'Shipment sudah berada di box yang terkunci atau sudah dipickup, sehingga tidak bisa dibatalkan',
       409
@@ -180,10 +177,7 @@ const validateParentShipmentForReturn = (parentShipment) => {
   }
 };
 
-const assertNoActiveReturnShipment = async (
-  parentShipmentId,
-  transaction
-) => {
+const assertNoActiveReturnShipment = async (parentShipmentId, transaction) => {
   const existingReturn = await Shipment.findOne({
     where: {
       parent_shipment_id: parentShipmentId,
@@ -196,10 +190,7 @@ const assertNoActiveReturnShipment = async (
   });
 
   if (existingReturn) {
-    throw new AppError(
-      'Return shipment untuk pengiriman ini sudah ada',
-      409
-    );
+    throw new AppError('Return shipment untuk pengiriman ini sudah ada', 409);
   }
 };
 
@@ -313,8 +304,7 @@ export const confirmShipmentReceivedService = async (
         from_location_id: null,
         to_location_id: null,
         actor_id: userId,
-        event_type:
-          SHIPMENT_TRACKING_EVENT_TYPE.CONFIRMED_BY_RECIPIENT,
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CONFIRMED_BY_RECIPIENT,
         shipment_status: SHIPMENT_STATUS.COMPLETED,
         notes: payload.notes || 'Shipment dikonfirmasi diterima',
         metadata: {
@@ -332,11 +322,7 @@ export const confirmShipmentReceivedService = async (
 // CANCELLATION WORKFLOW
 // ======================================================
 
-export const cancelShipmentService = async (
-  shipmentId,
-  userId,
-  payload
-) => {
+export const cancelShipmentService = async (shipmentId, userId, payload) => {
   const cancelledShipmentId = await sequelize.transaction(
     async (transaction) => {
       const shipment = await Shipment.findByPk(shipmentId, {
@@ -423,71 +409,134 @@ export const createReturnShipmentService = async (
   userId,
   payload
 ) => {
-  const returnShipmentId = await sequelize.transaction(
-    async (transaction) => {
-      const parentShipment = await Shipment.findByPk(shipmentId, {
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
+  const returnShipmentId = await sequelize.transaction(async (transaction) => {
+    const parentShipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-      if (!parentShipment) {
-        throw new AppError('Shipment tidak ditemukan', 404);
-      }
+    if (!parentShipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
 
-      validateParentShipmentForReturn(parentShipment);
+    validateParentShipmentForReturn(parentShipment);
 
-      await assertNoActiveReturnShipment(
-        parentShipment.id,
-        transaction
-      );
+    await assertNoActiveReturnShipment(parentShipment.id, transaction);
 
-      const originLocation = await validateActiveRecord(
-        Location,
-        parentShipment.destination_location_id,
-        'Lokasi asal',
+    const originLocation = await validateActiveRecord(
+      Location,
+      parentShipment.destination_location_id,
+      'Lokasi asal',
+      { transaction }
+    );
+
+    const operationalDate = getOperationalDate();
+    const sequenceNumber = await getNextCodeSequence({
+      entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
+      locationId: originLocation.id,
+      sequenceDate: operationalDate,
+      transaction,
+    });
+
+    const code = generateCode(
+      CODE_PREFIX.SHIPMENT,
+      originLocation,
+      operationalDate,
+      sequenceNumber
+    );
+    const returnShipment = await createReturnShipmentRecord({
+      code,
+      parentShipment,
+      payload,
+      userId,
+      transaction,
+    });
+
+    if (payload.items?.length) {
+      await ShipmentItem.bulkCreate(
+        buildShipmentItemRows(returnShipment.id, payload.items),
         { transaction }
       );
-
-      const operationalDate = getOperationalDate();
-      const sequenceNumber = await getNextCodeSequence({
-        entityType: CODE_SEQUENCE_TYPE.SHIPMENT,
-        locationId: originLocation.id,
-        sequenceDate: operationalDate,
-        transaction,
-      });
-
-      const code = generateCode(
-        CODE_PREFIX.SHIPMENT,
-        originLocation,
-        operationalDate,
-        sequenceNumber
-      );
-      const returnShipment = await createReturnShipmentRecord({
-        code,
-        parentShipment,
-        payload,
-        userId,
-        transaction,
-      });
-
-      if (payload.items?.length) {
-        await ShipmentItem.bulkCreate(
-          buildShipmentItemRows(returnShipment.id, payload.items),
-          { transaction }
-        );
-      }
-
-      await createReturnShipmentTracking({
-        returnShipment,
-        parentShipment,
-        payload,
-        userId,
-        transaction,
-      });
-
-      return returnShipment.id;
     }
-  );
+
+    await createReturnShipmentTracking({
+      returnShipment,
+      parentShipment,
+      payload,
+      userId,
+      transaction,
+    });
+
+    return returnShipment.id;
+  });
 
   return findShipmentDetail(returnShipmentId);
+};
+
+export const completeShipmentByAdminService = async (
+  shipmentId,
+  userId,
+  payload = {}
+) => {
+  await sequelize.transaction(async (transaction) => {
+    const shipment = await Shipment.findByPk(shipmentId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!shipment) {
+      throw new AppError('Shipment tidak ditemukan', 404);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.COMPLETED) {
+      throw new AppError('Shipment sudah selesai', 409);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+      throw new AppError(
+        'Shipment yang sudah dibatalkan tidak dapat diselesaikan',
+        409
+      );
+    }
+
+    const previousStatus = shipment.status;
+    const completedAt = new Date();
+
+    await shipment.update(
+      {
+        status: SHIPMENT_STATUS.COMPLETED,
+        completed_at: completedAt,
+      },
+      { transaction }
+    );
+
+    await ShipmentTracking.create(
+      {
+        shipment_id: shipment.id,
+
+        box_id: shipment.current_box_id || null,
+        driver_trip_id: shipment.current_driver_trip_id || null,
+
+        location_id: shipment.current_location_id || null,
+        from_location_id: null,
+        to_location_id: shipment.destination_location_id || null,
+
+        actor_id: userId,
+
+        event_type: SHIPMENT_TRACKING_EVENT_TYPE.CONFIRMED_BY_RECIPIENT,
+        shipment_status: SHIPMENT_STATUS.COMPLETED,
+
+        notes: payload.notes || 'Shipment diselesaikan oleh admin',
+
+        metadata: {
+          action: 'completed_by_admin',
+          previous_status: previousStatus,
+          completed_by: userId,
+        },
+      },
+      { transaction }
+    );
+  });
+
+  return findShipmentDetail(shipmentId);
 };

@@ -1,10 +1,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
+import { Overlay } from "react-bootstrap";
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-quartz.css";
 import {
   Download,
+  CheckCircle2,
+  EllipsisVertical,
   Eye,
   Inbox,
   Pencil,
@@ -195,22 +198,97 @@ export function PrimaryButton({ icon: Icon, children, className = "", ...props }
 const ACTION_META = {
   Detail: { icon: Eye, className: "detail" },
   Edit: { icon: Pencil, className: "edit" },
+  "Selesaikan pesanan": { icon: CheckCircle2, className: "complete" },
   Roles: { icon: ShieldPlus, className: "roles" },
   Hapus: { icon: Trash2, className: "delete" },
 };
 
-export function RowActions({ labels = ["Detail", "Edit", "Hapus"], onAction }) {
+export function RowActions({
+  labels = ["Detail", "Edit", "Hapus"],
+  onAction,
+  compact = false,
+  disabledLabels = [],
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef(null);
+
+  if (compact) {
+    return (
+      <div className="admin-row-actions admin-row-actions--compact">
+        <button
+          ref={menuToggleRef}
+          type="button"
+          className="admin-row-actions-menu-toggle"
+          onClick={(event) => {
+            event.stopPropagation();
+            setMenuOpen((current) => !current);
+          }}
+          title="Buka menu aksi"
+          aria-label="Buka menu aksi"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+        >
+          <EllipsisVertical size={17} />
+        </button>
+
+        <Overlay
+          target={menuToggleRef}
+          show={menuOpen}
+          placement="bottom-end"
+          rootClose
+          onHide={() => setMenuOpen(false)}
+        >
+          {({ ref, style }) => (
+            <div
+              ref={ref}
+              className="admin-row-actions-menu"
+              role="menu"
+              onClick={(event) => event.stopPropagation()}
+              style={{ ...style, zIndex: 1100 }}
+            >
+              {labels.map((label) => {
+                const meta = ACTION_META[label] ?? ACTION_META.Detail;
+                const Icon = meta.icon;
+                const disabled = disabledLabels.includes(label);
+
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="menuitem"
+                    className={`admin-row-actions-menu-item admin-row-actions-menu-item--${meta.className}`}
+                    disabled={disabled}
+                    onClick={() => {
+                      if (disabled) return;
+                      setMenuOpen(false);
+                      onAction?.(label);
+                    }}
+                  >
+                    <Icon size={15} />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Overlay>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-row-actions">
       {labels.map((label) => {
         const meta = ACTION_META[label] ?? ACTION_META.Detail;
         const Icon = meta.icon;
+        const disabled = disabledLabels.includes(label);
 
         return (
           <button
             key={label}
             type="button"
             className={`admin-row-action admin-row-action--${meta.className}`}
+            disabled={disabled}
             onClick={() => onAction?.(label)}
             title={label}
             aria-label={label}
