@@ -49,12 +49,7 @@ export default function LoginForm() {
       const response = await loginMutation.mutateAsync(validation.data);
       const user = response?.data?.user;
 
-      if (
-        saveCredentials &&
-        window.isSecureContext &&
-        "PasswordCredential" in window &&
-        navigator.credentials?.store
-      ) {
+      if (saveCredentials && window.isSecureContext && "PasswordCredential" in window && navigator.credentials?.store) {
         try {
           const credential = new window.PasswordCredential({
             id: validation.data.identifier,
@@ -163,7 +158,7 @@ export default function LoginForm() {
           className="small"
         />
         <a
-          href="https://kreasita.com/wp-content/uploads/2020/10/tutorial-menggambar-bebek-kreasita.jpg"
+          href="https://drive.google.com/file/d/1dxrQXJH6jVsRRyeEQ-Wzv7ySpfLztu30/view?usp=drive_link"
           target="_blank"
           rel="noopener noreferrer"
           className="d-flex text-decoration-none h-100 mb-1"
