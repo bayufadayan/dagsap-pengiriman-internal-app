@@ -62,6 +62,7 @@ const findShipmentReferenceOrFail = async (
 const getUserShipmentCollection = async ({
   userId,
   relationField,
+  searchLocationAlias,
   query,
 }) => {
   const { page, limit } = query;
@@ -71,12 +72,13 @@ const getUserShipmentCollection = async ({
     where: {
       [Op.and]: [
         { [relationField]: userId },
-        buildShipmentWhere(query),
+        buildShipmentWhere(query, { searchLocationAlias }),
       ],
     },
     attributes: shipmentSummaryAttributes,
     include: shipmentSummaryLocationInclude,
     distinct: true,
+    subQuery: false,
     order: [['created_at', 'DESC']],
     limit,
     offset,
@@ -109,6 +111,7 @@ export const getMyShipmentsService = (userId, query) =>
   getUserShipmentCollection({
     userId,
     relationField: 'created_by_id',
+    searchLocationAlias: 'destinationLocation',
     query,
   });
 
@@ -116,6 +119,7 @@ export const getMyIncomingShipmentsService = (userId, query) =>
   getUserShipmentCollection({
     userId,
     relationField: 'recipient_id',
+    searchLocationAlias: 'originLocation',
     query,
   });
 

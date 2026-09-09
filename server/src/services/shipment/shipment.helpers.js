@@ -44,27 +44,36 @@ const hasFilterValue = (value) =>
 
 const isDefined = (value) => value !== undefined;
 
-const buildKeywordSearch = (keyword) =>
-  SEARCH_FIELDS.map((field) => ({
+const buildKeywordSearch = (keyword, searchLocationAlias) => [
+  ...SEARCH_FIELDS.map((field) => ({
     [field]: {
       [Op.like]: `%${keyword}%`,
     },
-  }));
+  })),
+  ...(searchLocationAlias
+    ? [
+        {
+          [`$${searchLocationAlias}.name$`]: {
+            [Op.like]: `%${keyword}%`,
+          },
+        },
+      ]
+    : []),
+];
 
 // ======================================================
 // QUERY BUILDERS
 // ======================================================
 
-export const buildShipmentWhere = ({
-  q,
-  is_round_trip: isRoundTrip,
-  ...filters
-} = {}) => {
+export const buildShipmentWhere = (
+  { q, is_round_trip: isRoundTrip, ...filters } = {},
+  { searchLocationAlias } = {}
+) => {
   const keyword = typeof q === 'string' ? q.trim() : '';
   const where = {};
 
   if (keyword) {
-    where[Op.or] = buildKeywordSearch(keyword);
+    where[Op.or] = buildKeywordSearch(keyword, searchLocationAlias);
   }
 
   for (const field of FILTER_FIELDS) {
