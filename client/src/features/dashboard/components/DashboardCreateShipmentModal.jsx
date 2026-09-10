@@ -10,6 +10,7 @@ import {
   Loader2,
   Package,
   Pencil,
+  Plus,
   Search,
   Trash2,
   Upload,
@@ -533,6 +534,17 @@ function StepThree({ form, onBack }) {
             </div>
           ))}
         </div>
+
+        {isDocument && form.items.length >= 2 && !form.editingItem && (
+          <button
+            type="button"
+            className={styles.addItemBottomButton}
+            onClick={form.openAddItemModal}
+          >
+            <Plus size={15} />
+            Tambah Dokumen
+          </button>
+        )}
 
         {form.editingItem && (
           <ItemEditor
