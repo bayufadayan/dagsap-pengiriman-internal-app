@@ -44,6 +44,38 @@ export async function downloadShipmentPdf(shipment) {
   saveBlob(pdfBlob, `${safeFilename(shipment.code)}.pdf`);
 }
 
+export async function previewShipmentPdf(shipment) {
+  if (!shipment?.code) return;
+
+  const previewWindow = window.open("", "_blank");
+
+  if (!previewWindow) {
+    const error = new Error("Browser memblokir halaman preview PDF.");
+    error.code = "PDF_PREVIEW_POPUP_BLOCKED";
+    throw error;
+  }
+
+  try {
+    previewWindow.document.write(
+      "<p style='font-family:Arial;padding:24px'>Menyiapkan preview PDF...</p>",
+    );
+
+    const pdfBlob = await createShipmentPdfBlob(shipment);
+    const objectUrl = URL.createObjectURL(pdfBlob);
+
+    if (previewWindow.closed) {
+      URL.revokeObjectURL(objectUrl);
+      return;
+    }
+
+    previewWindow.location.replace(objectUrl);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  } catch (error) {
+    if (!previewWindow.closed) previewWindow.close();
+    throw error;
+  }
+}
+
 export async function printShipmentQr(shipment) {
   if (!shipment?.code) return;
 
