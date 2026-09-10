@@ -29,7 +29,7 @@ import {
   useShipmentTrackingQuery,
 } from "../hooks/useShipmentQueries";
 import { useCancelShipmentMutation } from "../hooks/useShipmentMutations";
-import { downloadShipmentPdf, printShipmentQr } from "../utils/shipmentPrint";
+import { downloadShipmentPdf, printShipmentQr } from "../utils/shipmentPdf";
 import { getStatusMeta } from "../utils/shipmentMeta";
 import {
   canCancelShipment,
