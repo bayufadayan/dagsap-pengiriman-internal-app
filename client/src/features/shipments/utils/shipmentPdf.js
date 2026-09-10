@@ -1,6 +1,7 @@
 import { createElement } from "react";
 
 import { generateQrDataUrl } from "@/utils/qrCode";
+import { buildShipmentPrintHtml } from "./shipmentPrintHtml";
 
 function safeFilename(value) {
   return String(value || "shipment").replace(/[^a-z0-9_-]+/gi, "-");
@@ -55,11 +56,17 @@ export async function printShipmentQr(shipment) {
   }
 
   try {
+    if (typeof printWindow.print !== "function") {
+      const error = new Error("Browser tidak mendukung fungsi print dari halaman ini.");
+      error.code = "PRINT_UNSUPPORTED";
+      throw error;
+    }
+
     printWindow.document.write(
       "<p style='font-family:Arial;padding:24px'>Menyiapkan dokumen print...</p>",
     );
 
-    const pdfBlob = await createShipmentPdfBlob(shipment);
+    const qrDataUrl = await generateQrDataUrl(shipment.code);
 
     if (printWindow.closed) {
       const error = new Error(
@@ -69,10 +76,9 @@ export async function printShipmentQr(shipment) {
       throw error;
     }
 
-    const objectUrl = URL.createObjectURL(pdfBlob);
-    printWindow.location.replace(objectUrl);
-
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    printWindow.document.open();
+    printWindow.document.write(buildShipmentPrintHtml(shipment, qrDataUrl));
+    printWindow.document.close();
   } catch (error) {
     if (!printWindow.closed) printWindow.close();
     throw error;
