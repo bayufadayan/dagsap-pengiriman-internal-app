@@ -204,6 +204,9 @@ const styles = StyleSheet.create({
     maxLines: 1,
     textOverflow: "ellipsis",
   },
+  itemNameFull: {
+    maxWidth: "100%",
+  },
   itemQuantity: {
     color: colors.muted,
     fontSize: 6.2,
@@ -226,21 +229,31 @@ function InfoBox({ label, value, subtitle }) {
   );
 }
 
-function ItemRow({ item }) {
+function ItemRow({ item, showQuantity }) {
   return (
     <View style={styles.itemRow}>
       <View style={styles.checkbox} />
-      <Text style={styles.itemName}>{item?.item_name || "-"}</Text>
-      <Text style={styles.itemQuantity}>| Qty {item?.quantity || 0}</Text>
+      <Text
+        style={[styles.itemName, showQuantity ? null : styles.itemNameFull]}
+      >
+        {item?.item_name || "-"}
+      </Text>
+      {showQuantity ? (
+        <Text style={styles.itemQuantity}>| Qty {item?.quantity || 0}</Text>
+      ) : null}
     </View>
   );
 }
 
-function ItemColumn({ items }) {
+function ItemColumn({ items, showQuantity }) {
   return (
     <View style={styles.itemColumn}>
       {items.map((item, index) => (
-        <ItemRow key={item?.id || `${item?.item_name}-${index}`} item={item} />
+        <ItemRow
+          key={item?.id || `${item?.item_name}-${index}`}
+          item={item}
+          showQuantity={showQuantity}
+        />
       ))}
     </View>
   );
@@ -250,8 +263,11 @@ export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
   const {
     itemColumns,
     itemCount,
+    itemCountLabel,
+    itemListTitle,
     notes,
     shipmentCode,
+    showItemQuantity,
     visibleItems,
   } = getShipmentDocumentData(shipment);
   const recipientAlias = String(shipment?.recipient_alias || "").trim();
@@ -320,8 +336,8 @@ export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
 
             <View style={styles.itemsSection}>
               <View style={styles.itemsHeading}>
-                <Text style={styles.itemsTitle}>Daftar Dokumen/Barang</Text>
-                <Text style={styles.itemsCount}>({itemCount} item)</Text>
+                <Text style={styles.itemsTitle}>{itemListTitle}</Text>
+                <Text style={styles.itemsCount}>({itemCountLabel})</Text>
                 {itemCount > MAX_VISIBLE_SHIPMENT_ITEMS ? (
                   <Text style={styles.itemsCount}>- maksimal 30 ditampilkan</Text>
                 ) : null}
@@ -331,8 +347,14 @@ export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
                 <Text style={styles.emptyItems}>Tidak ada item.</Text>
               ) : (
                 <View style={styles.itemColumns}>
-                  <ItemColumn items={itemColumns[0]} />
-                  <ItemColumn items={itemColumns[1]} />
+                  <ItemColumn
+                    items={itemColumns[0]}
+                    showQuantity={showItemQuantity}
+                  />
+                  <ItemColumn
+                    items={itemColumns[1]}
+                    showQuantity={showItemQuantity}
+                  />
                 </View>
               )}
             </View>

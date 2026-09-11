@@ -4,14 +4,18 @@ import {
   MAX_VISIBLE_SHIPMENT_ITEMS,
 } from "./shipmentDocumentData";
 
-function buildItemColumn(items) {
+function buildItemColumn(items, showQuantity) {
   return items
     .map(
       (item) => `
         <div class="item-row">
           <span class="checkbox"></span>
           <span class="item-name">${escapeHtml(item?.item_name || "-")}</span>
-          <span class="item-quantity">| Qty ${escapeHtml(item?.quantity || 0)}</span>
+          ${
+            showQuantity
+              ? `<span class="item-quantity">| Qty ${escapeHtml(item?.quantity || 0)}</span>`
+              : ""
+          }
         </div>
       `,
     )
@@ -23,12 +27,15 @@ export function buildShipmentPrintHtml(shipment, qrDataUrl) {
     destination,
     itemColumns,
     itemCount,
+    itemCountLabel,
+    itemListTitle,
     legalRecipientName,
     notes,
     origin,
     recipient,
     sender,
     shipmentCode,
+    showItemQuantity,
     visibleItems,
   } = getShipmentDocumentData(shipment);
 
@@ -39,8 +46,8 @@ export function buildShipmentPrintHtml(shipment, qrDataUrl) {
   const itemsMarkup = visibleItems.length
     ? `
       <div class="item-columns">
-        <div class="item-column">${buildItemColumn(itemColumns[0])}</div>
-        <div class="item-column">${buildItemColumn(itemColumns[1])}</div>
+        <div class="item-column">${buildItemColumn(itemColumns[0], showItemQuantity)}</div>
+        <div class="item-column">${buildItemColumn(itemColumns[1], showItemQuantity)}</div>
       </div>
     `
     : `<div class="empty-items">Tidak ada item.</div>`;
@@ -363,8 +370,8 @@ export function buildShipmentPrintHtml(shipment, qrDataUrl) {
 
             <section class="items-section">
               <div class="items-heading">
-                <span class="items-title">Daftar Dokumen/Barang</span>
-                <span class="items-count">(${itemCount} item)</span>
+                <span class="items-title">${itemListTitle}</span>
+                <span class="items-count">(${itemCountLabel})</span>
                 ${hiddenItemsMessage}
               </div>
               ${itemsMarkup}
