@@ -11,9 +11,14 @@ import {
   getShipmentDocumentData,
   MAX_VISIBLE_SHIPMENT_ITEMS,
 } from "../../utils/shipmentDocumentData";
+import {
+  getLocationName,
+  getLocationSubtitle,
+} from "../../utils/locationHelpers";
 
 const colors = {
   ink: "#1a2b4c",
+  blue: "#2563eb",
   muted: "#64748b",
   border: "#dbe7f5",
   pale: "#f8fafc",
@@ -38,17 +43,11 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   header: {
-    alignItems: "center",
     borderBottomColor: colors.ink,
     borderBottomWidth: 1,
-    flexDirection: "row",
-    height: 60,
-    justifyContent: "space-between",
-    paddingBottom: 9,
-  },
-  shipmentHeading: {
-    flex: 1,
+    height: 50,
     justifyContent: "center",
+    paddingBottom: 9,
   },
   eyebrow: {
     color: colors.muted,
@@ -61,76 +60,80 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     letterSpacing: 0.4,
   },
-  qrGroup: {
+  detailsSection: {
+    flexDirection: "row",
+    gap: 12,
+    height: 149,
+    paddingTop: 11,
+  },
+  infoPanel: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+  infoBox: {
+    borderColor: colors.border,
+    borderRadius: 5,
+    borderWidth: 1,
+    height: 65,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+    width: "48.7%",
+  },
+  infoLabel: {
+    color: colors.muted,
+    fontSize: 6.5,
+    fontWeight: 700,
+    letterSpacing: 0.6,
+    marginBottom: 4,
+  },
+  infoValue: {
+    color: colors.ink,
+    fontSize: 9.5,
+    fontWeight: 700,
+    marginBottom: 3,
+    maxLines: 2,
+    textOverflow: "ellipsis",
+  },
+  infoSubtitle: {
+    color: colors.muted,
+    fontSize: 7,
+    maxLines: 1,
+    textOverflow: "ellipsis",
+  },
+  qrPanel: {
     alignItems: "center",
-    width: 62,
+    backgroundColor: colors.pale,
+    borderColor: colors.blue,
+    borderRadius: 6,
+    borderStyle: "dashed",
+    borderWidth: 1,
+    justifyContent: "center",
+    padding: 7,
+    width: 112,
   },
   qrImage: {
-    height: 47,
-    width: 47,
+    height: 92,
+    width: 92,
   },
   qrFallback: {
     alignItems: "center",
-    backgroundColor: colors.pale,
-    height: 47,
+    backgroundColor: colors.white,
+    height: 92,
     justifyContent: "center",
-    width: 47,
+    width: 92,
   },
   qrFallbackText: {
     color: colors.muted,
-    fontSize: 6,
+    fontSize: 7,
   },
   qrCode: {
-    color: colors.muted,
-    fontSize: 5.5,
-    marginTop: 2,
+    color: colors.ink,
+    fontSize: 7.5,
+    fontWeight: 700,
+    marginTop: 4,
     textAlign: "center",
-  },
-  routeSection: {
-    flexDirection: "row",
-    gap: 28,
-    height: 78,
-    paddingTop: 11,
-  },
-  routeColumn: {
-    flex: 1,
-  },
-  destinationColumn: {
-    borderLeftColor: colors.border,
-    borderLeftWidth: 1,
-    paddingLeft: 24,
-  },
-  fieldGroup: {
-    marginBottom: 8,
-  },
-  fieldLabel: {
-    color: colors.muted,
-    fontSize: 6.5,
-    marginBottom: 2,
-  },
-  locationValue: {
-    color: colors.ink,
-    fontSize: 11,
-    fontWeight: 700,
-    maxLines: 1,
-    textOverflow: "ellipsis",
-  },
-  personValue: {
-    color: colors.ink,
-    fontSize: 9,
-    fontWeight: 700,
-    maxLines: 1,
-    textOverflow: "ellipsis",
-  },
-  legalName: {
-    color: colors.muted,
-    flexDirection: "row",
-    fontSize: 6.5,
-    marginTop: 5,
-  },
-  legalNameValue: {
-    color: colors.ink,
-    fontWeight: 700,
   },
   notesSection: {
     borderBottomColor: colors.border,
@@ -213,35 +216,12 @@ const styles = StyleSheet.create({
   },
 });
 
-function RouteColumn({
-  locationLabel,
-  location,
-  personLabel,
-  person,
-  legalName,
-  isDestination = false,
-}) {
+function InfoBox({ label, value, subtitle }) {
   return (
-    <View
-      style={[
-        styles.routeColumn,
-        isDestination ? styles.destinationColumn : null,
-      ]}
-    >
-      <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>{locationLabel}</Text>
-        <Text style={styles.locationValue}>{location}</Text>
-      </View>
-
-      <View>
-        <Text style={styles.fieldLabel}>{personLabel}</Text>
-        <Text style={styles.personValue}>{person || "-"}</Text>
-        {legalName ? (
-          <Text style={styles.legalName}>
-            Nama asli: <Text style={styles.legalNameValue}>{legalName}</Text>
-          </Text>
-        ) : null}
-      </View>
+    <View style={styles.infoBox}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value || "-"}</Text>
+      {subtitle ? <Text style={styles.infoSubtitle}>{subtitle}</Text> : null}
     </View>
   );
 }
@@ -268,17 +248,37 @@ function ItemColumn({ items }) {
 
 export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
   const {
-    destination,
     itemColumns,
     itemCount,
-    legalRecipientName,
     notes,
-    origin,
-    recipient,
-    sender,
     shipmentCode,
     visibleItems,
   } = getShipmentDocumentData(shipment);
+  const recipientAlias = String(shipment?.recipient_alias || "").trim();
+  const infoBoxes = [
+    {
+      label: "ASAL",
+      value: getLocationName(shipment?.originLocation),
+      subtitle: getLocationSubtitle(shipment?.originLocation),
+    },
+    {
+      label: "TUJUAN",
+      value: getLocationName(shipment?.destinationLocation),
+      subtitle: getLocationSubtitle(shipment?.destinationLocation),
+    },
+    {
+      label: "PENGIRIM",
+      value: shipment?.sender_name,
+      subtitle: shipment?.sender_phone,
+    },
+    {
+      label: "PENERIMA",
+      value: recipientAlias || shipment?.recipient_name,
+      subtitle: recipientAlias
+        ? `Nama asli: ${shipment?.recipient_name || "-"}`
+        : "",
+    },
+  ];
 
   return (
     <Document
@@ -290,12 +290,18 @@ export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
         <View style={styles.label}>
           <View style={styles.pageContent}>
             <View style={styles.header}>
-              <View style={styles.shipmentHeading}>
-                <Text style={styles.eyebrow}>Nomor Pengiriman</Text>
-                <Text style={styles.shipmentCode}>{shipmentCode}</Text>
+              <Text style={styles.eyebrow}>Nomor Pengiriman</Text>
+              <Text style={styles.shipmentCode}>{shipmentCode}</Text>
+            </View>
+
+            <View style={styles.detailsSection}>
+              <View style={styles.infoPanel}>
+                {infoBoxes.map((box) => (
+                  <InfoBox key={box.label} {...box} />
+                ))}
               </View>
 
-              <View style={styles.qrGroup}>
+              <View style={styles.qrPanel}>
                 {qrDataUrl ? (
                   <Image src={qrDataUrl} style={styles.qrImage} />
                 ) : (
@@ -305,23 +311,6 @@ export default function ShipmentPdfDocument({ shipment, qrDataUrl }) {
                 )}
                 <Text style={styles.qrCode}>{shipmentCode}</Text>
               </View>
-            </View>
-
-            <View style={styles.routeSection}>
-              <RouteColumn
-                locationLabel="Asal"
-                location={origin}
-                personLabel="Dari"
-                person={sender}
-              />
-              <RouteColumn
-                isDestination
-                locationLabel="Tujuan"
-                location={destination}
-                personLabel="Kepada"
-                person={recipient}
-                legalName={legalRecipientName}
-              />
             </View>
 
             <View style={styles.notesSection}>
