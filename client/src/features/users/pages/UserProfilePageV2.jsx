@@ -6,7 +6,9 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  ExternalLink,
   KeyRound,
+  Link2,
   Loader2,
   LogOut,
   MapPin,
@@ -24,6 +26,7 @@ import { useMyProfileQuery } from "../hooks/useUserQueries";
 import MainLayout from "@/layouts/MainLayout";
 import axiosInstance from "@/lib/api/axiosInstance";
 import { NAV_ITEMS_USER } from "@/lib/constants/navUser";
+import { RESOURCE_LINKS } from "@/lib/constants/resourceLinks";
 import useAuthStore from "@/stores/authStore";
 import styles from "./UserProfilePageV2.module.css";
 
@@ -75,7 +78,12 @@ function formatDate(value) {
 function getApiMessage(error, fallback) {
   const details = error?.response?.data?.data;
   if (Array.isArray(details) && details.length > 0) {
-    return details.map((item) => item?.message).filter(Boolean).join(" ") || fallback;
+    return (
+      details
+        .map((item) => item?.message)
+        .filter(Boolean)
+        .join(" ") || fallback
+    );
   }
 
   return error?.response?.data?.message || error?.message || fallback;
@@ -87,7 +95,9 @@ function Toast({ toast, onClose }) {
   return (
     <div className={`${styles.toast} ${styles[`toast_${toast.type}`]}`} role="status">
       <span>{toast.message}</span>
-      <button type="button" onClick={onClose} aria-label="Tutup notifikasi"><X size={15} /></button>
+      <button type="button" onClick={onClose} aria-label="Tutup notifikasi">
+        <X size={15} />
+      </button>
     </div>
   );
 }
@@ -172,14 +182,21 @@ function EditProfileModal({ profile, isSaving, apiError, onClose, onSave }) {
             <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={isSaving} />
           </Field>
           <Field label="No. HP">
-            <input value={phone} onChange={(event) => setPhone(event.target.value)} disabled={isSaving} placeholder="08xxxxxxxxxx" />
+            <input
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              disabled={isSaving}
+              placeholder="08xxxxxxxxxx"
+            />
           </Field>
         </div>
 
         <p className={styles.formHint}>Role, posisi, status akun, dan lokasi default dikelola oleh admin.</p>
 
         <div className={styles.modalActions}>
-          <button type="button" onClick={onClose} disabled={isSaving}>Batal</button>
+          <button type="button" onClick={onClose} disabled={isSaving}>
+            Batal
+          </button>
           <button type="submit" className={styles.primaryButton} disabled={isSaving}>
             {isSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
             {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
@@ -201,7 +218,12 @@ function PasswordField({ label, value, visible, onChange, onToggle, disabled, au
           disabled={disabled}
           autoComplete={autoComplete}
         />
-        <button type="button" onClick={onToggle} disabled={disabled} aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}>
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={disabled}
+          aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
+        >
           {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </span>
@@ -272,7 +294,9 @@ function ChangePasswordModal({ isSaving, apiError, onClose, onSave }) {
         </div>
 
         <div className={styles.modalActions}>
-          <button type="button" onClick={onClose} disabled={isSaving}>Batal</button>
+          <button type="button" onClick={onClose} disabled={isSaving}>
+            Batal
+          </button>
           <button type="submit" className={styles.primaryButton} disabled={isSaving}>
             {isSaving ? <Loader2 className="spin" size={16} /> : <KeyRound size={16} />}
             {isSaving ? "Mengubah..." : "Ubah Password"}
@@ -285,14 +309,22 @@ function ChangePasswordModal({ isSaving, apiError, onClose, onSave }) {
 
 function LogoutConfirmation({ isLoading, onClose, onConfirm }) {
   return (
-    <ModalShell title="Keluar dari akun?" description="Anda perlu masuk kembali untuk mengakses sistem." onClose={onClose} disabled={isLoading} width="430px">
+    <ModalShell
+      title="Keluar dari akun?"
+      description="Anda perlu masuk kembali untuk mengakses sistem."
+      onClose={onClose}
+      disabled={isLoading}
+      width="430px"
+    >
       <div className={styles.modalBody}>
         <div className={styles.logoutNotice}>
           <LogOut size={20} />
           <span>Sesi aktif pada perangkat ini akan diakhiri.</span>
         </div>
         <div className={styles.modalActions}>
-          <button type="button" onClick={onClose} disabled={isLoading}>Batal</button>
+          <button type="button" onClick={onClose} disabled={isLoading}>
+            Batal
+          </button>
           <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={isLoading}>
             {isLoading ? <Loader2 className="spin" size={16} /> : <LogOut size={16} />}
             {isLoading ? "Keluar..." : "Ya, Keluar"}
@@ -340,7 +372,9 @@ function RoleSwitchModal({ roles, currentRole, isSaving, apiError, onClose, onSa
                 disabled={isSaving}
                 onClick={() => setSelectedRole(role)}
               >
-                <span><ShieldCheck size={18} /></span>
+                <span>
+                  <ShieldCheck size={18} />
+                </span>
                 <span>
                   <strong>{getRoleLabel(role)}</strong>
                   <small>{isCurrent ? "Sedang digunakan" : "Gunakan role ini"}</small>
@@ -352,7 +386,9 @@ function RoleSwitchModal({ roles, currentRole, isSaving, apiError, onClose, onSa
         </div>
 
         <div className={styles.modalActions}>
-          <button type="button" onClick={onClose} disabled={isSaving}>Batal</button>
+          <button type="button" onClick={onClose} disabled={isSaving}>
+            Batal
+          </button>
           <button
             type="button"
             className={styles.primaryButton}
@@ -496,23 +532,33 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
                       {profile.is_active ? "Aktif" : "Nonaktif"}
                     </span>
                   </div>
-                  <p>ID Karyawan: <strong>{safeText(profile.employee_id)}</strong></p>
-                  <p>{safeText(profile.position)} <i>·</i> {getRoleLabel(activeRole)}</p>
+                  <p>
+                    ID Karyawan: <strong>{safeText(profile.employee_id)}</strong>
+                  </p>
+                  <p>
+                    {safeText(profile.position)} <i>·</i> {getRoleLabel(activeRole)}
+                  </p>
                 </div>
               </div>
 
               <div className={styles.identityActions}>
-                <button type="button" onClick={() => {
-                  setEditError("");
-                  setIsEditOpen(true);
-                }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditError("");
+                    setIsEditOpen(true);
+                  }}
+                >
                   <Edit3 size={15} />
                   Edit Data
                 </button>
-                <button type="button" onClick={() => {
-                  setPasswordError("");
-                  setIsPasswordOpen(true);
-                }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPasswordError("");
+                    setIsPasswordOpen(true);
+                  }}
+                >
                   <KeyRound size={15} />
                   Ubah Password
                 </button>
@@ -537,10 +583,13 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
                   <div className={styles.roleDetailControl}>
                     <strong>{getRoleLabel(activeRole)}</strong>
                     {hasMultipleRoles && (
-                      <button type="button" onClick={() => {
-                        setRoleError("");
-                        setIsRoleOpen(true);
-                      }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoleError("");
+                          setIsRoleOpen(true);
+                        }}
+                      >
                         <ArrowLeftRight size={14} />
                         Ganti Role
                       </button>
@@ -557,12 +606,29 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
                 <h2>Lokasi Default</h2>
               </div>
               <div className={styles.locationContent}>
-                <span><Building2 size={20} /></span>
+                <span>
+                  <Building2 size={20} />
+                </span>
                 <div>
                   <small>{safeText(profile.defaultLocation?.code, "Lokasi utama")}</small>
                   <strong>{safeText(profile.defaultLocation?.name)}</strong>
                   <p>{safeText(profile.defaultLocation?.address, "Alamat lokasi belum tersedia.")}</p>
                 </div>
+              </div>
+            </section>
+
+            <section className={styles.resourceCard} aria-label="Link Berguna">
+              <div className={styles.sectionHeading}>
+                <Link2 size={17} />
+                <h2>Panduan & Unduhan</h2>
+              </div>
+              <div className={styles.resourceList}>
+                {RESOURCE_LINKS.map(({ label, url }) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                    <span>{label}</span>
+                    <ExternalLink size={15} />
+                  </a>
+                ))}
               </div>
             </section>
 
@@ -572,6 +638,7 @@ export default function UserProfilePageV2({ navItems = NAV_ITEMS_USER }) {
               <i aria-hidden="true" />
               <span>Terakhir diperbarui {formatDate(profile.updated_at)}</span>
               <p>Lokasi, role, posisi, dan status akun mengikuti pengaturan admin sistem.</p>
+              <p className={styles.appVersion}>Versi {import.meta.env.VITE_APP_RELEASE || "-"}</p>
             </footer>
           </div>
         )}
