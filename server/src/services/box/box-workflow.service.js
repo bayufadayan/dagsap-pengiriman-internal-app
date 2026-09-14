@@ -514,14 +514,11 @@ export const removeShipmentFromBoxService = async (
       );
     }
 
-    const now = new Date();
+    const previousStatus = boxShipment.shipment?.status || null;
 
-    await boxShipment.update(
-      {
-        removed_at: now,
-      },
-      { transaction }
-    );
+    // Shipment yang dikeluarkan dari box open belum pernah ikut perjalanan.
+    // Hapus relasi packing lama; audit perpindahannya tetap ada di tracking.
+    await boxShipment.destroy({ transaction });
 
     await shipment.update(
       {
@@ -550,7 +547,7 @@ export const removeShipmentFromBoxService = async (
           reason: payload.reason,
           box_code: box.code,
           shipment_code: shipment.code,
-          previous_status: boxShipment.shipment?.status || null,
+          previous_status: previousStatus,
         },
       },
       { transaction }
@@ -566,14 +563,13 @@ export const removeShipmentFromBoxService = async (
   const result = options.transaction
     ? await run(options.transaction)
     : await sequelize.transaction(run);
+  const currentTransaction = options.transaction ? options.transaction : null;
 
-  const [box, shipment, boxShipment] = await Promise.all([
-    getBoxByIdService(result.boxId),
+  const [box, shipment] = await Promise.all([
+    getBoxByIdService(result.boxId, { transaction: currentTransaction }),
     Shipment.findByPk(result.shipmentId, {
       include: shipmentScanInclude,
-    }),
-    BoxShipment.findByPk(result.boxShipmentId, {
-      include: boxShipmentResultInclude,
+      transaction: currentTransaction,
     }),
   ]);
 
@@ -581,7 +577,8 @@ export const removeShipmentFromBoxService = async (
     action: 'removed_from_box',
     box,
     shipment,
-    box_shipment: boxShipment,
+    box_shipment: null,
+    removed_box_shipment_id: result.boxShipmentId,
   };
 };
 
