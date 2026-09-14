@@ -157,14 +157,7 @@ export async function getIncomingBoxGroups(locationId) {
   const statusResults = await Promise.all(
     INCOMING_TRIP_STATUSES.map((status) => fetchTripsByStatus(locationId, status)),
   );
-  const trips = statusResults.flat().filter((trip) => {
-    if (trip.status !== "completed") return Boolean(trip.box);
-    const boxShipments = trip?.box?.boxShipments || trip?.box?.box_shipments || [];
-    const hasActiveShipments = boxShipments.some((item) => !item?.removed_at);
-    return Boolean(trip.box) && (
-      hasActiveShipments || isSameLocalDate(trip.completed_at || trip.updated_at, today)
-    );
-  });
+  const trips = statusResults.flat().filter((trip) => Boolean(trip.box));
 
   const detailedTrips = await Promise.all(
     trips.map(async (trip) => {
@@ -176,7 +169,14 @@ export async function getIncomingBoxGroups(locationId) {
       }
     }),
   );
-  const normalizedBoxes = detailedTrips.map(normalizeIncomingBox);
+  const normalizedBoxes = detailedTrips.map(normalizeIncomingBox).filter((box) => {
+    if (box.status !== "completed") return true;
+
+    return isSameLocalDate(
+      box.driverTrip?.completed_at || box.driverTrip?.updated_at,
+      today,
+    );
+  });
 
   return {
     arriving: normalizedBoxes.filter((box) => ["arrived", "in_transit"].includes(box.status)),
