@@ -1,38 +1,60 @@
 import 'dotenv/config';
-import express from 'express';
+
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import morgan from 'morgan';
+import crypto from 'crypto';
+import express from 'express';
 import helmet from 'helmet';
 import path from 'path';
-import cookieParser from 'cookie-parser';
+import pinoHttp from 'pino-http';
+
+import { corsOptions } from '#config/cors.config';
 // import { authLimiter } from '#middlewares/rateLimit.middleware';
 import sequelize from '#config/db.config';
-import { corsOptions } from '#config/cors.config';
+import logger from '#config/logger.config';
 import { errorHandler, notFoundHandler } from '#middlewares/error.middleware';
-
 import authRoutes from '#routes/auth.routes';
-import userRoutes from '#routes/user.routes';
-import locationRoutes from '#routes/location.routes';
-import uploadRoutes from '#routes/upload.routes';
 import boxRoutes from '#routes/box.routes';
+import boxShipmentRoutes from '#routes/box-shipment.routes';
+import complaintRoutes from '#routes/complaint.routes';
+import dashboardRoutes from '#routes/dashboard.routes';
+import deliveryProofRoutes from '#routes/delivery-proof.routes';
 import driverTripRoutes from '#routes/driver-trip.routes';
+import locationRoutes from '#routes/location.routes';
+import notificationLogRoutes from '#routes/notification-log.routes';
 import shipmentRoutes from '#routes/shipment.routes';
 import shipmentItemRoutes from '#routes/shipment-item.routes';
-import boxShipmentRoutes from '#routes/box-shipment.routes';
-import deliveryProofRoutes from '#routes/delivery-proof.routes';
-import complaintRoutes from '#routes/complaint.routes';
-import notificationLogRoutes from '#routes/notification-log.routes';
-import dashboardRoutes from '#routes/dashboard.routes';
+import uploadRoutes from '#routes/upload.routes';
+import userRoutes from '#routes/user.routes';
 import userRoleRoutes from '#routes/user-role.routes';
 
 const app = express();
 const PORT = process.env.PORT;
-app.use(helmet({crossOriginResourcePolicy: { policy: "cross-origin" }}));
-app.use(morgan('dev'));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(
+  pinoHttp({
+    logger,
+    quietReqLogger: true,
+    genReqId: () => crypto.randomBytes(8).toString('hex'),
+    customLogLevel: (req, res, err) => {
+      if (res.statusCode >= 500 || err) {
+        return 'error';
+      }
+
+      if (res.statusCode >= 400) {
+        return 'warn';
+      }
+
+      return 'info';
+    },
+  })
+);
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// =========== ENDPOINTS ===========
 
 app.get('/api', (req, res) => {
   return res.status(200).json({
@@ -73,7 +95,10 @@ app.use('/api/delivery-proofs', deliveryProofRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/notification-logs', notificationLogRoutes);
 app.use('/api/uploads', uploadRoutes);
-app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
+app.use(
+  '/uploads',
+  express.static(path.join(process.cwd(), 'public', 'uploads'))
+);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -82,13 +107,13 @@ const startServer = async () => {
   try {
     await sequelize.authenticate();
 
-    console.log('Database connected successfully');
+    logger.info('Database connected successfully');
 
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+      logger.info(`Server is running on port ${PORT}.`);
     });
   } catch (error) {
-    console.error('Database connection failed:', error);
+    logger.error({ err: error }, 'Database connection failed');
     process.exit(1);
   }
 };
