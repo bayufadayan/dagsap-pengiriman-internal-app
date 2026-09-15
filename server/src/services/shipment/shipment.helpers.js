@@ -178,8 +178,9 @@ export const mapShipmentSummary = (shipment) => {
 // ======================================================
 
 export const buildShipmentItemRows = (shipmentId, items = []) =>
-  items.map((item) => ({
+  items.map((item, index) => ({
     shipment_id: shipmentId,
+    position: index + 1,
     item_name: item.item_name,
     quantity: item.quantity,
     description: item.description || null,

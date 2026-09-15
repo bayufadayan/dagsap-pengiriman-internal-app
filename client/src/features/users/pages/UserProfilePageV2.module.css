@@ -36,7 +36,8 @@
 
 .identityCard,
 .detailCard,
-.locationCard {
+.locationCard,
+.resourceCard {
   border: 1px solid #cdd9e8;
   border-radius: 10px;
   background: #fff;
@@ -263,6 +264,47 @@
   padding-bottom: 0.9rem;
 }
 
+.resourceCard {
+  padding: 0.9rem 1rem 1rem;
+}
+
+.resourceList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.resourceList a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d5e0ed;
+  border-radius: 8px;
+  background: #f8fafd;
+  color: var(--airmail-mid);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.resourceList a:hover {
+  border-color: #8ca9cd;
+  background: #eef4fc;
+}
+
+.resourceList a span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.resourceList a svg {
+  flex: 0 0 auto;
+}
+
 .locationContent {
   display: flex;
   align-items: flex-start;
@@ -334,6 +376,10 @@
   width: 100%;
   margin: 0.05rem 0 0 1.3rem;
   color: #8b97a6;
+}
+
+.technicalMeta .appVersion {
+  margin-top: -0.15rem;
 }
 
 .stateCard {

@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Clock3,
   Download,
+  Eye,
   MapPin,
   Package,
   PackageCheck,
@@ -29,7 +30,11 @@ import {
   useShipmentTrackingQuery,
 } from "../hooks/useShipmentQueries";
 import { useCancelShipmentMutation } from "../hooks/useShipmentMutations";
-import { downloadShipmentPdf, printShipmentQr } from "../utils/shipmentPrint";
+import {
+  downloadShipmentPdf,
+  previewShipmentPdf,
+  printShipmentQr,
+} from "../utils/shipmentPdf";
 import { getStatusMeta } from "../utils/shipmentMeta";
 import {
   canCancelShipment,
@@ -174,6 +179,20 @@ export default function DetailShipmentPage() {
 
       setPrintFallbackMessage(message);
       setIsPrintFallbackOpen(true);
+    }
+  }
+
+  async function handlePreviewPdf() {
+    if (!shipment?.code) return;
+
+    try {
+      await previewShipmentPdf(shipment);
+    } catch (error) {
+      setToast(
+        error?.code === "PDF_PREVIEW_POPUP_BLOCKED"
+          ? "Browser memblokir tab preview PDF. Izinkan pop-up untuk situs ini."
+          : "Preview PDF gagal dibuat. Silakan coba kembali.",
+      );
     }
   }
 
@@ -386,7 +405,7 @@ export default function DetailShipmentPage() {
                           <InfoRow label="PENGIRIM" value={shipment.sender_name} />
                         </div>
 
-                        <div className="col-12 col-md-6">
+                        <div className="col-12 col-md-6 d-none">
                           <InfoRow label="NO. HP PENGIRIM" value={shipment.sender_phone} />
                         </div>
 
@@ -394,7 +413,7 @@ export default function DetailShipmentPage() {
                           <InfoRow label="PENERIMA" value={shipment.recipient_name} />
                         </div>
 
-                        <div className="col-12 col-md-6">
+                        <div className="col-12 col-md-6 d-none">
                           <InfoRow label="NO. HP PENERIMA" value={shipment.recipient_phone} />
                         </div>
                       </div>
@@ -564,7 +583,7 @@ export default function DetailShipmentPage() {
                 </div>
 
                 <div className="col-12 col-lg-4">
-                  <div className="position-sticky" style={{ top: 24 }}>
+                  <div>
                     <SoftContainer>
                       <div className="airmail-stripe mb-3" style={{ height: 6, borderRadius: 999 }} />
 
@@ -623,6 +642,26 @@ export default function DetailShipmentPage() {
                         >
                           <Download size={16} />
                           Download PDF
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!shipment?.code}
+                          onClick={handlePreviewPdf}
+                          className="btn d-flex align-items-center justify-content-center gap-2 w-100 fw-semibold"
+                          aria-label="Preview PDF"
+                          title="Preview PDF"
+                          style={{
+                            border: "1px solid var(--airmail-pale)",
+                            color: "var(--airmail-mid)",
+                            borderRadius: 6,
+                            minHeight: 44,
+                            fontSize: "0.84rem",
+                            opacity: shipment?.code ? 1 : 0.55,
+                          }}
+                        >
+                          <Eye size={17} />
+                          Preview PDF
                         </button>
 
                         <button

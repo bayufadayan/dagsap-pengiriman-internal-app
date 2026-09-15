@@ -15,7 +15,7 @@ export function getLocationSubtitle(location) {
     const normalizedLocation = normalizeLocation(location);
     const codeAndType = [normalizedLocation?.code, normalizedLocation?.type]
         .filter(Boolean)
-        .join(" · ");
+        .join(" - ");
 
     return codeAndType || normalizedLocation?.address || "Tidak ada detail lokasi";
 }

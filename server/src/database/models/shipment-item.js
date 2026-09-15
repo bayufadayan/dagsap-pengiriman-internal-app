@@ -23,6 +23,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.UUID,
         allowNull: false,
       },
+      position: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
       item_code: {
         type: DataTypes.STRING(80),
         allowNull: true,

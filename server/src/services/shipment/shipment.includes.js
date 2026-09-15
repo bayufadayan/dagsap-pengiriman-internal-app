@@ -255,7 +255,9 @@ export const shipmentDetailIncludeWithoutTracking =
 export const shipmentDetailOrder = [
   [{ model: ShipmentTracking, as: 'trackingLogs' }, 'created_at', 'ASC'],
   [{ model: Complaint, as: 'complaints' }, 'created_at', 'DESC'],
+  [{ model: ShipmentItem, as: 'items' }, 'position', 'ASC'],
   [{ model: ShipmentItem, as: 'items' }, 'created_at', 'ASC'],
+  [{ model: ShipmentItem, as: 'items' }, 'id', 'ASC'],
   [{ model: DeliveryProof, as: 'deliveryProofs' }, 'created_at', 'DESC'],
   [{ model: Shipment, as: 'returnShipments' }, 'created_at', 'DESC'],
 ];

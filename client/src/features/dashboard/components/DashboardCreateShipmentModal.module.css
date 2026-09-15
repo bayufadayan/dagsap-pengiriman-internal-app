@@ -687,6 +687,33 @@
   gap: 0.45rem;
 }
 
+.addItemBottomButton {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--airmail-mid);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.addItemBottomButton:hover {
+  background: #184f9f;
+  transform: translateY(-1px);
+}
+
+.addItemBottomButton:focus-visible {
+  outline: 3px solid rgba(30, 95, 191, 0.2);
+  outline-offset: 2px;
+}
+
 .itemsEmpty {
   display: grid;
   min-height: 80px;

@@ -186,12 +186,12 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
       const removedBoxShipments = activeBoxShipments.filter(
         (item) => !selectedShipmentIds.has(item.shipment_id)
       );
-      const removedAt = new Date();
 
       for (const boxShipment of removedBoxShipments) {
         const shipment = boxShipment.shipment;
 
-        await boxShipment.update({ removed_at: removedAt }, { transaction });
+        // Shipment yang tidak dipilih tidak pernah ikut perjalanan box ini.
+        await boxShipment.destroy({ transaction });
         await shipment.update(
           {
             current_box_id: null,
