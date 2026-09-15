@@ -1,6 +1,6 @@
 import {
-  BOXES_STATUS,
   BOX_SHIPMENT_STATUS,
+  BOXES_STATUS,
   CODE_PREFIX,
   CODE_SEQUENCE_TYPE,
   DRIVER_TRIP_STATUS,
@@ -10,25 +10,21 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
-
 import db from '#database/models/index';
-
 import { AppError } from '#errors/app.error';
-
 import { getNextCodeSequence } from '#services/code-sequence.service';
-
-import generateCode from '#utils/code-generator';
 import { generateDefaultBoxName } from '#utils/box-name';
+import generateCode from '#utils/code-generator';
 
-import { getBoxByIdService } from './box-base.service.js';
-import { validateActiveLocation } from './box.helpers.js';
 import { driverTripListInclude } from '../driver-trip/driver-trip.includes.js';
+import { validateActiveLocation } from './box.helpers.js';
 import {
   activeBoxShipmentReferenceInclude,
   activeShipmentInclude,
   boxShipmentResultInclude,
   shipmentScanInclude,
 } from './box.includes.js';
+import { getBoxByIdService } from './box-base.service.js';
 
 const {
   sequelize,
@@ -365,6 +361,10 @@ export const lockBoxService = async (
   payload = {},
   options = {}
 ) => {
+  const serviceLog = options.logger?.child({
+    service: 'BoxService',
+  });
+
   const run = async (transaction) => {
     const box = await Box.findByPk(boxId, {
       transaction,
@@ -439,6 +439,13 @@ export const lockBoxService = async (
   const result = options.transaction
     ? await run(options.transaction)
     : await sequelize.transaction(run);
+
+  serviceLog?.info(
+    {
+      activeShipmentsCount: result.activeShipmentsCount,
+    },
+    'Box locked successfully'
+  );
 
   return {
     box: await getBoxByIdService(result.boxId),
@@ -857,10 +864,7 @@ export const unlockBoxService = async (boxId, actor) => {
     });
 
     if (driverTrip) {
-      throw new AppError(
-        'Batalkan penugasan driver sebelum membuka box',
-        409
-      );
+      throw new AppError('Batalkan penugasan driver sebelum membuka box', 409);
     }
 
     await box.update(

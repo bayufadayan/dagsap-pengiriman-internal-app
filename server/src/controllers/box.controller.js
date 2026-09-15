@@ -1,34 +1,34 @@
+import {
+  assignDriverService,
+  cancelDriverAssignmentService,
+  createBoxService,
+  deleteBoxByIdService,
+  getAllBoxesService,
+  getBoxByIdService,
+  getBoxShipmentsService,
+  getIncomingBoxesService,
+  getOpenBoxService,
+  lockBoxService,
+  removeShipmentFromBoxService,
+  scanShipmentToBoxService,
+  searchBoxesService,
+  unlockBoxService,
+  updateBoxByIdService,
+} from '#services/box.service';
 import { asyncHandler } from '#utils/async-handler';
 import {
+  assignDriverSchema,
   boxIdParamSchema,
   boxQuerySchema,
-  searchBoxQuerySchema,
-  createBoxSchema,
-  scanShipmentToBoxSchema,
-  lockBoxSchema,
-  updateBoxSchema,
-  openBoxQuerySchema,
   boxShipmentsQuerySchema,
+  createBoxSchema,
+  lockBoxSchema,
+  openBoxQuerySchema,
   removeShipmentFromBoxSchema,
-  assignDriverSchema,
+  scanShipmentToBoxSchema,
+  searchBoxQuerySchema,
+  updateBoxSchema,
 } from '#validations/box.validation';
-import {
-  searchBoxesService,
-  getAllBoxesService,
-  createBoxService,
-  getBoxByIdService,
-  scanShipmentToBoxService,
-  lockBoxService,
-  updateBoxByIdService,
-  deleteBoxByIdService,
-  getOpenBoxService,
-  getBoxShipmentsService,
-  removeShipmentFromBoxService,
-  getIncomingBoxesService,
-  assignDriverService,
-  unlockBoxService,
-  cancelDriverAssignmentService,
-} from '#services/box.service';
 
 export const searchBoxes = asyncHandler(async (req, res) => {
   const validatedQuery = searchBoxQuerySchema.parse(req.query);
@@ -102,7 +102,17 @@ export const lockBox = asyncHandler(async (req, res) => {
   const validatedData = lockBoxSchema.parse(req.body ?? {});
   const userId = req.user.id;
 
-  const result = await lockBoxService(id, userId, validatedData);
+  const log = req.log.child({
+    controller: 'BoxController',
+    action: 'lock_box',
+    boxId: id,
+    userId: userId,
+  });
+  log.info('Lock box request started');
+
+  const result = await lockBoxService(id, userId, validatedData, {
+    logger: log,
+  });
 
   return res.status(200).json({
     success: true,
@@ -115,7 +125,9 @@ export const updateBoxById = asyncHandler(async (req, res) => {
   const { id } = boxIdParamSchema.parse(req.params);
   const validatedData = updateBoxSchema.parse(req.body);
 
-  const box = await updateBoxByIdService(id, validatedData, { actor: req.user });
+  const box = await updateBoxByIdService(id, validatedData, {
+    actor: req.user,
+  });
 
   return res.status(200).json({
     success: true,
