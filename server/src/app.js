@@ -1,11 +1,14 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
+import pinoHttp from 'pino-http';
 
 import { corsOptions } from '#config/cors.config';
 import sequelize from '#config/db.config';
+import logger from '#config/logger.config';
 import authRoutes from '#modules/auth/auth.route';
 import {
   errorHandler,
@@ -21,8 +24,25 @@ app.use(
     crossOriginResourcePolicy: { policy: 'same-site' },
   })
 );
+app.use(
+  pinoHttp({
+    logger,
+    quietReqLogger: true,
+    genReqId: () => crypto.randomBytes(8).toString('hex'),
+    customLogLevel: (req, res, err) => {
+      if (res.statusCode >= 500 || err) {
+        return 'error';
+      }
 
-// pino
+      if (res.statusCode >= 400) {
+        return 'warn';
+      }
+
+      return 'info';
+    },
+  })
+);
+
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
@@ -62,13 +82,13 @@ const startServer = async () => {
   try {
     await sequelize.authenticate();
 
-    console.log('Database connected sucessfully');
+    logger.info('Database connected successfully');
 
     app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+      logger.info(`Server is running on port ${PORT}.`);
     });
   } catch (error) {
-    console.error('Database connection failed:', error);
+    logger.error({ err: error }, 'Database connection failed');
     process.exit(1);
   }
 };
