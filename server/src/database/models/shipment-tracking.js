@@ -1,6 +1,7 @@
 'use strict';
 
 import { Model } from 'sequelize';
+
 import { SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -64,15 +65,15 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       from_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       to_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       actor_id: {

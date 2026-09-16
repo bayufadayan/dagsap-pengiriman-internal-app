@@ -23,7 +23,7 @@ module.exports = {
         comment: 'Nama box yang dapat diubah oleh PIC',
       },
       location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'locations',
@@ -31,10 +31,9 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
-        comment: 'Lokasi asal box dibuat',
       },
       destination_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -42,7 +41,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
-        comment: 'Lokasi tujuan box yang ditentukan PIC saat box dibuat',
       },
       box_date: {
         type: Sequelize.DATEONLY,

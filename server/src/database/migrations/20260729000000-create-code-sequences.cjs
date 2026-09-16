@@ -15,7 +15,7 @@ module.exports = {
         allowNull: false,
       },
       location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'locations',

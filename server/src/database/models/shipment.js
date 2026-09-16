@@ -1,6 +1,10 @@
 'use strict';
 import { Model } from 'sequelize';
-import { SHIPMENT_STATUS, SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
+
+import {
+  SHIPMENT_CATEGORY,
+  SHIPMENT_STATUS,
+} from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {
@@ -134,15 +138,15 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       origin_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       destination_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       current_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       current_box_id: {

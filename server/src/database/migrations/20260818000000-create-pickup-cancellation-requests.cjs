@@ -37,7 +37,7 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
       origin_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: { model: 'locations', key: 'id' },
         onUpdate: 'CASCADE',

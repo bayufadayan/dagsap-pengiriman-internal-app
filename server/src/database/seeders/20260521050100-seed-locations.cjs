@@ -1,6 +1,5 @@
 'use strict';
 
-const { v4: uuidv4 } = require('uuid');
 const {
   OPERATION_MODE,
   PICKUP_METHOD,
@@ -10,10 +9,11 @@ const {
 module.exports = {
   async up(queryInterface) {
     const now = new Date();
+    const { generateCompactId } = await import('#shared/utils/id-generator');
 
     await queryInterface.bulkInsert('locations', [
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'PABRIK SENTUL',
         code: 'STL',
         type: 'factory',
@@ -27,7 +27,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'PABRIK BANTUL',
         code: 'BTL',
         type: 'factory',
@@ -40,7 +40,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'BATANG BOGA LESTARI',
         code: 'BBL',
         type: 'factory',
@@ -53,7 +53,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'GRAND WIJAYA',
         code: 'GW',
         type: 'office',
@@ -67,7 +67,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE BANDUNG',
         code: 'BDG',
         type: 'office',
@@ -80,7 +80,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE BANJARMASIN',
         code: 'BJM',
         type: 'office',
@@ -93,7 +93,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE JEMBER',
         code: 'JBR',
         type: 'office',
@@ -106,7 +106,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE LAMPUNG',
         code: 'LPG',
         type: 'office',
@@ -119,7 +119,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE LOMBOK',
         code: 'LBK',
         type: 'office',
@@ -132,7 +132,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE MADIUN',
         code: 'MDN',
         type: 'office',
@@ -145,7 +145,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE SEMARANG',
         code: 'SMR',
         type: 'office',
@@ -158,7 +158,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE SERANG',
         code: 'SRG',
         type: 'office',
@@ -171,7 +171,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE SUBANG',
         code: 'SBG',
         type: 'office',
@@ -184,7 +184,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'OFFICE SURABAYA',
         code: 'SBY',
         type: 'office',
@@ -197,7 +197,7 @@ module.exports = {
         updated_at: now,
       },
       {
-        id: uuidv4(),
+        id: generateCompactId(),
         name: 'BALAI KARANTINA SURABAYA',
         code: 'BKS',
         type: 'other',

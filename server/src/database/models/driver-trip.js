@@ -64,11 +64,11 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       from_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       to_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       status: {

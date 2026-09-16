@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { PICKUP_CANCELLATION_STATUS } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -62,7 +63,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       origin_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       requested_by_id: {

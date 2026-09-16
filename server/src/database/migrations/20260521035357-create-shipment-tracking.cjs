@@ -42,7 +42,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -50,10 +50,9 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Lokasi tempat event terjadi',
       },
       from_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -63,7 +62,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       to_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',

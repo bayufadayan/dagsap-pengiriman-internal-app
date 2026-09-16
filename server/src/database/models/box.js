@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { BOXES_STATUS } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -57,11 +58,11 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       destination_location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       box_date: {

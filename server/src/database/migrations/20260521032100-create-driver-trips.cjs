@@ -39,7 +39,7 @@ module.exports = {
         comment: 'Satu box hanya boleh dipickup satu kali',
       },
       from_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'locations',
@@ -47,10 +47,9 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
-        comment: 'Lokasi asal pickup. Biasanya sama dengan boxes.location_id',
       },
       to_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -58,8 +57,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment:
-          'Tujuan driver jika diketahui saat pickup. Optional karena rute bisa lisan/tidak pasti',
       },
       status: {
         type: Sequelize.ENUM(...Object.values(TRIP_STATUS)),

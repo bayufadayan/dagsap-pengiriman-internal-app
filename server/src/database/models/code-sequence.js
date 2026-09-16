@@ -21,7 +21,7 @@ export default (sequelize, DataTypes) => {
         },
       },
       location_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       sequence_date: {

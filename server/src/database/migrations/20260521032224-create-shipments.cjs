@@ -1,5 +1,8 @@
 'use strict';
-const { SHIPMENT_STATUS, SHIPMENT_CATEGORY } = require('#shared/constants/enum.constants');
+const {
+  SHIPMENT_STATUS,
+  SHIPMENT_CATEGORY,
+} = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -26,7 +29,8 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'User aplikasi yang membuat data. Bisa sender, driver, PIC, atau admin',
+        comment:
+          'User aplikasi yang membuat data. Bisa sender, driver, PIC, atau admin',
       },
       shipment_category: {
         type: Sequelize.ENUM(...Object.values(SHIPMENT_CATEGORY)),
@@ -47,7 +51,8 @@ module.exports = {
       sender_name: {
         type: Sequelize.STRING(150),
         allowNull: false,
-        comment: 'Snapshot/manual nama pengirim. Berguna untuk urgent shipment oleh driver',
+        comment:
+          'Snapshot/manual nama pengirim. Berguna untuk urgent shipment oleh driver',
       },
       sender_phone: {
         type: Sequelize.STRING(30),
@@ -79,7 +84,7 @@ module.exports = {
         allowNull: true,
       },
       origin_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'locations',
@@ -89,7 +94,7 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
       destination_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'locations',
@@ -97,10 +102,9 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
-        comment: 'Tujuan akhir shipment, bukan tujuan pickup driver',
       },
       current_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -108,7 +112,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Lokasi terakhir barang berdasarkan scan/tracking terbaru',
       },
       current_box_id: {
         type: Sequelize.UUID,
@@ -149,7 +152,8 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Diisi jika shipment ini adalah pengiriman balik dari round trip',
+        comment:
+          'Diisi jika shipment ini adalah pengiriman balik dari round trip',
       },
       confirmed_at: {
         type: Sequelize.DATE,

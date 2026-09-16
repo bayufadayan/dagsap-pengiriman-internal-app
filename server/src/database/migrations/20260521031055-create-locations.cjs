@@ -10,8 +10,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('locations', {
       id: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        type: Sequelize.STRING(21),
         allowNull: false,
         primaryKey: true,
       },

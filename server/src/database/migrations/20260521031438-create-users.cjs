@@ -45,7 +45,7 @@ module.exports = {
         allowNull: true,
       },
       default_location_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'locations',
@@ -53,7 +53,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Lokasi default user bekerja',
       },
       is_active: {
         type: Sequelize.BOOLEAN,

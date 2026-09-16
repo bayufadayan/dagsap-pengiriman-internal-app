@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { AppError } from '#shared/errors/app.error';
 import { verifyRefreshToken } from '#shared/utils/jwt';
-import { sendMail } from '#shared/utils/sendMail';
+import { sendMail } from '#shared/utils/send-mail';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
 import * as userRepository from '#modules/user/user.repository';
 import {
