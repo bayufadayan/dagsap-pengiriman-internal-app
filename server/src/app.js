@@ -1,16 +1,16 @@
-import { corsOptions } from '#config/cors.config';
-import sequelize from '#config/db.config';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
-import morgan from 'morgan';
+
+import { corsOptions } from '#config/cors.config';
+import sequelize from '#config/db.config';
+import authRoutes from '#modules/auth/auth.route';
 import {
   errorHandler,
   notFoundHandler,
 } from '#shared/middlewares/error.middleware';
-import authRoutes from '#modules/auth/auth.route';
 
 dotenv.config();
 const app = express();
@@ -21,7 +21,8 @@ app.use(
     crossOriginResourcePolicy: { policy: 'same-site' },
   })
 );
-app.use(morgan('dev'));
+
+// pino
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
