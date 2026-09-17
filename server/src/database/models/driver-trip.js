@@ -3,6 +3,7 @@
 import { Model } from 'sequelize';
 
 import { TRIP_STATUS } from '#shared/constants/enum.constants';
+import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {
   class DriverTrip extends Model {
@@ -46,8 +47,8 @@ export default (sequelize, DataTypes) => {
   DriverTrip.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.STRING(21),
+        defaultValue: generateCompactId,
         primaryKey: true,
         allowNull: false,
       },

@@ -32,7 +32,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       driver_trip_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'driver_trips',
