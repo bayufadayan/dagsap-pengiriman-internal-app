@@ -5,6 +5,7 @@ import {
   SHIPMENT_CATEGORY,
   SHIPMENT_STATUS,
 } from '#shared/constants/enum.constants';
+import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {
@@ -90,8 +91,8 @@ export default (sequelize, DataTypes) => {
   Shipment.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.STRING(21),
+        defaultValue: generateCompactId,
         primaryKey: true,
         allowNull: false,
       },
@@ -168,7 +169,7 @@ export default (sequelize, DataTypes) => {
         defaultValue: false,
       },
       parent_shipment_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       confirmed_at: {

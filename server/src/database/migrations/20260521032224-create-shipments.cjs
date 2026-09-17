@@ -9,8 +9,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('shipments', {
       id: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        type: Sequelize.STRING(21),
         allowNull: false,
         primaryKey: true,
       },
@@ -140,7 +139,7 @@ module.exports = {
         defaultValue: false,
       },
       parent_shipment_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'shipments',

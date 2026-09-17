@@ -53,7 +53,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       shipment_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       box_id: {

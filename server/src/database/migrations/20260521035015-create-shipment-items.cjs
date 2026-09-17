@@ -11,7 +11,7 @@ module.exports = {
         primaryKey: true,
       },
       shipment_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'shipments',
