@@ -32,7 +32,7 @@ module.exports = {
         onDelete: 'CASCADE',
       },
       added_by_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'users',

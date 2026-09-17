@@ -21,7 +21,7 @@ module.exports = {
         comment: 'Kode/QR utama shipment, contoh SHP-20260615-001',
       },
       created_by_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'users',
@@ -29,8 +29,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment:
-          'User aplikasi yang membuat data. Bisa sender, driver, PIC, atau admin',
       },
       shipment_category: {
         type: Sequelize.ENUM(...Object.values(SHIPMENT_CATEGORY)),
@@ -38,7 +36,7 @@ module.exports = {
         defaultValue: SHIPMENT_CATEGORY.DOCUMENT,
       },
       sender_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'users',
@@ -46,7 +44,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Pengirim jika terdaftar sebagai user aplikasi',
       },
       sender_name: {
         type: Sequelize.STRING(150),
@@ -59,7 +56,7 @@ module.exports = {
         allowNull: true,
       },
       recipient_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'users',
@@ -67,7 +64,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Penerima jika terdaftar sebagai user aplikasi',
       },
       recipient_name: {
         type: Sequelize.STRING(150),

@@ -1,6 +1,7 @@
 'use strict';
 
 import { Model } from 'sequelize';
+
 import { ROLE } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -23,7 +24,7 @@ export default (sequelize, DataTypes) => {
       },
 
       user_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
 

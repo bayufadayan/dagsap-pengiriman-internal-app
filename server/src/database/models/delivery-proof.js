@@ -29,7 +29,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       uploaded_by_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       file_url: {

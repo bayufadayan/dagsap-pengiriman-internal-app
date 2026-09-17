@@ -18,7 +18,7 @@ module.exports = {
         comment: 'Kode trip driver, contoh TRIP-20260615-001',
       },
       driver_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'users',
@@ -66,7 +66,6 @@ module.exports = {
       departed_at: {
         type: Sequelize.DATE,
         allowNull: true,
-        comment: 'Setelah departed, box tidak boleh ditambah shipment baru',
       },
       arrived_at: {
         type: Sequelize.DATE,

@@ -1,5 +1,7 @@
 'use strict';
-const { PICKUP_CANCELLATION_STATUS } = require('#shared/constants/enum.constants');
+const {
+  PICKUP_CANCELLATION_STATUS,
+} = require('#shared/constants/enum.constants');
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
@@ -30,7 +32,7 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
       driver_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: { model: 'users', key: 'id' },
         onUpdate: 'CASCADE',
@@ -44,14 +46,14 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
       requested_by_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: { model: 'users', key: 'id' },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
       },
       reviewed_by_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: { model: 'users', key: 'id' },
         onUpdate: 'CASCADE',
@@ -91,7 +93,9 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('pickup_cancellation_requests', ['driver_trip_id']);
+    await queryInterface.addIndex('pickup_cancellation_requests', [
+      'driver_trip_id',
+    ]);
     await queryInterface.addIndex(
       'pickup_cancellation_requests',
       ['origin_location_id', 'status'],
@@ -99,7 +103,9 @@ module.exports = {
         name: 'pickup_cancellation_location_status_idx',
       }
     );
-    await queryInterface.addIndex('pickup_cancellation_requests', ['driver_id']);
+    await queryInterface.addIndex('pickup_cancellation_requests', [
+      'driver_id',
+    ]);
   },
 
   async down(queryInterface) {

@@ -14,7 +14,7 @@ module.exports = {
       },
 
       user_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'users',

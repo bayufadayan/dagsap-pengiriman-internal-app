@@ -1,6 +1,7 @@
 'use strict';
 
 import { Model } from 'sequelize';
+
 import { BOX_SHIPMENT_SOURCE } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -40,7 +41,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       added_by_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       source: {

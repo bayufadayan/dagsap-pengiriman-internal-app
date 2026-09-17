@@ -1,6 +1,8 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { ROLE } from '#shared/constants/enum.constants';
+import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {
   class User extends Model {
@@ -55,8 +57,8 @@ export default (sequelize, DataTypes) => {
   User.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.STRING(21),
+        defaultValue: generateCompactId,
         primaryKey: true,
         allowNull: false,
       },

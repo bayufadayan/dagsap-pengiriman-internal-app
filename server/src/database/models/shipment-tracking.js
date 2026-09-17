@@ -77,7 +77,7 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       actor_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       event_type: {

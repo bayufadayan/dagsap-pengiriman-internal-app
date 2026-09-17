@@ -73,7 +73,7 @@ module.exports = {
         comment: 'Tujuan event jika diketahui. Optional',
       },
       actor_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'users',

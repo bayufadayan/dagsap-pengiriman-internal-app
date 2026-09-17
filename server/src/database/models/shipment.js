@@ -101,7 +101,7 @@ export default (sequelize, DataTypes) => {
         unique: true,
       },
       created_by_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       shipment_category: {
@@ -110,7 +110,7 @@ export default (sequelize, DataTypes) => {
         defaultValue: SHIPMENT_CATEGORY.DOCUMENT,
       },
       sender_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       sender_name: {
@@ -122,7 +122,7 @@ export default (sequelize, DataTypes) => {
         allowNull: true,
       },
       recipient_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       recipient_name: {

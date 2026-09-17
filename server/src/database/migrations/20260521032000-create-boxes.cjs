@@ -80,15 +80,9 @@ module.exports = {
         defaultValue: Sequelize.NOW,
       },
     });
-
-    // await queryInterface.addIndex('boxes', ['location_id']);
-    // await queryInterface.addIndex('boxes', ['box_date']);
+    
     await queryInterface.addIndex('boxes', ['status']);
     await queryInterface.addIndex('boxes', ['destination_location_id']);
-    // await queryInterface.addIndex('boxes', ['location_id', 'box_date'], {
-    //   unique: true,
-    //   name: 'boxes_location_date_unique',
-    // });
   },
 
   async down(queryInterface) {

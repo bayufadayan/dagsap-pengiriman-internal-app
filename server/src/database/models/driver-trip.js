@@ -1,6 +1,7 @@
 'use strict';
 
 import { Model } from 'sequelize';
+
 import { TRIP_STATUS } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -56,7 +57,7 @@ export default (sequelize, DataTypes) => {
         unique: true,
       },
       driver_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       box_id: {

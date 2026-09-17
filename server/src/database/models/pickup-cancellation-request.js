@@ -59,7 +59,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       driver_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       origin_location_id: {
@@ -67,11 +67,11 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       requested_by_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: false,
       },
       reviewed_by_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       reason: {
