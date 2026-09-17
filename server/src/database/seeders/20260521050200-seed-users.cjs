@@ -1,6 +1,4 @@
 'use strict';
-
-const { v4: uuidv4 } = require('uuid');
 const bcrypt = require('bcryptjs');
 
 /** @type {import('sequelize-cli').Migration} */
@@ -263,7 +261,6 @@ module.exports = {
     await queryInterface.bulkInsert('users', users);
 
     const userRoles = users.map((user) => ({
-      id: uuidv4(),
       user_id: user.id,
       role: user.role,
       created_at: now,
@@ -276,14 +273,12 @@ module.exports = {
 
     userRoles.push(
       {
-        id: uuidv4(),
         user_id: multiRoleUser.id,
         role: 'user',
         created_at: now,
         updated_at: now,
       },
       {
-        id: uuidv4(),
         user_id: multiRoleUser.id,
         role: 'driver',
         created_at: now,

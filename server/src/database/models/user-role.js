@@ -17,8 +17,8 @@ export default (sequelize, DataTypes) => {
   UserRole.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.BIGINT.UNSIGNED,
+        autoIncrement: true,
         primaryKey: true,
         allowNull: false,
       },

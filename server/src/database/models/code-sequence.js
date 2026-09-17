@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { CODE_SEQUENCE_TYPE } from '#shared/constants/enum.constants';
 
 export default (sequelize, DataTypes) => {
@@ -8,8 +9,8 @@ export default (sequelize, DataTypes) => {
   CodeSequence.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.BIGINT.UNSIGNED,
+        autoIncrement: true,
         primaryKey: true,
         allowNull: false,
       },

@@ -6,8 +6,8 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('box_shipments', {
       id: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        type: Sequelize.BIGINT.UNSIGNED,
+        autoIncrement: true,
         allowNull: false,
         primaryKey: true,
       },

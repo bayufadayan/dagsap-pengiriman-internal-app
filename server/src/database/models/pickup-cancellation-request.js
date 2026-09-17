@@ -2,6 +2,7 @@
 import { Model } from 'sequelize';
 
 import { PICKUP_CANCELLATION_STATUS } from '#shared/constants/enum.constants';
+import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {
   class PickupCancellationRequest extends Model {
@@ -41,8 +42,8 @@ export default (sequelize, DataTypes) => {
   PickupCancellationRequest.init(
     {
       id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
+        type: DataTypes.STRING(21),
+        defaultValue: generateCompactId,
         primaryKey: true,
         allowNull: false,
       },

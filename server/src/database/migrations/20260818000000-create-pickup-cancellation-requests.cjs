@@ -8,8 +8,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('pickup_cancellation_requests', {
       id: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        type: Sequelize.STRING(21),
         allowNull: false,
         primaryKey: true,
       },
