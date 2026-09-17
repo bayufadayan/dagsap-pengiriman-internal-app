@@ -28,7 +28,7 @@ module.exports = {
         onDelete: 'RESTRICT',
       },
       box_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: {
           model: 'boxes',
@@ -36,7 +36,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
-        comment: 'Satu box hanya boleh dipickup satu kali',
       },
       from_location_id: {
         type: Sequelize.STRING(21),

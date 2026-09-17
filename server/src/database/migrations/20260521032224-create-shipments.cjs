@@ -110,7 +110,7 @@ module.exports = {
         onDelete: 'SET NULL',
       },
       current_box_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: true,
         references: {
           model: 'boxes',

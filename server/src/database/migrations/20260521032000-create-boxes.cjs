@@ -6,8 +6,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('boxes', {
       id: {
-        type: Sequelize.UUID,
-        defaultValue: Sequelize.UUIDV4,
+        type: Sequelize.STRING(21),
         allowNull: false,
         primaryKey: true,
       },
@@ -80,7 +79,7 @@ module.exports = {
         defaultValue: Sequelize.NOW,
       },
     });
-    
+
     await queryInterface.addIndex('boxes', ['status']);
     await queryInterface.addIndex('boxes', ['destination_location_id']);
   },

@@ -57,7 +57,7 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
       },
       box_id: {
-        type: DataTypes.UUID,
+        type: DataTypes.STRING(21),
         allowNull: true,
       },
       driver_trip_id: {

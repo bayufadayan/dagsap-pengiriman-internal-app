@@ -25,7 +25,7 @@ module.exports = {
         allowNull: false,
       },
       box_id: {
-        type: Sequelize.UUID,
+        type: Sequelize.STRING(21),
         allowNull: false,
         references: { model: 'boxes', key: 'id' },
         onUpdate: 'CASCADE',
