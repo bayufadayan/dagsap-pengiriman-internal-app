@@ -20,6 +20,10 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
       },
+      position: {
+        type: Sequelize.INTEGER,
+        allowNull: true,
+      },
       item_code: {
         type: Sequelize.STRING(80),
         allowNull: true,
