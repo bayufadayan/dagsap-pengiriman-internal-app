@@ -31,6 +31,8 @@ import axiosInstance from "@/lib/api/axiosInstance";
 import useAuthStore from "@/stores/authStore";
 import Greeting from "@/features/dashboard/components/Greeting";
 import useQrCode from "@/utils/useQrCode";
+import { resolveAssetUrl } from "@/utils/assetHelpers";
+import ProofImagePreview from "@/components/ProofImagePreview";
 
 const PAGE_LIMIT = 100;
 
@@ -104,6 +106,17 @@ function resolveRows(payload) {
   if (Array.isArray(payload?.data?.data)) return payload.data.data;
 
   return [];
+}
+
+function resolveTripShipmentRows(payload) {
+  return resolveRows(payload)
+    .map((item) => item?.shipment || item?.Shipment || item)
+    .filter(Boolean)
+    .map((shipment) => ({
+      ...shipment,
+      id: shipment.id || shipment.shipment_id,
+      code: shipment.code || shipment.shipment_code,
+    }));
 }
 
 function getBoxFromTrip(trip) {
@@ -815,14 +828,8 @@ function ScanResultModal({ type, title, message, onRetry, onClose }) {
 
 function ShipmentRow({ shipment, onClick }) {
   const meta = getStatusMeta(shipment?.status);
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="tracking-row w-100 text-start border-0 d-flex align-items-start justify-content-between gap-3"
-      style={{ backgroundColor: "#fff", borderRadius: 8 }}
-    >
+  const content = (
+    <>
       <div style={{ minWidth: 0 }}>
         <div className="tracking-code mb-1">{safeText(shipment?.code)}</div>
         <div className="body-font fw-semibold mb-1" style={{ color: "var(--airmail-ink)", fontSize: "0.86rem" }}>
@@ -838,6 +845,25 @@ function ShipmentRow({ shipment, onClick }) {
       </div>
 
       <span className={`status-stamp status-stamp--${meta.variant}`}>{meta.label}</span>
+    </>
+  );
+
+  if (!onClick) {
+    return (
+      <div className="tracking-row w-100 d-flex align-items-start justify-content-between gap-3" style={{ borderRadius: 8 }}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="tracking-row w-100 text-start border-0 d-flex align-items-start justify-content-between gap-3"
+      style={{ backgroundColor: "#fff", borderRadius: 8 }}
+    >
+      {content}
     </button>
   );
 }
@@ -900,6 +926,7 @@ export default function DriverBoxDetailPage() {
   const [box, setBox] = useState(null);
   const [trip, setTrip] = useState(null);
   const [shipments, setShipments] = useState([]);
+  const [arrivalProof, setArrivalProof] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -927,7 +954,12 @@ export default function DriverBoxDetailPage() {
 
   const fetchTripShipments = useCallback(async (tripId) => {
     const response = await axiosInstance.get(`/driver-trips/${tripId}/shipments`);
-    return resolveRows(response.data);
+    return resolveTripShipmentRows(response.data);
+  }, []);
+
+  const fetchArrivalProof = useCallback(async (tripId) => {
+    const response = await axiosInstance.get(`/driver-trips/${tripId}/arrival-proof`);
+    return resolveData(response.data);
   }, []);
 
   const findTripByBox = useCallback(
@@ -958,6 +990,7 @@ export default function DriverBoxDetailPage() {
       let nextTrip = null;
       let nextBox = null;
       let nextShipments = [];
+      let nextArrivalProof = null;
 
       if (tripIdParam) {
         const tripResponse = await axiosInstance.get(`/driver-trips/${tripIdParam}`);
@@ -983,22 +1016,28 @@ export default function DriverBoxDetailPage() {
       }
 
       if (nextTrip?.id) {
-        nextShipments = await fetchTripShipments(nextTrip.id);
+        const [shipmentRows, proofResult] = await Promise.all([
+          fetchTripShipments(nextTrip.id),
+          fetchArrivalProof(nextTrip.id).catch(() => null),
+        ]);
+        nextShipments = shipmentRows;
+        nextArrivalProof = proofResult;
       } else if (id) {
         const boxShipmentsResponse = await axiosInstance.get(`/boxes/${id}/shipments`);
-        nextShipments = resolveRows(boxShipmentsResponse.data);
+        nextShipments = resolveTripShipmentRows(boxShipmentsResponse.data);
       }
 
       setTrip(nextTrip || null);
       setBox(nextBox || null);
       setShipments(nextShipments);
+      setArrivalProof(nextArrivalProof);
     } catch (error) {
       setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail box.");
     } finally {
       setIsLoading(false);
       setIsFetching(false);
     }
-  }, [fetchTripShipments, findTripByBox, id, tripIdParam]);
+  }, [fetchArrivalProof, fetchTripShipments, findTripByBox, id, tripIdParam]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -1009,6 +1048,7 @@ export default function DriverBoxDetailPage() {
   const boxMeta = getStatusMeta(box?.status);
   const TripIcon = tripMeta.icon;
   const shipmentCount = getShipmentCount(box, trip, shipments);
+  const arrivalProofUrl = resolveAssetUrl(arrivalProof?.file_url);
   const { qrDataUrl, isGenerating: isGeneratingQr, error: qrError } = useQrCode(box?.code);
 
   // const canArrive =
@@ -1289,11 +1329,17 @@ export default function DriverBoxDetailPage() {
                       </div>
                     </div>
 
-                    <span
-                      className={`status-stamp status-stamp--${boxMeta.variant} align-self-start align-self-md-center`}
-                    >
-                      Box {boxMeta.label}
-                    </span>
+                    <div className="d-flex align-items-center gap-2 align-self-start align-self-md-center">
+                      <span className={`status-stamp status-stamp--${boxMeta.variant}`}>
+                        Box {boxMeta.label}
+                      </span>
+                      {arrivalProofUrl && (
+                        <ProofImagePreview
+                          src={arrivalProofUrl}
+                          alt={`Bukti foto box ${box?.code || "sampai"}`}
+                        />
+                      )}
+                    </div>
                   </div>
                 </SoftCard>
 
@@ -1462,7 +1508,7 @@ export default function DriverBoxDetailPage() {
                   </div>
                 </SoftCard> */}
 
-                <SoftCard className="d-none">
+                <SoftCard className="mb-4">
                   <SectionTitle
                     icon={Package}
                     title="Daftar Shipment Dalam Box"
@@ -1493,7 +1539,6 @@ export default function DriverBoxDetailPage() {
                         <ShipmentRow
                           key={shipment.id}
                           shipment={shipment}
-                          onClick={() => navigate(`/driver/shipments/${shipment.id}`)}
                         />
                       ))}
                     </div>
@@ -1571,6 +1616,7 @@ export default function DriverBoxDetailPage() {
                       seluruh shipment dalam box ini.
                     </p>
                   </SoftCard>
+
                 </div>
               </div>
             </div>

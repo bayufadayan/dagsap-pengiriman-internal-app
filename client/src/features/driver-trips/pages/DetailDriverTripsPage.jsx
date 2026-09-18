@@ -23,6 +23,8 @@ import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_DRIVER } from "@/lib/constants/navDriver";
 import axiosInstance from "@/lib/api/axiosInstance";
 import Greeting from "@/features/dashboard/components/Greeting";
+import { resolveAssetUrl } from "@/utils/assetHelpers";
+import ProofImagePreview from "@/components/ProofImagePreview";
 
 function safeText(value, fallback = "-") {
   if (value === null || value === undefined || value === "") return fallback;
@@ -118,13 +120,22 @@ function resolveDetailResponse(response) {
 
 function resolveShipmentsResponse(response) {
   const payload = response?.data?.data ?? response?.data ?? response;
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.shipments)) return payload.shipments;
-  if (Array.isArray(payload?.rows)) return payload.rows;
-  if (Array.isArray(payload?.boxShipments)) {
-    return payload.boxShipments.map((item) => item.shipment || item).filter(Boolean);
-  }
-  return [];
+  const rows = Array.isArray(payload)
+    ? payload
+    : payload?.shipments || payload?.rows || payload?.boxShipments || [];
+
+  return rows
+    .map((item) => item?.shipment || item?.Shipment || item)
+    .filter(Boolean)
+    .map((shipment) => ({
+      ...shipment,
+      id: shipment.id || shipment.shipment_id,
+      code: shipment.code || shipment.shipment_code,
+    }));
+}
+
+function resolveProofResponse(response) {
+  return response?.data?.data ?? response?.data ?? response ?? null;
 }
 
 function getLocationName(location) {
@@ -395,6 +406,7 @@ export default function DetailDriverTripPage() {
 
   const [trip, setTrip] = useState(null);
   const [shipments, setShipments] = useState([]);
+  const [arrivalProof, setArrivalProof] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isFetching, setIsFetching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -406,20 +418,23 @@ export default function DetailDriverTripPage() {
     setIsFetching(true);
 
     try {
-      const [detailResponse, shipmentsResponse] = await Promise.all([
+      const [detailResponse, shipmentsResponse, proofResponse] = await Promise.all([
         axiosInstance.get(`/driver-trips/${id}`),
         axiosInstance.get(`/driver-trips/${id}/shipments`).catch((error) => {
           if (error?.response?.status === 404) return null;
           throw error;
         }),
+        axiosInstance.get(`/driver-trips/${id}/arrival-proof`).catch(() => null),
       ]);
 
       const detail = resolveDetailResponse(detailResponse);
       setTrip(detail);
       setShipments(shipmentsResponse ? resolveShipmentsResponse(shipmentsResponse) : []);
+      setArrivalProof(proofResponse ? resolveProofResponse(proofResponse) : null);
     } catch (error) {
       setTrip(null);
       setShipments([]);
+      setArrivalProof(null);
       setErrorMessage(error?.response?.data?.message || error?.message || "Gagal memuat detail trip.");
     } finally {
       setIsLoading(false);
@@ -435,6 +450,7 @@ export default function DetailDriverTripPage() {
   const statusMeta = getStatusMeta(trip?.status);
   const StatusIcon = statusMeta.icon;
   const shipmentCount = getShipmentCount(trip, shipments);
+  const arrivalProofUrl = resolveAssetUrl(arrivalProof?.file_url);
 
   const timeline = useMemo(() => {
     if (!trip) return [];
@@ -580,25 +596,31 @@ export default function DetailDriverTripPage() {
                         {statusMeta.label}
                       </h2>
                       <p
-                        className="body-font mb-0"
+                        className="body-font mb-2"
                         style={{ color: "var(--airmail-ink)", opacity: 0.62, fontSize: "0.8rem" }}
                       >
                         {statusMeta.description}
                       </p>
+                      <span
+                        className="tracking-code d-inline-block"
+                        style={{
+                          backgroundColor: "var(--airmail-pale)",
+                          borderRadius: 999,
+                          padding: "0.36rem 0.62rem",
+                          color: "var(--airmail-mid)",
+                        }}
+                      >
+                        {shipmentCount} SHIPMENT
+                      </span>
                     </div>
                   </div>
 
-                  <div
-                    className="tracking-code align-self-start align-self-md-center"
-                    style={{
-                      backgroundColor: "var(--airmail-pale)",
-                      borderRadius: 999,
-                      padding: "0.42rem 0.7rem",
-                      color: "var(--airmail-mid)",
-                    }}
-                  >
-                    {shipmentCount} SHIPMENT
-                  </div>
+                  {arrivalProofUrl && (
+                    <ProofImagePreview
+                      src={arrivalProofUrl}
+                      alt={`Bukti foto trip ${trip.code || "driver"}`}
+                    />
+                  )}
                 </div>
               </SoftCard>
 
@@ -669,7 +691,6 @@ export default function DetailDriverTripPage() {
                           <ShipmentRow
                             key={shipment.id || index}
                             shipment={shipment}
-                            onClick={() => shipment?.id && navigate(`/driver/shipments/${shipment.id}`)}
                           />
                         ))}
                       </div>
