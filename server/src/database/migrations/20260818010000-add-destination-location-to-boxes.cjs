@@ -20,7 +20,6 @@ module.exports = {
   },
 
   async down(queryInterface) {
-    await queryInterface.removeIndex('boxes', ['destination_location_id']);
     await queryInterface.removeColumn('boxes', 'destination_location_id');
   },
 };
