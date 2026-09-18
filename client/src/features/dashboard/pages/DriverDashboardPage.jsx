@@ -4,9 +4,11 @@ import {
   AlertCircle,
   Box,
   CalendarRange,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ImagePlus,
+  Images,
   ListChecks,
   Loader2,
   MapPin,
@@ -553,16 +555,23 @@ function Toast({ toast, onClose }) {
   );
 }
 
-function ModalShell({ children, maxWidth = 460 }) {
+function ModalShell({ children, maxWidth = 460, scrollOutside = false }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-      style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center"
+      style={{
+        alignItems: scrollOutside ? "flex-start" : "center",
+        backgroundColor: "rgba(26,43,76,0.28)",
+        zIndex: 1050,
+        padding: "1rem",
+        overflowY: scrollOutside ? "auto" : "hidden",
+      }}
     >
       <div
         className="bg-white w-100"
         style={{
           maxWidth,
+          marginBlock: scrollOutside ? "auto" : 0,
           borderRadius: 10,
           border: "1px solid #c3c6d6",
           overflow: "hidden",
@@ -600,24 +609,44 @@ function ManualDeliveryProofStep({ trip, isSubmitting, errorMessage, onBack, onS
         <p>{box.code || trip.box_code} · {safeText(trip.toLocation?.name || trip.to_location?.name, "Lokasi tujuan")}</p>
       </div>
 
-      <label className={boxStyles.manualProofPicker}>
-        {previewUrl ? (
-          <img src={previewUrl} alt="Preview bukti sampai" />
-        ) : (
-          <>
-            <ImagePlus size={40} />
-            <strong>Ambil Foto</strong>
-            <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
-          </>
-        )}
-        <input
-          type="file"
-          accept="image/jpeg,image/jpg,image/png,image/webp"
-          capture="environment"
-          disabled={isSubmitting}
-          onChange={(event) => setProofFile(event.target.files?.[0] || null)}
-        />
-      </label>
+      <div className={boxStyles.manualProofPicker}>
+        {previewUrl ? <img src={previewUrl} alt="Preview bukti sampai" /> : <ImagePlus size={40} />}
+        <strong>{previewUrl ? "Foto Bukti Dipilih" : "Ambil Foto"}</strong>
+        <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
+
+        <div className={boxStyles.manualProofActions}>
+          <label
+            className={`${boxStyles.manualCameraAction} ${isSubmitting ? boxStyles.manualProofActionDisabled : ""}`}
+          >
+            <Camera size={17} />
+            Buka Kamera
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              capture="environment"
+              disabled={isSubmitting}
+              onClick={(event) => {
+                event.currentTarget.value = "";
+              }}
+              onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+            />
+          </label>
+
+          <label className={isSubmitting ? boxStyles.manualProofActionDisabled : ""}>
+            <Images size={17} />
+            Pilih dari Galeri
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              disabled={isSubmitting}
+              onClick={(event) => {
+                event.currentTarget.value = "";
+              }}
+              onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+            />
+          </label>
+        </div>
+      </div>
 
       {proofFile && <div className={boxStyles.manualSelectedFile}>{proofFile.name}</div>}
       {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
@@ -677,7 +706,7 @@ function ManualPickupDeliveryModal({
   }
 
   return (
-    <ModalShell maxWidth={840}>
+    <ModalShell maxWidth={840} scrollOutside>
       <div className={boxStyles.manualFlowModal}>
         <header className={boxStyles.manualFlowHeader}>
           <div>
