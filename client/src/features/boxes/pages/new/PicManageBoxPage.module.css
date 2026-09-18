@@ -6518,6 +6518,11 @@
   box-shadow: 0 10px 24px rgba(11, 47, 102, 0.16);
 }
 
+.driverActiveTripStack {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .driverActiveTripMain {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

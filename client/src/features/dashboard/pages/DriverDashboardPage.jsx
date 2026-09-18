@@ -56,6 +56,11 @@ function isToday(value) {
   return getTodayKey(date) === getTodayKey();
 }
 
+function getTripDepartureTime(trip) {
+  const time = new Date(trip?.departed_at || trip?.created_at || 0).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
 function formatRangeDate(value) {
   if (!value) return "Semua";
 
@@ -1411,10 +1416,12 @@ export default function DriverDashboardPage() {
   );
 
   const carryingTrips = useMemo(
-    () => activeTrips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status)),
+    () =>
+      activeTrips
+        .filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status))
+        .sort((a, b) => getTripDepartureTime(a) - getTripDepartureTime(b)),
     [activeTrips],
   );
-  const featuredCarryingTrip = carryingTrips[0] || null;
 
   const completedTrips = useMemo(
     () => trips.filter((trip) => trip.status === "completed"),
@@ -1929,15 +1936,20 @@ export default function DriverDashboardPage() {
                 />
               </div>
 
-              {featuredCarryingTrip && (
-                <ActiveDriverTripCard
-                  trip={featuredCarryingTrip}
-                  shipments={shipmentsByTrip[featuredCarryingTrip.id] || []}
-                  isBusy={busyTripId === featuredCarryingTrip.id}
-                  onViewShipments={handleViewAssignedShipments}
-                  onArrive={(trip) => openManualFlow("delivery", trip)}
-                  onConfirmDelivery={handleCompleteArrivedTrip}
-                />
+              {carryingTrips.length > 0 && (
+                <div className={boxStyles.driverActiveTripStack}>
+                  {carryingTrips.map((trip) => (
+                    <ActiveDriverTripCard
+                      key={trip.id}
+                      trip={trip}
+                      shipments={shipmentsByTrip[trip.id] || []}
+                      isBusy={busyTripId === trip.id}
+                      onViewShipments={handleViewAssignedShipments}
+                      onArrive={(selectedTrip) => openManualFlow("delivery", selectedTrip)}
+                      onConfirmDelivery={handleCompleteArrivedTrip}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className={boxStyles.locationToolbar}>
