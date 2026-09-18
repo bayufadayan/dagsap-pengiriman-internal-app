@@ -1502,6 +1502,14 @@
   gap: 0.3rem;
 }
 
+.cardQuickActionRowStacked {
+  flex-direction: column;
+}
+
+.cardQuickActionRowStacked > button {
+  width: 100%;
+}
+
 .cardAddShipment {
   display: inline-flex;
   min-width: 0;

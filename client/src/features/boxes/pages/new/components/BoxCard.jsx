@@ -147,6 +147,7 @@ export default function BoxCard({
   onBoxAction,
   primaryAction,
   additionalActions = [],
+  stackQuickActions = false,
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
@@ -319,7 +320,9 @@ export default function BoxCard({
                 showDriverPickupActions ||
                 showMoreMenu ||
                 additionalActions.length > 0) && (
-                <div className={styles.cardQuickActionRow}>
+                <div
+                  className={`${styles.cardQuickActionRow} ${stackQuickActions ? styles.cardQuickActionRowStacked : ""}`}
+                >
                   {showDriverPickupActions && (
                     <button
                       type="button"
@@ -397,8 +400,8 @@ export default function BoxCard({
                           action.onClick?.(box);
                         }}
                       >
-                        {ActionIcon && <ActionIcon size={13} />}
-                        {action.label}
+                        {ActionIcon && <ActionIcon size={13} className={action.loading ? "spin" : ""} />}
+                        {action.loading ? action.loadingLabel || "Memuat..." : action.label}
                       </button>
                     );
                   })}

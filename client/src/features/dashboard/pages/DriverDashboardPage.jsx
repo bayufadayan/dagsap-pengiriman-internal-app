@@ -29,6 +29,8 @@ import useAuthStore from "@/stores/authStore";
 import BoxCard from "@/features/boxes/pages/new/components/BoxCard";
 import { BoxShipmentListModal } from "@/features/boxes/pages/new/components/ManageBoxModals";
 import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
+import { ProofImageModal } from "@/components/ProofImagePreview";
+import { resolveAssetUrl } from "@/utils/assetHelpers";
 
 const PAGE_LIMIT = 100;
 const ARRIVE_DELAY_MINUTES = 0;
@@ -1338,6 +1340,8 @@ export default function DriverDashboardPage() {
   const [isManualFlowLoading, setIsManualFlowLoading] = useState(false);
   const [isManualFlowSubmitting, setIsManualFlowSubmitting] = useState(false);
   const [manualFlowError, setManualFlowError] = useState("");
+  const [proofPreview, setProofPreview] = useState(null);
+  const [proofLoadingTripId, setProofLoadingTripId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((payload) => {
@@ -1794,6 +1798,39 @@ export default function DriverDashboardPage() {
     navigate(`/driver/box/${trip.box?.id || trip.box_id}?tripId=${trip.id}`);
   }
 
+  async function handleViewArrivalProof(trip) {
+    if (!trip?.id || proofLoadingTripId) return;
+
+    setProofLoadingTripId(trip.id);
+    try {
+      const response = await axiosInstance.get(`/driver-trips/${trip.id}/arrival-proof`);
+      const proof = response?.data?.data ?? response?.data ?? null;
+      const proofUrl = resolveAssetUrl(proof?.file_url);
+
+      if (!proofUrl) {
+        showToast({
+          type: "error",
+          title: "Bukti foto belum tersedia",
+          message: "Trip ini belum memiliki bukti foto sampai.",
+        });
+        return;
+      }
+
+      setProofPreview({
+        src: proofUrl,
+        alt: `Bukti foto ${trip.box?.code || trip.code || "trip"}`,
+      });
+    } catch (error) {
+      showToast({
+        type: "error",
+        title: "Gagal mengambil bukti foto",
+        message: error?.response?.data?.message || error?.message || "Silakan coba lagi.",
+      });
+    } finally {
+      setProofLoadingTripId(null);
+    }
+  }
+
   async function handleCompleteArrivedTrip(trip) {
     if (!trip?.id || busyTripId) return;
 
@@ -1881,6 +1918,7 @@ export default function DriverDashboardPage() {
 
   function renderCompletedTripCard(trip) {
     const shipments = shipmentsByTrip[trip.id] || [];
+    const isProofLoading = proofLoadingTripId === trip.id;
 
     return (
       <BoxCard
@@ -1889,6 +1927,18 @@ export default function DriverDashboardPage() {
         onClick={() => handleViewBox(trip)}
         showViewShipmentAction
         onViewShipments={() => handleViewAssignedShipments(trip)}
+        stackQuickActions
+        additionalActions={[
+          {
+            key: "view-proof",
+            label: "Lihat Bukti Foto",
+            loadingLabel: "Memuat Foto...",
+            icon: isProofLoading ? Loader2 : Images,
+            loading: isProofLoading,
+            disabled: Boolean(proofLoadingTripId),
+            onClick: () => handleViewArrivalProof(trip),
+          },
+        ]}
       />
     );
   }
@@ -2160,6 +2210,14 @@ export default function DriverDashboardPage() {
         />
 
         <Toast toast={toast} onClose={() => setToast(null)} />
+
+        {proofPreview && (
+          <ProofImageModal
+            src={proofPreview.src}
+            alt={proofPreview.alt}
+            onClose={() => setProofPreview(null)}
+          />
+        )}
       </div>
     </MainLayout>
   );
