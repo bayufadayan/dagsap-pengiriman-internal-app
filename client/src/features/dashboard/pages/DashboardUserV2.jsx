@@ -30,6 +30,8 @@ import {
   useShipmentDetailQuery,
   useShipmentTrackingQuery,
 } from "@/features/shipments/hooks/useShipmentQueries";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
+import PublicTrackingButton from "@/features/shipments/components/PublicTrackingButton";
 import { FINISHED_SHIPMENT_STATUSES } from "@/features/shipments/constants/shipmentConstants";
 import {
   resolveShipmentDetailResponse,
@@ -613,6 +615,7 @@ export default function DashboardUserV2() {
   const navigate = useNavigate();
   const currentUser = useAuthStore((state) => state.user);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isPublicTrackingModalOpen, setIsPublicTrackingModalOpen] = useState(false);
   const [requestedTab, setRequestedTab] = useState(null);
   const [requestedCompletedTab, setRequestedCompletedTab] = useState(null);
   const [selectedShipmentIds, setSelectedShipmentIds] = useState({});
@@ -696,6 +699,10 @@ export default function DashboardUserV2() {
               <h1>Dashboard</h1>
               <p>Ringkasan pengiriman dan aktivitas terbaru Anda.</p>
             </div>
+
+            <PublicTrackingButton
+              onClick={() => setIsPublicTrackingModalOpen(true)}
+            />
           </header>
 
           <StatisticsGrid stats={stats} isLoading={dashboardQuery.isPending} />
@@ -780,6 +787,12 @@ export default function DashboardUserV2() {
             setIsCreateModalOpen(false);
             if (shipmentId) navigate(`/user/shipments/${shipmentId}`);
           }}
+        />
+      )}
+
+      {isPublicTrackingModalOpen && (
+        <PublicTrackingSearchModal
+          onClose={() => setIsPublicTrackingModalOpen(false)}
         />
       )}
     </MainLayout>

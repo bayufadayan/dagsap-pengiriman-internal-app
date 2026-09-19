@@ -26,6 +26,10 @@
   margin-bottom: 1.35rem;
 }
 
+.trackingPageHeader > div {
+  min-width: 0;
+}
+
 .eyebrow {
   display: flex;
   align-items: center;
@@ -5871,6 +5875,11 @@
   .pageHeader {
     flex-direction: column;
     padding-top: 1.15rem;
+  }
+
+  .trackingPageHeader {
+    align-items: flex-start;
+    flex-direction: row;
   }
 
   .sectionHeadingRow,

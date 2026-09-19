@@ -30,6 +30,8 @@ import BoxCard from "@/features/boxes/pages/new/components/BoxCard";
 import { BoxShipmentListModal } from "@/features/boxes/pages/new/components/ManageBoxModals";
 import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
 import { ProofImageModal } from "@/components/ProofImagePreview";
+import PublicTrackingButton from "@/features/shipments/components/PublicTrackingButton";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
 import { resolveAssetUrl } from "@/utils/assetHelpers";
 
 const PAGE_LIMIT = 100;
@@ -1409,6 +1411,7 @@ export default function DriverDashboardPage() {
   const [manualFlowError, setManualFlowError] = useState("");
   const [proofPreview, setProofPreview] = useState(null);
   const [proofLoadingTripId, setProofLoadingTripId] = useState(null);
+  const [isPublicTrackingModalOpen, setIsPublicTrackingModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const manualPickupRequestIdRef = useRef(0);
 
@@ -2072,7 +2075,7 @@ export default function DriverDashboardPage() {
         </div>
 
         <main>
-          <header className={boxStyles.pageHeader}>
+          <header className={`${boxStyles.pageHeader} ${boxStyles.trackingPageHeader}`}>
             <div>
               <h1>Dashboard</h1>
               <div className={`${boxStyles.pageLocation} ${boxStyles.driverPageLocation}`}>
@@ -2080,6 +2083,10 @@ export default function DriverDashboardPage() {
                 <span>{driverLocationName}</span>
               </div>
             </div>
+
+            <PublicTrackingButton
+              onClick={() => setIsPublicTrackingModalOpen(true)}
+            />
           </header>
 
           <div className={boxStyles.driverDashboardContent}>
@@ -2324,6 +2331,12 @@ export default function DriverDashboardPage() {
           }}
           onSubmit={handleSubmitCancellation}
         />
+
+        {isPublicTrackingModalOpen && (
+          <PublicTrackingSearchModal
+            onClose={() => setIsPublicTrackingModalOpen(false)}
+          />
+        )}
 
         <Toast toast={toast} onClose={() => setToast(null)} />
 

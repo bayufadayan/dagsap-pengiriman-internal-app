@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
+import PublicTrackingButton from "@/features/shipments/components/PublicTrackingButton";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import useAuthStore from "@/stores/authStore";
@@ -183,6 +185,7 @@ export default function PicManageBoxPage() {
   const [destinationBox, setDestinationBox] = useState(null);
   const [isDestinationSubmitting, setIsDestinationSubmitting] = useState(false);
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
+  const [isPublicTrackingModalOpen, setIsPublicTrackingModalOpen] = useState(false);
   const [isCreateBoxSubmitting, setIsCreateBoxSubmitting] = useState(false);
   const [recentlyCreatedBoxId, setRecentlyCreatedBoxId] = useState("");
   const [boxDestinationLocations, setBoxDestinationLocations] = useState([]);
@@ -1123,7 +1126,7 @@ export default function PicManageBoxPage() {
       <main className={styles.page}>
         <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <header className={styles.pageHeader}>
+        <header className={`${styles.pageHeader} ${styles.trackingPageHeader}`}>
           <div>
             <h1>Kelola Box</h1>
             <div className={styles.pageLocation}>
@@ -1141,6 +1144,10 @@ export default function PicManageBoxPage() {
               </button>
             </div>
           </div>
+
+          <PublicTrackingButton
+            onClick={() => setIsPublicTrackingModalOpen(true)}
+          />
         </header>
 
         <ManageBoxTabs
@@ -1400,6 +1407,12 @@ export default function PicManageBoxPage() {
             onStay={handleStayOnBoxPage}
             onLeave={handleLeaveBoxPage}
             onLockAndLeave={handleLockBoxesAndLeave}
+          />
+        )}
+
+        {isPublicTrackingModalOpen && (
+          <PublicTrackingSearchModal
+            onClose={() => setIsPublicTrackingModalOpen(false)}
           />
         )}
 

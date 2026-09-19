@@ -1,21 +1,18 @@
-import { useEffect, useState } from "react";
-import { LogIn, PackageSearch, Search, X } from "lucide-react";
+import { useState } from "react";
+import { LogIn, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import AppLogo from "@/assets/app-logo.svg";
-import ModalShell from "@/components/shared/ModalShell";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
 import AuthLayout from "@/layouts/AuthLayout";
 
 import LoginForm from "../components/LoginForm";
 
 import styles from "./LoginPage.module.css";
 
-function TrackingSearchForm({ value, onChange, onSubmit, isModal = false }) {
+function TrackingSearchForm({ value, onChange, onSubmit }) {
   return (
-    <form
-      className={isModal ? styles.modalSearchForm : styles.desktopSearchForm}
-      onSubmit={onSubmit}
-    >
+    <form className={styles.desktopSearchForm} onSubmit={onSubmit}>
 
       <div className={styles.searchControl}>
         <span className={styles.searchIcon} aria-hidden="true">
@@ -30,7 +27,6 @@ function TrackingSearchForm({ value, onChange, onSubmit, isModal = false }) {
           autoComplete="off"
           maxLength={80}
           required
-          autoFocus={isModal}
         />
         <button type="submit">Cari</button>
       </div>
@@ -42,17 +38,6 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [trackingCode, setTrackingCode] = useState("");
   const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (!isTrackingModalOpen) return undefined;
-
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") setIsTrackingModalOpen(false);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isTrackingModalOpen]);
 
   const handleTrackingSearch = (event) => {
     event.preventDefault();
@@ -106,38 +91,7 @@ export default function LoginPage() {
       </AuthLayout>
 
       {isTrackingModalOpen && (
-        <ModalShell maxWidth={420} onClose={() => setIsTrackingModalOpen(false)}>
-          <section className={styles.trackingModal}>
-            <header>
-              <span className={styles.modalIcon}>
-                <PackageSearch size={21} />
-              </span>
-              <div>
-                <h2>Lacak pengiriman</h2>
-                <p>Masukkan kode pengiriman untuk melihat status terbarunya.</p>
-              </div>
-              <button
-                type="button"
-                className={styles.modalCloseButton}
-                onClick={() => setIsTrackingModalOpen(false)}
-                aria-label="Tutup pencarian"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <TrackingSearchForm
-              value={trackingCode}
-              onChange={setTrackingCode}
-              onSubmit={handleTrackingSearch}
-              isModal
-            />
-
-            <p className={styles.modalHint}>
-              Kode pengiriman dapat dilacak tanpa harus masuk ke akun SPID.
-            </p>
-          </section>
-        </ModalShell>
+        <PublicTrackingSearchModal onClose={() => setIsTrackingModalOpen(false)} />
       )}
     </>
   );
