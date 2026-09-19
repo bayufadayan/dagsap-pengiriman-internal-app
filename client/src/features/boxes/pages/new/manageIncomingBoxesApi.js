@@ -116,6 +116,10 @@ function normalizeIncomingBox(trip) {
     destinationCode: boxDestination?.code || tripDestination?.code || "",
     driverId: trip?.driver?.id || trip?.driver_id,
     driverName: trip?.driver?.name || "Driver belum tersedia",
+    driverEmployeeId: trip?.driver?.employee_id || "",
+    driverLocationCode:
+      trip?.driver?.defaultLocation?.code || trip?.driver?.default_location?.code || "",
+    driverTripId: trip?.id || "",
     updatedAt: formatDateTime(trip.completed_at || trip.arrived_at || trip.departed_at || trip.updated_at),
     eta: null,
     shipments: shipmentEntries.map(normalizeBoxShipmentEntry),

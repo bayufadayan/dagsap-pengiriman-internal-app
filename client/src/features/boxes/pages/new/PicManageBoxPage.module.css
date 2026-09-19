@@ -1017,12 +1017,27 @@
   align-items: flex-end;
   min-width: 0;
   color: #fff8e7;
-  background: #c89021;
+  background: #c59024;
   border-radius: 0 0 9px 9px;
   padding: 0 0.75rem 0.48rem;
   font:
     var(--text-caption)/1.2 "DM Sans",
     sans-serif;
+}
+
+.boxAssignedDriverPlate[data-status="picked_up"],
+.boxAssignedDriverPlate[data-status="in_transit"] {
+  background: var(--mid);
+}
+
+.boxAssignedDriverPlate[data-status="arrived"],
+.boxAssignedDriverPlate[data-status="completed"] {
+  background: #4f8a67;
+}
+
+.boxAssignedDriverLabel {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .boxAssignedDriverPlate strong {
@@ -4055,6 +4070,67 @@
 .boxShipmentOverviewMeta svg {
   flex: 0 0 auto;
   color: var(--mid);
+}
+
+.boxShipmentDriverInfo {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.35rem;
+  color: #fff8e7;
+  background: #c59024;
+  border-radius: 7px;
+  padding: 0.52rem 0.65rem;
+  font-size: var(--text-caption);
+}
+
+.boxShipmentDriverInfo[data-status="picked_up"],
+.boxShipmentDriverInfo[data-status="in_transit"] {
+  background: var(--mid);
+}
+
+.boxShipmentDriverInfo[data-status="arrived"],
+.boxShipmentDriverInfo[data-status="completed"] {
+  background: #4f8a67;
+}
+
+.boxShipmentDriverInfo svg {
+  flex: 0 0 auto;
+}
+
+.boxShipmentDriverInfo > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.boxShipmentDriverInfo strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boxShipmentDriverInfo small {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #73500d;
+  background: #fff8e7;
+  border-radius: 999px;
+  padding: 0.16rem 0.42rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.boxShipmentDriverInfo[data-status="picked_up"] small,
+.boxShipmentDriverInfo[data-status="in_transit"] small {
+  color: var(--mid);
+}
+
+.boxShipmentDriverInfo[data-status="arrived"] small,
+.boxShipmentDriverInfo[data-status="completed"] small {
+  color: #356b4a;
 }
 
 .boxShipmentDeck {

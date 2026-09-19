@@ -1435,6 +1435,9 @@ export function BoxShipmentListModal({
   const shipments = box?.shipments || [];
   const destination = getDestinationLabel(box.destination, box.destinationCode);
   const canLockBox = box.status === "open" && typeof onLockBox === "function";
+  const hasDriver = Boolean(
+    box.driverTripId && box.driverId && box.driverName && box.driverName !== "Driver belum tersedia",
+  );
 
   return (
     <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
@@ -1458,6 +1461,14 @@ export function BoxShipmentListModal({
             </span>
             <strong>{isLoading ? box.shipmentCount : shipments.length} kiriman</strong>
           </div>
+          {hasDriver && (
+            <div className={styles.boxShipmentDriverInfo} data-status={box.status}>
+              <UserRoundCheck size={16} />
+              <span>Driver{box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}:</span>
+              <strong>{box.driverName}</strong>
+              {box.driverEmployeeId && <small>{box.driverEmployeeId}</small>}
+            </div>
+          )}
         </section>
 
         <div className={styles.boxShipmentDeck}>

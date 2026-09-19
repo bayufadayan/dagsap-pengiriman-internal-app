@@ -80,6 +80,16 @@ const createLocationInclude = (as, options = {}) => ({
   ...options,
 });
 
+const createDriverInclude = () =>
+  createUserInclude('driver', {
+    include: [
+      createLocationInclude('defaultLocation', {
+        attributes: ['id', 'name', 'code'],
+        required: false,
+      }),
+    ],
+  });
+
 // ======================================================
 // REUSABLE INCLUDE BUILDERS
 // ======================================================
@@ -126,7 +136,7 @@ const pendingCancellationRequestInclude = {
 // ======================================================
 
 export const driverTripListInclude = [
-  createUserInclude('driver'),
+  createDriverInclude(),
   {
     model: Box,
     as: 'box',
@@ -142,7 +152,7 @@ export const driverTripListInclude = [
 // ======================================================
 
 export const driverTripDetailInclude = [
-  createUserInclude('driver'),
+  createDriverInclude(),
   {
     model: Box,
     as: 'box',

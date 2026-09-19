@@ -154,7 +154,9 @@ export default function BoxCard({
   const boxName = box.name?.trim();
   const availableBoxName = boxName || "Box belum diberi nama";
   const hasDriverAssignment = Boolean(box.driverTripId);
-  const showDriverPlate = showAssignAction && hasDriverAssignment;
+  const showDriverPlate = Boolean(
+    hasDriverAssignment && box.driverId && box.driverName && box.driverName !== "Driver belum tersedia",
+  );
   const assignmentBlockedMessage =
     !hasDriverAssignment && box.status !== "locked" ? "Kunci box terlebih dahulu sebelum menugaskan driver." : "";
 
@@ -412,8 +414,15 @@ export default function BoxCard({
         )}
       </article>
       {showDriverPlate && (
-        <div className={styles.boxAssignedDriverPlate} title={box.driverName}>
-          Driver: <strong>{box.driverName}</strong>
+        <div
+          className={styles.boxAssignedDriverPlate}
+          data-status={box.status}
+          title={`Driver${box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}: ${box.driverName}`}
+        >
+          <span className={styles.boxAssignedDriverLabel}>
+            Driver{box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}:
+          </span>
+          <strong>{box.driverName}</strong>
         </div>
       )}
     </div>
