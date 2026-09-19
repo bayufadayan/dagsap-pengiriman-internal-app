@@ -6367,9 +6367,55 @@
   gap: 1rem;
 }
 
+.manualPickupFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.85rem;
+  background: #174f96;
+  border: 1px solid #174f96;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(23, 79, 150, 0.16);
+}
+
 .manualDestinationField {
   display: grid;
   gap: 0.42rem;
+}
+
+.manualDestinationField > small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.manualPickupFilters .manualDestinationField > small {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.manualFieldLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.manualPickupFilters .manualFieldLabel {
+  color: #fff;
+}
+
+.manualFieldLabel em {
+  color: #174f96;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.13rem 0.36rem;
+  font-size: 0.56rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+
+.manualFieldLabel .manualRequiredBadge {
+  color: #fff;
+  background: #dc3545;
 }
 
 .manualDestinationField > span,
@@ -6395,10 +6441,54 @@
   outline: 0;
 }
 
+.manualPickupFilters .manualDestinationField select {
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 2px rgba(8, 37, 75, 0.12);
+}
+
 .manualDestinationField select:focus,
 .manualCodeForm input:focus {
   border-color: var(--mid);
   box-shadow: 0 0 0 3px rgba(40, 93, 164, 0.1);
+}
+
+.manualPickupPrerequisite {
+  display: flex;
+  min-height: 108px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  color: var(--ink);
+  background: linear-gradient(135deg, #f8fafc, #f1f6fc);
+  border: 1px dashed #b7c9e0;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.manualPickupPrerequisite > span {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--mid);
+  background: #e8f1fc;
+  border-radius: 9px;
+}
+
+.manualPickupPrerequisite div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.manualPickupPrerequisite strong {
+  font-size: var(--text-small);
+}
+
+.manualPickupPrerequisite small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.4;
 }
 
 .manualPickupChooserHeader {
@@ -6438,6 +6528,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.manualPickupBoxGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .manualBoxOption {
@@ -6489,6 +6583,68 @@
   color: var(--muted);
   font-size: var(--text-caption);
   line-height: 1.35;
+}
+
+.manualPickupBoxOption {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.manualPickupBoxOption > .manualPickupBoxIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: var(--mid);
+  background: var(--pale);
+  border-radius: 9px;
+}
+
+.manualPickupBoxOption > .manualPickupBoxContent {
+  display: flex;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+
+.manualPickupBoxDestination {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  color: #536985;
+  background: #f8fafc;
+  border: 1px solid #e6edf5;
+  border-radius: 8px;
+  padding: 0.52rem 0.58rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.manualPickupBoxDestination svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.manualPickupBoxDestination span {
+  min-width: 0;
+}
+
+.manualPickupBoxDestination strong {
+  font-size: inherit;
+  white-space: normal;
 }
 
 .manualFlowState {
@@ -7057,6 +7213,19 @@
     flex-direction: column;
   }
 
+  .manualPickupFilters,
+  .manualPickupBoxGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .manualPickupFilters {
+    padding: 0.7rem;
+  }
+
+  .manualPickupBoxOption {
+    min-height: 0;
+  }
+
   .manualPickupChooserHeader > button {
     width: 100%;
   }
@@ -7112,5 +7281,9 @@
 
   .manualBoxOption {
     min-height: 145px;
+  }
+
+  .manualPickupBoxOption {
+    min-height: 0;
   }
 }
