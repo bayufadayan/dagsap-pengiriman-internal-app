@@ -67,7 +67,10 @@
   border-radius: 7px;
   margin-left: 0.2rem;
   padding: 0;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
 .locationSettingsButton:hover {
@@ -4011,7 +4014,9 @@
 .boxShipmentOverviewIdentity strong {
   overflow-wrap: anywhere;
   color: var(--ink);
-  font: 750 1.08rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.08rem/1.25 "Figtree",
+    sans-serif;
 }
 
 .boxShipmentOverviewIdentity span {
@@ -4071,7 +4076,9 @@
   border-radius: 10px;
   padding: 0.85rem 2.7rem 0.85rem 0.95rem;
   box-shadow: 0 4px 14px rgba(11, 47, 102, 0.055);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .boxShipmentDeckCardReadOnly {
@@ -4124,7 +4131,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: #1762bd;
-  font: 750 0.96rem/1.25 "Figtree", sans-serif;
+  font:
+    750 0.96rem/1.25 "Figtree",
+    sans-serif;
 }
 
 .boxShipmentCategoryBadge {
@@ -5241,11 +5250,17 @@
   color: var(--mid);
 }
 
+.driverAssignmentToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.34fr);
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
 .driverAssignmentSearch {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin-top: 0.8rem;
   color: var(--muted);
   background: #fff;
   border: 1px solid var(--line);
@@ -5259,6 +5274,204 @@
 .driverAssignmentSearch:focus-within {
   border-color: var(--mid);
   box-shadow: 0 0 0 3px rgb(29 78 216 / 9%);
+}
+
+.driverAssignmentLocationFilter {
+  position: relative;
+  min-width: 0;
+}
+
+.driverAssignmentLocationControl {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.driverAssignmentLocationControl:hover:not(:disabled),
+.driverAssignmentLocationControlOpen,
+.driverAssignmentLocationControl:focus-visible {
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 9%);
+}
+
+.driverAssignmentLocationControl > svg:first-child {
+  color: var(--mid);
+}
+
+.driverAssignmentLocationControl > span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.driverAssignmentLocationControl small,
+.driverAssignmentLocationControl strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentLocationControl small {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.driverAssignmentLocationControl strong {
+  font-size: var(--text-caption);
+  line-height: 1.2;
+}
+
+.driverAssignmentLocationControl > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+.driverAssignmentLocationChevronOpen {
+  transform: rotate(180deg);
+}
+
+.driverAssignmentLocationMenu {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #b8c8dc;
+  border-radius: 9px;
+  padding: 0.4rem;
+  box-shadow: 0 18px 44px rgba(11, 47, 102, 0.2);
+}
+
+.driverAssignmentLocationSearch {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  background: #f8fafc;
+  border: 1px solid #dbe3ed;
+  border-radius: 7px;
+  padding: 0 0.55rem;
+}
+
+.driverAssignmentLocationSearch:focus-within {
+  background: #fff;
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 8%);
+}
+
+.driverAssignmentLocationSearch input {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  padding: 0.55rem 0;
+  font-size: var(--text-small);
+}
+
+.driverAssignmentLocationSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.driverAssignmentLocationSearch button {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  padding: 0.2rem;
+}
+
+.driverAssignmentLocationOptions {
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0.35rem;
+}
+
+.driverAssignmentLocationOptions > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 0.48rem 0.52rem;
+}
+
+.driverAssignmentLocationOptions > button:hover,
+.driverAssignmentLocationOptionSelected {
+  background: var(--pale) !important;
+}
+
+.driverAssignmentLocationOptionIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: var(--mid);
+  background: #e9f1fb;
+  border-radius: 7px;
+}
+
+.driverAssignmentLocationOptions > button > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.driverAssignmentLocationOptions strong,
+.driverAssignmentLocationOptions small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentLocationOptions strong {
+  font-size: var(--text-small);
+}
+
+.driverAssignmentLocationOptions small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.driverAssignmentLocationOptions > button > svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.driverAssignmentLocationEmpty {
+  color: var(--muted);
+  padding: 1rem 0.75rem;
+  text-align: center;
+  font-size: var(--text-small);
 }
 
 .driverAssignmentSearch input {
@@ -5301,7 +5514,7 @@
 
 .driverAssignmentGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.8rem;
 }
@@ -5309,7 +5522,7 @@
 .driverAssignmentCard {
   position: relative;
   display: flex;
-  min-height: 108px;
+  min-height: 142px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -5318,18 +5531,25 @@
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 9px;
-  padding: 0.6rem 0.45rem;
+  padding: 0.75rem 0.6rem;
 }
 
-.driverAssignmentCard:hover,
+.driverAssignmentCard:not(:disabled):hover,
 .driverAssignmentGrid .driverPickerSelected {
   border-color: var(--mid);
   background: #f8fbff;
 }
 
 .driverAssignmentCard:disabled {
-  cursor: wait;
-  opacity: 0.62;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.driverAssignmentCardUnavailable {
+  padding-top: 2.25rem;
+  color: #5f6b7a;
+  background: #f8fafc;
+  border-color: #dde4ec;
 }
 
 .driverAssignmentCard strong {
@@ -5345,6 +5565,58 @@
   color: var(--muted);
   font-size: var(--text-caption);
   line-height: 1.2;
+}
+
+.driverAssignmentEmployeeId {
+  font-weight: 700;
+}
+
+.driverAssignmentLocation {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.driverAssignmentLocation svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.driverAssignmentLocation span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentBadge {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  max-width: calc(100% - 0.9rem);
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 0.24rem 0.48rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentBadgeBusy {
+  color: #93400d;
+  background: #fff0d5;
+  border: 1px solid #f4c880;
+}
+
+.driverAssignmentBadgeNoLocation {
+  color: #586474;
+  background: #eef1f5;
+  border: 1px solid #d7dde5;
 }
 
 .driverSelectionCheck {
@@ -5790,6 +6062,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .driverAssignmentToolbar {
+    grid-template-columns: 1fr;
+  }
+
   .modalHeader,
   .modalBody,
   .modalFooter {
@@ -6019,7 +6295,9 @@
 }
 
 .manualFlowHeader h2 {
-  font: 750 1.15rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.15rem/1.25 "Figtree",
+    sans-serif;
   margin: 0;
 }
 
@@ -6132,7 +6410,9 @@
 
 .manualPickupChooserHeader h3,
 .manualDeliveryIdentity h3 {
-  font: 750 1rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1rem/1.25 "Figtree",
+    sans-serif;
   margin: 0;
 }
 
@@ -6476,7 +6756,10 @@
   font-size: var(--text-small);
   font-weight: 750;
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 }
 
 .manualProofActions label:nth-child(2) {
@@ -6566,7 +6849,9 @@
 .driverActiveTripIdentity h2 {
   overflow: hidden;
   color: #fff;
-  font: 750 1.2rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.2rem/1.25 "Figtree",
+    sans-serif;
   margin: 0.22rem 0 0;
   text-overflow: ellipsis;
   white-space: nowrap;

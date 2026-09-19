@@ -9,6 +9,12 @@ import { AppError } from '#errors/app.error';
 
 const { User, UserRole, Location, DriverTrip, sequelize } = db;
 
+const ACTIVE_DRIVER_TRIP_STATUSES = [
+  DRIVER_TRIP_STATUS.PREPARING,
+  DRIVER_TRIP_STATUS.DEPARTED,
+  DRIVER_TRIP_STATUS.ARRIVED,
+];
+
 const USER_SAFE_ATTRIBUTES = {
   exclude: ['password', 'reset_password_token', 'reset_password_expires'],
 };
@@ -287,11 +293,7 @@ export const getDriversByPicLocationService = async (
       },
 
       status: {
-        [Op.in]: [
-          DRIVER_TRIP_STATUS.PREPARING,
-          DRIVER_TRIP_STATUS.DEPARTED,
-          DRIVER_TRIP_STATUS.ARRIVED,
-        ],
+        [Op.in]: ACTIVE_DRIVER_TRIP_STATUSES,
       },
     },
 
@@ -338,6 +340,71 @@ export const getDriversByPicLocationService = async (
       status: activeTrip ? 'busy' : 'available',
 
       activeTrip,
+    };
+  });
+};
+
+export const getDriverAssignmentOptionsService = async () => {
+  const drivers = await User.findAll({
+    where: {
+      is_active: true,
+      [Op.or]: [{ role: ROLE.DRIVER }, { '$userRoles.id$': { [Op.ne]: null } }],
+    },
+    attributes: ['id', 'employee_id', 'name', 'default_location_id'],
+    include: [
+      {
+        model: UserRole,
+        as: 'userRoles',
+        attributes: [],
+        required: false,
+        where: { role: ROLE.DRIVER },
+      },
+      {
+        model: Location,
+        as: 'defaultLocation',
+        attributes: ['id', 'name', 'code'],
+        required: false,
+        where: { is_active: true },
+      },
+    ],
+    order: [
+      ['name', 'ASC'],
+      ['employee_id', 'ASC'],
+    ],
+    subQuery: false,
+  });
+
+  if (!drivers.length) return [];
+
+  const activeTrips = await DriverTrip.findAll({
+    where: {
+      driver_id: { [Op.in]: drivers.map((driver) => driver.id) },
+      status: { [Op.in]: ACTIVE_DRIVER_TRIP_STATUSES },
+    },
+    attributes: ['driver_id'],
+    group: ['driver_id'],
+    raw: true,
+  });
+  const busyDriverIds = new Set(activeTrips.map((trip) => trip.driver_id));
+
+  return drivers.map((driver) => {
+    const plainDriver = driver.toJSON();
+    const isBusy = busyDriverIds.has(plainDriver.id);
+    const location = plainDriver.defaultLocation || null;
+    const isAssignable = !isBusy && Boolean(location);
+
+    return {
+      id: plainDriver.id,
+      name: plainDriver.name,
+      employee_id: plainDriver.employee_id,
+      location,
+      availability: isBusy ? 'busy' : 'available',
+      is_assignable: isAssignable,
+      unavailable_reason: isBusy
+        ? 'Sedang bertugas'
+        : location
+          ? null
+          : 'Lokasi belum ditentukan',
     };
   });
 };

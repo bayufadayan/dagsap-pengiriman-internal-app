@@ -1,3 +1,5 @@
+import { Op } from 'sequelize';
+
 import {
   BOX_SHIPMENT_STATUS,
   BOXES_STATUS,
@@ -708,26 +710,75 @@ export const assignDriverService = async (boxId, actor, payload) => {
       const driver = await User.findOne({
         where: {
           id: payload.driver_id,
-          default_location_id: box.location_id,
           is_active: true,
         },
         include: [
           {
             model: UserRole,
             as: 'userRoles',
-            attributes: ['id'],
-            required: true,
-            where: { role: ROLE.DRIVER },
+            attributes: ['id', 'role'],
+            required: false,
           },
         ],
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
 
-      if (!driver) {
+      const isDriver =
+        driver?.role === ROLE.DRIVER ||
+        driver?.userRoles?.some(({ role }) => role === ROLE.DRIVER);
+
+      if (!driver || !isDriver) {
         throw new AppError(
-          'Driver tidak ditemukan, tidak aktif, atau bukan dari lokasi box',
+          'Driver tidak ditemukan, tidak aktif, atau tidak memiliki role driver',
           404
+        );
+      }
+
+      if (!driver.default_location_id) {
+        throw new AppError(
+          'Driver belum memiliki lokasi dan tidak dapat ditugaskan',
+          409
+        );
+      }
+
+      const driverLocation = await Location.findOne({
+        where: {
+          id: driver.default_location_id,
+          is_active: true,
+        },
+        attributes: ['id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!driverLocation) {
+        throw new AppError(
+          'Lokasi driver tidak ditemukan atau tidak aktif',
+          409
+        );
+      }
+
+      const activeDriverTrip = await DriverTrip.findOne({
+        where: {
+          driver_id: driver.id,
+          status: {
+            [Op.in]: [
+              DRIVER_TRIP_STATUS.PREPARING,
+              DRIVER_TRIP_STATUS.DEPARTED,
+              DRIVER_TRIP_STATUS.ARRIVED,
+            ],
+          },
+        },
+        attributes: ['id'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (activeDriverTrip) {
+        throw new AppError(
+          'Driver sedang bertugas dan tidak dapat ditugaskan',
+          409
         );
       }
 

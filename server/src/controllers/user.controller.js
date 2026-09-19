@@ -8,6 +8,7 @@ import {
   deleteUserByIdService,
   searchUsersService,
   getDriversByPicLocationService,
+  getDriverAssignmentOptionsService,
 } from '#services/user.service';
 import {
   updateProfileSchema,
@@ -121,6 +122,16 @@ export const getDrivers = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar driver berhasil diambil',
+    data: drivers,
+  });
+});
+
+export const getDriverAssignmentOptions = asyncHandler(async (req, res) => {
+  const drivers = await getDriverAssignmentOptionsService();
+
+  return res.status(200).json({
+    success: true,
+    message: 'Opsi penugasan driver berhasil diambil',
     data: drivers,
   });
 });

@@ -8,6 +8,7 @@ import {
   deleteUserById,
   searchUsers,
   getDrivers,
+  getDriverAssignmentOptions,
 } from '#controllers/user.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
 import { ROLE } from '#constants/enums.constants';
@@ -18,6 +19,11 @@ router.use(authenticate);
 router.get('/me', getMyProfile);
 router.patch('/me', updateMyProfile);
 router.get('/search', authorize(ROLE.SUPER_ADMIN, ROLE.USER), searchUsers);
+router.get(
+  '/drivers/assignment-options',
+  authorize(ROLE.SUPER_ADMIN, ROLE.PIC),
+  getDriverAssignmentOptions
+);
 router.get('/drivers', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), getDrivers);
 
 router.get('/', authorize(ROLE.SUPER_ADMIN), getAllUsers);
