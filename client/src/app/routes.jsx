@@ -23,6 +23,7 @@ import DetailShipmentPage from "@/features/shipments/pages/DetailShipmentPage";
 import IncomingShipmentDetailPage from "@/features/shipments/pages/IncomingShipmentDetailPage";
 import TrackingShipmentPage from "@/features/shipments/pages/TrackingShipmentPage";
 import TrackingDetailPage from "@/features/shipments/pages/TrackingDetailPage";
+import PublicTrackingPage from "@/features/shipments/pages/PublicTrackingPage";
 import UserProfilePageV2 from "@/features/users/pages/UserProfilePageV2";
 import DriverTripsPage from "@/features/driver-trips/pages/DriverTripsPage";
 import DetailDriverTripPage from "@/features/driver-trips/pages/DetailDriverTripsPage";
@@ -66,6 +67,7 @@ export default function AppRoutes() {
         <>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/placeholder" element={<PlaceHolderPage />} />
+          <Route path="/tracking" element={<PublicTrackingPage />} />
 
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<LoginPage />} />
