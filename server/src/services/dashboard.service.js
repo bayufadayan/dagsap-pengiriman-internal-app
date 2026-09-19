@@ -1,12 +1,13 @@
 import { Op } from 'sequelize';
-import db from '#database/models/index';
+
 import {
-  COMPLAINT_STATUS,
-  SHIPMENT_STATUS,
-  DRIVER_TRIP_STATUS,
   BOXES_STATUS,
+  COMPLAINT_STATUS,
+  DRIVER_TRIP_STATUS,
   PICKUP_CANCELLATION_STATUS,
+  SHIPMENT_STATUS,
 } from '#constants/enums.constants';
+import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
 const {

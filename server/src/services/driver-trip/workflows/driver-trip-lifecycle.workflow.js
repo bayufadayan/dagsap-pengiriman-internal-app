@@ -1,23 +1,20 @@
 import {
   BOXES_STATUS,
   DRIVER_TRIP_STATUS,
-  PICKUP_ASSIGNMENT_MODE,
+  PICKUP_CANCELLATION_STATUS,
   ROLE,
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
-  PICKUP_CANCELLATION_STATUS,
 } from '#constants/enums.constants';
-
 import db from '#database/models/index';
-
 import { AppError } from '#errors/app.error';
 
-import { getDriverTripByIdService } from '../driver-trip-base.service.js';
 import {
   findBoxForUpdate,
   getActiveBoxShipments,
   isFinalShipmentStatus,
 } from '../driver-trip.helpers.js';
+import { getDriverTripByIdService } from '../driver-trip-base.service.js';
 
 const {
   sequelize,
@@ -115,7 +112,9 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
     }
 
     const destinationLocationId =
-      payload.to_location_id || driverTrip.to_location_id;
+      payload.to_location_id ||
+      driverTrip.to_location_id ||
+      box.destination_location_id;
 
     const sourceLocation = await Location.findByPk(driverTrip.from_location_id, {
       transaction,
@@ -127,12 +126,22 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
     }
 
     if (
-      sourceLocation.pickup_assignment_mode === PICKUP_ASSIGNMENT_MODE.PIC_ASSIGNED &&
       payload.to_location_id &&
+      driverTrip.to_location_id &&
       payload.to_location_id !== driverTrip.to_location_id
     ) {
       throw new AppError(
-        'Lokasi tujuan trip yang ditentukan PIC tidak dapat diubah driver',
+        'Lokasi tujuan trip tidak dapat diubah saat keberangkatan',
+        409
+      );
+    }
+
+    if (
+      box.destination_location_id &&
+      destinationLocationId !== box.destination_location_id
+    ) {
+      throw new AppError(
+        'Tujuan trip harus sama dengan tujuan yang sudah ditetapkan pada box',
         409
       );
     }
@@ -153,6 +162,13 @@ export const departDriverTripService = async (id, actor, payload = {}) => {
 
     if (!destinationLocation) {
       throw new AppError('Lokasi tujuan tidak ditemukan atau tidak aktif', 404);
+    }
+
+    if (!box.destination_location_id) {
+      await box.update(
+        { destination_location_id: destinationLocationId },
+        { transaction }
+      );
     }
 
     let departingBoxShipments = activeBoxShipments;

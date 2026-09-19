@@ -1,8 +1,9 @@
 import { Op } from 'sequelize';
+
 import {
-  ROLE,
   DRIVER_TRIP_STATUS,
   PICKUP_CANCELLATION_STATUS,
+  ROLE,
 } from '#constants/enums.constants';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';

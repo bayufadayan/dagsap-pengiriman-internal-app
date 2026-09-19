@@ -7,6 +7,7 @@ import {
   getBoxByIdService,
   getBoxShipmentsService,
   getIncomingBoxesService,
+  getManualPickupOptionsService,
   getOpenBoxService,
   lockBoxService,
   removeShipmentFromBoxService,
@@ -23,6 +24,7 @@ import {
   boxShipmentsQuerySchema,
   createBoxSchema,
   lockBoxSchema,
+  manualPickupOptionsQuerySchema,
   openBoxQuerySchema,
   removeShipmentFromBoxSchema,
   scanShipmentToBoxSchema,
@@ -50,6 +52,17 @@ export const getAllBoxes = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar box berhasil diambil',
+    data: result,
+  });
+});
+
+export const getManualPickupOptions = asyncHandler(async (req, res) => {
+  const validatedQuery = manualPickupOptionsQuerySchema.parse(req.query);
+  const result = await getManualPickupOptionsService(validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Opsi box untuk pickup manual berhasil diambil',
     data: result,
   });
 });

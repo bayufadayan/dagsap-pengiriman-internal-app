@@ -1,17 +1,18 @@
 import express from 'express';
+
+import { ROLE } from '#constants/enums.constants';
 import {
-  getMyProfile,
-  updateMyProfile,
-  getAllUsers,
-  getUserById,
-  updateUserById,
   deleteUserById,
-  searchUsers,
-  getDrivers,
+  getAllUsers,
   getDriverAssignmentOptions,
+  getDrivers,
+  getMyProfile,
+  getUserById,
+  searchUsers,
+  updateMyProfile,
+  updateUserById,
 } from '#controllers/user.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
-import { ROLE } from '#constants/enums.constants';
 
 const router = express.Router();
 

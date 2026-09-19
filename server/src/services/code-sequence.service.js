@@ -1,6 +1,7 @@
 import { UniqueConstraintError } from 'sequelize';
-import db from '#database/models/index';
+
 import { CODE_SEQUENCE_TYPE } from '#constants/enums.constants';
+import db from '#database/models/index';
 
 const { CodeSequence } = db;
 const validSequenceTypes = new Set(Object.values(CODE_SEQUENCE_TYPE));

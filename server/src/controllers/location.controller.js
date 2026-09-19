@@ -1,24 +1,24 @@
+import {
+  createLocationService,
+  deleteLocationService,
+  getAllLocationsService,
+  getLocationByIdService,
+  getPicLocationService,
+  getShipmentUnboxedByLocationIdService,
+  locationFlowTypeCheckService,
+  searchLocationsService,
+  updateLocationService,
+  updatePicLocationService,
+} from '#services/location.service';
 import { asyncHandler } from '#utils/async-handler';
 import {
+  createLocationSchema,
   locationIdParamSchema,
   locationQuerySchema,
   searchLocationQuerySchema,
-  createLocationSchema,
   updateLocationSchema,
   updatePicLocationSchema,
 } from '#validations/location.validation';
-import {
-  searchLocationsService,
-  getAllLocationsService,
-  getLocationByIdService,
-  createLocationService,
-  updateLocationService,
-  deleteLocationService,
-  locationFlowTypeCheckService,
-  getShipmentUnboxedByLocationIdService,
-  getPicLocationService,
-  updatePicLocationService,
-} from '#services/location.service';
 
 export const searchLocations = asyncHandler(async (req, res) => {
   const { q, exclude } = searchLocationQuerySchema.parse(req.query);

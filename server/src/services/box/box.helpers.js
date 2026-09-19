@@ -1,7 +1,6 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
-
 import { AppError } from '#errors/app.error';
 
 const { Location } = db;

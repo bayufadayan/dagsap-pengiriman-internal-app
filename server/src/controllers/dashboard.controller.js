@@ -1,9 +1,9 @@
-import { asyncHandler } from '#utils/async-handler';
 import {
   getAdminDashboardDataService,
-  getUserDashboardDataService,
   getPicDashboardDataService,
+  getUserDashboardDataService,
 } from '#services/dashboard.service';
+import { asyncHandler } from '#utils/async-handler';
 
 export const getAdminDashboardData = asyncHandler(async (req, res) => {
   const result = await getAdminDashboardDataService();

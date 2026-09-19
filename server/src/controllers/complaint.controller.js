@@ -1,24 +1,24 @@
-import { asyncHandler } from '#utils/async-handler';
 import {
-  complaintIdParamSchema,
-  complaintQuerySchema,
-  searchComplaintQuerySchema,
-  assignComplaintSchema,
-  resolveComplaintSchema,
-  closeComplaintSchema,
-  updateComplaintSchema,
-} from '#validations/complaint.validation';
-import {
-  searchComplaintsService,
+  assignComplaintService,
+  closeComplaintService,
+  deleteComplaintByIdService,
   getAllComplaintsService,
   getComplaintByIdService,
   getComplaintDetailService,
-  assignComplaintService,
   resolveComplaintService,
-  closeComplaintService,
+  searchComplaintsService,
   updateComplaintByIdService,
-  deleteComplaintByIdService,
 } from '#services/complaint.service';
+import { asyncHandler } from '#utils/async-handler';
+import {
+  assignComplaintSchema,
+  closeComplaintSchema,
+  complaintIdParamSchema,
+  complaintQuerySchema,
+  resolveComplaintSchema,
+  searchComplaintQuerySchema,
+  updateComplaintSchema,
+} from '#validations/complaint.validation';
 
 export const searchComplaints = asyncHandler(async (req, res) => {
   const validatedQuery = searchComplaintQuerySchema.parse(req.query);

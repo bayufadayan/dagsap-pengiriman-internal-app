@@ -1,6 +1,5 @@
-import db from '#database/models/index';
-
 import { PICKUP_CANCELLATION_STATUS } from '#constants/enums.constants';
+import db from '#database/models/index';
 
 const { User, Box, Location, BoxShipment, Shipment, PickupCancellationRequest } = db;
 

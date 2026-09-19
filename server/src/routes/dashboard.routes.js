@@ -1,11 +1,12 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
   getAdminDashboardData,
-  getUserDashboardData,
   getPicDashboardData,
+  getUserDashboardData,
 } from '#controllers/dashboard.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 

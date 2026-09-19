@@ -1,9 +1,10 @@
+import { z } from 'zod';
+
 import {
-  LOCATION_TYPE,
   LOCATION_FLOW_TYPE,
+  LOCATION_TYPE,
   PICKUP_ASSIGNMENT_MODE,
 } from '#constants/enums.constants';
-import { z } from 'zod';
 
 // HELPER
 const booleanQuerySchema = z.preprocess((value) => {

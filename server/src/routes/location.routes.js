@@ -1,18 +1,19 @@
 import express from 'express';
+
+import { ROLE } from '#constants/enums.constants';
 import {
-  searchLocations,
-  getAllLocations,
-  getLocationById,
   createLocation,
-  updateLocation,
   deleteLocation,
-  getShipmentUnboxedByLocationId,
-  getLocationFlowTypeById,
+  getAllLocations,
   getCurrentPicLocation,
+  getLocationById,
+  getLocationFlowTypeById,
+  getShipmentUnboxedByLocationId,
+  searchLocations,
   updateCurrentPicLocation,
+  updateLocation,
 } from '#controllers/location.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
-import { ROLE } from '#constants/enums.constants';
 
 const router = express.Router();
 

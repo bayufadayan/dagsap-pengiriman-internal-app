@@ -1,21 +1,21 @@
+import {
+  deleteUserByIdService,
+  getAllUsersService,
+  getDriverAssignmentOptionsService,
+  getDriversByPicLocationService,
+  getProfileService,
+  getUserByIdService,
+  searchUsersService,
+  updateProfileService,
+  updateUserByIdService,
+} from '#services/user.service';
 import { asyncHandler } from '#utils/async-handler';
 import {
-  getProfileService,
-  updateProfileService,
-  getAllUsersService,
-  getUserByIdService,
-  updateUserByIdService,
-  deleteUserByIdService,
-  searchUsersService,
-  getDriversByPicLocationService,
-  getDriverAssignmentOptionsService,
-} from '#services/user.service';
-import {
-  updateProfileSchema,
-  userQuerySchema,
-  updateUserByAdminSchema,
-  searchUserQuerySchema,
   driverByLocationQuerySchema,
+  searchUserQuerySchema,
+  updateProfileSchema,
+  updateUserByAdminSchema,
+  userQuerySchema,
 } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {

@@ -1,9 +1,7 @@
 import { Op } from 'sequelize';
 
 import { SHIPMENT_STATUS } from '#constants/enums.constants';
-
 import db from '#database/models/index';
-
 import { AppError } from '#errors/app.error';
 
 import { activeBoxShipmentInclude } from './driver-trip.includes.js';

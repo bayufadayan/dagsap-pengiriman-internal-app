@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { BOXES_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {

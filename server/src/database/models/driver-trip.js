@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { DRIVER_TRIP_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {

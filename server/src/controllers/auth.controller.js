@@ -1,21 +1,21 @@
-import { asyncHandler } from '#utils/async-handler';
 import {
-  loginSchema,
-  registerSchema,
-  changePasswordSchema,
-  forgotPasswordSchema,
-  resetPasswordSchema,
-} from '#validations/auth.validation';
-import {
-  loginService,
-  registerService,
-  refreshSessionService,
   changePasswordService,
   forgotPasswordService,
-  resetPasswordService,
+  loginService,
   logoutService,
+  refreshSessionService,
+  registerService,
+  resetPasswordService,
   switchRoleService,
 } from '#services/auth.service';
+import { asyncHandler } from '#utils/async-handler';
+import {
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '#validations/auth.validation';
 
 export const login = asyncHandler(async (req, res) => {
   const validatedData = loginSchema.parse(req.body);

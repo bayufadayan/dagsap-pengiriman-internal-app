@@ -1,7 +1,8 @@
 import { Op } from 'sequelize';
+
+import { ROLE } from '#constants/enums.constants';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
-import { ROLE } from '#constants/enums.constants';
 
 const { UserRole, User } = db;
 

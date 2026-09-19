@@ -1,12 +1,12 @@
-import { asyncHandler } from '#utils/async-handler';
 import {
   createUserRoleService,
-  getAllUserRolesService,
-  getUserRolesByUserIdService,
-  getUserRoleByIdService,
-  updateUserRoleByIdService,
   deleteUserRoleByIdService,
+  getAllUserRolesService,
+  getUserRoleByIdService,
+  getUserRolesByUserIdService,
+  updateUserRoleByIdService,
 } from '#services/user-role.service';
+import { asyncHandler } from '#utils/async-handler';
 
 export const createUserRole = asyncHandler(async (req, res) => {
   const userRole = await createUserRoleService(req.body);

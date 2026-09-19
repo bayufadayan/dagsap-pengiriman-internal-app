@@ -1,17 +1,18 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchComplaints,
+  assignComplaint,
+  closeComplaint,
+  deleteComplaintById,
   getAllComplaints,
   getComplaintById,
   getComplaintDetail,
-  assignComplaint,
   resolveComplaint,
-  closeComplaint,
+  searchComplaints,
   updateComplaintById,
-  deleteComplaintById,
 } from '#controllers/complaint.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 const complaintOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER];
