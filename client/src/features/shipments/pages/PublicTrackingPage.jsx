@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Box,
   CheckCircle2,
@@ -134,13 +134,18 @@ function HistoryStatus({ statusKey, children }) {
 
 export default function PublicTrackingPage() {
   const navigate = useNavigate();
-  const [trackingCode, setTrackingCode] = useState(PREVIEW.shipment.code);
-  const [displayedCode, setDisplayedCode] = useState(PREVIEW.shipment.code);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCode = searchParams.get("code")?.trim().toUpperCase() || PREVIEW.shipment.code;
+  const [trackingCode, setTrackingCode] = useState(initialCode);
+  const [displayedCode, setDisplayedCode] = useState(initialCode);
 
   function handleSearch(event) {
     event.preventDefault();
     const cleanCode = trackingCode.trim().toUpperCase();
-    if (cleanCode) setDisplayedCode(cleanCode);
+    if (cleanCode) {
+      setDisplayedCode(cleanCode);
+      setSearchParams({ code: cleanCode }, { replace: true });
+    }
   }
 
   return (

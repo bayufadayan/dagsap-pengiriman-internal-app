@@ -1,7 +1,7 @@
 import AppLogo from "@/assets/app-logo.svg";
 import AuthIllustration from "@/assets/images/auth-illustration.png";
 
-export default function AuthBrandPanel() {
+export default function AuthBrandPanel({ children }) {
   return (
     <section className="auth-brand-panel d-flex flex-column justify-content-between text-center">
       <div>
@@ -17,6 +17,8 @@ export default function AuthBrandPanel() {
           Kelola pengiriman internal dari pembuatan, penugasan driver, hingga penerimaan akhir
           dengan lebih rapi dan terpantau.
         </p>
+
+        {children}
       </div>
 
       <div className="auth-illustration-wrapper">

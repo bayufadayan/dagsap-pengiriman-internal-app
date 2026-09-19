@@ -1,0 +1,174 @@
+.desktopSearchForm {
+  width: 100%;
+  max-width: 460px;
+  margin: 26px auto 0;
+  text-align: left;
+}
+
+.desktopSearchHeading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #1e3a5f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.searchControl {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 46px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #a9c9e8;
+  border-radius: 8px;
+  box-shadow: 0 5px 16px rgba(31, 91, 153, 0.08);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.searchControl:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(23, 104, 190, 0.13);
+}
+
+.searchIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-left: 14px;
+  color: #6a83a0;
+}
+
+.searchControl input {
+  min-width: 0;
+  flex: 1;
+  padding: 0 12px 0 9px;
+  color: #17365f;
+  font-size: 13px;
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  outline: 0;
+}
+
+.searchControl input::placeholder {
+  color: #8294aa;
+  font-weight: 400;
+}
+
+.searchControl button {
+  min-width: 88px;
+  padding: 0 20px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--primary-color);
+  border: 0;
+  transition: background-color 160ms ease;
+}
+
+.searchControl button:hover {
+  background: #0d4ea3;
+}
+
+.mobileTrackingButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--primary-color);
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #bcd4eb;
+  border-radius: 999px;
+  box-shadow: 0 5px 18px rgba(25, 68, 113, 0.13);
+}
+
+.mobileTrackingButton:active {
+  transform: translateY(1px);
+}
+
+.trackingModal {
+  padding: 22px;
+}
+
+.trackingModal header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 11px;
+  align-items: start;
+}
+
+.modalIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  color: var(--primary-color);
+  background: #eaf4ff;
+  border-radius: 11px;
+}
+
+.trackingModal h2 {
+  margin: 0 0 4px;
+  color: #17365f;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.trackingModal header p {
+  margin: 0;
+  color: #667b96;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.modalCloseButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #687b91;
+  background: #f4f7fa;
+  border: 1px solid #dde5ed;
+  border-radius: 50%;
+}
+
+.modalSearchForm {
+  margin-top: 20px;
+}
+
+.modalSearchForm .searchControl {
+  height: 48px;
+}
+
+.modalHint {
+  margin: 12px 0 0;
+  color: #73869c;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+@media (max-width: 420px) {
+  .trackingModal {
+    padding: 19px 16px 17px;
+  }
+
+  .trackingModal header {
+    gap: 9px;
+  }
+
+  .searchControl button {
+    min-width: 74px;
+    padding-inline: 14px;
+  }
+}
