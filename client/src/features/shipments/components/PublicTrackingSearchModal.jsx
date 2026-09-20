@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PackageSearch, Search, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import ModalShell from "@/components/shared/ModalShell";
 
@@ -8,6 +8,7 @@ import styles from "./PublicTrackingSearchModal.module.css";
 
 export default function PublicTrackingSearchModal({ onClose }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [trackingCode, setTrackingCode] = useState("");
 
   useEffect(() => {
@@ -26,7 +27,9 @@ export default function PublicTrackingSearchModal({ onClose }) {
     if (!cleanCode) return;
 
     onClose();
-    navigate(`/tracking?code=${encodeURIComponent(cleanCode)}`);
+    navigate(`/tracking?code=${encodeURIComponent(cleanCode)}`, {
+      state: { trackingReturnTo: `${location.pathname}${location.search}` },
+    });
   };
 
   return (

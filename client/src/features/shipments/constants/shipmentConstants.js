@@ -58,4 +58,9 @@ export const shipmentQueryKeys = {
     ...shipmentQueryKeys.trackingAll(),
     shipmentId,
   ],
+  publicTrackingAll: () => [...shipmentQueryKeys.all, "public-tracking"],
+  publicTracking: (shipmentCode) => [
+    ...shipmentQueryKeys.publicTrackingAll(),
+    shipmentCode,
+  ],
 };

@@ -1,4 +1,4 @@
-import axiosInstance from "@/lib/api/axiosInstance";
+import axiosInstance, { axiosPublic } from "@/lib/api/axiosInstance";
 import { resolveShipmentDetailResponse, resolveShipmentListResponse } from "../utils/shipmentResponse";
 
 export async function createShipmentRequest(payload) {
@@ -33,6 +33,13 @@ export async function getShipmentTrackingRequest(shipmentId) {
   const response = await axiosInstance.get(`/shipments/${shipmentId}/tracking`);
 
   return response.data;
+}
+
+export async function getPublicTrackingRequest(shipmentCode) {
+  const code = String(shipmentCode || "").trim().toUpperCase();
+  const response = await axiosPublic.get(`/public/tracking/${encodeURIComponent(code)}`);
+
+  return response.data?.data || null;
 }
 
 export async function confirmShipmentReceivedRequest({ shipmentId, notes }) {

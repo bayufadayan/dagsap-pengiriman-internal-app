@@ -134,10 +134,77 @@
   font-weight: 750;
 }
 
+.searchForm > button {
+  display: inline-flex;
+  min-width: 144px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.searchForm > button:disabled {
+  cursor: wait;
+  opacity: 0.68;
+}
+
 .searchForm > button:hover,
 .modalFooter button:hover {
   background: #0b2f66;
   border-color: #0b2f66;
+}
+
+.queryState {
+  display: grid;
+  min-height: 250px;
+  place-items: center;
+  align-content: center;
+  gap: 0.45rem;
+  color: #60758f;
+  background: #f8fafc;
+  border: 1px dashed #cbd8e8;
+  border-radius: 10px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.queryState > svg {
+  color: #1e5fbf;
+}
+
+.queryState strong {
+  color: #17365f;
+  font: 750 0.92rem/1.3 "Figtree", sans-serif;
+}
+
+.queryState p {
+  max-width: 390px;
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.queryState button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  padding: 0.48rem 0.7rem;
+  color: #fff;
+  background: #1e5fbf;
+  border: 0;
+  border-radius: 7px;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.queryStateError {
+  color: #985048;
+  background: #fff8f7;
+  border-color: #e6bdb8;
+}
+
+.queryStateError > svg {
+  color: #bb4d40;
 }
 
 .shipmentHero {
@@ -293,6 +360,7 @@
 }
 
 .proofPreview {
+  position: relative;
   display: grid;
   width: 100%;
   min-height: 104px;
@@ -304,6 +372,29 @@
   background: linear-gradient(135deg, #eef4fc, #f8fbff);
   border: 1px dashed #9db9dc;
   border-radius: 8px;
+  overflow: hidden;
+}
+
+.proofPreview > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.14;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.proofPreview > span,
+.proofPreview > strong,
+.proofPreview > small {
+  position: relative;
+  z-index: 1;
+}
+
+.proofPreviewAvailable:hover > img {
+  opacity: 0.23;
+  transform: scale(1.025);
 }
 
 .proofPreview > span {
@@ -353,6 +444,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.emptyState {
+  margin-top: 0.6rem;
+  padding: 0.8rem;
+  color: #71819a;
+  background: #f8fafc;
+  border: 1px dashed #d5dfeb;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .itemList strong {
@@ -497,10 +600,32 @@
   background: #e6f3eb;
 }
 
+.historyStatus_open,
+.historyStatus_pending,
+.historyStatus_preparing {
+  color: #596d85;
+  background: #eaf0f6;
+}
+
+.historyStatus_locked {
+  color: #815d10;
+  background: #fff1c9;
+}
+
 .historyStatus_picked_up,
 .historyStatus_in_transit {
   color: #174f96;
   background: #e6eef9;
+}
+
+.historyStatus_arrived {
+  color: #356b4a;
+  background: #e6f3eb;
+}
+
+.historyStatus_cancelled {
+  color: #9b3f35;
+  background: #fde9e6;
 }
 
 .historyCard > strong,

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LogIn, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import AppLogo from "@/assets/app-logo.svg";
 import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
@@ -36,6 +36,7 @@ function TrackingSearchForm({ value, onChange, onSubmit }) {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [trackingCode, setTrackingCode] = useState("");
   const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
 
@@ -46,7 +47,9 @@ export default function LoginPage() {
     if (!cleanCode) return;
 
     setIsTrackingModalOpen(false);
-    navigate(`/tracking?code=${encodeURIComponent(cleanCode)}`);
+    navigate(`/tracking?code=${encodeURIComponent(cleanCode)}`, {
+      state: { trackingReturnTo: `${location.pathname}${location.search}` },
+    });
   };
 
   return (
