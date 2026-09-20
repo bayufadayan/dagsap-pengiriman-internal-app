@@ -12,6 +12,8 @@ export default function AuthLayout({
   icon: Icon,
   children,
   isLoginPage = false,
+  desktopBrandContent,
+  mobileTopAction,
 }) {
   const finalMobileTitle = mobileTitle ?? title;
   const finalMobileDescription = mobileDescription ?? description;
@@ -20,10 +22,16 @@ export default function AuthLayout({
     <main className="auth-page position-relative min-vh-100 overflow-hidden">
       <img src={AuthBackground} alt="" aria-hidden="true" className="auth-bg" />
 
+      {mobileTopAction && (
+        <div className="auth-mobile-top-action d-lg-none">
+          {mobileTopAction}
+        </div>
+      )}
+
       <Container className="auth-container position-relative z-1">
         {/* Desktop Layout */}
         <div className="auth-shell d-none d-lg-grid">
-          <AuthBrandPanel />
+          <AuthBrandPanel>{desktopBrandContent}</AuthBrandPanel>
 
           <section className="auth-form-panel d-flex align-items-center justify-content-center">
             <div className="auth-form-content w-100">

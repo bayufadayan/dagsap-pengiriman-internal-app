@@ -1,23 +1,25 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchBoxes,
-  getAllBoxes,
-  createBox,
-  getBoxById,
-  scanShipmentToBox,
-  lockBox,
-  updateBoxById,
-  deleteBoxById,
-  getOpenBox,
-  getBoxShipments,
-  removeShipmentFromBox,
-  getIncomingBoxes,
   assignDriver,
-  unlockBox,
   cancelDriverAssignment,
+  createBox,
+  deleteBoxById,
+  getAllBoxes,
+  getBoxById,
+  getBoxShipments,
+  getIncomingBoxes,
+  getManualPickupOptions,
+  getOpenBox,
+  lockBox,
+  removeShipmentFromBox,
+  scanShipmentToBox,
+  searchBoxes,
+  unlockBox,
+  updateBoxById,
 } from '#controllers/box.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 const boxOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER, ROLE.DRIVER];
@@ -27,6 +29,11 @@ router.use(authenticate);
 // Endpoint operasional box
 router.post('/', authorize(...boxOperationalRoles), createBox);
 router.get('/incoming', authorize(ROLE.SUPER_ADMIN, ROLE.PIC), getIncomingBoxes);
+router.get(
+  '/manual-pickup-options',
+  authorize(ROLE.DRIVER),
+  getManualPickupOptions
+);
 router.get('/open', authorize(...boxOperationalRoles), getOpenBox);
 router.get('/:id/shipments', authorize(...boxOperationalRoles), getBoxShipments);
 router.post('/:id/scan-shipment', authorize(...boxOperationalRoles), scanShipmentToBox);

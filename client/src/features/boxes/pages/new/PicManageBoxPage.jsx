@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Greeting from "@/features/dashboard/components/Greeting";
+import PublicTrackingButton from "@/features/shipments/components/PublicTrackingButton";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
 import MainLayout from "@/layouts/MainLayout";
 import { NAV_ITEMS_PIC } from "@/lib/constants/navPic";
 import useAuthStore from "@/stores/authStore";
@@ -26,7 +28,7 @@ import {
   updateBoxDestinationRequest,
   updateBoxNameRequest,
 } from "./api/manageBoxApi";
-import { getLocationDriversRequest } from "./api/manageDriverApi";
+import { getDriverAssignmentOptionsRequest, getLocationDriversRequest } from "./api/manageDriverApi";
 import { getCurrentPicLocationRequest, updateCurrentPicLocationRequest } from "./api/manageLocationApi";
 import DriverRoster from "./components/DriverRoster";
 import ManageBoxTabs from "./components/ManageBoxTabs";
@@ -173,6 +175,9 @@ export default function PicManageBoxPage() {
   const [isShipmentListLoading, setIsShipmentListLoading] = useState(false);
   const [removingShipmentId, setRemovingShipmentId] = useState("");
   const [assignmentBox, setAssignmentBox] = useState(null);
+  const [driverAssignmentOptions, setDriverAssignmentOptions] = useState([]);
+  const [isDriverAssignmentOptionsLoading, setIsDriverAssignmentOptionsLoading] = useState(false);
+  const [driverAssignmentOptionsError, setDriverAssignmentOptionsError] = useState("");
   const [cancelAssignmentBox, setCancelAssignmentBox] = useState(null);
   const [isDriverAssignmentSubmitting, setIsDriverAssignmentSubmitting] = useState(false);
   const [renameBox, setRenameBox] = useState(null);
@@ -180,6 +185,7 @@ export default function PicManageBoxPage() {
   const [destinationBox, setDestinationBox] = useState(null);
   const [isDestinationSubmitting, setIsDestinationSubmitting] = useState(false);
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
+  const [isPublicTrackingModalOpen, setIsPublicTrackingModalOpen] = useState(false);
   const [isCreateBoxSubmitting, setIsCreateBoxSubmitting] = useState(false);
   const [recentlyCreatedBoxId, setRecentlyCreatedBoxId] = useState("");
   const [boxDestinationLocations, setBoxDestinationLocations] = useState([]);
@@ -331,6 +337,24 @@ export default function PicManageBoxPage() {
     }
   }, [locationId]);
 
+  const fetchDriverAssignmentOptions = useCallback(async () => {
+    setIsDriverAssignmentOptionsLoading(true);
+    setDriverAssignmentOptionsError("");
+
+    try {
+      setDriverAssignmentOptions(await getDriverAssignmentOptionsRequest());
+      return true;
+    } catch (error) {
+      setDriverAssignmentOptions([]);
+      setDriverAssignmentOptionsError(
+        error?.response?.data?.message || error?.message || "Gagal mengambil opsi driver.",
+      );
+      return false;
+    } finally {
+      setIsDriverAssignmentOptionsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     // Sinkronkan daftar saat lokasi akun PIC tersedia atau berubah.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -480,9 +504,7 @@ export default function PicManageBoxPage() {
     try {
       setPicLocation(await getCurrentPicLocationRequest());
     } catch (error) {
-      setPicLocationSettingsError(
-        error?.response?.data?.message || error?.message || "Gagal mengambil data lokasi.",
-      );
+      setPicLocationSettingsError(error?.response?.data?.message || error?.message || "Gagal mengambil data lokasi.");
     } finally {
       setIsPicLocationLoading(false);
     }
@@ -506,9 +528,7 @@ export default function PicManageBoxPage() {
       showToast("Lokasi berhasil diperbarui", `${updatedLocation.name} sudah menggunakan data terbaru.`);
       await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
     } catch (error) {
-      setPicLocationSettingsError(
-        error?.response?.data?.message || error?.message || "Gagal menyimpan data lokasi.",
-      );
+      setPicLocationSettingsError(error?.response?.data?.message || error?.message || "Gagal menyimpan data lokasi.");
     } finally {
       setIsPicLocationSubmitting(false);
     }
@@ -998,9 +1018,16 @@ export default function PicManageBoxPage() {
       await Promise.all([fetchLocationBoxes({ silent: true }), fetchLocationDrivers()]);
     } catch (error) {
       showToast("Gagal menugaskan driver", error?.response?.data?.message || error?.message || "Silakan coba kembali.");
+      await fetchDriverAssignmentOptions();
     } finally {
       setIsDriverAssignmentSubmitting(false);
     }
+  }
+
+  function handleOpenDriverAssignment(box) {
+    setAssignmentBox(box);
+    setDriverAssignmentOptions([]);
+    fetchDriverAssignmentOptions();
   }
 
   async function handleCancelDriverAssignment() {
@@ -1099,7 +1126,7 @@ export default function PicManageBoxPage() {
       <main className={styles.page}>
         <div className="airmail-stripe airmail-stripe--top d-md-none" />
 
-        <header className={styles.pageHeader}>
+        <header className={`${styles.pageHeader} ${styles.trackingPageHeader}`}>
           <div>
             <h1>Kelola Box</h1>
             <div className={styles.pageLocation}>
@@ -1117,6 +1144,10 @@ export default function PicManageBoxPage() {
               </button>
             </div>
           </div>
+
+          <PublicTrackingButton
+            onClick={() => setIsPublicTrackingModalOpen(true)}
+          />
         </header>
 
         <ManageBoxTabs
@@ -1139,7 +1170,7 @@ export default function PicManageBoxPage() {
                 onBoxAction={handleBoxMenuAction}
                 onViewBoxHistory={handleViewBoxHistory}
                 onBoxClick={handleOpenShipmentList}
-                onAssignDriver={setAssignmentBox}
+                onAssignDriver={handleOpenDriverAssignment}
                 onAssignBlocked={(message) => showToast("Driver belum dapat ditugaskan", message)}
                 onCancelAssignment={setCancelAssignmentBox}
                 enableDriverAssignment={isPicAssignedLocation}
@@ -1267,11 +1298,11 @@ export default function PicManageBoxPage() {
         {assignmentBox && (
           <DriverAssignmentModal
             box={assignmentBox}
-            drivers={locationDrivers}
-            isLoading={isDriversLoading}
+            drivers={driverAssignmentOptions}
+            isLoading={isDriverAssignmentOptionsLoading}
             isSubmitting={isDriverAssignmentSubmitting}
-            errorMessage={driversError}
-            onRefresh={fetchLocationDrivers}
+            errorMessage={driverAssignmentOptionsError}
+            onRefresh={fetchDriverAssignmentOptions}
             onClose={() => setAssignmentBox(null)}
             onAssignDriver={handleAssignLocationDriver}
           />
@@ -1376,6 +1407,12 @@ export default function PicManageBoxPage() {
             onStay={handleStayOnBoxPage}
             onLeave={handleLeaveBoxPage}
             onLockAndLeave={handleLockBoxesAndLeave}
+          />
+        )}
+
+        {isPublicTrackingModalOpen && (
+          <PublicTrackingSearchModal
+            onClose={() => setIsPublicTrackingModalOpen(false)}
           />
         )}
 

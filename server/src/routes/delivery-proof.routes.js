@@ -1,14 +1,15 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchDeliveryProofs,
+  createDeliveryProof,
+  deleteDeliveryProofById,
   getAllDeliveryProofs,
   getDeliveryProofById,
+  searchDeliveryProofs,
   updateDeliveryProofById,
-  deleteDeliveryProofById,
-  createDeliveryProof,
 } from '#controllers/delivery-proof.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 

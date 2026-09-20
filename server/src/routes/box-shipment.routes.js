@@ -1,15 +1,16 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchBoxShipments,
+  deleteBoxShipmentById,
   getAllBoxShipments,
   getBoxShipmentById,
-  updateBoxShipmentById,
-  deleteBoxShipmentById,
   getBoxShipmentsByBox,
   getBoxShipmentsByShipment,
+  searchBoxShipments,
+  updateBoxShipmentById,
 } from '#controllers/box-shipment.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 const boxShipmentOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.USER];

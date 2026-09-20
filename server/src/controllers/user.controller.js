@@ -1,20 +1,21 @@
+import {
+  deleteUserByIdService,
+  getAllUsersService,
+  getDriverAssignmentOptionsService,
+  getDriversByPicLocationService,
+  getProfileService,
+  getUserByIdService,
+  searchUsersService,
+  updateProfileService,
+  updateUserByIdService,
+} from '#services/user.service';
 import { asyncHandler } from '#utils/async-handler';
 import {
-  getProfileService,
-  updateProfileService,
-  getAllUsersService,
-  getUserByIdService,
-  updateUserByIdService,
-  deleteUserByIdService,
-  searchUsersService,
-  getDriversByPicLocationService,
-} from '#services/user.service';
-import {
-  updateProfileSchema,
-  userQuerySchema,
-  updateUserByAdminSchema,
-  searchUserQuerySchema,
   driverByLocationQuerySchema,
+  searchUserQuerySchema,
+  updateProfileSchema,
+  updateUserByAdminSchema,
+  userQuerySchema,
 } from '#validations/user.validation';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
@@ -121,6 +122,16 @@ export const getDrivers = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar driver berhasil diambil',
+    data: drivers,
+  });
+});
+
+export const getDriverAssignmentOptions = asyncHandler(async (req, res) => {
+  const drivers = await getDriverAssignmentOptionsService();
+
+  return res.status(200).json({
+    success: true,
+    message: 'Opsi penugasan driver berhasil diambil',
     data: drivers,
   });
 });

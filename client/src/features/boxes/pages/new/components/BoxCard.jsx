@@ -147,13 +147,16 @@ export default function BoxCard({
   onBoxAction,
   primaryAction,
   additionalActions = [],
+  stackQuickActions = false,
 }) {
   const status = STATUS_META[box.status] || STATUS_META.open;
   const StatusIcon = status.icon;
   const boxName = box.name?.trim();
   const availableBoxName = boxName || "Box belum diberi nama";
   const hasDriverAssignment = Boolean(box.driverTripId);
-  const showDriverPlate = showAssignAction && hasDriverAssignment;
+  const showDriverPlate = Boolean(
+    hasDriverAssignment && box.driverId && box.driverName && box.driverName !== "Driver belum tersedia",
+  );
   const assignmentBlockedMessage =
     !hasDriverAssignment && box.status !== "locked" ? "Kunci box terlebih dahulu sebelum menugaskan driver." : "";
 
@@ -319,7 +322,9 @@ export default function BoxCard({
                 showDriverPickupActions ||
                 showMoreMenu ||
                 additionalActions.length > 0) && (
-                <div className={styles.cardQuickActionRow}>
+                <div
+                  className={`${styles.cardQuickActionRow} ${stackQuickActions ? styles.cardQuickActionRowStacked : ""}`}
+                >
                   {showDriverPickupActions && (
                     <button
                       type="button"
@@ -397,8 +402,8 @@ export default function BoxCard({
                           action.onClick?.(box);
                         }}
                       >
-                        {ActionIcon && <ActionIcon size={13} />}
-                        {action.label}
+                        {ActionIcon && <ActionIcon size={13} className={action.loading ? "spin" : ""} />}
+                        {action.loading ? action.loadingLabel || "Memuat..." : action.label}
                       </button>
                     );
                   })}
@@ -409,8 +414,15 @@ export default function BoxCard({
         )}
       </article>
       {showDriverPlate && (
-        <div className={styles.boxAssignedDriverPlate} title={box.driverName}>
-          Driver: <strong>{box.driverName}</strong>
+        <div
+          className={styles.boxAssignedDriverPlate}
+          data-status={box.status}
+          title={`Driver${box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}: ${box.driverName}`}
+        >
+          <span className={styles.boxAssignedDriverLabel}>
+            Driver{box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}:
+          </span>
+          <strong>{box.driverName}</strong>
         </div>
       )}
     </div>

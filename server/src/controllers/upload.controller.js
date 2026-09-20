@@ -1,5 +1,5 @@
-import { asyncHandler } from '#utils/async-handler';
 import { uploadImagesService, uploadImagesViaSdeeApiService } from '#services/upload.service';
+import { asyncHandler } from '#utils/async-handler';
 
 export const uploadImagesLegacy = asyncHandler(async (req, res) => {
   const files = req.files;

@@ -81,6 +81,9 @@ const boxListLocationAttributes = [
   'pickup_assignment_mode',
 ];
 
+const boxListDriverAttributes = ['id', 'employee_id', 'name'];
+const driverLocationAttributes = ['id', 'name', 'code'];
+
 // ======================================================
 // INCLUDE FACTORIES
 // ======================================================
@@ -99,12 +102,24 @@ const createLocationInclude = (as, options = {}) => ({
   ...options,
 });
 
+const createDriverInclude = (attributes = userSafeAttributes) =>
+  createUserInclude('driver', {
+    attributes,
+    required: false,
+    include: [
+      createLocationInclude('defaultLocation', {
+        attributes: driverLocationAttributes,
+        required: false,
+      }),
+    ],
+  });
+
 // ======================================================
 // REUSABLE INCLUDE BUILDERS
 // ======================================================
 
 const driverTripRelationsInclude = [
-  createUserInclude('driver', { required: false }),
+  createDriverInclude(),
   createLocationInclude('fromLocation', { required: false }),
   createLocationInclude('toLocation', { required: false }),
 ];
@@ -141,6 +156,7 @@ export const boxListInclude = [
     as: 'driverTrip',
     attributes: driverTripAttributes,
     required: false,
+    include: [createDriverInclude(boxListDriverAttributes)],
   },
 ];
 

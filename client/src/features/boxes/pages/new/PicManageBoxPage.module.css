@@ -26,6 +26,10 @@
   margin-bottom: 1.35rem;
 }
 
+.trackingPageHeader > div {
+  min-width: 0;
+}
+
 .eyebrow {
   display: flex;
   align-items: center;
@@ -67,7 +71,10 @@
   border-radius: 7px;
   margin-left: 0.2rem;
   padding: 0;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 }
 
 .locationSettingsButton:hover {
@@ -1014,12 +1021,27 @@
   align-items: flex-end;
   min-width: 0;
   color: #fff8e7;
-  background: #c89021;
+  background: #c59024;
   border-radius: 0 0 9px 9px;
   padding: 0 0.75rem 0.48rem;
   font:
     var(--text-caption)/1.2 "DM Sans",
     sans-serif;
+}
+
+.boxAssignedDriverPlate[data-status="picked_up"],
+.boxAssignedDriverPlate[data-status="in_transit"] {
+  background: var(--mid);
+}
+
+.boxAssignedDriverPlate[data-status="arrived"],
+.boxAssignedDriverPlate[data-status="completed"] {
+  background: #4f8a67;
+}
+
+.boxAssignedDriverLabel {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .boxAssignedDriverPlate strong {
@@ -1500,6 +1522,14 @@
   align-items: stretch;
   justify-content: flex-end;
   gap: 0.3rem;
+}
+
+.cardQuickActionRowStacked {
+  flex-direction: column;
+}
+
+.cardQuickActionRowStacked > button {
+  width: 100%;
 }
 
 .cardAddShipment {
@@ -4003,7 +4033,9 @@
 .boxShipmentOverviewIdentity strong {
   overflow-wrap: anywhere;
   color: var(--ink);
-  font: 750 1.08rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.08rem/1.25 "Figtree",
+    sans-serif;
 }
 
 .boxShipmentOverviewIdentity span {
@@ -4044,6 +4076,67 @@
   color: var(--mid);
 }
 
+.boxShipmentDriverInfo {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.35rem;
+  color: #fff8e7;
+  background: #c59024;
+  border-radius: 7px;
+  padding: 0.52rem 0.65rem;
+  font-size: var(--text-caption);
+}
+
+.boxShipmentDriverInfo[data-status="picked_up"],
+.boxShipmentDriverInfo[data-status="in_transit"] {
+  background: var(--mid);
+}
+
+.boxShipmentDriverInfo[data-status="arrived"],
+.boxShipmentDriverInfo[data-status="completed"] {
+  background: #4f8a67;
+}
+
+.boxShipmentDriverInfo svg {
+  flex: 0 0 auto;
+}
+
+.boxShipmentDriverInfo > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.boxShipmentDriverInfo strong {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boxShipmentDriverInfo small {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: #73500d;
+  background: #fff8e7;
+  border-radius: 999px;
+  padding: 0.16rem 0.42rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.boxShipmentDriverInfo[data-status="picked_up"] small,
+.boxShipmentDriverInfo[data-status="in_transit"] small {
+  color: var(--mid);
+}
+
+.boxShipmentDriverInfo[data-status="arrived"] small,
+.boxShipmentDriverInfo[data-status="completed"] small {
+  color: #356b4a;
+}
+
 .boxShipmentDeck {
   display: grid;
   max-height: min(52vh, 430px);
@@ -4063,7 +4156,9 @@
   border-radius: 10px;
   padding: 0.85rem 2.7rem 0.85rem 0.95rem;
   box-shadow: 0 4px 14px rgba(11, 47, 102, 0.055);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .boxShipmentDeckCardReadOnly {
@@ -4116,7 +4211,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: #1762bd;
-  font: 750 0.96rem/1.25 "Figtree", sans-serif;
+  font:
+    750 0.96rem/1.25 "Figtree",
+    sans-serif;
 }
 
 .boxShipmentCategoryBadge {
@@ -5233,11 +5330,17 @@
   color: var(--mid);
 }
 
+.driverAssignmentToolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 0.34fr);
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
 .driverAssignmentSearch {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin-top: 0.8rem;
   color: var(--muted);
   background: #fff;
   border: 1px solid var(--line);
@@ -5251,6 +5354,204 @@
 .driverAssignmentSearch:focus-within {
   border-color: var(--mid);
   box-shadow: 0 0 0 3px rgb(29 78 216 / 9%);
+}
+
+.driverAssignmentLocationFilter {
+  position: relative;
+  min-width: 0;
+}
+
+.driverAssignmentLocationControl {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.driverAssignmentLocationControl:hover:not(:disabled),
+.driverAssignmentLocationControlOpen,
+.driverAssignmentLocationControl:focus-visible {
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 9%);
+}
+
+.driverAssignmentLocationControl > svg:first-child {
+  color: var(--mid);
+}
+
+.driverAssignmentLocationControl > span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.driverAssignmentLocationControl small,
+.driverAssignmentLocationControl strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentLocationControl small {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.driverAssignmentLocationControl strong {
+  font-size: var(--text-caption);
+  line-height: 1.2;
+}
+
+.driverAssignmentLocationControl > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+.driverAssignmentLocationChevronOpen {
+  transform: rotate(180deg);
+}
+
+.driverAssignmentLocationMenu {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #b8c8dc;
+  border-radius: 9px;
+  padding: 0.4rem;
+  box-shadow: 0 18px 44px rgba(11, 47, 102, 0.2);
+}
+
+.driverAssignmentLocationSearch {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+  background: #f8fafc;
+  border: 1px solid #dbe3ed;
+  border-radius: 7px;
+  padding: 0 0.55rem;
+}
+
+.driverAssignmentLocationSearch:focus-within {
+  background: #fff;
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgb(29 78 216 / 8%);
+}
+
+.driverAssignmentLocationSearch input {
+  min-width: 0;
+  flex: 1;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  padding: 0.55rem 0;
+  font-size: var(--text-small);
+}
+
+.driverAssignmentLocationSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.driverAssignmentLocationSearch button {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  padding: 0.2rem;
+}
+
+.driverAssignmentLocationOptions {
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0.35rem;
+}
+
+.driverAssignmentLocationOptions > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  padding: 0.48rem 0.52rem;
+}
+
+.driverAssignmentLocationOptions > button:hover,
+.driverAssignmentLocationOptionSelected {
+  background: var(--pale) !important;
+}
+
+.driverAssignmentLocationOptionIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: var(--mid);
+  background: #e9f1fb;
+  border-radius: 7px;
+}
+
+.driverAssignmentLocationOptions > button > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.driverAssignmentLocationOptions strong,
+.driverAssignmentLocationOptions small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentLocationOptions strong {
+  font-size: var(--text-small);
+}
+
+.driverAssignmentLocationOptions small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.driverAssignmentLocationOptions > button > svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.driverAssignmentLocationEmpty {
+  color: var(--muted);
+  padding: 1rem 0.75rem;
+  text-align: center;
+  font-size: var(--text-small);
 }
 
 .driverAssignmentSearch input {
@@ -5293,7 +5594,7 @@
 
 .driverAssignmentGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.8rem;
 }
@@ -5301,7 +5602,7 @@
 .driverAssignmentCard {
   position: relative;
   display: flex;
-  min-height: 108px;
+  min-height: 142px;
   align-items: center;
   justify-content: center;
   flex-direction: column;
@@ -5310,18 +5611,25 @@
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 9px;
-  padding: 0.6rem 0.45rem;
+  padding: 0.75rem 0.6rem;
 }
 
-.driverAssignmentCard:hover,
+.driverAssignmentCard:not(:disabled):hover,
 .driverAssignmentGrid .driverPickerSelected {
   border-color: var(--mid);
   background: #f8fbff;
 }
 
 .driverAssignmentCard:disabled {
-  cursor: wait;
-  opacity: 0.62;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.driverAssignmentCardUnavailable {
+  padding-top: 2.25rem;
+  color: #5f6b7a;
+  background: #f8fafc;
+  border-color: #dde4ec;
 }
 
 .driverAssignmentCard strong {
@@ -5337,6 +5645,58 @@
   color: var(--muted);
   font-size: var(--text-caption);
   line-height: 1.2;
+}
+
+.driverAssignmentEmployeeId {
+  font-weight: 700;
+}
+
+.driverAssignmentLocation {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.driverAssignmentLocation svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.driverAssignmentLocation span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentBadge {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  max-width: calc(100% - 0.9rem);
+  overflow: hidden;
+  border-radius: 999px;
+  padding: 0.24rem 0.48rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driverAssignmentBadgeBusy {
+  color: #93400d;
+  background: #fff0d5;
+  border: 1px solid #f4c880;
+}
+
+.driverAssignmentBadgeNoLocation {
+  color: #586474;
+  background: #eef1f5;
+  border: 1px solid #d7dde5;
 }
 
 .driverSelectionCheck {
@@ -5515,6 +5875,11 @@
   .pageHeader {
     flex-direction: column;
     padding-top: 1.15rem;
+  }
+
+  .trackingPageHeader {
+    align-items: flex-start;
+    flex-direction: row;
   }
 
   .sectionHeadingRow,
@@ -5782,6 +6147,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .driverAssignmentToolbar {
+    grid-template-columns: 1fr;
+  }
+
   .modalHeader,
   .modalBody,
   .modalFooter {
@@ -5996,7 +6365,6 @@
 
 .manualFlowModal {
   display: flex;
-  max-height: min(90vh, 780px);
   flex-direction: column;
   color: var(--ink);
 }
@@ -6012,7 +6380,9 @@
 }
 
 .manualFlowHeader h2 {
-  font: 750 1.15rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.15rem/1.25 "Figtree",
+    sans-serif;
   margin: 0;
 }
 
@@ -6073,8 +6443,6 @@
 }
 
 .manualFlowBody {
-  min-height: 0;
-  overflow-y: auto;
   padding: 1rem 1.1rem 1.1rem;
 }
 
@@ -6084,9 +6452,55 @@
   gap: 1rem;
 }
 
+.manualPickupFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.85rem;
+  background: #174f96;
+  border: 1px solid #174f96;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(23, 79, 150, 0.16);
+}
+
 .manualDestinationField {
   display: grid;
   gap: 0.42rem;
+}
+
+.manualDestinationField > small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.manualPickupFilters .manualDestinationField > small {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.manualFieldLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.manualPickupFilters .manualFieldLabel {
+  color: #fff;
+}
+
+.manualFieldLabel em {
+  color: #174f96;
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.13rem 0.36rem;
+  font-size: 0.56rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+}
+
+.manualFieldLabel .manualRequiredBadge {
+  color: #fff;
+  background: #dc3545;
 }
 
 .manualDestinationField > span,
@@ -6112,10 +6526,54 @@
   outline: 0;
 }
 
+.manualPickupFilters .manualDestinationField select {
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 2px rgba(8, 37, 75, 0.12);
+}
+
 .manualDestinationField select:focus,
 .manualCodeForm input:focus {
   border-color: var(--mid);
   box-shadow: 0 0 0 3px rgba(40, 93, 164, 0.1);
+}
+
+.manualPickupPrerequisite {
+  display: flex;
+  min-height: 108px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  color: var(--ink);
+  background: linear-gradient(135deg, #f8fafc, #f1f6fc);
+  border: 1px dashed #b7c9e0;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.manualPickupPrerequisite > span {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--mid);
+  background: #e8f1fc;
+  border-radius: 9px;
+}
+
+.manualPickupPrerequisite div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.manualPickupPrerequisite strong {
+  font-size: var(--text-small);
+}
+
+.manualPickupPrerequisite small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+  line-height: 1.4;
 }
 
 .manualPickupChooserHeader {
@@ -6127,7 +6585,9 @@
 
 .manualPickupChooserHeader h3,
 .manualDeliveryIdentity h3 {
-  font: 750 1rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1rem/1.25 "Figtree",
+    sans-serif;
   margin: 0;
 }
 
@@ -6153,6 +6613,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.65rem;
+}
+
+.manualPickupBoxGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .manualBoxOption {
@@ -6204,6 +6668,68 @@
   color: var(--muted);
   font-size: var(--text-caption);
   line-height: 1.35;
+}
+
+.manualPickupBoxOption {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-content: stretch;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.manualPickupBoxOption > .manualPickupBoxIcon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: var(--mid);
+  background: var(--pale);
+  border-radius: 9px;
+}
+
+.manualPickupBoxOption > .manualPickupBoxContent {
+  display: flex;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: inherit;
+  background: transparent;
+  border-radius: 0;
+}
+
+.manualPickupBoxDestination {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  color: #536985;
+  background: #f8fafc;
+  border: 1px solid #e6edf5;
+  border-radius: 8px;
+  padding: 0.52rem 0.58rem;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.manualPickupBoxDestination svg {
+  flex: 0 0 auto;
+  color: var(--mid);
+}
+
+.manualPickupBoxDestination span {
+  min-width: 0;
+}
+
+.manualPickupBoxDestination strong {
+  font-size: inherit;
+  white-space: normal;
 }
 
 .manualFlowState {
@@ -6425,7 +6951,6 @@
   border-radius: 10px;
   padding: 1rem;
   text-align: center;
-  cursor: pointer;
 }
 
 .manualProofPicker img {
@@ -6450,10 +6975,70 @@
   display: none;
 }
 
+.manualProofActions {
+  display: grid;
+  width: min(100%, 430px);
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+}
+
+.manualProofActions label {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  color: #fff;
+  background: var(--mid);
+  border: 1px solid var(--mid);
+  border-radius: 7px;
+  padding: 0.6rem 0.8rem;
+  font-size: var(--text-small);
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.manualProofActions label:nth-child(2) {
+  color: var(--mid);
+  background: #fff;
+}
+
+.manualProofActions .manualCameraAction {
+  display: none;
+}
+
+.manualProofActions label:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.manualProofActions .manualProofActionDisabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
 .manualSelectedFile {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .manualProofActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manualProofActions .manualCameraAction {
+    display: inline-flex;
+  }
 }
 
 .driverActiveTripCard {
@@ -6463,6 +7048,11 @@
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 10px 24px rgba(11, 47, 102, 0.16);
+}
+
+.driverActiveTripStack {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .driverActiveTripMain {
@@ -6500,7 +7090,9 @@
 .driverActiveTripIdentity h2 {
   overflow: hidden;
   color: #fff;
-  font: 750 1.2rem/1.25 "Figtree", sans-serif;
+  font:
+    750 1.2rem/1.25 "Figtree",
+    sans-serif;
   margin: 0.22rem 0 0;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6656,6 +7248,10 @@
 }
 
 @media (max-width: 575px) {
+  .manualProofActions {
+    grid-template-columns: 1fr;
+  }
+
   .statsGridThree.driverStatsGrid {
     gap: 0.4rem;
   }
@@ -6700,6 +7296,19 @@
   .manualPickupChooserHeader {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .manualPickupFilters,
+  .manualPickupBoxGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .manualPickupFilters {
+    padding: 0.7rem;
+  }
+
+  .manualPickupBoxOption {
+    min-height: 0;
   }
 
   .manualPickupChooserHeader > button {
@@ -6757,5 +7366,9 @@
 
   .manualBoxOption {
     min-height: 145px;
+  }
+
+  .manualPickupBoxOption {
+    min-height: 0;
   }
 }

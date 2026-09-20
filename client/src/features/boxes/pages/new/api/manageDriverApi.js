@@ -29,7 +29,7 @@ function resolveRows(payload) {
   if (Array.isArray(payload?.rows)) return payload.rows;
   return [];
 }
- 
+
 export async function getLocationDriversRequest() {
   const response = await axiosInstance.get("/users/drivers");
   const rows = resolveRows(response.data?.data);
@@ -44,4 +44,18 @@ export async function getLocationDriversRequest() {
       activeTrip,
     };
   });
+}
+
+export async function getDriverAssignmentOptionsRequest() {
+  const response = await axiosInstance.get("/users/drivers/assignment-options");
+  const rows = resolveRows(response.data?.data);
+
+  return rows.map((driver) => ({
+    ...driver,
+    initials: getInitials(driver.name),
+    status: driver.availability || "available",
+    location: driver.location || null,
+    isAssignable: Boolean(driver.is_assignable),
+    unavailableReason: driver.unavailable_reason || null,
+  }));
 }

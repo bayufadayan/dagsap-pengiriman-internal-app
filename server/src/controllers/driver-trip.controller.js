@@ -1,41 +1,41 @@
-import { asyncHandler } from '#utils/async-handler';
+import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
 import {
-  driverTripIdParamSchema,
-  driverTripQuerySchema,
-  searchDriverTripQuerySchema,
-  createDriverTripSchema,
-  departDriverTripSchema,
-  arriveDriverTripSchema,
-  unloadDriverTripSchema,
-  completeDriverTripSchema,
-  updateDriverTripSchema,
-  pickupCancellationRequestIdParamSchema,
-  requestPickupCancellationSchema,
-  reviewPickupCancellationSchema,
-} from '#validations/driver-trip.validation';
-import {
-  searchDriverTripsService,
-  getAllDriverTripsService,
-  createDriverTripService,
-  createDriverTripPicLessService,
-  getDriverTripByIdService,
-  departDriverTripService,
-  arriveDriverTripService,
   arriveAndCompleteDriverTripService,
   arriveDriverTripPicLessService,
-  unloadDriverTripService,
+  arriveDriverTripService,
   completeDriverTripService,
-  updateDriverTripByIdService,
+  createDriverTripPicLessService,
+  createDriverTripService,
   deleteDriverTripByIdService,
+  departDriverTripService,
+  getAllDriverTripsService,
+  getDriverTripArrivalProofService,
+  getDriverTripByIdService,
   getDriverTripShipmentsService,
+  searchDriverTripsService,
+  unloadDriverTripService,
+  updateDriverTripByIdService,
 } from '#services/driver-trip.service';
-
-import { LOCATION_FLOW_TYPE } from '#constants/enums.constants';
 import { locationFlowTypeCheckService } from '#services/location.service';
 import {
   requestPickupCancellationService,
   reviewPickupCancellationService,
 } from '#services/pickup-cancellation.service';
+import { asyncHandler } from '#utils/async-handler';
+import {
+  arriveDriverTripSchema,
+  completeDriverTripSchema,
+  createDriverTripSchema,
+  departDriverTripSchema,
+  driverTripIdParamSchema,
+  driverTripQuerySchema,
+  pickupCancellationRequestIdParamSchema,
+  requestPickupCancellationSchema,
+  reviewPickupCancellationSchema,
+  searchDriverTripQuerySchema,
+  unloadDriverTripSchema,
+  updateDriverTripSchema,
+} from '#validations/driver-trip.validation';
 
 export const searchDriverTrips = asyncHandler(async (req, res) => {
   const validatedQuery = searchDriverTripQuerySchema.parse(req.query);
@@ -194,6 +194,19 @@ export const getDriverTripShipments = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Daftar shipment dalam trip driver berhasil diambil',
+    data: result,
+  });
+});
+
+export const getDriverTripArrivalProof = asyncHandler(async (req, res) => {
+  const { id } = driverTripIdParamSchema.parse(req.params);
+  const result = await getDriverTripArrivalProofService(id, req.user);
+
+  return res.status(200).json({
+    success: true,
+    message: result
+      ? 'Bukti foto sampai trip driver berhasil diambil'
+      : 'Bukti foto sampai trip driver belum tersedia',
     data: result,
   });
 });

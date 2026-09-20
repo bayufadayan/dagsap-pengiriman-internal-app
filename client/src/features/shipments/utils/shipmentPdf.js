@@ -1,7 +1,6 @@
 import { createElement } from "react";
 
 import { generateQrDataUrl } from "@/utils/qrCode";
-import { buildShipmentPrintHtml } from "./shipmentPrintHtml";
 
 function safeFilename(value) {
   return String(value || "shipment").replace(/[^a-z0-9_-]+/gi, "-");
@@ -88,19 +87,15 @@ export async function printShipmentQr(shipment) {
   }
 
   try {
-    if (typeof printWindow.print !== "function") {
-      const error = new Error("Browser tidak mendukung fungsi print dari halaman ini.");
-      error.code = "PRINT_UNSUPPORTED";
-      throw error;
-    }
-
     printWindow.document.write(
       "<p style='font-family:Arial;padding:24px'>Menyiapkan dokumen print...</p>",
     );
 
-    const qrDataUrl = await generateQrDataUrl(shipment.code);
+    const pdfBlob = await createShipmentPdfBlob(shipment);
+    const objectUrl = URL.createObjectURL(pdfBlob);
 
     if (printWindow.closed) {
+      URL.revokeObjectURL(objectUrl);
       const error = new Error(
         "Halaman preview print tertutup sebelum dokumen selesai dibuat.",
       );
@@ -108,9 +103,32 @@ export async function printShipmentQr(shipment) {
       throw error;
     }
 
-    printWindow.document.open();
-    printWindow.document.write(buildShipmentPrintHtml(shipment, qrDataUrl));
-    printWindow.document.close();
+    let hasRequestedPrint = false;
+    const requestPrint = () => {
+      if (hasRequestedPrint || printWindow.closed) return;
+
+      hasRequestedPrint = true;
+
+      try {
+        printWindow.focus();
+        printWindow.print();
+      } catch {
+        // PDF tetap terbuka agar pengguna dapat print dari toolbar browser.
+      }
+    };
+
+    printWindow.addEventListener(
+      "load",
+      () => {
+        setTimeout(requestPrint, 500);
+      },
+      { once: true },
+    );
+    printWindow.location.replace(objectUrl);
+
+    // Sebagian PDF viewer browser tidak meneruskan event load ke window.
+    setTimeout(requestPrint, 1_500);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
   } catch (error) {
     if (!printWindow.closed) printWindow.close();
     throw error;

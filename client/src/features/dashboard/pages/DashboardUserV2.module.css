@@ -1265,6 +1265,7 @@
   }
 
   .pageHeader {
+    align-items: center;
     margin-bottom: 1rem;
   }
 

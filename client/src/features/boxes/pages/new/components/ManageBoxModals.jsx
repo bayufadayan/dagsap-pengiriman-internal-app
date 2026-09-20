@@ -74,6 +74,204 @@ function getLocationMenuPosition(control) {
   };
 }
 
+function getDriverLocationMenuPosition(control) {
+  const bounds = control?.getBoundingClientRect();
+  if (!bounds) return null;
+
+  const viewportPadding = 16;
+  const width = Math.min(320, window.innerWidth - viewportPadding * 2);
+  const spaceBelow = window.innerHeight - bounds.bottom - viewportPadding;
+  const spaceAbove = bounds.top - viewportPadding;
+  const opensUpward = spaceBelow < 280 && spaceAbove > spaceBelow;
+  const maxHeight = Math.min(290, Math.max(180, opensUpward ? spaceAbove - 8 : spaceBelow - 8));
+
+  return {
+    top: opensUpward ? bounds.top - maxHeight - 6 : bounds.bottom + 6,
+    left: Math.max(viewportPadding, Math.min(bounds.right - width, window.innerWidth - width - viewportPadding)),
+    width,
+    maxHeight,
+  };
+}
+
+function DriverLocationFilter({ locations, value, onChange, disabled = false }) {
+  const rootRef = useRef(null);
+  const controlRef = useRef(null);
+  const menuRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [menuPosition, setMenuPosition] = useState(null);
+  const selectedLocation = locations.find((location) => location.id === value);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredLocations = locations.filter((location) =>
+    [location.name, location.code]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(normalizedQuery)),
+  );
+
+  useEffect(() => {
+    function handleOutsidePointerDown(event) {
+      const eventPath = event.composedPath?.() || [];
+      const isInsideControl = rootRef.current && eventPath.includes(rootRef.current);
+      const isInsideMenu = menuRef.current && eventPath.includes(menuRef.current);
+
+      if (!isInsideControl && !isInsideMenu) {
+        setIsOpen(false);
+        setQuery("");
+        setMenuPosition(null);
+      }
+    }
+
+    window.addEventListener("pointerdown", handleOutsidePointerDown, true);
+    return () => window.removeEventListener("pointerdown", handleOutsidePointerDown, true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    function syncMenuPosition() {
+      setMenuPosition(getDriverLocationMenuPosition(controlRef.current));
+    }
+
+    window.addEventListener("resize", syncMenuPosition);
+    document.addEventListener("scroll", syncMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", syncMenuPosition);
+      document.removeEventListener("scroll", syncMenuPosition, true);
+    };
+  }, [isOpen]);
+
+  function closeMenu() {
+    setIsOpen(false);
+    setQuery("");
+    setMenuPosition(null);
+  }
+
+  function selectLocation(locationId) {
+    onChange(locationId);
+    closeMenu();
+  }
+
+  return (
+    <div ref={rootRef} className={styles.driverAssignmentLocationFilter}>
+      <button
+        ref={controlRef}
+        type="button"
+        className={`${styles.driverAssignmentLocationControl} ${isOpen ? styles.driverAssignmentLocationControlOpen : ""}`}
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => {
+          if (isOpen) {
+            closeMenu();
+            return;
+          }
+
+          setMenuPosition(getDriverLocationMenuPosition(controlRef.current));
+          setIsOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && isOpen) {
+            event.stopPropagation();
+            closeMenu();
+          }
+        }}
+      >
+        <MapPin size={16} />
+        <span>
+          <small>Lokasi</small>
+          <strong>{selectedLocation?.name || "Semua lokasi"}</strong>
+        </span>
+        <ChevronDown className={isOpen ? styles.driverAssignmentLocationChevronOpen : ""} size={16} />
+      </button>
+
+      {isOpen &&
+        menuPosition &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className={styles.driverAssignmentLocationMenu}
+            role="listbox"
+            aria-label="Filter lokasi driver"
+            style={menuPosition}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                closeMenu();
+                controlRef.current?.focus();
+              }
+            }}
+          >
+            <label className={styles.driverAssignmentLocationSearch}>
+              <Search size={15} />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Cari lokasi atau kode..."
+                aria-label="Cari lokasi driver"
+                autoFocus
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} aria-label="Hapus pencarian lokasi">
+                  <X size={14} />
+                </button>
+              )}
+            </label>
+
+            <div className={styles.driverAssignmentLocationOptions}>
+              {!normalizedQuery && (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!value}
+                  className={!value ? styles.driverAssignmentLocationOptionSelected : ""}
+                  onClick={() => selectLocation("")}
+                >
+                  <span className={styles.driverAssignmentLocationOptionIcon}>
+                    <MapPin size={15} />
+                  </span>
+                  <span>
+                    <strong>Semua lokasi</strong>
+                    <small>Tampilkan seluruh driver aktif</small>
+                  </span>
+                  {!value && <Check size={16} />}
+                </button>
+              )}
+
+              {filteredLocations.map((location) => {
+                const selected = location.id === value;
+                return (
+                  <button
+                    key={location.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    className={selected ? styles.driverAssignmentLocationOptionSelected : ""}
+                    onClick={() => selectLocation(location.id)}
+                  >
+                    <span className={styles.driverAssignmentLocationOptionIcon}>
+                      <MapPin size={15} />
+                    </span>
+                    <span>
+                      <strong>{location.name}</strong>
+                      <small>{[location.code, `${location.driverCount} driver`].filter(Boolean).join(" · ")}</small>
+                    </span>
+                    {selected && <Check size={16} />}
+                  </button>
+                );
+              })}
+
+              {filteredLocations.length === 0 && (
+                <div className={styles.driverAssignmentLocationEmpty}>Lokasi tidak ditemukan.</div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
+
 function LocationSearchSelect({
   locations,
   value,
@@ -268,24 +466,48 @@ export function DriverAssignmentModal({
 }) {
   const [selectedDriverId, setSelectedDriverId] = useState(assignedDriver?.id || "");
   const [driverSearch, setDriverSearch] = useState("");
-  const availableDrivers = drivers.filter((driver) => driver.status === "available");
+  const [selectedLocationId, setSelectedLocationId] = useState("");
+  const driverLocations = [
+    ...drivers
+      .filter((driver) => driver.location?.id)
+      .reduce((locations, driver) => {
+        const currentLocation = locations.get(driver.location.id);
+        locations.set(driver.location.id, {
+          ...driver.location,
+          driverCount: (currentLocation?.driverCount || 0) + 1,
+        });
+        return locations;
+      }, new Map())
+      .values(),
+  ].sort((first, second) => first.name.localeCompare(second.name, "id"));
   const normalizedDriverSearch = driverSearch.trim().toLowerCase();
-  const filteredDrivers = availableDrivers.filter((driver) =>
-    [driver.name, driver.employee_id]
-      .filter(Boolean)
-      .some((field) => String(field).toLowerCase().includes(normalizedDriverSearch)),
+  const filteredDrivers = drivers.filter(
+    (driver) =>
+      (!selectedLocationId || driver.location?.id === selectedLocationId) &&
+      [driver.name, driver.employee_id]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(normalizedDriverSearch)),
   );
 
   function handleConfirm() {
     const driver = drivers.find((item) => item.id === selectedDriverId);
-    if (driver) onAssignDriver(box, driver);
+    if (driver?.isAssignable) onAssignDriver(box, driver);
+  }
+
+  function handleLocationFilterChange(locationId) {
+    const selectedDriver = drivers.find((driver) => driver.id === selectedDriverId);
+
+    setSelectedLocationId(locationId);
+    if (locationId && selectedDriver?.location?.id !== locationId) {
+      setSelectedDriverId("");
+    }
   }
 
   return (
-    <ModalShell onClose={onClose} maxWidth={620} titleId="assign-driver-title">
+    <ModalShell onClose={onClose} maxWidth={760} titleId="assign-driver-title">
       <ModalHeader
         icon={UserRoundCheck}
-        title="Pilih driver di lokasi"
+        title="Pilih driver"
         description={`Tugaskan driver yang akan bertanggung jawab membawa ${box.code}.`}
         onClose={onClose}
         titleId="assign-driver-title"
@@ -322,53 +544,79 @@ export function DriverAssignmentModal({
         )}
         {!isLoading && !errorMessage && (
           <>
-            <label className={styles.driverAssignmentSearch}>
-              <Search size={17} />
-              <input
-                type="search"
-                value={driverSearch}
-                onChange={(event) => setDriverSearch(event.target.value)}
-                placeholder="Cari nama atau ID karyawan..."
-                aria-label="Cari driver berdasarkan nama atau ID karyawan"
+            <div className={styles.driverAssignmentToolbar}>
+              <label className={styles.driverAssignmentSearch}>
+                <Search size={17} />
+                <input
+                  type="search"
+                  value={driverSearch}
+                  onChange={(event) => setDriverSearch(event.target.value)}
+                  placeholder="Cari nama atau NIK..."
+                  aria-label="Cari driver berdasarkan nama atau NIK"
+                  disabled={isSubmitting}
+                />
+                {driverSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setDriverSearch("")}
+                    aria-label="Hapus pencarian driver"
+                    disabled={isSubmitting}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </label>
+
+              <DriverLocationFilter
+                locations={driverLocations}
+                value={selectedLocationId}
+                onChange={handleLocationFilterChange}
                 disabled={isSubmitting}
               />
-              {driverSearch && (
-                <button
-                  type="button"
-                  onClick={() => setDriverSearch("")}
-                  aria-label="Hapus pencarian driver"
-                  disabled={isSubmitting}
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </label>
+            </div>
 
             <div className={styles.driverAssignmentGrid}>
               {filteredDrivers.map((driver) => {
                 const selected = selectedDriverId === driver.id;
+                const isAssignable = Boolean(driver.isAssignable);
+                const isBusy = driver.availability === "busy";
+                const unavailableReason = driver.unavailableReason || "Tidak dapat ditugaskan";
 
                 return (
                   <button
                     key={driver.id}
                     type="button"
-                    className={`${styles.driverAssignmentCard} ${selected ? styles.driverPickerSelected : ""}`}
+                    className={`${styles.driverAssignmentCard} ${selected ? styles.driverPickerSelected : ""} ${!isAssignable ? styles.driverAssignmentCardUnavailable : ""}`}
                     onClick={() => setSelectedDriverId(driver.id)}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !isAssignable}
+                    title={!isAssignable ? unavailableReason : `Pilih ${driver.name}`}
                   >
+                    {!isAssignable && (
+                      <span
+                        className={`${styles.driverAssignmentBadge} ${isBusy ? styles.driverAssignmentBadgeBusy : styles.driverAssignmentBadgeNoLocation}`}
+                      >
+                        {unavailableReason}
+                      </span>
+                    )}
                     <DriverAvatar driver={driver} />
                     <strong>{driver.name}</strong>
-                    {driver.employee_id && <small>{driver.employee_id}</small>}
+                    <small className={styles.driverAssignmentEmployeeId}>
+                      {driver.employee_id || "NIK belum tersedia"}
+                    </small>
+                    <small className={styles.driverAssignmentLocation}>
+                      <MapPin size={12} />
+                      <span>{driver.location?.name || "Lokasi belum ditentukan"}</span>
+                    </small>
                     {selected && <CheckCircle2 className={styles.driverSelectionCheck} size={18} />}
                   </button>
                 );
               })}
-              {availableDrivers.length === 0 && (
-                <div className={styles.driverAssignmentEmpty}>Tidak ada driver yang tersedia di lokasi ini.</div>
+              {drivers.length === 0 && (
+                <div className={styles.driverAssignmentEmpty}>Belum ada driver aktif yang dapat ditampilkan.</div>
               )}
-              {availableDrivers.length > 0 && filteredDrivers.length === 0 && (
+              {drivers.length > 0 && filteredDrivers.length === 0 && (
                 <div className={styles.driverAssignmentEmpty}>
-                  Driver dengan nama atau ID karyawan tersebut tidak ditemukan.
+                  Driver dengan nama, NIK, atau lokasi tersebut tidak ditemukan.
                 </div>
               )}
             </div>
@@ -1187,6 +1435,9 @@ export function BoxShipmentListModal({
   const shipments = box?.shipments || [];
   const destination = getDestinationLabel(box.destination, box.destinationCode);
   const canLockBox = box.status === "open" && typeof onLockBox === "function";
+  const hasDriver = Boolean(
+    box.driverTripId && box.driverId && box.driverName && box.driverName !== "Driver belum tersedia",
+  );
 
   return (
     <ModalShell onClose={onClose} maxWidth={720} titleId="box-shipment-list-title">
@@ -1210,6 +1461,14 @@ export function BoxShipmentListModal({
             </span>
             <strong>{isLoading ? box.shipmentCount : shipments.length} kiriman</strong>
           </div>
+          {hasDriver && (
+            <div className={styles.boxShipmentDriverInfo} data-status={box.status}>
+              <UserRoundCheck size={16} />
+              <span>Driver{box.driverLocationCode ? ` ${box.driverLocationCode}` : ""}:</span>
+              <strong>{box.driverName}</strong>
+              {box.driverEmployeeId && <small>{box.driverEmployeeId}</small>}
+            </div>
+          )}
         </section>
 
         <div className={styles.boxShipmentDeck}>

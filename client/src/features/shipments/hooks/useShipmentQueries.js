@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getIncomingShipmentsRequest,
   getMyShipmentsRequest,
+  getPublicTrackingRequest,
   getShipmentDetailRequest,
   getShipmentTrackingRequest,
 } from "../api/shipmentApi";
@@ -43,6 +44,16 @@ export function useShipmentTrackingQuery(shipmentId, options = {}) {
     queryKey: shipmentQueryKeys.tracking(shipmentId),
     queryFn: () => getShipmentTrackingRequest(shipmentId),
     enabled: Boolean(shipmentId),
+    retry: false,
+    ...options,
+  });
+}
+
+export function usePublicTrackingQuery(shipmentCode, options = {}) {
+  return useQuery({
+    queryKey: shipmentQueryKeys.publicTracking(shipmentCode),
+    queryFn: () => getPublicTrackingRequest(shipmentCode),
+    enabled: Boolean(shipmentCode),
     retry: false,
     ...options,
   });

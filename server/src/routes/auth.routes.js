@@ -1,16 +1,17 @@
 import express from 'express';
+
+import { ROLE } from '#constants/enums.constants';
 import {
-  login,
-  register,
-  refreshSession,
   changePassword,
   forgotPassword,
-  resetPassword,
+  login,
   logout,
+  refreshSession,
+  register,
+  resetPassword,
   switchRole,
 } from '#controllers/auth.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
-import { ROLE } from '#constants/enums.constants';
 
 const router = express.Router();
 

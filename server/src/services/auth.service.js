@@ -1,9 +1,10 @@
-import { Op } from 'sequelize';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import { Op } from 'sequelize';
+
 import db from '#database/models/index';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#utils/jwt';
 import { AppError } from '#errors/app.error';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '#utils/jwt';
 import { sendEmail } from '#utils/send-email';
 
 const { User, Location, UserRole } = db;

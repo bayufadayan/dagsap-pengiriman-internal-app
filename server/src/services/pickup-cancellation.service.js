@@ -1,4 +1,3 @@
-import db from '#database/models/index';
 import {
   BOXES_STATUS,
   DRIVER_TRIP_STATUS,
@@ -8,6 +7,7 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
+import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
 const {

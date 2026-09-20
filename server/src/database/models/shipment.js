@@ -1,6 +1,7 @@
 'use strict';
 import { Model } from 'sequelize';
-import { SHIPMENT_STATUS, SHIPMENT_CATEGORY } from '#constants/enums.constants';
+
+import { SHIPMENT_CATEGORY,SHIPMENT_STATUS } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {
   class Shipment extends Model {

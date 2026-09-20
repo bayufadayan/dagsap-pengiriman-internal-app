@@ -1,6 +1,5 @@
-import db from '#database/models/index';
-
 import { PICKUP_CANCELLATION_STATUS } from '#constants/enums.constants';
+import db from '#database/models/index';
 
 const { User, Box, Location, BoxShipment, Shipment, PickupCancellationRequest } = db;
 
@@ -81,6 +80,16 @@ const createLocationInclude = (as, options = {}) => ({
   ...options,
 });
 
+const createDriverInclude = () =>
+  createUserInclude('driver', {
+    include: [
+      createLocationInclude('defaultLocation', {
+        attributes: ['id', 'name', 'code'],
+        required: false,
+      }),
+    ],
+  });
+
 // ======================================================
 // REUSABLE INCLUDE BUILDERS
 // ======================================================
@@ -127,7 +136,7 @@ const pendingCancellationRequestInclude = {
 // ======================================================
 
 export const driverTripListInclude = [
-  createUserInclude('driver'),
+  createDriverInclude(),
   {
     model: Box,
     as: 'box',
@@ -143,7 +152,7 @@ export const driverTripListInclude = [
 // ======================================================
 
 export const driverTripDetailInclude = [
-  createUserInclude('driver'),
+  createDriverInclude(),
   {
     model: Box,
     as: 'box',

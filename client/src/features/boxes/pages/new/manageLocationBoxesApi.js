@@ -84,6 +84,9 @@ function normalizeLocationBox(box) {
     destinationCode: boxDestination?.code || tripDestination?.code || "",
     driverId: trip?.driver?.id || trip?.driver_id,
     driverName: trip?.driver?.name || "Driver belum tersedia",
+    driverEmployeeId: trip?.driver?.employee_id || "",
+    driverLocationCode:
+      trip?.driver?.defaultLocation?.code || trip?.driver?.default_location?.code || "",
     driverTripId: trip?.id || "",
     driverTripStatus: String(trip?.status || "").toLowerCase(),
     destinationLocationId: box?.destination_location_id || trip?.to_location_id || destinationLocationIds[0] || "",

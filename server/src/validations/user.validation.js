@@ -1,5 +1,6 @@
-import { ROLE } from '#constants/enums.constants';
 import { z } from 'zod/v4';
+
+import { ROLE } from '#constants/enums.constants';
 
 const booleanQuerySchema = z.preprocess((value) => {
   if (value === undefined || value === '') return undefined;

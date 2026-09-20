@@ -1,14 +1,15 @@
 import express from 'express';
+
+import { ROLE } from '#constants/enums.constants';
 import {
     createUserRole,
-    getAllUserRoles,
-    getUserRolesByUserId,
-    getUserRoleById,
-    updateUserRoleById,
     deleteUserRoleById,
+    getAllUserRoles,
+    getUserRoleById,
+    getUserRolesByUserId,
+    updateUserRoleById,
 } from '#controllers/user-role.controller';
 import { authenticate, authorize } from '#middlewares/auth.middleware';
-import { ROLE } from '#constants/enums.constants';
 
 const router = express.Router();
 

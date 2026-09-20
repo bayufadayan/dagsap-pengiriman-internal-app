@@ -1,5 +1,6 @@
-import { ROLE } from '#constants/enums.constants';
 import { z } from 'zod';
+
+import { ROLE } from '#constants/enums.constants';
 
 // --- LOGIN ---
 export const loginSchema = z.object({

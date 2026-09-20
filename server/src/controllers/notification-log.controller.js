@@ -1,3 +1,10 @@
+import {
+  deleteNotificationLogByIdService,
+  getAllNotificationLogsService,
+  getNotificationLogByIdService,
+  searchNotificationLogsService,
+  updateNotificationLogByIdService,
+} from '#services/notification-log.service';
 import { asyncHandler } from '#utils/async-handler';
 import {
   notificationLogIdParamSchema,
@@ -5,13 +12,6 @@ import {
   searchNotificationLogQuerySchema,
   updateNotificationLogSchema,
 } from '#validations/notification-log.validation';
-import {
-  searchNotificationLogsService,
-  getAllNotificationLogsService,
-  getNotificationLogByIdService,
-  updateNotificationLogByIdService,
-  deleteNotificationLogByIdService,
-} from '#services/notification-log.service';
 
 export const searchNotificationLogs = asyncHandler(async (req, res) => {
   const validatedQuery = searchNotificationLogQuerySchema.parse(req.query);

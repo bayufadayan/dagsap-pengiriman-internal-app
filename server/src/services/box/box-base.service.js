@@ -1,10 +1,9 @@
-import db from '#database/models/index';
 import {
   BOXES_STATUS,
   PICKUP_ASSIGNMENT_MODE,
   ROLE,
 } from '#constants/enums.constants';
-
+import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 
 import {

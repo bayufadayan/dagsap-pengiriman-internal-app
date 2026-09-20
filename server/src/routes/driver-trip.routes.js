@@ -1,21 +1,23 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchDriverTrips,
-  getAllDriverTrips,
-  createDriverTrip,
-  getDriverTripById,
-  departDriverTrip,
   arriveDriverTrip,
-  unloadDriverTrip,
   completeDriverTrip,
-  updateDriverTripById,
+  createDriverTrip,
   deleteDriverTripById,
+  departDriverTrip,
+  getAllDriverTrips,
+  getDriverTripArrivalProof,
+  getDriverTripById,
   getDriverTripShipments,
   requestPickupCancellation,
   reviewPickupCancellation,
+  searchDriverTrips,
+  unloadDriverTrip,
+  updateDriverTripById,
 } from '#controllers/driver-trip.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 const driverTripOperationalRoles = [ROLE.SUPER_ADMIN, ROLE.PIC, ROLE.DRIVER];
@@ -25,6 +27,11 @@ router.use(authenticate);
 // Endpoint operasional driver trip
 router.post('/', authorize(...driverTripOperationalRoles), createDriverTrip);
 router.get('/:id/shipments', authorize(...driverTripOperationalRoles), getDriverTripShipments);
+router.get(
+  '/:id/arrival-proof',
+  authorize(...driverTripOperationalRoles),
+  getDriverTripArrivalProof
+);
 router.post('/:id/depart', authorize(...driverTripOperationalRoles), departDriverTrip);
 router.post('/:id/arrive', authorize(...driverTripOperationalRoles), arriveDriverTrip);
 router.post('/:id/unload', authorize(...driverTripOperationalRoles), unloadDriverTrip);

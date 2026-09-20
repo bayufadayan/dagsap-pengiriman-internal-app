@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { NOTIFICATION_LOG_TYPE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {

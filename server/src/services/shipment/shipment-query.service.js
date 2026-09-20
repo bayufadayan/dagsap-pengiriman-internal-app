@@ -1,6 +1,6 @@
 import { Op } from 'sequelize';
-import { ROLE, SHIPMENT_STATUS } from '#constants/enums.constants';
 
+import { ROLE, SHIPMENT_STATUS } from '#constants/enums.constants';
 import db from '#database/models/index';
 import { AppError } from '#errors/app.error';
 

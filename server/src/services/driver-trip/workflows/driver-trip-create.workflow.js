@@ -5,11 +5,8 @@ import {
   DRIVER_TRIP_STATUS,
   ROLE,
 } from '#constants/enums.constants';
-
 import db from '#database/models/index';
-
 import { AppError } from '#errors/app.error';
-
 import {
   createBoxService,
   getBoxShipmentsService,
@@ -20,15 +17,14 @@ import {
   validateActiveLocation,
 } from '#services/box.service';
 import { getNextCodeSequence } from '#services/code-sequence.service';
-
 import generateCode from '#utils/code-generator';
 
-import { getDriverTripByIdService } from '../driver-trip-base.service.js';
 import {
   findBoxForUpdate,
   getActiveBoxShipments,
   isFinalShipmentStatus,
 } from '../driver-trip.helpers.js';
+import { getDriverTripByIdService } from '../driver-trip-base.service.js';
 
 const { sequelize, DriverTrip, User, Location, UserRole } = db;
 
@@ -78,6 +74,23 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
       throw new AppError('Lokasi asal trip harus sama dengan lokasi box', 400);
     }
 
+    if (payload.to_location_id === box.location_id) {
+      throw new AppError(
+        'Lokasi tujuan tidak boleh sama dengan lokasi asal',
+        400
+      );
+    }
+
+    if (
+      box.destination_location_id &&
+      payload.to_location_id !== box.destination_location_id
+    ) {
+      throw new AppError(
+        'Tujuan trip harus sama dengan tujuan yang sudah ditetapkan pada box',
+        409
+      );
+    }
+
     const toLocation = await Location.findOne({
       where: {
         id: payload.to_location_id,
@@ -99,6 +112,13 @@ export const createDriverTripService = async (actor, payload, options = {}) => {
 
     if (existingDriverTrip) {
       throw new AppError('Box ini sudah pernah dibuatkan trip driver', 409);
+    }
+
+    if (!box.destination_location_id) {
+      await box.update(
+        { destination_location_id: payload.to_location_id },
+        { transaction }
+      );
     }
 
     const activeBoxShipments = await getActiveBoxShipments(box.id, transaction);

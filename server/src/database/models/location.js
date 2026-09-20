@@ -1,8 +1,9 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import {
-  LOCATION_TYPE,
   LOCATION_FLOW_TYPE,
+  LOCATION_TYPE,
   PICKUP_ASSIGNMENT_MODE,
 } from '#constants/enums.constants';
 

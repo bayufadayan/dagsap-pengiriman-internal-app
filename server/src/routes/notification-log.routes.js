@@ -1,13 +1,13 @@
 import { Router } from 'express';
-import { authenticate, authorize } from '#middlewares/auth.middleware';
+
 import { ROLE } from '#constants/enums.constants';
 import {
-  searchNotificationLogs,
+  deleteNotificationLogById,
   getAllNotificationLogs,
   getNotificationLogById,
-  updateNotificationLogById,
-  deleteNotificationLogById
-} from '#controllers/notification-log.controller';
+  searchNotificationLogs,
+  updateNotificationLogById} from '#controllers/notification-log.controller';
+import { authenticate, authorize } from '#middlewares/auth.middleware';
 
 const router = Router();
 

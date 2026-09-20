@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   Box,
   CalendarRange,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ImagePlus,
+  Images,
   ListChecks,
   Loader2,
   MapPin,
@@ -27,6 +29,10 @@ import useAuthStore from "@/stores/authStore";
 import BoxCard from "@/features/boxes/pages/new/components/BoxCard";
 import { BoxShipmentListModal } from "@/features/boxes/pages/new/components/ManageBoxModals";
 import boxStyles from "@/features/boxes/pages/new/PicManageBoxPage.module.css";
+import { ProofImageModal } from "@/components/ProofImagePreview";
+import PublicTrackingButton from "@/features/shipments/components/PublicTrackingButton";
+import PublicTrackingSearchModal from "@/features/shipments/components/PublicTrackingSearchModal";
+import { resolveAssetUrl } from "@/utils/assetHelpers";
 
 const PAGE_LIMIT = 100;
 const ARRIVE_DELAY_MINUTES = 0;
@@ -52,6 +58,11 @@ function isToday(value) {
   if (Number.isNaN(date.getTime())) return false;
 
   return getTodayKey(date) === getTodayKey();
+}
+
+function getTripDepartureTime(trip) {
+  const time = new Date(trip?.departed_at || trip?.created_at || 0).getTime();
+  return Number.isNaN(time) ? 0 : time;
 }
 
 function formatRangeDate(value) {
@@ -152,11 +163,20 @@ function resolveBoxShipmentRows(response) {
 }
 
 function getBoxOriginLocation(box) {
-  return box?.location || box?.fromLocation || box?.from_location || null;
+  return box?.origin || box?.location || box?.fromLocation || box?.from_location || null;
 }
 
 function getBoxOriginLocationId(box) {
   return box?.location_id || getBoxOriginLocation(box)?.id || "";
+}
+
+function getBoxDestination(box) {
+  return (
+    box?.box_destination ||
+    box?.destinationLocation ||
+    box?.destination_location ||
+    null
+  );
 }
 
 function getKnownBoxShipmentCount(box) {
@@ -553,16 +573,23 @@ function Toast({ toast, onClose }) {
   );
 }
 
-function ModalShell({ children, maxWidth = 460 }) {
+function ModalShell({ children, maxWidth = 460, scrollOutside = false }) {
   return (
     <div
-      className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-      style={{ backgroundColor: "rgba(26,43,76,0.28)", zIndex: 1050, padding: "1rem" }}
+      className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center"
+      style={{
+        alignItems: scrollOutside ? "flex-start" : "center",
+        backgroundColor: "rgba(26,43,76,0.28)",
+        zIndex: 1050,
+        padding: "1rem",
+        overflowY: scrollOutside ? "auto" : "hidden",
+      }}
     >
       <div
         className="bg-white w-100"
         style={{
           maxWidth,
+          marginBlock: scrollOutside ? "auto" : 0,
           borderRadius: 10,
           border: "1px solid #c3c6d6",
           overflow: "hidden",
@@ -600,24 +627,44 @@ function ManualDeliveryProofStep({ trip, isSubmitting, errorMessage, onBack, onS
         <p>{box.code || trip.box_code} · {safeText(trip.toLocation?.name || trip.to_location?.name, "Lokasi tujuan")}</p>
       </div>
 
-      <label className={boxStyles.manualProofPicker}>
-        {previewUrl ? (
-          <img src={previewUrl} alt="Preview bukti sampai" />
-        ) : (
-          <>
-            <ImagePlus size={40} />
-            <strong>Ambil Foto</strong>
-            <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
-          </>
-        )}
-        <input
-          type="file"
-          accept="image/jpeg,image/jpg,image/png,image/webp"
-          capture="environment"
-          disabled={isSubmitting}
-          onChange={(event) => setProofFile(event.target.files?.[0] || null)}
-        />
-      </label>
+      <div className={boxStyles.manualProofPicker}>
+        {previewUrl ? <img src={previewUrl} alt="Preview bukti sampai" /> : <ImagePlus size={40} />}
+        <strong>{previewUrl ? "Foto Bukti Dipilih" : "Ambil Foto"}</strong>
+        <span>Gunakan kamera atau pilih foto bukti. Setelah dikirim, trip langsung selesai.</span>
+
+        <div className={boxStyles.manualProofActions}>
+          <label
+            className={`${boxStyles.manualCameraAction} ${isSubmitting ? boxStyles.manualProofActionDisabled : ""}`}
+          >
+            <Camera size={17} />
+            Buka Kamera
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              capture="environment"
+              disabled={isSubmitting}
+              onClick={(event) => {
+                event.currentTarget.value = "";
+              }}
+              onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+            />
+          </label>
+
+          <label className={isSubmitting ? boxStyles.manualProofActionDisabled : ""}>
+            <Images size={17} />
+            Pilih dari Galeri
+            <input
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              disabled={isSubmitting}
+              onClick={(event) => {
+                event.currentTarget.value = "";
+              }}
+              onChange={(event) => setProofFile(event.target.files?.[0] || null)}
+            />
+          </label>
+        </div>
+      </div>
 
       {proofFile && <div className={boxStyles.manualSelectedFile}>{proofFile.name}</div>}
       {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
@@ -644,6 +691,8 @@ function ManualPickupDeliveryModal({
   activeTab,
   onTabChange,
   locations,
+  originLocationId,
+  onOriginLocationChange,
   destinationId,
   onDestinationChange,
   pickupBoxes,
@@ -677,7 +726,7 @@ function ManualPickupDeliveryModal({
   }
 
   return (
-    <ModalShell maxWidth={840}>
+    <ModalShell maxWidth={840} scrollOutside>
       <div className={boxStyles.manualFlowModal}>
         <header className={boxStyles.manualFlowHeader}>
           <div>
@@ -711,91 +760,146 @@ function ManualPickupDeliveryModal({
         <div className={boxStyles.manualFlowBody}>
           {activeTab === "pickup" && !pickupSelection && (
             <div className={boxStyles.manualFlowStep}>
-              <label className={boxStyles.manualDestinationField}>
-                <span>PILIH TUJUAN</span>
-                <select
-                  value={destinationId}
-                  onChange={(event) => onDestinationChange(event.target.value)}
-                  disabled={isLoading || isSubmitting}
-                >
-                  <option value="">Pilih lokasi tujuan</option>
-                  {locations.map((location) => (
-                    <option key={location.id} value={location.id}>
-                      {getLocationLabel(location)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className={boxStyles.manualPickupFilters}>
+                <label className={boxStyles.manualDestinationField}>
+                  <span className={boxStyles.manualFieldLabel}>
+                    LOKASI PICKUP <em>OPSIONAL</em>
+                  </span>
+                  <select
+                    value={originLocationId}
+                    onChange={(event) => onOriginLocationChange(event.target.value)}
+                    disabled={isLoading || isSubmitting}
+                  >
+                    <option value="">Semua lokasi</option>
+                    {locations
+                      .filter((location) => String(location.id) !== String(destinationId))
+                      .map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {getLocationLabel(location)}
+                        </option>
+                      ))}
+                  </select>
+                  <small>Filter lokasi box dibuat. Boleh dikosongkan.</small>
+                </label>
 
-              <div className={boxStyles.manualPickupChooserHeader}>
-                <div>
-                  <h3>{pickupEntryMode === "available" ? "Pilih Box Tersedia" : "Box yang Dipickup"}</h3>
-                  <p>
-                    {pickupEntryMode === "available"
-                      ? `${pickupBoxes.length} box siap dipilih`
-                      : "Masukkan kode box secara manual"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPickupEntryMode((current) => (current === "available" ? "manual" : "available"));
-                    setManualCode("");
-                  }}
-                  disabled={isLoading || isSubmitting}
-                >
-                  {pickupEntryMode === "available" ? "Masukkan Kode Manual" : "Pilih Box Tersedia"}
-                </button>
+                <label className={boxStyles.manualDestinationField}>
+                  <span className={boxStyles.manualFieldLabel}>
+                    TUJUAN TRIP <em className={boxStyles.manualRequiredBadge}>WAJIB</em>
+                  </span>
+                  <select
+                    value={destinationId}
+                    onChange={(event) => onDestinationChange(event.target.value)}
+                    disabled={isLoading || isSubmitting}
+                    required
+                  >
+                    <option value="">Pilih lokasi tujuan</option>
+                    {locations
+                      .filter((location) => String(location.id) !== String(originLocationId))
+                      .map((location) => (
+                        <option key={location.id} value={location.id}>
+                          {getLocationLabel(location)}
+                        </option>
+                      ))}
+                  </select>
+                  <small>Menentukan tujuan perjalanan dan box tanpa tujuan.</small>
+                </label>
               </div>
 
-              {pickupEntryMode === "available" ? (
-                <div className={boxStyles.manualBoxGrid}>
-                  {isLoading && (
-                    <div className={boxStyles.manualFlowState}>
-                      <Loader2 size={22} className="spin" /> Memuat box tersedia...
-                    </div>
-                  )}
-                  {!isLoading && pickupBoxes.map((box) => (
-                    <button
-                      key={box.id}
-                      type="button"
-                      className={boxStyles.manualBoxOption}
-                      disabled={!destinationId || isSubmitting}
-                      onClick={() => onSelectPickupBox(box)}
-                    >
-                      <span><Box size={28} /></span>
-                      <strong>{box.name || box.code}</strong>
-                      <small>{box.code} · {getKnownBoxShipmentCount(box) ?? "?"} kiriman</small>
-                    </button>
-                  ))}
-                  {!isLoading && pickupBoxes.length === 0 && (
-                    <div className={boxStyles.manualFlowState}>
-                      {destinationId ? "Belum ada box yang tersedia." : "Pilih tujuan untuk melihat box tersedia."}
-                    </div>
-                  )}
+              {!destinationId ? (
+                <div className={boxStyles.manualPickupPrerequisite}>
+                  <span><MapPin size={21} /></span>
+                  <div>
+                    <strong>Pilih tujuan trip terlebih dahulu</strong>
+                    <small>Daftar box yang sesuai akan muncul setelah tujuan dipilih.</small>
+                  </div>
                 </div>
               ) : (
-                <form className={boxStyles.manualCodeForm} onSubmit={handleManualSubmit}>
-                  <label>
-                    <span>INPUT KODE BOX</span>
-                    <input
-                      type="text"
-                      value={manualCode}
-                      onChange={(event) => setManualCode(event.target.value.toUpperCase())}
-                      placeholder="Contoh: BOX-260824-STL-001"
+                <>
+                  <div className={boxStyles.manualPickupChooserHeader}>
+                    <div>
+                      <h3>{pickupEntryMode === "available" ? "Pilih Box Tersedia" : "Box yang Dipickup"}</h3>
+                      <p>
+                        {pickupEntryMode === "available"
+                          ? `${pickupBoxes.length} box sesuai rute`
+                          : "Masukkan kode box secara manual"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickupEntryMode((current) => (current === "available" ? "manual" : "available"));
+                        setManualCode("");
+                      }}
                       disabled={isLoading || isSubmitting}
-                    />
-                  </label>
-                  <small>Box tersedia: {pickupBoxes.length}</small>
-                  <button
-                    type="submit"
-                    className={boxStyles.manualFlowPrimaryButton}
-                    disabled={!destinationId || !manualCode.trim() || isLoading || isSubmitting}
-                  >
-                    {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
-                    Pickup Sekarang
-                  </button>
-                </form>
+                    >
+                      {pickupEntryMode === "available" ? "Masukkan Kode Manual" : "Pilih Box Tersedia"}
+                    </button>
+                  </div>
+
+                  {pickupEntryMode === "available" ? (
+                    <div className={`${boxStyles.manualBoxGrid} ${boxStyles.manualPickupBoxGrid}`}>
+                      {isLoading && (
+                        <div className={boxStyles.manualFlowState}>
+                          <Loader2 size={22} className="spin" /> Memuat box tersedia...
+                        </div>
+                      )}
+                      {!isLoading && pickupBoxes.map((box) => {
+                        const boxDestination = getBoxDestination(box);
+
+                        return (
+                          <button
+                            key={box.id}
+                            type="button"
+                            className={`${boxStyles.manualBoxOption} ${boxStyles.manualPickupBoxOption}`}
+                            disabled={isSubmitting}
+                            onClick={() => onSelectPickupBox(box)}
+                          >
+                            <span className={boxStyles.manualPickupBoxIcon}><Box size={23} /></span>
+                            <span className={boxStyles.manualPickupBoxContent}>
+                              <strong>{box.name || box.code}</strong>
+                              <small>{box.code} · {getKnownBoxShipmentCount(box) ?? "?"} kiriman</small>
+                              <span className={boxStyles.manualPickupBoxDestination}>
+                                <MapPin size={15} />
+                                <span>
+                                  Tujuan box: <strong>{boxDestination
+                                    ? getLocationLabel(boxDestination)
+                                    : "Belum ada tujuan"}</strong>
+                                </span>
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                      {!isLoading && pickupBoxes.length === 0 && (
+                        <div className={boxStyles.manualFlowState}>
+                          Belum ada box yang sesuai dengan tujuan dan filter lokasi ini.
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <form className={boxStyles.manualCodeForm} onSubmit={handleManualSubmit}>
+                      <label>
+                        <span>INPUT KODE BOX</span>
+                        <input
+                          type="text"
+                          value={manualCode}
+                          onChange={(event) => setManualCode(event.target.value.toUpperCase())}
+                          placeholder="Contoh: BOX-260824-STL-001"
+                          disabled={isLoading || isSubmitting}
+                        />
+                      </label>
+                      <small>Box sesuai filter: {pickupBoxes.length}</small>
+                      <button
+                        type="submit"
+                        className={boxStyles.manualFlowPrimaryButton}
+                        disabled={!manualCode.trim() || isLoading || isSubmitting}
+                      >
+                        {isLoading ? <Loader2 size={16} className="spin" /> : <PackageCheck size={16} />}
+                        Pickup Sekarang
+                      </button>
+                    </form>
+                  )}
+                </>
               )}
 
               {errorMessage && <div className={boxStyles.manualFlowError}>{errorMessage}</div>}
@@ -1297,6 +1401,7 @@ export default function DriverDashboardPage() {
   const [manualFlowTab, setManualFlowTab] = useState("pickup");
   const [manualLocations, setManualLocations] = useState([]);
   const [manualPickupPool, setManualPickupPool] = useState([]);
+  const [manualOriginLocationId, setManualOriginLocationId] = useState("");
   const [manualDestinationId, setManualDestinationId] = useState("");
   const [manualPickupSelection, setManualPickupSelection] = useState(null);
   const [manualSelectedShipmentIds, setManualSelectedShipmentIds] = useState([]);
@@ -1304,7 +1409,11 @@ export default function DriverDashboardPage() {
   const [isManualFlowLoading, setIsManualFlowLoading] = useState(false);
   const [isManualFlowSubmitting, setIsManualFlowSubmitting] = useState(false);
   const [manualFlowError, setManualFlowError] = useState("");
+  const [proofPreview, setProofPreview] = useState(null);
+  const [proofLoadingTripId, setProofLoadingTripId] = useState(null);
+  const [isPublicTrackingModalOpen, setIsPublicTrackingModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const manualPickupRequestIdRef = useRef(0);
 
   const showToast = useCallback((payload) => {
     setToast(payload);
@@ -1382,10 +1491,12 @@ export default function DriverDashboardPage() {
   );
 
   const carryingTrips = useMemo(
-    () => activeTrips.filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status)),
+    () =>
+      activeTrips
+        .filter((trip) => CARRYING_TRIP_STATUSES.includes(trip.status))
+        .sort((a, b) => getTripDepartureTime(a) - getTripDepartureTime(b)),
     [activeTrips],
   );
-  const featuredCarryingTrip = carryingTrips[0] || null;
 
   const completedTrips = useMemo(
     () => trips.filter((trip) => trip.status === "completed"),
@@ -1437,15 +1548,7 @@ export default function DriverDashboardPage() {
     () => carryingTrips.filter((trip) => trip.status === "departed"),
     [carryingTrips],
   );
-  const manualPickupBoxes = useMemo(
-    () =>
-      manualDestinationId
-        ? manualPickupPool.filter(
-            (box) => String(getBoxOriginLocationId(box)) !== String(manualDestinationId),
-          )
-        : [],
-    [manualDestinationId, manualPickupPool],
-  );
+  const manualPickupBoxes = manualDestinationId ? manualPickupPool : [];
   const dateRangeLabel =
     dateFrom || dateTo ? `${formatRangeDate(dateFrom)} - ${formatRangeDate(dateTo)}` : "Semua tanggal";
 
@@ -1459,49 +1562,108 @@ export default function DriverDashboardPage() {
     setManualFlowError("");
 
     try {
-      const [locationsResponse, boxesResponse] = await Promise.all([
-        axiosInstance.get("/locations/search", { params: { q: "" } }),
-        axiosInstance.get("/boxes", { params: { page: 1, limit: PAGE_LIMIT } }),
-      ]);
-      const locations = resolveRows(locationsResponse);
-      const boxes = resolveRows(boxesResponse);
-      const readyBoxes = await Promise.all(
-        boxes.map(async (box) => {
-          const status = String(box.status || "").toLowerCase();
-          const assigned = Boolean(box.driverTrip || box.driver_trip || box.driver_trip_id || box.driverTripId);
-          const knownShipmentCount = getKnownBoxShipmentCount(box);
+      const locationsResponse = await axiosInstance.get("/locations/search", { params: { q: "" } });
+      const locations = resolveRows(locationsResponse)
+        .filter((location) => location.is_active !== false)
+        .sort((a, b) => getLocationLabel(a).localeCompare(getLocationLabel(b), "id"));
 
-          if (assigned || knownShipmentCount === 0 || !["open", "locked"].includes(status)) return null;
-          if (status === "locked") return box;
-
-          let flowType = String(box.location?.location_flow_type || "").toLowerCase();
-          const originLocationId = getBoxOriginLocationId(box);
-          if (!flowType && originLocationId) {
-            try {
-              const flowResponse = await axiosInstance.get(`/locations/check-flow/${originLocationId}`);
-              flowType = String(resolveData(flowResponse) || "").toLowerCase();
-            } catch {
-              return null;
-            }
-          }
-
-          return flowType === "pic_less" ? box : null;
-        }),
-      );
-
-      setManualLocations(locations.filter((location) => location.is_active !== false));
-      setManualPickupPool(readyBoxes.filter(Boolean));
+      setManualLocations(locations);
+      setManualPickupPool([]);
     } catch (error) {
       setManualLocations([]);
       setManualPickupPool([]);
-      setManualFlowError(error?.response?.data?.message || error?.message || "Data pickup manual gagal dimuat.");
+      setManualFlowError(error?.response?.data?.message || error?.message || "Daftar lokasi gagal dimuat.");
     } finally {
       setIsManualFlowLoading(false);
     }
   }, []);
 
+  const fetchManualPickupOptions = useCallback(async ({ destinationId, originLocationId = "" }) => {
+    const requestId = manualPickupRequestIdRef.current + 1;
+    manualPickupRequestIdRef.current = requestId;
+
+    if (!destinationId) {
+      setManualPickupPool([]);
+      setIsManualFlowLoading(false);
+      return;
+    }
+
+    setIsManualFlowLoading(true);
+    setManualFlowError("");
+
+    try {
+      const getPage = (page) =>
+        axiosInstance.get("/boxes/manual-pickup-options", {
+          params: {
+            destination_location_id: destinationId,
+            ...(originLocationId ? { origin_location_id: originLocationId } : {}),
+            page,
+            limit: PAGE_LIMIT,
+          },
+        });
+      const firstResponse = await getPage(1);
+      const firstData = resolveData(firstResponse);
+      const totalPage = Math.max(1, Number(firstData?.pagination?.totalPage) || 1);
+      const remainingResponses = totalPage > 1
+        ? await Promise.all(
+            Array.from({ length: totalPage - 1 }, (_, index) => getPage(index + 2)),
+          )
+        : [];
+      const boxes = [firstResponse, ...remainingResponses].flatMap(resolveRows);
+
+      if (requestId === manualPickupRequestIdRef.current) {
+        setManualPickupPool(boxes);
+      }
+    } catch (error) {
+      if (requestId === manualPickupRequestIdRef.current) {
+        setManualPickupPool([]);
+        setManualFlowError(
+          error?.response?.data?.message || error?.message || "Box untuk pickup manual gagal dimuat.",
+        );
+      }
+    } finally {
+      if (requestId === manualPickupRequestIdRef.current) {
+        setIsManualFlowLoading(false);
+      }
+    }
+  }, []);
+
+  function handleManualOriginChange(locationId) {
+    setManualOriginLocationId(locationId);
+    setManualPickupSelection(null);
+    setManualSelectedShipmentIds([]);
+    setManualFlowError("");
+
+    if (locationId && String(locationId) === String(manualDestinationId)) {
+      setManualDestinationId("");
+      manualPickupRequestIdRef.current += 1;
+      setManualPickupPool([]);
+      return;
+    }
+
+    fetchManualPickupOptions({
+      destinationId: manualDestinationId,
+      originLocationId: locationId,
+    });
+  }
+
+  function handleManualDestinationChange(locationId) {
+    setManualDestinationId(locationId);
+    setManualPickupSelection(null);
+    setManualSelectedShipmentIds([]);
+    setManualFlowError("");
+
+    fetchManualPickupOptions({
+      destinationId: locationId,
+      originLocationId: manualOriginLocationId,
+    });
+  }
+
   function resetManualFlowSelections() {
+    manualPickupRequestIdRef.current += 1;
+    setManualOriginLocationId("");
     setManualDestinationId("");
+    setManualPickupPool([]);
     setManualPickupSelection(null);
     setManualSelectedShipmentIds([]);
     setManualDeliveryTrip(null);
@@ -1758,6 +1920,39 @@ export default function DriverDashboardPage() {
     navigate(`/driver/box/${trip.box?.id || trip.box_id}?tripId=${trip.id}`);
   }
 
+  async function handleViewArrivalProof(trip) {
+    if (!trip?.id || proofLoadingTripId) return;
+
+    setProofLoadingTripId(trip.id);
+    try {
+      const response = await axiosInstance.get(`/driver-trips/${trip.id}/arrival-proof`);
+      const proof = response?.data?.data ?? response?.data ?? null;
+      const proofUrl = resolveAssetUrl(proof?.file_url);
+
+      if (!proofUrl) {
+        showToast({
+          type: "error",
+          title: "Bukti foto belum tersedia",
+          message: "Trip ini belum memiliki bukti foto sampai.",
+        });
+        return;
+      }
+
+      setProofPreview({
+        src: proofUrl,
+        alt: `Bukti foto ${trip.box?.code || trip.code || "trip"}`,
+      });
+    } catch (error) {
+      showToast({
+        type: "error",
+        title: "Gagal mengambil bukti foto",
+        message: error?.response?.data?.message || error?.message || "Silakan coba lagi.",
+      });
+    } finally {
+      setProofLoadingTripId(null);
+    }
+  }
+
   async function handleCompleteArrivedTrip(trip) {
     if (!trip?.id || busyTripId) return;
 
@@ -1845,6 +2040,7 @@ export default function DriverDashboardPage() {
 
   function renderCompletedTripCard(trip) {
     const shipments = shipmentsByTrip[trip.id] || [];
+    const isProofLoading = proofLoadingTripId === trip.id;
 
     return (
       <BoxCard
@@ -1853,6 +2049,18 @@ export default function DriverDashboardPage() {
         onClick={() => handleViewBox(trip)}
         showViewShipmentAction
         onViewShipments={() => handleViewAssignedShipments(trip)}
+        stackQuickActions
+        additionalActions={[
+          {
+            key: "view-proof",
+            label: "Lihat Bukti Foto",
+            loadingLabel: "Memuat Foto...",
+            icon: isProofLoading ? Loader2 : Images,
+            loading: isProofLoading,
+            disabled: Boolean(proofLoadingTripId),
+            onClick: () => handleViewArrivalProof(trip),
+          },
+        ]}
       />
     );
   }
@@ -1867,7 +2075,7 @@ export default function DriverDashboardPage() {
         </div>
 
         <main>
-          <header className={boxStyles.pageHeader}>
+          <header className={`${boxStyles.pageHeader} ${boxStyles.trackingPageHeader}`}>
             <div>
               <h1>Dashboard</h1>
               <div className={`${boxStyles.pageLocation} ${boxStyles.driverPageLocation}`}>
@@ -1875,6 +2083,10 @@ export default function DriverDashboardPage() {
                 <span>{driverLocationName}</span>
               </div>
             </div>
+
+            <PublicTrackingButton
+              onClick={() => setIsPublicTrackingModalOpen(true)}
+            />
           </header>
 
           <div className={boxStyles.driverDashboardContent}>
@@ -1900,15 +2112,20 @@ export default function DriverDashboardPage() {
                 />
               </div>
 
-              {featuredCarryingTrip && (
-                <ActiveDriverTripCard
-                  trip={featuredCarryingTrip}
-                  shipments={shipmentsByTrip[featuredCarryingTrip.id] || []}
-                  isBusy={busyTripId === featuredCarryingTrip.id}
-                  onViewShipments={handleViewAssignedShipments}
-                  onArrive={(trip) => openManualFlow("delivery", trip)}
-                  onConfirmDelivery={handleCompleteArrivedTrip}
-                />
+              {carryingTrips.length > 0 && (
+                <div className={boxStyles.driverActiveTripStack}>
+                  {carryingTrips.map((trip) => (
+                    <ActiveDriverTripCard
+                      key={trip.id}
+                      trip={trip}
+                      shipments={shipmentsByTrip[trip.id] || []}
+                      isBusy={busyTripId === trip.id}
+                      onViewShipments={handleViewAssignedShipments}
+                      onArrive={(selectedTrip) => openManualFlow("delivery", selectedTrip)}
+                      onConfirmDelivery={handleCompleteArrivedTrip}
+                    />
+                  ))}
+                </div>
               )}
 
               <div className={boxStyles.locationToolbar}>
@@ -2021,13 +2238,10 @@ export default function DriverDashboardPage() {
             activeTab={manualFlowTab}
             onTabChange={handleManualFlowTabChange}
             locations={manualLocations}
+            originLocationId={manualOriginLocationId}
+            onOriginLocationChange={handleManualOriginChange}
             destinationId={manualDestinationId}
-            onDestinationChange={(locationId) => {
-              setManualDestinationId(locationId);
-              setManualPickupSelection(null);
-              setManualSelectedShipmentIds([]);
-              setManualFlowError("");
-            }}
+            onDestinationChange={handleManualDestinationChange}
             pickupBoxes={manualPickupBoxes}
             pickupSelection={manualPickupSelection}
             selectedShipmentIds={manualSelectedShipmentIds}
@@ -2118,7 +2332,21 @@ export default function DriverDashboardPage() {
           onSubmit={handleSubmitCancellation}
         />
 
+        {isPublicTrackingModalOpen && (
+          <PublicTrackingSearchModal
+            onClose={() => setIsPublicTrackingModalOpen(false)}
+          />
+        )}
+
         <Toast toast={toast} onClose={() => setToast(null)} />
+
+        {proofPreview && (
+          <ProofImageModal
+            src={proofPreview.src}
+            alt={proofPreview.alt}
+            onClose={() => setProofPreview(null)}
+          />
+        )}
       </div>
     </MainLayout>
   );

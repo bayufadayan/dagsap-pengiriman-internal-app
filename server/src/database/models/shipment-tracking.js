@@ -1,5 +1,6 @@
 'use strict';
 import { Model } from 'sequelize';
+
 import { SHIPMENT_TRACKING_EVENT_TYPE } from '#constants/enums.constants';
 
 export default (sequelize, DataTypes) => {

@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+
 import { AppError } from '#errors/app.error';
 
 export const authenticate = (req, res, next) => {

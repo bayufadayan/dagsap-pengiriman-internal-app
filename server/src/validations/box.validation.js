@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { BOXES_STATUS } from '#constants/enums.constants';
 
 const optionalUuidSchema = (message = 'ID tidak valid') =>
@@ -29,10 +30,16 @@ const nullableBoxNameSchema = z.preprocess((value) => {
   return String(value).trim();
 }, z.string().min(1, 'Nama box tidak boleh kosong').max(120, 'Nama box maksimal 120 karakter').nullable().optional());
 
-const nullableDateTimeSchema = z.preprocess((value) => {
-  if (value === '' || value === null) return null;
-  return value;
-}, z.union([z.string().min(1), z.date()]).nullable().optional());
+const nullableDateTimeSchema = z.preprocess(
+  (value) => {
+    if (value === '' || value === null) return null;
+    return value;
+  },
+  z
+    .union([z.string().min(1), z.date()])
+    .nullable()
+    .optional()
+);
 
 const dateOnlySchema = z
   .string()
@@ -84,6 +91,14 @@ export const boxQuerySchema = z.object({
   ...paginationSchema,
 });
 
+export const manualPickupOptionsQuerySchema = z.object({
+  destination_location_id: z.string().uuid('ID lokasi tujuan tidak valid'),
+  origin_location_id: optionalUuidSchema('ID lokasi asal tidak valid'),
+  q: z.string().trim().optional().default(''),
+  page: paginationSchema.page,
+  limit: paginationSchema.limit.default(20),
+});
+
 export const createBoxSchema = z.object({
   location_id: z.string().uuid('ID lokasi tidak valid'),
   destination_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),
@@ -96,7 +111,12 @@ export const scanShipmentToBoxSchema = z
   .object({
     shipment_id: optionalUuidSchema('ID shipment tidak valid'),
     shipment_code: optionalStringSchema.pipe(
-      z.string().trim().min(2, 'Kode shipment minimal 2 karakter').max(80).optional()
+      z
+        .string()
+        .trim()
+        .min(2, 'Kode shipment minimal 2 karakter')
+        .max(80)
+        .optional()
     ),
     notes: nullableStringSchema,
   })
@@ -116,7 +136,12 @@ export const assignDriverSchema = z.object({
 });
 
 export const updateBoxSchema = z.object({
-  code: z.string().trim().min(2, 'Kode box minimal 2 karakter').max(80).optional(),
+  code: z
+    .string()
+    .trim()
+    .min(2, 'Kode box minimal 2 karakter')
+    .max(80)
+    .optional(),
   name: nullableBoxNameSchema,
   location_id: optionalUuidSchema('ID lokasi tidak valid'),
   destination_location_id: optionalUuidSchema('ID lokasi tujuan tidak valid'),

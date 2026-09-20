@@ -1,6 +1,5 @@
 import { Op } from 'sequelize';
-import db from '#database/models/index';
-import { AppError } from '#errors/app.error';
+
 import {
   COMPLAINT_STATUS,
   NOTIFICATION_LOG_TYPE,
@@ -8,6 +7,8 @@ import {
   SHIPMENT_STATUS,
   SHIPMENT_TRACKING_EVENT_TYPE,
 } from '#constants/enums.constants';
+import db from '#database/models/index';
+import { AppError } from '#errors/app.error';
 
 const cleanPayload = (payload = {}) => {
   return Object.fromEntries(

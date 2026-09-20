@@ -202,11 +202,19 @@
 }
 
 .auth-mobile-wrapper {
+    position: relative;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     padding: 24px 0;
+}
+
+.auth-mobile-top-action {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 3;
 }
 
 .auth-mobile-card {
