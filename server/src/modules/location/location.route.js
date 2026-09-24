@@ -2,8 +2,8 @@
 // - create new location ✅
 // - get location ✅
 // - get by id ✅
-// - update by id
-// - delete by id
+// - update by id ✅
+// - delete by id ✅
 
 // another service:
 // - get currentPIC location
