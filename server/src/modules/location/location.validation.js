@@ -15,6 +15,41 @@ const booleanQuerySchema = z.preprocess((value) => {
 }, z.boolean());
 
 // MAIN SCHEMA
+export const createLocationBodySchema = z.object({
+  name: z
+    .string({ required_error: 'Nama lokasi wajib diisi' })
+    .trim()
+    .min(1, 'Nama lokasi tidak boleh kosong')
+    .max(150, 'Nama lokasi maksimal 150 karakter'),
+
+  code: z
+    .string()
+    .trim()
+    .max(50, 'Kode lokasi maksimal 50 karakter')
+    .optional(),
+
+  type: z.enum(Object.values(LOCATION_TYPE)).default(LOCATION_TYPE.OFFICE),
+
+  operation_mode: z
+    .enum(Object.values(OPERATION_MODE))
+    .default(OPERATION_MODE.STANDARD),
+
+  pickup_method: z
+    .enum(Object.values(PICKUP_METHOD))
+    .default(PICKUP_METHOD.DRIVER_SELF_SERVICE),
+
+  address: z.string().trim().nullable().optional(),
+
+  phone: z
+    .string()
+    .trim()
+    .max(30, 'Nomor telepon maksimal 30 karakter')
+    .nullable()
+    .optional(),
+
+  is_active: z.boolean().default(true),
+});
+
 export const getLocationsQuerySchema = z.object({
   q: z.string().trim().max(100).default(''),
 
@@ -52,3 +87,24 @@ export const getLocationsQuerySchema = z.object({
 export const getLocationByIdParamsSchema = z.object({
   id: z.string().trim().length(21, 'ID lokasi tidak valid'),
 });
+
+export const updateLocationBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).optional(),
+    code: z.string().trim().min(1).max(50).optional(),
+
+    type: z.enum(Object.values(LOCATION_TYPE)).optional(),
+
+    operation_mode: z.enum(Object.values(OPERATION_MODE)).optional(),
+
+    pickup_method: z.enum(Object.values(PICKUP_METHOD)).optional(),
+
+    address: z.string().trim().nullable().optional(),
+
+    phone: z.string().trim().max(30).nullable().optional(),
+
+    is_active: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Minimal satu field harus diubah',
+  });

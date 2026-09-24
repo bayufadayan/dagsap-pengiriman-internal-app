@@ -85,6 +85,47 @@ export const getLocationByIdService = async (id) => {
   return location;
 };
 
+export const updateLocationService = async (id, payload) => {
+  const location = await locationRepository.findById(id);
+
+  if (!location) {
+    throw new AppError('Lokasi tidak ditemukan', 404);
+  }
+
+  if (payload.code !== undefined) {
+    const existingLocation = await locationRepository.findByCode(payload.code);
+
+    if (existingLocation && existingLocation.id !== id) {
+      throw new AppError('Kode lokasi sudah digunakan', 409);
+    }
+  }
+
+  const updatedLocation = await locationRepository.updateById(id, {
+    name: payload.name,
+    code: payload.code,
+    type: payload.type,
+    operationMode: payload.operation_mode,
+    pickupMethod: payload.pickup_method,
+    address: payload.address,
+    phone: payload.phone,
+    isActive: payload.is_active,
+  });
+
+  return updatedLocation;
+};
+
+export const deleteLocationService = async (id) => {
+  const location = await locationRepository.findById(id);
+
+  if (!location) {
+    throw new AppError('Lokasi tidak ditemukan', 404);
+  }
+
+  await locationRepository.deleteById(id);
+
+  return true;
+};
+
 // ==========================================
 // Business Operations / Domain Logic
 // ==========================================

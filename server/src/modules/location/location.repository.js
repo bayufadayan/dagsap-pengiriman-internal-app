@@ -118,3 +118,58 @@ export const findAndCount = async ({
     offset,
   });
 };
+
+export const updateById = async (
+  id,
+  { name, code, type, operationMode, pickupMethod, address, phone, isActive }
+) => {
+  const updateData = {};
+
+  if (name !== undefined) {
+    updateData.name = name;
+  }
+
+  if (code !== undefined) {
+    updateData.code = code;
+  }
+
+  if (type !== undefined) {
+    updateData.type = type;
+  }
+
+  if (operationMode !== undefined) {
+    updateData.operation_mode = operationMode;
+  }
+
+  if (pickupMethod !== undefined) {
+    updateData.pickup_method = pickupMethod;
+  }
+
+  if (address !== undefined) {
+    updateData.address = address;
+  }
+
+  if (phone !== undefined) {
+    updateData.phone = phone;
+  }
+
+  if (isActive !== undefined) {
+    updateData.is_active = isActive;
+  }
+
+  await Location.update(updateData, {
+    where: {
+      id,
+    },
+  });
+
+  return findById(id);
+};
+
+export const deleteById = async (id) => {
+  return Location.destroy({
+    where: {
+      id,
+    },
+  });
+};

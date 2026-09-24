@@ -1,7 +1,7 @@
 // base service (CRUD):
 // - create new location ✅
 // - get location ✅
-// - get by id
+// - get by id ✅
 // - update by id
 // - delete by id
 
@@ -15,34 +15,60 @@ import express from 'express';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 import {
+  validateBody,
   validateParams,
   validateQuery,
 } from '#shared/middlewares/validation.middleware';
 
 import {
+  createLocationController,
+  deleteLocationController,
   getLocationByIdController,
   getLocationsController,
+  updateLocationController,
 } from './location.controller.js';
 import {
+  createLocationBodySchema,
   getLocationByIdParamsSchema,
   getLocationsQuerySchema,
+  updateLocationBodySchema,
 } from './location.validation.js';
 
 const router = express.Router();
 
 router.use(authenticate);
+router.post(
+  '/',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateBody(createLocationBodySchema),
+  createLocationController
+);
 router.get(
   '/',
   authorize([ROLE.SUPER_ADMIN]),
   validateQuery(getLocationsQuerySchema),
   getLocationsController
 );
-
 router.get(
   '/:id',
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getLocationByIdParamsSchema),
   getLocationByIdController
+);
+
+router.patch(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getLocationByIdParamsSchema),
+  validateBody(updateLocationBodySchema),
+  updateLocationController
+);
+
+router.delete(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getLocationByIdParamsSchema),
+  deleteLocationController
 );
 
 export default router;
