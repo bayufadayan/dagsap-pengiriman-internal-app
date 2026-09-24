@@ -10,6 +10,7 @@ import { corsOptions } from '#config/cors.config';
 import sequelize from '#config/db.config';
 import logger from '#config/logger.config';
 import authRoutes from '#modules/auth/auth.route';
+import locationRoutes from '#modules/location/location.route';
 import {
   errorHandler,
   notFoundHandler,
@@ -74,6 +75,7 @@ app.get('/ping', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/locations', locationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

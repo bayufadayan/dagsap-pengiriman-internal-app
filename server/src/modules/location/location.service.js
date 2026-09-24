@@ -2,8 +2,8 @@
 // Base Service (CRUD)
 // ==========================================
 
-import { AppError } from '#shared/errors/app.error';
 import * as locationRepository from '#modules/location/location.repository';
+import { AppError } from '#shared/errors/app.error';
 
 export const createLocationService = async ({
   name,
@@ -53,6 +53,26 @@ export const createLocationService = async ({
   });
 
   return newLocation;
+};
+
+export const getLocationsService = async ({ page, limit, ...filters }) => {
+  const offset = (page - 1) * limit;
+
+  const { rows, count } = await locationRepository.findAndCount({
+    ...filters,
+    limit,
+    offset,
+  });
+
+  return {
+    rows,
+    pagination: {
+      page,
+      limit,
+      totalData: count,
+      totalPage: Math.ceil(count / limit),
+    },
+  };
 };
 
 // ==========================================
