@@ -1,6 +1,6 @@
 // base service (CRUD):
-// - create new location
-// - get location
+// - create new location ✅
+// - get location ✅
 // - get by id
 // - update by id
 // - delete by id
@@ -14,19 +14,35 @@ import express from 'express';
 
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
-import { validateQuery } from '#shared/middlewares/validation.middleware';
+import {
+  validateParams,
+  validateQuery,
+} from '#shared/middlewares/validation.middleware';
 
-import { getLocationsController } from './location.controller.js';
-import { getLocationsQuerySchema } from './location.validation.js';
+import {
+  getLocationByIdController,
+  getLocationsController,
+} from './location.controller.js';
+import {
+  getLocationByIdParamsSchema,
+  getLocationsQuerySchema,
+} from './location.validation.js';
 
 const router = express.Router();
 
+router.use(authenticate);
 router.get(
   '/',
-  authenticate,
   authorize([ROLE.SUPER_ADMIN]),
   validateQuery(getLocationsQuerySchema),
   getLocationsController
+);
+
+router.get(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getLocationByIdParamsSchema),
+  getLocationByIdController
 );
 
 export default router;

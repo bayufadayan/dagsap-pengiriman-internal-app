@@ -48,3 +48,7 @@ export const getLocationsQuerySchema = z.object({
     .transform((value) => value.toUpperCase())
     .default('DESC'),
 });
+
+export const getLocationByIdParamsSchema = z.object({
+  id: z.string().trim().length(21, 'ID lokasi tidak valid'),
+});

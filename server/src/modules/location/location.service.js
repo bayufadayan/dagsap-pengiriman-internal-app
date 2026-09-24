@@ -75,6 +75,16 @@ export const getLocationsService = async ({ page, limit, ...filters }) => {
   };
 };
 
+export const getLocationByIdService = async (id) => {
+  const location = await locationRepository.findById(id);
+
+  if (!location) {
+    throw new AppError('Lokasi tidak ditemukan', 404);
+  }
+
+  return location;
+};
+
 // ==========================================
 // Business Operations / Domain Logic
 // ==========================================

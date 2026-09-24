@@ -11,3 +11,17 @@ export const validateQuery = (schema) => {
     return next();
   };
 };
+
+export const validateParams = (schema) => {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.params);
+
+    if (!result.success) {
+      return next(result.error);
+    }
+
+    req.validatedParams = result.data;
+
+    return next();
+  };
+};
