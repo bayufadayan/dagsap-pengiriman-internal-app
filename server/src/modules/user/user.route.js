@@ -1,6 +1,7 @@
 // base service (CRUD):
 // - get all user ✅
-// - get by id
+// - get by id ✅
+// - create new user
 // - update by id
 // - delete by id
 
@@ -14,17 +15,23 @@ import express from 'express';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 import {
+  validateBody,
   validateParams,
   validateQuery,
 } from '#shared/middlewares/validation.middleware';
 
 import {
+  createUserController,
+  deleteUserController,
   getUserByIdController,
   getUsersController,
+  updateUserController,
 } from './user.controller.js';
 import {
+  createUserBodySchema,
   getUserByIdParamsSchema,
   getUsersQuerySchema,
+  updateUserBodySchema,
 } from './user.validation.js';
 
 const router = express.Router();
@@ -42,4 +49,24 @@ router.get(
   validateParams(getUserByIdParamsSchema),
   getUserByIdController
 );
+router.post(
+  '/',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateBody(createUserBodySchema),
+  createUserController
+);
+router.patch(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getUserByIdParamsSchema),
+  validateBody(updateUserBodySchema),
+  updateUserController
+);
+router.delete(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getUserByIdParamsSchema),
+  deleteUserController
+);
+
 export default router;

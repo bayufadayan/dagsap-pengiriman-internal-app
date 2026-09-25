@@ -227,3 +227,77 @@ export const findDetailById = async (id) => {
 
   return user;
 };
+
+export const findByEmployeeId = async (employeeId) => {
+  const user = await User.findOne({
+    where: {
+      employee_id: employeeId,
+    },
+  });
+
+  return user;
+};
+
+export const updateById = async (
+  id,
+  {
+    employeeId,
+    name,
+    email,
+    role,
+    phone,
+    position,
+    defaultLocationId,
+    isActive,
+  }
+) => {
+  const updateData = {};
+
+  if (employeeId !== undefined) {
+    updateData.employee_id = employeeId;
+  }
+
+  if (name !== undefined) {
+    updateData.name = name;
+  }
+
+  if (email !== undefined) {
+    updateData.email = email;
+  }
+
+  if (role !== undefined) {
+    updateData.role = role;
+  }
+
+  if (phone !== undefined) {
+    updateData.phone = phone;
+  }
+
+  if (position !== undefined) {
+    updateData.position = position;
+  }
+
+  if (defaultLocationId !== undefined) {
+    updateData.default_location_id = defaultLocationId;
+  }
+
+  if (isActive !== undefined) {
+    updateData.is_active = isActive;
+  }
+
+  await User.update(updateData, {
+    where: {
+      id,
+    },
+  });
+
+  return findDetailById(id);
+};
+
+export const deleteById = async (id) => {
+  return User.destroy({
+    where: {
+      id,
+    },
+  });
+};
