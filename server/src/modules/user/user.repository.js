@@ -1,7 +1,10 @@
-import db from '#database/models/index';
 import { Op } from 'sequelize';
 
+import db from '#database/models/index';
+
 const { User } = db;
+
+// FOR AUTH 
 
 export const findByIdentifier = async (identifier) => {
   const user = await User.findOne({
@@ -105,4 +108,101 @@ export const updateResetTokenById = async (id, token, expiresAt) => {
   const isUpdateSuccess = affectedRows > 0;
 
   return isUpdateSuccess;
+};
+
+// FOR USER MANAGEMENT
+
+export const findAndCount = async ({
+  q,
+  employee_id,
+  name,
+  email,
+  role,
+  phone,
+  position,
+  default_location_id,
+  is_active,
+  sort_by,
+  sort_order,
+  limit,
+  offset,
+}) => {
+  const where = {};
+
+  if (q) {
+    where[Op.or] = [
+      { employee_id: { [Op.like]: `%${q}%` } },
+      { name: { [Op.like]: `%${q}%` } },
+      { email: { [Op.like]: `%${q}%` } },
+      { phone: { [Op.like]: `%${q}%` } },
+      { position: { [Op.like]: `%${q}%` } },
+    ];
+  }
+
+  if (employee_id) {
+    where.employee_id = {
+      [Op.like]: `%${employee_id}%`,
+    };
+  }
+
+  if (name) {
+    where.name = {
+      [Op.like]: `%${name}%`,
+    };
+  }
+
+  if (email) {
+    where.email = {
+      [Op.like]: `%${email}%`,
+    };
+  }
+
+  if (role) {
+    where.role = role;
+  }
+
+  if (phone) {
+    where.phone = {
+      [Op.like]: `%${phone}%`,
+    };
+  }
+
+  if (position) {
+    where.position = {
+      [Op.like]: `%${position}%`,
+    };
+  }
+
+  if (default_location_id) {
+    where.default_location_id = default_location_id;
+  }
+
+  if (typeof is_active === 'boolean') {
+    where.is_active = is_active;
+  }
+
+  return User.findAndCountAll({
+    where,
+
+    attributes: {
+      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+    },
+
+    include: [
+      {
+        association: 'defaultLocation',
+        attributes: ['id', 'name', 'code'],
+      },
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+      },
+    ],
+
+    distinct: true,
+
+    order: [[sort_by, sort_order]],
+    limit,
+    offset,
+  });
 };

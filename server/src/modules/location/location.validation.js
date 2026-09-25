@@ -5,14 +5,7 @@ import {
   OPERATION_MODE,
   PICKUP_METHOD,
 } from '#shared/constants/enum.constants';
-
-// HELPER SCHEMA
-const booleanQuerySchema = z.preprocess((value) => {
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-
-  return value;
-}, z.boolean());
+import { booleanQuerySchema } from '#shared/utils/validation-helper';
 
 // MAIN SCHEMA
 export const createLocationBodySchema = z.object({
