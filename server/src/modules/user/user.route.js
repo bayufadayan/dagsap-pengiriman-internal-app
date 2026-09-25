@@ -13,10 +13,19 @@ import express from 'express';
 
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
-import { validateQuery } from '#shared/middlewares/validation.middleware';
+import {
+  validateParams,
+  validateQuery,
+} from '#shared/middlewares/validation.middleware';
 
-import { getUsersController } from './user.controller.js';
-import { getUsersQuerySchema } from './user.validation.js';
+import {
+  getUserByIdController,
+  getUsersController,
+} from './user.controller.js';
+import {
+  getUserByIdParamsSchema,
+  getUsersQuerySchema,
+} from './user.validation.js';
 
 const router = express.Router();
 
@@ -27,5 +36,10 @@ router.get(
   validateQuery(getUsersQuerySchema),
   getUsersController
 );
-
+router.get(
+  '/:id',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getUserByIdParamsSchema),
+  getUserByIdController
+);
 export default router;

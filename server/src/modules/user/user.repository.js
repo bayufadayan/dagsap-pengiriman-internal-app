@@ -4,7 +4,7 @@ import db from '#database/models/index';
 
 const { User } = db;
 
-// FOR AUTH 
+// FOR AUTH
 
 export const findByIdentifier = async (identifier) => {
   const user = await User.findOne({
@@ -205,4 +205,25 @@ export const findAndCount = async ({
     limit,
     offset,
   });
+};
+
+export const findDetailById = async (id) => {
+  const user = await User.findByPk(id, {
+    attributes: {
+      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+    },
+
+    include: [
+      {
+        association: 'defaultLocation',
+        attributes: ['id', 'name', 'code'],
+      },
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+      },
+    ],
+  });
+
+  return user;
 };

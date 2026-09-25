@@ -37,3 +37,7 @@ export const getUsersQuerySchema = z.object({
     .transform((value) => value.toUpperCase())
     .default('DESC'),
 });
+
+export const getUserByIdParamsSchema = z.object({
+  id: z.string().trim().length(21, 'ID user tidak valid'),
+});
