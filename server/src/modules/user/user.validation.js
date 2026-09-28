@@ -3,6 +3,8 @@ import z from 'zod';
 import { ROLE } from '#shared/constants/enum.constants';
 import { booleanQuerySchema } from '#shared/utils/validation-helper';
 
+// BASE CRUD
+
 export const getUsersQuerySchema = z.object({
   q: z.string().trim().max(100).default(''),
 
@@ -111,3 +113,10 @@ export const updateUserBodySchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Minimal satu field harus diubah',
   });
+
+// ANOTHER
+export const updateMyNavigationModeBodySchema = z
+  .object({
+    navigation_mode: z.enum(['menu_v2609', 'menu_v2610']),
+  })
+  .strict();

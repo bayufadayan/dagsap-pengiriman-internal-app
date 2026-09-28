@@ -5,6 +5,7 @@ import {
   deleteUserService,
   getUserByIdService,
   getUsersService,
+  updateMyNavigationModeService,
   updateUserService,
 } from './user.service.js';
 
@@ -83,3 +84,18 @@ export const deleteUserController = asyncHandler(async (req, res) => {
     data: null,
   });
 });
+
+export const updateMyNavigationModeController = asyncHandler(
+  async (req, res) => {
+    const result = await updateMyNavigationModeService(
+      req.user.id,
+      req.validatedBody.navigation_mode
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tampilan menu berhasil diperbarui',
+      data: result,
+    });
+  }
+);

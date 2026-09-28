@@ -1,11 +1,7 @@
-// base service (CRUD):
-// - get all user ✅
-// - get by id ✅
-// - create new user
-// - update by id
-// - delete by id
+// base service (CRUD): ✅
 
 // another service:
+// - Patch change navigation mode
 // - get my profile
 // - search user
 // - get user by role (role default dan roles)
@@ -25,12 +21,14 @@ import {
   deleteUserController,
   getUserByIdController,
   getUsersController,
+  updateMyNavigationModeController,
   updateUserController,
 } from './user.controller.js';
 import {
   createUserBodySchema,
   getUserByIdParamsSchema,
   getUsersQuerySchema,
+  updateMyNavigationModeBodySchema,
   updateUserBodySchema,
 } from './user.validation.js';
 
@@ -67,6 +65,11 @@ router.delete(
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
   deleteUserController
+);
+router.patch(
+  '/me/navigation-mode',
+  validateBody(updateMyNavigationModeBodySchema),
+  updateMyNavigationModeController
 );
 
 export default router;

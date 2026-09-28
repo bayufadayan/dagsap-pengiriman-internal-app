@@ -301,3 +301,7 @@ export const deleteById = async (id) => {
     },
   });
 };
+
+export const updateNavigationModeById = async (id, navigationMode) => {
+  await User.update({ navigation_mode: navigationMode }, { where: { id: id } });
+};

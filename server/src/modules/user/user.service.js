@@ -166,3 +166,19 @@ export const deleteUserService = async (id) => {
 
   return true;
 };
+
+export const updateMyNavigationModeService = async (userId, navigationMode) => {
+  const user = await userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.is_active) {
+    throw new AppError('Akun tidak aktif', 403);
+  }
+
+  await userRepository.updateNavigationModeById(userId, navigationMode);
+
+  return { navigation_mode: navigationMode };
+};

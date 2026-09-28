@@ -39,10 +39,12 @@ export const buildUserInfo = (user, { roles, location, activeRole }) => ({
   email: user.email,
   employee_id: user.employee_id,
   role: activeRole,
-  roles,
+  primary_role: user.role,
+  roles: roles,
+  navigation_mode: user.navigation_mode,
   phone: user.phone,
   position: user.position,
-  location,
+  location: location,
 });
 
 export const buildAuthSession = (userInfo) => {
