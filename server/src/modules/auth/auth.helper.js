@@ -1,6 +1,7 @@
-import { generateAccessToken, generateRefreshToken } from '#shared/utils/jwt';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
+import { generateAccessToken, generateRefreshToken } from '#shared/utils/jwt';
+
 import { REFRESH_TOKEN_MAX_AGE } from './auth.constant.js';
 
 // --------- CONTROLLER HELPER ---------
