@@ -1,81 +1,58 @@
-import { motion } from "framer-motion";
+import "./LoadingPage.css";
+
 import { Mail } from "lucide-react";
-// import "@/styles/airmail.css";
 
-/**
- * LoadingPage — kerangka loading dengan motif "airmail / par avion".
- *
- * Metafora: paket/surat sedang dalam perjalanan diproses. Sebuah ikon
- * amplop bergerak sepanjang garis titik-titik rute (motif yang sama
- * dipakai di InfoLayout), sehingga loading state ini terasa seperti
- * bagian dari cerita pengiriman, bukan spinner generik.
- *
- * Props:
- * - message: teks status, default "Tunggu sebentar, sedang mengambil data..."
- */
+import dagsapLogo from "@/assets/logo-dagsap.webp";
+
 export default function LoadingPage({ message = "Tunggu sebentar, sedang mengambil data..." }) {
-  const dotCount = 6;
-
   return (
-    <div className="min-vh-100 d-flex flex-column justify-content-center align-items-center bg-white px-3">
-      <div
-        className="position-relative d-flex align-items-center"
-        style={{ width: "220px", height: "40px" }}
+    <main className="loading-page">
+      <svg
+        className="loading-page__backdrop"
+        viewBox="0 0 1440 280"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
       >
-        {/* Garis titik-titik rute */}
-        <div className="d-flex align-items-center justify-content-between w-100" aria-hidden="true">
-          {Array.from({ length: dotCount }).map((_, i) => (
-            <span
-              key={i}
-              className="rounded-circle"
-              style={{
-                width: "5px",
-                height: "5px",
-                backgroundColor: "var(--airmail-mid)",
-                opacity: 0.35,
-              }}
-            />
-          ))}
+        <path
+          d="M0 180C360 280 500 206 760 130S1190 -70 1440 35V280H0Z"
+          fill="currentColor"
+          opacity="0.06"
+        />
+        <path
+          d="M0 230C330 300 700 245 940 210S1250 140 1440 205V280H0Z"
+          fill="currentColor"
+          opacity="0.1"
+        />
+      </svg>
+
+      <header className="loading-page__brand">
+        <img
+          className="loading-page__logo"
+          src={dagsapLogo}
+          alt="Logo PT. Dagsap Endura Eatore"
+          width="4725"
+          height="3545"
+        />
+        <div className="loading-page__brand-copy">
+          <p className="loading-page__app-description">Sistem Pengiriman Internal</p>
+          <p className="loading-page__company">PT. Dagsap Endura Eatore</p>
+        </div>
+      </header>
+
+      <div className="loading-page__content">
+        <div className="loading-page__mail-route" aria-hidden="true">
+          <span className="loading-page__mail">
+            <Mail size={56} strokeWidth={1.5} />
+          </span>
         </div>
 
-        {/* Amplop yang berjalan di atas rute */}
-        <motion.div
-          className="position-absolute d-flex align-items-center justify-content-center"
-          style={{
-            top: "50%",
-            left: 0,
-            width: "32px",
-            height: "32px",
-            marginTop: "-16px",
-            borderRadius: "50%",
-            backgroundColor: "var(--airmail-white)",
-            border: "2px solid var(--airmail-ink)",
-          }}
-          animate={{
-            left: ["0%", "calc(100% - 32px)", "0%"],
-          }}
-          transition={{
-            duration: 2.4,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        >
-          <Mail size={16} strokeWidth={2.25} color="var(--airmail-ink)" />
-        </motion.div>
+        <div className="loading-page__status" role="status" aria-live="polite" aria-atomic="true">
+          <h1 className="loading-page__title">Sedang memuat</h1>
+          <p className="loading-page__message">{message}</p>
+        </div>
+        <div className="loading-page__progress" aria-hidden="true" />
       </div>
-
-      <motion.p
-        className="mt-4 body-font fw-medium text-center"
-        style={{ color: "var(--airmail-ink)" }}
-        animate={{ opacity: [0.45, 1, 0.45] }}
-        transition={{
-          duration: 1.6,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-      >
-        {message}
-      </motion.p>
-    </div>
+    </main>
   );
 }
