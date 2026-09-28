@@ -4,6 +4,7 @@ import {
   deleteUserService,
   getUserByIdService,
   getUsersService,
+  replaceUserRolesService,
   updateMyNavigationModeService,
   updateUserService,
 } from './user.service.js';
@@ -68,3 +69,16 @@ export const updateMyNavigationModeController = asyncHandler(
     });
   }
 );
+
+export const replaceUserRolesController = asyncHandler(async (req, res) => {
+  const { id } = req.validatedParams;
+  const { primary_role, roles } = req.validatedBody;
+
+  const user = await replaceUserRolesService(id, primary_role, roles);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Role user berhasil diperbarui',
+    data: user,
+  });
+});

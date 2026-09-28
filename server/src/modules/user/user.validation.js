@@ -82,3 +82,10 @@ export const updateMyNavigationModeBodySchema = z
     navigation_mode: z.enum(['menu_v2609', 'menu_v2610']),
   })
   .strict();
+
+export const replaceUserRolesBodySchema = z
+  .object({
+    primary_role: z.enum(Object.values(ROLE)),
+    roles: z.array(z.enum(Object.values(ROLE))).min(1),
+  })
+  .strict();

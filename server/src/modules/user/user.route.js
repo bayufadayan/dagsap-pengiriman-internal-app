@@ -20,12 +20,14 @@ import {
   deleteUserController,
   getUserByIdController,
   getUsersController,
+  replaceUserRolesController,
   updateMyNavigationModeController,
   updateUserController,
 } from './user.controller.js';
 import {
   getUserByIdParamsSchema,
   getUsersQuerySchema,
+  replaceUserRolesBodySchema,
   updateMyNavigationModeBodySchema,
   updateUserBodySchema,
 } from './user.validation.js';
@@ -44,6 +46,13 @@ router.get(
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
   getUserByIdController
+);
+router.put(
+  '/:id/roles',
+  authorize([ROLE.SUPER_ADMIN]),
+  validateParams(getUserByIdParamsSchema),
+  validateBody(replaceUserRolesBodySchema),
+  replaceUserRolesController
 );
 router.patch(
   '/:id',

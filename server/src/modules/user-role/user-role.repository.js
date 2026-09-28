@@ -22,3 +22,10 @@ export const create = async ({ userId, role, transaction }) => {
 
   return userRole;
 };
+
+export const deleteByUserId = async (userId, transaction) => {
+  await UserRole.destroy({
+    where: { user_id: userId },
+    transaction: transaction,
+  });
+};

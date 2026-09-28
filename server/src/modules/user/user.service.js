@@ -1,3 +1,4 @@
+import sequelize from '#config/db.config';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
@@ -124,4 +125,39 @@ export const updateMyNavigationModeService = async (userId, navigationMode) => {
   await userRepository.updateNavigationModeById(userId, navigationMode);
 
   return { navigation_mode: navigationMode };
+};
+
+export const replaceUserRolesService = async (id, primaryRole, roles) => {
+  const user = await userRepository.findById(id);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  const uniqueRoles = [];
+
+  for (const role of roles) {
+    if (!uniqueRoles.includes(role)) {
+      uniqueRoles.push(role);
+    }
+  }
+
+  if (!uniqueRoles.includes(primaryRole)) {
+    throw new AppError('primary_role harus ada di dalam roles', 400);
+  }
+
+  await sequelize.transaction(async (transaction) => {
+    await userRepository.updatePrimaryRoleById(id, primaryRole, transaction);
+    await userRoleRepository.deleteByUserId(id, transaction);
+
+    for (const role of uniqueRoles) {
+      await userRoleRepository.create({
+        userId: id,
+        role: role,
+        transaction: transaction,
+      });
+    }
+  });
+
+  return userRepository.findDetailById(id);
 };
