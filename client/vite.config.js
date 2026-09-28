@@ -27,7 +27,8 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: appName,
           short_name: appShortName,
-          description: "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
+          description:
+            "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
           start_url: "/",
           display: "standalone",
           background_color: "#F8F9FA",
