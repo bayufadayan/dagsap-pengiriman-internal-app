@@ -86,6 +86,11 @@ export default (sequelize, DataTypes) => {
         defaultValue: ROLE.USER,
         comment: 'Default role while first-time login',
       },
+      navigation_mode: {
+        type: DataTypes.ENUM('menu_v2609', 'menu_v2610'),
+        allowNull: false,
+        defaultValue: 'menu_v2609',
+      },
       phone: {
         type: DataTypes.STRING(30),
         allowNull: true,
