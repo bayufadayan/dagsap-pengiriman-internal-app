@@ -1,45 +1,69 @@
-import { Container } from "react-bootstrap";
+import "./ErrorLayout.css";
 
+import dagsapLogo from "@/assets/logo-dagsap.webp";
 import MyButton from "@/components/ui/MyButton";
 
-export default function ErrorLayout({ code, message, stampLabel, children }) {
+export default function ErrorLayout({ code, message, stampLabel, onRetry, children }) {
   return (
-    <main className="d-flex flex-column justify-content-center vh-100 px-3 bg-white">
-      <Container style={{ maxWidth: "560px" }}>
-        <div className="airmail-card p-4 p-md-5">
-          <div className="airmail-stripe airmail-stripe--top position-absolute top-0 start-0" />
+    <main className="error-layout">
+      <svg
+        className="error-layout__backdrop"
+        viewBox="0 0 1440 1000"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M1440 380V1000H760Z" fill="currentColor" opacity="0.05" />
+        <path d="M1440 700V1000H1110Z" className="error-layout__backdrop-accent" />
+      </svg>
 
-          <div className="d-flex flex-column flex-md-row align-items-center align-items-md-start gap-4 mt-3">
-            {stampLabel && (
-              <div className="postmark flex-shrink-0">
-                <span className="postmark__label">{stampLabel}</span>
-                <span className="postmark__code">{code}</span>
-              </div>
-            )}
+      <header className="error-layout__brand">
+        <img
+          className="error-layout__logo"
+          src={dagsapLogo}
+          alt="Logo PT. Dagsap Endura Eatore"
+          width="4725"
+          height="3545"
+        />
+        <div className="error-layout__brand-copy">
+          <p className="error-layout__app-description">Sistem Pengiriman Internal</p>
+          <p className="error-layout__company">PT. Dagsap Endura Eatore</p>
+        </div>
+      </header>
 
-            <div className="text-center text-md-start flex-grow-1">
-              <h1
-                className="header-font fw-bold mb-2"
-                style={{ color: "var(--airmail-ink)", fontSize: "3.5rem", lineHeight: 1 }}
-              >
-                {code}
-              </h1>
-              <p className="body-font fw-medium mb-3" style={{ color: "var(--airmail-ink)" }}>
-                {message}
-              </p>
-              {children}
+      <div className="error-layout__content">
+        <p className="error-layout__code">
+          <span className="error-layout__code-label">Kode error</span>
+          <span className="error-layout__code-value">{code}</span>
+        </p>
 
-              <MyButton
-                className="mt-4"
-                href="/"
-                style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
-              >
-                Kembali ke halaman utama
-              </MyButton>
+        <div className="error-layout__details">
+          {stampLabel && (
+            <div className="error-layout__symbol" aria-hidden="true">
+              {stampLabel}
             </div>
+          )}
+          <h1 className="error-layout__title">{message}</h1>
+          {children && <div className="error-layout__description">{children}</div>}
+
+          <div className="error-layout__actions">
+            {onRetry && (
+              <MyButton
+                className="error-layout__button error-layout__button--primary"
+                onClick={onRetry}
+              >
+                Coba lagi
+              </MyButton>
+            )}
+            <MyButton
+              className={`error-layout__button error-layout__button--${onRetry ? "secondary" : "primary"}`}
+              href="/"
+            >
+              Kembali ke halaman utama
+            </MyButton>
           </div>
         </div>
-      </Container>
+      </div>
     </main>
   );
 }

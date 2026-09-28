@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
 
-import ComingSoonPage from "./pages/ComingSoonPage";
 import LoadingPage from "./pages/LoadingPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
@@ -16,7 +15,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/preview" replace />} />
-      <Route path="/preview" element={<ComingSoonPage />} />
+      <Route path="/preview" element={<LoadingPage />} />
 
       {/* <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
