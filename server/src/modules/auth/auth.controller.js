@@ -1,4 +1,5 @@
 import { asyncHandler } from '#shared/utils/async-handler';
+
 import { setRefreshTokenCookie } from './auth.helper.js';
 import {
   changePasswordService,
@@ -65,6 +66,8 @@ export const registerController = asyncHandler(async (req, res) => {
     email,
     password,
     role,
+    primary_role: primaryRole,
+    roles,
     phone,
     position,
     default_location_id: defaultLocationId,
@@ -76,6 +79,8 @@ export const registerController = asyncHandler(async (req, res) => {
     email,
     password,
     role,
+    primaryRole,
+    roles,
     phone,
     position,
     defaultLocationId,
@@ -141,7 +146,9 @@ export const forgotPasswordController = asyncHandler(async (req, res) => {
 });
 
 export const resetPasswordController = asyncHandler(async (req, res) => {
-  const { token, new_password: newPassword } = resetPasswordSchema.parse(req.body);
+  const { token, new_password: newPassword } = resetPasswordSchema.parse(
+    req.body
+  );
 
   await resetPasswordService({ token, newPassword });
 

@@ -1,4 +1,5 @@
 import z from 'zod';
+
 import { ROLE } from '#shared/constants/enum.constants';
 
 export const loginSchema = z.object({
@@ -16,17 +17,15 @@ export const registerSchema = z.object({
     .string({ required_error: 'Nama lengkap wajib diisi' })
     .min(3, 'Nama lengkap minimal 3 karakter')
     .max(150, 'Nama lengkap maksimal 150 karakter'),
-  email: z
-    .string({ required_error: 'Email wajib diisi' })
-    .email('Format email tidak valid')
+  email: z.string().email('Format email tidak valid').optional(),
+  password: z.string().min(6, 'Password minimal 6 karakter'),
+  role: z.enum(Object.values(ROLE)).optional(),
+  primary_role: z.enum(Object.values(ROLE)).optional(),
+  roles: z
+    .array(z.enum(Object.values(ROLE)))
+    .min(1)
     .optional(),
-  password: z
-    .string({ required_error: 'Password wajib diisi' })
-    .min(6, 'Password minimal 6 karakter'),
-  role: z
-    .enum([ROLE.USER, ROLE.DRIVER, ROLE.PIC, ROLE.SUPER_ADMIN])
-    .default(ROLE.USER),
-  phone: z.string().max(30, 'Nomor telepon maksimal 30 karakter').optional(),
+  phone: z.string().max(30).optional(),
   position: z.string().optional(),
   default_location_id: z.string().optional(),
 });

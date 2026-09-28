@@ -11,11 +11,14 @@ export const findByUserId = async (userId) => {
   return roles;
 };
 
-export const create = async ({ userId, role }) => {
-  const roles = await UserRole.create({
-    user_id: userId,
-    role: role,
-  });
+export const create = async ({ userId, role, transaction }) => {
+  const userRole = await UserRole.create(
+    {
+      user_id: userId,
+      role: role,
+    },
+    { transaction: transaction }
+  );
 
-  return roles;
+  return userRole;
 };

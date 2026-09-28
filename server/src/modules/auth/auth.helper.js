@@ -35,9 +35,9 @@ export const getUserRolesAndLocation = async (user) => {
 
 export const buildUserInfo = (user, { roles, location, activeRole }) => ({
   id: user.id,
+  employee_id: user.employee_id,
   name: user.name,
   email: user.email,
-  employee_id: user.employee_id,
   role: activeRole,
   primary_role: user.role,
   roles: roles,

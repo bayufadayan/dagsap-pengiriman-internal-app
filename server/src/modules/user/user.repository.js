@@ -52,17 +52,21 @@ export const create = async ({
   defaultRole,
   position,
   defaultLocationId,
+  transaction,
 }) => {
-  const user = await User.create({
-    employee_id: employeeId,
-    name: name,
-    email: email,
-    password: hashedPassword,
-    phone: phone,
-    role: defaultRole,
-    position: position,
-    default_location_id: defaultLocationId,
-  });
+  const user = await User.create(
+    {
+      employee_id: employeeId,
+      name: name,
+      email: email,
+      password: hashedPassword,
+      phone: phone,
+      role: defaultRole,
+      position: position,
+      default_location_id: defaultLocationId,
+    },
+    { transaction: transaction }
+  );
 
   return user;
 };

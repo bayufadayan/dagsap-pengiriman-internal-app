@@ -1,10 +1,14 @@
-import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+
+import sequelize from '#config/db.config';
+import * as userRepository from '#modules/user/user.repository';
+import * as userRoleRepository from '#modules/user-role/user-role.repository';
+import { ROLE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 import { verifyRefreshToken } from '#shared/utils/jwt';
 import { sendMail } from '#shared/utils/send-mail';
-import * as userRoleRepository from '#modules/user-role/user-role.repository';
-import * as userRepository from '#modules/user/user.repository';
+
 import {
   buildAuthSession,
   buildUserInfo,
@@ -70,53 +74,79 @@ export const registerService = async ({
   name,
   email,
   password,
-  phone,
   role,
+  primaryRole,
+  roles,
+  phone,
   position,
   defaultLocationId,
 }) => {
-  const checkEmailPromise = email ? userRepository.findByIdentifier(email) : null;
-  const checkEmployeeIdPromise = userRepository.findByIdentifier(employeeId);
-
-  const [existingEmail, existingEmployeeId] = await Promise.all([
-    checkEmailPromise,
-    checkEmployeeIdPromise,
-  ]);
-
-  if (existingEmail) {
-    throw new AppError('Email sudah terdaftar', 409);
+  if (email) {
+    const existingEmail = await userRepository.findByIdentifier(email);
+    if (existingEmail) {
+      throw new AppError('Email sudah terdaftar', 409);
+    }
   }
+
+  const existingEmployeeId = await userRepository.findByIdentifier(employeeId);
   if (existingEmployeeId) {
     throw new AppError('NIK Karyawan sudah terdaftar', 409);
   }
 
+  if (role && primaryRole && role !== primaryRole) {
+    throw new AppError('role dan primary_role harus sama', 400);
+  }
+  if (roles && !role && !primaryRole) {
+    throw new AppError('primary_role wajib diisi jika roles dikirim', 400);
+  }
+
+  const defaultRole = primaryRole || role || ROLE.USER;
+  const assignedRoles = roles || [defaultRole];
+  if (!assignedRoles.includes(defaultRole)) {
+    throw new AppError('roles harus memuat primary_role', 400);
+  }
+
+  const uniqueRoles = [];
+
+  for (const assignedRole of assignedRoles) {
+    if (!uniqueRoles.includes(assignedRole)) {
+      uniqueRoles.push(assignedRole);
+    }
+  }
   const hashedPassword = await bcrypt.hash(password, 10);
-  const defaultRole = role || 'user';
 
-  const newUser = await userRepository.create({
-    employeeId,
-    name,
-    email,
-    hashedPassword,
-    phone,
-    defaultRole,
-    position,
-    defaultLocationId,
+  const newUser = await sequelize.transaction(async (transaction) => {
+    const createdUser = await userRepository.create({
+      employeeId,
+      name,
+      email,
+      hashedPassword,
+      phone,
+      defaultRole,
+      position,
+      defaultLocationId,
+      transaction,
+    });
+
+    for (const assignedRole of uniqueRoles) {
+      await userRoleRepository.create({
+        userId: createdUser.id,
+        role: assignedRole,
+        transaction,
+      });
+    }
+
+    return createdUser;
   });
 
-  await userRoleRepository.create({
-    userId: newUser.id,
-    role: defaultRole,
-  });
+  const { roles: savedRoles, location } =
+    await getUserRolesAndLocation(newUser);
 
-  const { roles, location } = await getUserRolesAndLocation(newUser);
-  const userInfo = buildUserInfo(newUser, {
-    roles,
+  return buildUserInfo(newUser, {
+    roles: savedRoles,
     location,
     activeRole: newUser.role,
   });
-
-  return userInfo;
 };
 
 export const switchRoleService = async ({ userId, role }) => {
@@ -144,7 +174,11 @@ export const switchRoleService = async ({ userId, role }) => {
   return buildAuthSession(userInfo);
 };
 
-export const changePasswordService = async ({ userId, oldPassword, newPassword }) => {
+export const changePasswordService = async ({
+  userId,
+  oldPassword,
+  newPassword,
+}) => {
   const user = await userRepository.findById(userId);
   if (!user) {
     throw new AppError('User tidak ditemukan', 404);
@@ -156,7 +190,10 @@ export const changePasswordService = async ({ userId, oldPassword, newPassword }
   }
 
   const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-  const isUpdateSuccess = await userRepository.updatePassword(userId, hashedNewPassword);
+  const isUpdateSuccess = await userRepository.updatePassword(
+    userId,
+    hashedNewPassword
+  );
 
   return isUpdateSuccess;
 };
