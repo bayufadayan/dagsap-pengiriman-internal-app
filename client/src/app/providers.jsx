@@ -1,8 +1,10 @@
+import { AllCommunityModule } from "ag-grid-community";
+import { AgGridProvider } from "ag-grid-react";
 import { ErrorBoundary } from "react-error-boundary";
 import { BrowserRouter } from "react-router-dom";
-import { AgGridProvider } from "ag-grid-react";
-import { AllCommunityModule } from "ag-grid-community";
-import { AuthProvider } from "@/features/auth/context/AuthContext";
+
+import { AuthProvider } from "@/features/auth/context/AuthProvider";
+
 import ServerErrorPage from "./pages/ServerErrorPage";
 
 const agGridModules = [AllCommunityModule];
