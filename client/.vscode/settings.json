@@ -54,5 +54,9 @@
     "**/node_modules": true
   },
   "tailwindCSS.validate": false,
-  "postman.settings.dotenv-detection-notification-visibility": false
+  "editor.quickSuggestions": {
+    "other": true,
+    "comments": false,
+    "strings": true
+  }
 }

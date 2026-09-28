@@ -9,15 +9,13 @@ import ServerErrorPage from "./pages/ServerErrorPage";
 import { queryClient } from "@/lib/react-query/queryClient";
 
 export default function AppProviders({ children }) {
-    return (
-        <ErrorBoundary FallbackComponent={ServerErrorPage} onReset={() => window.location.reload()}>
-            <QueryClientProvider client={queryClient}>
-                <BrowserRouter>
-                    <AgGridProvider modules={modules}>
-                        {children}
-                    </AgGridProvider>
-                </BrowserRouter>
-            </QueryClientProvider>
-        </ErrorBoundary>
-    )
+  return (
+    <ErrorBoundary FallbackComponent={ServerErrorPage} onReset={() => window.location.reload()}>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AgGridProvider modules={modules}>{children}</AgGridProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  );
 }

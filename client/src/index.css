@@ -1,0 +1,193 @@
+/*
+ * Global styles
+ * Berisi variabel warna, reset, tipografi dasar,
+ * dan utility class yang dipakai di seluruh aplikasi.
+ */
+
+/* =========== Imports =========== */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Figtree:ital,wght@0,300..900;1,300..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+
+/* =========== Variables =========== */
+:root {
+  --primary-color: #1D72B8;
+  --secondary-color: #F28901;
+  --dark-color: #212529;
+  --light-color: #F8F9FA;
+  --hover-bg: rgba(0, 0, 0, 0.04);
+  --bg-color: #f7f9fb
+}
+
+/* =========== Base Styles =========== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  font-family: 'DM Sans', 'Segoe UI', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/*
+ * Skala tipografi operasional untuk User, Driver, dan PIC.
+ * Komponen memakai satuan rem, sehingga satu pengaturan ini menjaga ukuran
+ * teks dan hierarki visual tetap konsisten di seluruh halaman ketiga role.
+ */
+html.operational-role-typography {
+  font-size: 112.5%;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========== Utilities =========== */
+.header-font {
+  font-family: 'Figtree', 'Segoe UI', sans-serif;
+}
+
+.logo-font {
+  font-family: 'Open Sans', 'Segoe UI', sans-serif;
+}
+
+.primary-font-color {
+  color: var(--primary-color);
+}
+
+.secondary-font-color {
+  color: var(--secondary-color);
+}
+
+.dark-font-color {
+  color: var(--dark-color);
+}
+
+.light-font-color {
+  color: var(--light-color);
+}
+
+.background-light {
+  background-color: var(--light-color);
+}
+
+.background-dark {
+  background-color: var(--dark-color);
+}
+
+.scrollbar-thin-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+.scrollbar-thin-y {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar {
+  height: 5px;
+}
+
+.scrollbar-thin-y::-webkit-scrollbar {
+  width: 5px;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-track,
+.scrollbar-thin-y::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-thumb,
+.scrollbar-thin-y::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  transition: background-color 0.2s ease;
+}
+
+.scrollbar-thin-x::-webkit-scrollbar-thumb:hover,
+.scrollbar-thin-y::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
+.margin-negative-top-5 {
+  margin-top: -80px;
+}
+
+.truncate-container {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.truncate-text {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* --- Font Size Utilities --- */
+
+.font-xsmall {
+  font-size: 0.75rem;
+}
+
+.font-small {
+  font-size: 0.875rem;
+}
+
+.font-normal {
+  font-size: 1rem;
+}
+
+.font-large {
+  font-size: 1.125rem;
+}
+
+.font-xlarge {
+  font-size: 1.25rem;
+}
+
+.font-2xlarge {
+  font-size: 1.5rem;
+}
+
+.font-3xlarge {
+  font-size: 1.875rem;
+}
+
+.font-4xlarge {
+  font-size: 2.25rem;
+}
+
+input::-ms-reveal,
+input::-ms-clear,
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-textfield-decoration-container {
+  display: none;
+}
+
+input::-ms-reveal {
+  display: none;
+}

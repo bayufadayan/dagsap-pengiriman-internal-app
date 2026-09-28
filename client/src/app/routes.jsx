@@ -11,7 +11,7 @@ import ComingSoonPage from "./pages/ComingSoonPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
- 
+
 import DashboardUserV2 from "@/features/dashboard/pages/DashboardUserV2";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
 // import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
@@ -84,7 +84,10 @@ export default function AppRoutes() {
             <Route path="/user/shipments/incoming/:id" element={<IncomingShipmentDetailPage />} />
             <Route path="/user/shipments/:id" element={<DetailShipmentPage />} />
 
-            <Route path="/user/incoming" element={<Navigate to="/user/shipments?tab=incoming" replace />} />
+            <Route
+              path="/user/incoming"
+              element={<Navigate to="/user/shipments?tab=incoming" replace />}
+            />
             <Route path="/user/incoming/:id" element={<IncomingShipmentDetailPage />} />
 
             <Route path="/user/tracking" element={<TrackingShipmentPage />} />
@@ -131,12 +134,6 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
             <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route path="/admin/locations" element={<AdminLocationsPage />} />
-            <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
-            <Route path="/admin/driver-trips" element={<AdminDriverTripsPage />} />
-            <Route path="/admin/boxes" element={<AdminBoxesPage />} />
-            <Route path="/admin/me" element={<UserProfilePageV2 navItems={NAV_ITEMS_ADMIN} />} />
           </Route>
 
           <Route path="/coming-soon" element={<ComingSoonPage />} />
