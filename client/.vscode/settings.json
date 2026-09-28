@@ -15,13 +15,6 @@
     "typescript",
     "typescriptreact"
   ],
-  "eslint.rules.customizations": [
-    {
-      "rule": "simple-import-sort/*",
-      "severity": "off",
-      "fixable": true
-    }
-  ],
   "[javascript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.tabSize": 2,
@@ -54,9 +47,5 @@
     "**/node_modules": true
   },
   "tailwindCSS.validate": false,
-  "editor.quickSuggestions": {
-    "other": true,
-    "comments": false,
-    "strings": true
-  }
+ 
 }

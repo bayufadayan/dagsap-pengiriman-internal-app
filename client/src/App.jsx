@@ -1,11 +1,13 @@
 import "./App.css";
 
+import AppProviders from "./app/providers";
+import AppRoutes from "./app/routes";
+
 function App() {
   return (
-    // <AppProviders>
-    //     <AppRoutes />
-    // </AppProviders>
-    <div>Test Page sas</div>
+    <AppProviders>
+      <AppRoutes />
+    </AppProviders>
   );
 }
 
