@@ -1,12 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import LoginPage from "@/features/auth/pages/LoginPage";
-import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboardPage";
-import DashboardUserV2 from "@/features/dashboard/pages/DashboardUserV2";
-import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboardPage";
 
-import { ProtectedRoute, PublicRoute } from "./guards";
+import ComingSoonPage from "./pages/ComingSoonPage";
 import LoadingPage from "./pages/LoadingPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
@@ -19,10 +15,10 @@ export default function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/preview" element={<NotFoundPage />} />
+      <Route path="/" element={<Navigate to="/preview" replace />} />
+      <Route path="/preview" element={<ComingSoonPage />} />
 
-      <Route element={<PublicRoute />}>
+      {/* <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
       </Route>
 
@@ -44,7 +40,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute allowedRoles={["admin", "super_admin"]} />}>
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-      </Route>
+      </Route> */}
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

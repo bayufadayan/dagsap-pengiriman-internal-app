@@ -1,77 +1,59 @@
-import { Container } from "react-bootstrap";
+import "./InfoLayout.css";
+
+import dagsapLogo from "@/assets/logo-dagsap.webp";
 import MyButton from "@/components/ui/MyButton";
 
-/**
- * InfoLayout — kerangka untuk halaman status non-error (Coming Soon, Maintenance).
- *
- * Beda dengan ErrorLayout: bukan "paket gagal", tapi "paket masih dalam
- * proses". Cap pos lebih tegak (tidak miring tajam) dan disertai garis
- * titik-titik rute untuk kesan "sedang berjalan", bukan "berhenti".
- *
- * Props:
- * - title: judul utama, misal "Sedang Dalam Perjalanan"
- * - message: kalimat penjelasan singkat
- * - stampLabel: teks pendek di dalam cap pos, misal "DALAM PERJALANAN"
- * - showButton: tampilkan tombol kembali (default true)
- * - children: isi tambahan (opsional)
- */
-export default function InfoLayout({ title, message, stampLabel, showButton = true, children }) {
+export default function InfoLayout({ title, message, showButton = true, children }) {
   return (
-    <main className="d-flex flex-column justify-content-center vh-100 px-3 bg-white">
-      <Container style={{ maxWidth: "560px" }}>
-        <div className="airmail-card p-4 p-md-5">
-          <div className="airmail-stripe airmail-stripe--top position-absolute top-0 start-0" />
+    <main className="info-layout">
+      <svg
+        className="info-layout__backdrop"
+        viewBox="0 0 1440 1000"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M1440 0H1280C1060 170 1320 340 1080 580S1130 830 870 1000H1440Z"
+          fill="currentColor"
+          opacity="0.08"
+        />
+        <path
+          d="M1440 0H1370C1180 180 1400 380 1190 600S1240 850 1010 1000H1440Z"
+          fill="currentColor"
+          opacity="0.16"
+        />
+        <path
+          d="M1440 120C1290 310 1500 420 1300 650S1320 870 1160 1000H1440Z"
+          fill="currentColor"
+        />
+      </svg>
 
-          <div className="d-flex flex-column align-items-center text-center mt-3">
-            {stampLabel && (
-              <div className="postmark mb-4" style={{ transform: "rotate(-3deg)" }}>
-                <span className="postmark__label">{stampLabel}</span>
-              </div>
-            )}
-
-            {/* Garis titik-titik rute — kesan paket sedang bergerak */}
-            <div
-              className="d-flex align-items-center justify-content-center mb-4"
-              style={{ gap: "6px" }}
-              aria-hidden="true"
-            >
-              {Array.from({ length: 7 }).map((_, i) => (
-                <span
-                  key={i}
-                  className="rounded-circle"
-                  style={{
-                    width: "5px",
-                    height: "5px",
-                    backgroundColor: "var(--airmail-mid)",
-                    opacity: 0.3 + (i / 7) * 0.7,
-                  }}
-                />
-              ))}
-            </div>
-
-            <h1
-              className="header-font fw-bold mb-2"
-              style={{ color: "var(--airmail-ink)", fontSize: "1.85rem" }}
-            >
-              {title}
-            </h1>
-            <p className="body-font mb-3" style={{ color: "var(--airmail-ink)" }}>
-              {message}
-            </p>
-            {children}
-
-            {showButton && (
-              <MyButton
-                className="mt-4"
-                href="/"
-                style={{ backgroundColor: "var(--airmail-mid)", borderColor: "var(--airmail-mid)" }}
-              >
-                Kembali ke halaman utama
-              </MyButton>
-            )}
-          </div>
+      <header className="info-layout__brand">
+        <img
+          className="info-layout__logo"
+          src={dagsapLogo}
+          alt="Logo PT. Dagsap Endura Eatore"
+          width="4725"
+          height="3545"
+        />
+        <div className="info-layout__brand-copy">
+          <p className="info-layout__app-description">Sistem Pengiriman Internal</p>
+          <p className="info-layout__company">PT. Dagsap Endura Eatore</p>
         </div>
-      </Container>
+      </header>
+
+      <div className="info-layout__content">
+        <h1 className="info-layout__title">{title}</h1>
+        <p className="info-layout__message">{message}</p>
+        {children && <div className="info-layout__children">{children}</div>}
+
+        {showButton && (
+          <MyButton className="info-layout__back-button" href="/">
+            Kembali ke halaman utama
+          </MyButton>
+        )}
+      </div>
     </main>
   );
 }
