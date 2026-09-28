@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.dagsap.spid",
+      "sha256_cert_fingerprints": [
+        "9A:08:EB:36:C6:24:C1:41:1A:BF:34:81:57:7C:82:EA:E6:F9:7B:9C:7E:EF:F8:57:C8:2E:1A:77:EF:1E:2E:D3"
+      ]
+    }
+  }
+]
