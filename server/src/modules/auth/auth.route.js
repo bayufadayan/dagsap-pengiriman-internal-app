@@ -20,7 +20,7 @@ router.post('/refresh', refreshSessionController);
 router.post(
   '/register',
   authenticate,
-  authorize(ROLE.SUPER_ADMIN),
+  authorize([ROLE.SUPER_ADMIN]),
   registerController
 );
 router.post('/switch-role', authenticate, switchRoleController);
