@@ -1,0 +1,63 @@
+.tracking-modal {
+  color: #17324f;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+.tracking-modal .modal-content {
+  border: 1px solid #7e90a3;
+  border-radius: 1rem;
+}
+.tracking-modal .modal-header,
+.tracking-modal .modal-body,
+.tracking-modal .modal-footer {
+  padding: 1.25rem;
+}
+.tracking-modal .modal-title {
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+.tracking-modal .btn-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  margin: -0.5rem -0.5rem -0.5rem 0.5rem;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+.tracking-modal__feedback {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border-radius: 0.625rem;
+  background: #edf3f8;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.tracking-modal__feedback p {
+  margin: 0;
+}
+.tracking-modal__feedback p + p {
+  margin-top: 0.5rem;
+}
+.tracking-modal__close {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid #7e90a3;
+  border-radius: 0.5rem;
+  color: #17324f;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tracking-modal__close:hover,
+.tracking-modal__close:active {
+  background: #edf3f8;
+}
+.tracking-modal :is(input, button):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.tracking-modal .tracking-search__control input:focus-visible {
+  outline-offset: -3px;
+}

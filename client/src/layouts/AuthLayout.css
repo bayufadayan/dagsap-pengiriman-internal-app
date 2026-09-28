@@ -1,0 +1,197 @@
+.auth-layout {
+  --auth-text: #17324f;
+  --auth-muted: #52657b;
+  --auth-border: #7e90a3;
+  --auth-primary: var(--primary-color, #1d72b8);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  color: var(--auth-text);
+  background: #edf3f8;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.auth-layout__container {
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+}
+
+.auth-layout__shell {
+  min-width: 0;
+}
+.auth-layout__desktop-brand {
+  display: none;
+}
+.auth-layout__mobile-brand {
+  padding: 0.5rem 0.25rem 1.25rem;
+}
+
+.auth-layout__mobile-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.auth-layout__mobile-logo {
+  width: 8.5rem;
+  max-width: 100%;
+  height: auto;
+}
+
+.auth-layout__mobile-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.auth-layout__mobile-intro > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-layout__mobile-heading {
+  max-width: 12rem;
+  margin: 0 0 0.5rem;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.auth-layout__mobile-company {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.auth-layout__mobile-intro > img {
+  width: 7.5rem;
+  max-width: 38%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+
+.auth-layout__form-panel {
+  min-width: 0;
+  padding: 1.75rem 1.25rem 2rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 1.5rem;
+  background: #fff;
+}
+
+.auth-layout__form-content {
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+}
+
+.auth-layout__form-header {
+  margin-bottom: 1.75rem;
+}
+
+.auth-layout__form-header h1 {
+  margin: 0 0 0.75rem;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: clamp(1.75rem, 1.5rem + 0.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.auth-layout__form-header p {
+  margin: 0;
+  color: var(--auth-muted);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.auth-layout__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.25rem;
+  color: var(--auth-muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.auth-layout :is(button, input, a):focus-visible {
+  outline: 3px solid var(--auth-primary);
+  outline-offset: 4px;
+}
+
+@media (min-width: 40rem) {
+  .auth-layout {
+    display: grid;
+    align-items: center;
+    padding: 2rem;
+  }
+  .auth-layout__container {
+    max-width: 35rem;
+  }
+  .auth-layout__mobile-brand {
+    padding: 0.5rem 1rem 1.5rem;
+  }
+  .auth-layout__mobile-logo {
+    width: 10rem;
+  }
+  .auth-layout__mobile-heading {
+    max-width: 16rem;
+    font-size: 1.5rem;
+  }
+  .auth-layout__mobile-intro > img {
+    width: 10rem;
+  }
+  .auth-layout__form-panel {
+    padding: 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .auth-layout {
+    padding: 2.5rem;
+    background: #edf3f8 url("../assets/images/auth-background.png") center / cover;
+  }
+  .auth-layout__container {
+    max-width: 70rem;
+  }
+  .auth-layout__shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    border: 1px solid #d8e2eb;
+    border-radius: 1.5rem;
+    background: #fff;
+    box-shadow: 0 16px 48px rgb(23 50 79 / 8%);
+  }
+  .auth-layout__desktop-brand {
+    display: block;
+    min-width: 0;
+    border-radius: 1.5rem 0 0 1.5rem;
+    background: #f0f6fc;
+  }
+  .auth-layout__mobile-brand {
+    display: none;
+  }
+  .auth-layout__form-panel {
+    display: flex;
+    align-items: center;
+    padding: clamp(2rem, 3.5vw, 3.5rem);
+    border: 0;
+    border-left: 1px solid #d8e2eb;
+    border-radius: 0 1.5rem 1.5rem 0;
+  }
+  .auth-layout__footer {
+    justify-content: space-between;
+    padding-inline: 0.5rem;
+    color: var(--auth-text);
+  }
+}

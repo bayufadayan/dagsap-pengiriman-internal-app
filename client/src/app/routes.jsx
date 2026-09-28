@@ -1,29 +1,24 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import { useAuth } from "@/features/auth/context/AuthContext";
+import LoginPage from "@/features/auth/pages/LoginPage";
 
 import AboutPage from "./pages/AboutPage";
 import LoadingPage from "./pages/LoadingPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function AppRoutes() {
-  const auth = useAuth();
-
-  if (auth.isBootstrapping) {
-    return <LoadingPage />;
-  }
-
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/about" replace />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/preview" element={<LoadingPage />} />
       <Route path="/about" element={<AboutPage />} />
+      <Route path="/login" element={<LoginPage />} />
 
       {/* <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
-      </Route>
+      </Route> */}
 
-      <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
+      {/* <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
         <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
         <Route path="/user/dashboard" element={<DashboardUserV2 />} />
       </Route>
