@@ -27,6 +27,10 @@ export const loginService = async ({ identifier, password }) => {
     throw new AppError('Email atau NIK Karyawan atau password salah', 401);
   }
 
+  if (!user.is_active) {
+    throw new AppError('Akun tidak aktif', 403);
+  }
+
   const { roles, location } = await getUserRolesAndLocation(user);
   const userInfo = buildUserInfo(user, {
     roles,
