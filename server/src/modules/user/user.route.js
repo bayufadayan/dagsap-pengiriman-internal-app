@@ -17,7 +17,6 @@ import {
 } from '#shared/middlewares/validation.middleware';
 
 import {
-  createUserController,
   deleteUserController,
   getUserByIdController,
   getUsersController,
@@ -25,7 +24,6 @@ import {
   updateUserController,
 } from './user.controller.js';
 import {
-  createUserBodySchema,
   getUserByIdParamsSchema,
   getUsersQuerySchema,
   updateMyNavigationModeBodySchema,
@@ -46,12 +44,6 @@ router.get(
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
   getUserByIdController
-);
-router.post(
-  '/',
-  authorize([ROLE.SUPER_ADMIN]),
-  validateBody(createUserBodySchema),
-  createUserController
 );
 router.patch(
   '/:id',

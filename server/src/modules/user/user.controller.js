@@ -1,7 +1,6 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
-  createUserService,
   deleteUserService,
   getUserByIdService,
   getUsersService,
@@ -27,36 +26,6 @@ export const getUserByIdController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Detail user berhasil diambil',
-    data: user,
-  });
-});
-
-export const createUserController = asyncHandler(async (req, res) => {
-  const {
-    employee_id,
-    name,
-    email,
-    password,
-    role,
-    phone,
-    position,
-    default_location_id,
-  } = req.validatedBody;
-
-  const user = await createUserService({
-    employeeId: employee_id,
-    name,
-    email,
-    password,
-    role,
-    phone,
-    position,
-    defaultLocationId: default_location_id,
-  });
-
-  return res.status(201).json({
-    success: true,
-    message: 'User berhasil dibuat',
     data: user,
   });
 });

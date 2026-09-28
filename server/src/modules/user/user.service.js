@@ -1,9 +1,6 @@
-import bcrypt from 'bcryptjs';
-
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
-import { ROLE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 export const getUsersService = async ({ page, limit, ...filters }) => {
@@ -34,60 +31,6 @@ export const getUserByIdService = async (id) => {
   }
 
   return user;
-};
-
-export const createUserService = async ({
-  employeeId,
-  name,
-  email,
-  password,
-  role,
-  phone,
-  position,
-  defaultLocationId,
-}) => {
-  const existingEmployeeId = await userRepository.findByEmployeeId(employeeId);
-
-  if (existingEmployeeId) {
-    throw new AppError('NIK Karyawan sudah terdaftar', 409);
-  }
-
-  if (email) {
-    const existingEmail = await userRepository.findByEmail(email);
-
-    if (existingEmail) {
-      throw new AppError('Email sudah terdaftar', 409);
-    }
-  }
-
-  if (defaultLocationId) {
-    const location = await locationRepository.findById(defaultLocationId);
-
-    if (!location) {
-      throw new AppError('Lokasi tidak ditemukan', 404);
-    }
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const defaultRole = role ?? ROLE.USER;
-
-  const newUser = await userRepository.create({
-    employeeId,
-    name,
-    email,
-    hashedPassword,
-    phone,
-    defaultRole,
-    position,
-    defaultLocationId,
-  });
-
-  await userRoleRepository.create({
-    userId: newUser.id,
-    role: defaultRole,
-  });
-
-  return userRepository.findDetailById(newUser.id);
 };
 
 export const updateUserService = async (id, payload) => {
