@@ -1,0 +1,51 @@
+.dashboard-home {
+  max-width: 65rem;
+}
+.dashboard-home__header {
+  margin-bottom: 2rem;
+}
+.dashboard-home__greeting {
+  margin: 0 0 0.5rem;
+  color: #52657b;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.dashboard-home__header h1 {
+  margin: 0 0 0.75rem;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: clamp(1.875rem, 1.5rem + 1vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.dashboard-home__description {
+  max-width: 38rem;
+  margin: 0;
+  color: #52657b;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.dashboard-home__notice {
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid #d8e2eb;
+  border-radius: 1rem;
+  background: #fff;
+}
+.dashboard-home__notice h2 {
+  margin: 0 0 0.875rem;
+  color: #17324f;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dashboard-home__notice p {
+  max-width: 38rem;
+  margin: 0;
+  color: #52657b;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+.dashboard-home__notice p + p {
+  margin-top: 0.75rem;
+}

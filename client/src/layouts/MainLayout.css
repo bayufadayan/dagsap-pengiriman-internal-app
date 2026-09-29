@@ -1,0 +1,78 @@
+.main-layout {
+  --sidebar-width: 15.5rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: #17324f;
+  background: #f7f9fb;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.main-layout__workspace {
+  min-width: 0;
+}
+
+.main-layout__content {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    calc(7rem + env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+.main-layout__skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1060;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #17324f;
+  transform: translateY(-180%);
+}
+
+.main-layout__skip-link:focus {
+  transform: translateY(0);
+}
+
+.main-layout :is(button, select, a):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+}
+
+@media (min-width: 48rem) {
+  .main-layout {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    transition: grid-template-columns 180ms ease;
+  }
+
+  .main-layout--collapsed {
+    --sidebar-width: 5rem;
+  }
+
+  .main-layout__content {
+    padding: 2rem 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-layout {
+    transition: none;
+  }
+}
+
+@media (min-width: 72rem) {
+  .main-layout {
+    --sidebar-width: 16.5rem;
+  }
+
+  .main-layout--collapsed {
+    --sidebar-width: 5rem;
+  }
+
+  .main-layout__content {
+    padding: 2.5rem;
+  }
+}

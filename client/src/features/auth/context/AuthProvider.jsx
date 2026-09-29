@@ -63,12 +63,24 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  async function updateNavigationMode(navigationMode) {
+    const response = await api.patch("/users/me/navigation-mode", {
+      navigation_mode: navigationMode,
+    });
+    const savedMode = response.data.data.navigation_mode;
+
+    setUser((currentUser) => (currentUser ? { ...currentUser, navigation_mode: savedMode } : null));
+
+    return savedMode;
+  }
+
   const auth = {
     user,
     setUser,
     isBootstrapping,
     login,
     logout,
+    updateNavigationMode,
   };
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;

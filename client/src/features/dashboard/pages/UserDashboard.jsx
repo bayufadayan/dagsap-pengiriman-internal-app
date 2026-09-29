@@ -1,12 +1,10 @@
-import { useAuth } from "@/features/auth/context/AuthContext";
+import DashboardHome from "../components/DashboardHome";
 
 export default function UserDashboardPage() {
-  const { user } = useAuth();
-
   return (
-    <main className="container py-5">
-      <h1>Berhasil masuk USER</h1>
-      <p>Halo, {user.name}. Ini halaman sementara untuk menguji login.</p>
-    </main>
+    <DashboardHome
+      roleLabel="pengguna"
+      description="Ruang kerja pengiriman dokumen dan barang internal Dagsap."
+    />
   );
 }

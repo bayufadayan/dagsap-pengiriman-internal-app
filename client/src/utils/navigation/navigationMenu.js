@@ -5,6 +5,7 @@ import {
   History,
   LayoutDashboard,
   Package,
+  Plus,
   Route,
   Truck,
   Users,
@@ -15,9 +16,9 @@ export const roleMenus = {
     mainMenu: [
       { label: "Dashboard", path: "/dashboard/user", icon: LayoutDashboard },
       { label: "Pengiriman", path: "/preview", icon: Package },
-      { label: "Lacak Dokumen/Barang", path: "/preview", icon: Truck },
+      { label: "Lacak Dokumen/Barang", mobileLabel: "Lacak", path: "/preview", icon: Truck },
     ],
-    actions: [],
+    actions: [{ label: "Buat pengiriman", path: "/preview", icon: Plus }],
   },
   pic: {
     mainMenu: [

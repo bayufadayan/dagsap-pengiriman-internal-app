@@ -1,12 +1,5 @@
-import { useAuth } from "@/features/auth/context/AuthContext";
+import DashboardHome from "../components/DashboardHome";
 
 export default function CourierDashboardPage() {
-  const { user } = useAuth();
-
-  return (
-    <main className="container py-5">
-      <h1>Berhasil COURIER</h1>
-      <p>Halo, {user.name}. Ini halaman sementara untuk menguji login.</p>
-    </main>
-  );
+  return <DashboardHome roleLabel="kurir" description="Ruang kerja pengantaran internal Dagsap." />;
 }

@@ -1,0 +1,68 @@
+.navigation-group {
+  min-width: 0;
+}
+
+.navigation-group__heading {
+  margin: 0 0 0.625rem;
+  padding-inline: 0.75rem;
+  color: #52657b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.navigation-group__items {
+  display: flex;
+  flex-direction: column;
+}
+
+.navigation-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.875rem;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  color: #52657b;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.navigation-group__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.navigation-group__toggle:hover,
+.navigation-group__toggle:active {
+  color: #17324f;
+  background: #f0f4f8;
+}
+
+.navigation-group__toggle:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+}
+
+.navigation-group__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.navigation-group__chevron {
+  flex-shrink: 0;
+}
+
+.navigation-group[open] > .navigation-group__toggle .navigation-group__chevron {
+  transform: rotate(180deg);
+}
+
+.navigation-group--active > .navigation-group__toggle {
+  color: #155b95;
+}
+
+.navigation-group--addon .navigation-group__items {
+  padding: 0.375rem 0 0.5rem 0.5rem;
+}

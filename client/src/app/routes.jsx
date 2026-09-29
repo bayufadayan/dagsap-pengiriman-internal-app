@@ -3,15 +3,16 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
+import DashboardPlaceholderPage from "@/features/dashboard/pages/DashboardPlaceholder";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboard";
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboard";
+import MainLayout from "@/layouts/MainLayout";
 
 import { ProtectedRoute, PublicRoute } from "./guards";
 import AboutPage from "./pages/AboutPage";
 import ForbiddenPage from "./pages/ForbiddenPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import PreviewPage from "./pages/PreviewPage";
 
 export default function AppRoutes() {
   return (
@@ -24,23 +25,30 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardRedirect />} />
         <Route path="/forbidden" element={<ForbiddenPage />} />
-        <Route path="/preview" element={<PreviewPage />} />
-      </Route>
+        <Route element={<MainLayout />}>
+          <Route path="/preview" element={<DashboardPlaceholderPage />} />
 
-      <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
-        <Route path="/dashboard/user" element={<UserDashboardPage />} />
-      </Route>
+          <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
+            <Route path="/dashboard/user" element={<UserDashboardPage />} />
+          </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
-        <Route path="/dashboard/pic" element={<PicDashboardPage />} />
-      </Route>
+          <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
+            <Route path="/dashboard/pic" element={<PicDashboardPage />} />
+          </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
-        <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
-      </Route>
+          <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
+            <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
+          </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
-        <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
+            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+            <Route path="/admin/users" element={<DashboardPlaceholderPage />} />
+            <Route path="/admin/locations" element={<DashboardPlaceholderPage />} />
+            <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
+            <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
+            <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
+          </Route>
+        </Route>
       </Route>
 
       <Route path="/about" element={<AboutPage />} />

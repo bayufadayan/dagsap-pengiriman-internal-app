@@ -1,0 +1,65 @@
+.account-panel {
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid #d8e7f5;
+  border-radius: 0.875rem;
+  background: #f7fbff;
+}
+
+.account-panel__position,
+.account-panel__location {
+  margin: 0;
+  color: #52657b;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.account-panel__name {
+  margin: 0.125rem 0;
+  color: #17324f;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-panel__location {
+  text-transform: uppercase;
+}
+
+.account-panel__role {
+  margin-top: 0.75rem;
+}
+
+.account-panel__active-role {
+  margin: 0.75rem 0 0;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid #1d72b8;
+  border-radius: 0.375rem;
+  color: #155b95;
+  background: #fff;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.account-panel__role select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #1d72b8;
+  border-radius: 0.375rem;
+  color: #155b95;
+  background: #fff;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.account-panel__role select:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+}
