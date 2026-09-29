@@ -1,53 +1,28 @@
+import { randomUUID } from 'node:crypto';
+
 import * as imageManagementRepository from '#modules/image-management/image-management.repository';
 import { AppError } from '#shared/errors/app.error';
 
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_IMAGE_SOURCE_TYPES,
+  IMAGE_MIME_EXTENSION,
   MAX_DELETE_IMAGES,
 } from './upload.constant.js';
-import { generateUniqueFileName } from './upload.helper.js';
-
-const validateUploadRequest = ({ files, sourceType }) => {
-  if (!Array.isArray(files) || files.length === 0) {
-    throw new AppError('Minimal upload satu gambar', 400);
-  }
-
-  if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
-    throw new AppError(
-      'Source type harus berupa shipment_item atau delivery_proof',
-      400
-    );
-  }
-
-  if (
-    !process.env.SDEE_UPLOAD_URL ||
-    !process.env.SDEE_VIEW_URL ||
-    !process.env.SDEE_VIEW_TOKEN
-  ) {
-    throw new AppError('Konfigurasi server upload belum lengkap', 500);
-  }
-
-  const fieldNames = [];
-
-  for (const file of files) {
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype)) {
-      throw new AppError(
-        `File "${file.originalname}" harus berupa gambar JPG, PNG, atau WEBP`,
-        400
-      );
-    }
-
-    if (fieldNames.includes(file.fieldname)) {
-      throw new AppError(`Field "${file.fieldname}" tidak boleh duplikat`, 400);
-    }
-
-    fieldNames.push(file.fieldname);
-  }
-};
 
 const uploadImageToSdee = async (file) => {
-  const fileName = generateUniqueFileName(file);
+  const originalNameWithoutExtension = file.originalname.replace(
+    /\.[^/.]+$/,
+    ''
+  );
+  const sanitizedFileName = originalNameWithoutExtension
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9_-]/g, '');
+  const safeFileName = sanitizedFileName || 'image';
+  const uniqueId = randomUUID().replaceAll('-', '').slice(0, 12);
+  const fileName = `${safeFileName}-${uniqueId}${IMAGE_MIME_EXTENSION[file.mimetype]}`;
   const imageBlob = new Blob([file.buffer], { type: file.mimetype });
   const formData = new FormData();
   formData.append('file', imageBlob, fileName);
@@ -99,10 +74,41 @@ export const uploadImagesService = async ({
   sourceType,
   uploadedById,
 }) => {
-  validateUploadRequest({
-    files,
-    sourceType,
-  });
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new AppError('Minimal upload satu gambar', 400);
+  }
+
+  if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
+    throw new AppError(
+      'Source type harus berupa shipment_item atau delivery_proof',
+      400
+    );
+  }
+
+  if (
+    !process.env.SDEE_UPLOAD_URL ||
+    !process.env.SDEE_VIEW_URL ||
+    !process.env.SDEE_VIEW_TOKEN
+  ) {
+    throw new AppError('Konfigurasi server upload belum lengkap', 500);
+  }
+
+  const fieldNames = [];
+
+  for (const file of files) {
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype)) {
+      throw new AppError(
+        `File "${file.originalname}" harus berupa gambar JPG, PNG, atau WEBP`,
+        400
+      );
+    }
+
+    if (fieldNames.includes(file.fieldname)) {
+      throw new AppError(`Field "${file.fieldname}" tidak boleh duplikat`, 400);
+    }
+
+    fieldNames.push(file.fieldname);
+  }
 
   const uploadTasks = files.map((file) => uploadImageToSdee(file));
   const uploadedImages = await Promise.all(uploadTasks);
