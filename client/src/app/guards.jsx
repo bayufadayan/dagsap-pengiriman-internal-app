@@ -12,13 +12,13 @@ export function PublicRoute() {
   }
 
   if (user) {
-    return <Navigate to="/preview" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;
 }
 
-export function ProtectedRoute() {
+export function ProtectedRoute({ allowedRoles = [] }) {
   const { user, isBootstrapping } = useAuth();
 
   if (isBootstrapping) {
@@ -27,6 +27,14 @@ export function ProtectedRoute() {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles.length > 0) {
+    const hasRole = allowedRoles.some((role) => user.roles.includes(role));
+
+    if (!hasRole) {
+      return <Navigate to="/forbidden" replace />;
+    }
   }
 
   return <Outlet />;
