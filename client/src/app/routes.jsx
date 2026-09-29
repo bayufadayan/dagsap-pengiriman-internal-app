@@ -2,17 +2,24 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import LoginPage from "@/features/auth/pages/LoginPage";
 
+import { ProtectedRoute, PublicRoute } from "./guards";
 import AboutPage from "./pages/AboutPage";
-import LoadingPage from "./pages/LoadingPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PreviewPage from "./pages/PreviewPage";
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/preview" element={<LoadingPage />} />
       <Route path="/about" element={<AboutPage />} />
-      <Route path="/login" element={<LoginPage />} />
+
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/preview" element={<PreviewPage />} />
+      </Route>
 
       {/* <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />

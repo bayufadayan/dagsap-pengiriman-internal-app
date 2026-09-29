@@ -3,20 +3,53 @@ import "./LoginForm.css";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 
-export default function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+import { useAuth } from "../context/AuthContext";
 
-  function handleSubmit(event) {
+export default function LoginForm() {
+  const { login } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    // TODO: Hubungkan autentikasi setelah tahap UI selesai.
-    setIsSubmitted(true);
+
+    if (isSubmitting) {
+      return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+    const identifier = String(formData.get("identifier") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      await login(identifier, password);
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message ?? "Tidak bisa masuk. Coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit} onChange={() => setIsSubmitted(false)}>
+    <form
+      className="login-form"
+      onSubmit={handleSubmit}
+      onChange={() => setErrorMessage("")}
+      aria-busy={isSubmitting}
+      aria-describedby={errorMessage ? "login-error" : undefined}
+    >
+      {errorMessage && (
+        <p id="login-error" className="login-form__error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+
       <div className="login-form__field">
-        <label htmlFor="login-identifier">ID Karyawan</label>
+        <label htmlFor="login-identifier">NIK Karyawan</label>
         <input
           id="login-identifier"
           name="identifier"
@@ -27,6 +60,7 @@ export default function LoginForm() {
           spellCheck={false}
           pattern=".*\S.*"
           title="Masukkan ID karyawan, bukan hanya spasi."
+          disabled={isSubmitting}
           required
         />
       </div>
@@ -39,6 +73,7 @@ export default function LoginForm() {
             type={showPassword ? "text" : "password"}
             placeholder="Masukkan kata sandi"
             autoComplete="current-password"
+            disabled={isSubmitting}
             required
           />
           <button
@@ -48,6 +83,7 @@ export default function LoginForm() {
             aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             aria-controls="login-password"
             aria-pressed={showPassword}
+            disabled={isSubmitting}
           >
             {showPassword ? (
               <EyeOff size={20} aria-hidden="true" />
@@ -57,15 +93,9 @@ export default function LoginForm() {
           </button>
         </div>
       </div>
-      <button className="login-form__submit" type="submit">
-        Masuk
+      <button className="login-form__submit" type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Sedang masuk..." : "Masuk"}
       </button>
-      <p className="login-form__feedback" role="status">
-        {isSubmitted && "Form siap. Autentikasi belum diaktifkan pada pratinjau ini."}
-      </p>
-      <p className="login-form__preview-note">
-        Pratinjau tampilan. Login belum terhubung ke sistem.
-      </p>
     </form>
   );
 }

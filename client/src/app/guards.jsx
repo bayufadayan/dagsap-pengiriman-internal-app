@@ -1,44 +1,32 @@
 import { Navigate, Outlet } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { getRedirectPathByRole } from "@/utils/roleRedirectPath";
+
+import LoadingPage from "./pages/LoadingPage";
 
 export function PublicRoute() {
-  const auth = useAuth();
-  const user = auth.user;
-  const isBootstrapping = auth.isBootstrapping;
+  const { user, isBootstrapping } = useAuth();
 
   if (isBootstrapping) {
-    return null;
+    return <LoadingPage />;
   }
 
   if (user) {
-    const redirectPath = getRedirectPathByRole(user.role);
-    return <Navigate to={redirectPath} replace />;
+    return <Navigate to="/preview" replace />;
   }
 
   return <Outlet />;
 }
 
-export function ProtectedRoute({ allowedRoles = [] }) {
-  const auth = useAuth();
-  const user = auth.user;
-  const isBootstrapping = auth.isBootstrapping;
+export function ProtectedRoute() {
+  const { user, isBootstrapping } = useAuth();
 
   if (isBootstrapping) {
-    return null;
+    return <LoadingPage />;
   }
 
   if (!user) {
     return <Navigate to="/login" replace />;
-  }
-
-  const hasRoleRestriction = allowedRoles.length > 0;
-  const roleIsAllowed = allowedRoles.includes(user.role);
-
-  if (hasRoleRestriction && !roleIsAllowed) {
-    const redirectPath = getRedirectPathByRole(user.role);
-    return <Navigate to={redirectPath} replace />;
   }
 
   return <Outlet />;

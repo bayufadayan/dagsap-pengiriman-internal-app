@@ -52,8 +52,8 @@
   color: var(--auth-muted);
   background: transparent;
 }
-.login-form__password-toggle:hover,
-.login-form__password-toggle:active {
+.login-form__password-toggle:hover:not(:disabled),
+.login-form__password-toggle:active:not(:disabled) {
   color: var(--auth-text);
   background: #edf3f8;
 }
@@ -70,27 +70,37 @@
   line-height: 1.5;
   transition: background-color 160ms ease;
 }
-.login-form__submit:hover,
-.login-form__submit:active {
+.login-form__submit:hover:not(:disabled),
+.login-form__submit:active:not(:disabled) {
   border-color: #155b95;
   background: #155b95;
 }
-.login-form__feedback {
+.login-form__error {
   margin: 0;
-  color: var(--auth-text);
+  padding: 0.875rem 1rem;
+  border: 1px solid #bf3d4b;
+  border-radius: 0.625rem;
+  color: #9f2430;
+  background: #fff4f4;
   font-size: 0.875rem;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
-.login-form__feedback:empty {
-  display: none;
-}
-.login-form__preview-note {
-  margin: 0;
-  padding-top: 1.25rem;
-  border-top: 1px solid #d8e2eb;
+
+.login-form__field input:disabled {
   color: var(--auth-muted);
-  font-size: 0.8125rem;
-  line-height: 1.6;
+  background: #edf3f8;
+  cursor: wait;
+}
+
+.login-form__password-toggle:disabled {
+  cursor: wait;
+}
+
+.login-form__submit:disabled {
+  border-color: #155b95;
+  background: #155b95;
+  cursor: wait;
 }
 @media (prefers-reduced-motion: reduce) {
   .login-form__submit {
