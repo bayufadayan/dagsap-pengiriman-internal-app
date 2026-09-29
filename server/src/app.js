@@ -12,6 +12,7 @@ import logger from '#config/logger.config';
 import authRoutes from '#modules/auth/auth.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
 import locationRoutes from '#modules/location/location.route';
+import uploadRoutes from '#modules/upload/upload.route';
 import userRoutes from '#modules/user/user.route';
 import {
   errorHandler,
@@ -80,6 +81,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/uploads', uploadRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

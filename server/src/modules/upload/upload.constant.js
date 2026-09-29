@@ -1,0 +1,23 @@
+export const IMAGE_SOURCE_TYPE = Object.freeze({
+  SHIPMENT_ITEM: 'shipment_item',
+  DELIVERY_PROOF: 'delivery_proof',
+});
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+];
+
+export const IMAGE_MIME_EXTENSION = Object.freeze({
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+});
+
+export const ALLOWED_IMAGE_SOURCE_TYPES = Object.values(IMAGE_SOURCE_TYPE);
+export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+export const MAX_IMAGE_FILES = 10;
+export const MAX_DELETE_IMAGES = 50;

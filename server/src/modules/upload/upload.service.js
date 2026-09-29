@@ -1,0 +1,274 @@
+import * as imageManagementRepository from '#modules/image-management/image-management.repository';
+import { AppError } from '#shared/errors/app.error';
+
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  ALLOWED_IMAGE_SOURCE_TYPES,
+  MAX_DELETE_IMAGES,
+} from './upload.constant.js';
+import { generateUniqueFileName } from './upload.helper.js';
+
+const validateUploadRequest = ({ files, sourceType }) => {
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new AppError('Minimal upload satu gambar', 400);
+  }
+
+  if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
+    throw new AppError(
+      'Source type harus berupa shipment_item atau delivery_proof',
+      400
+    );
+  }
+
+  if (
+    !process.env.SDEE_UPLOAD_URL ||
+    !process.env.SDEE_VIEW_URL ||
+    !process.env.SDEE_VIEW_TOKEN
+  ) {
+    throw new AppError('Konfigurasi server upload belum lengkap', 500);
+  }
+
+  const fieldNames = [];
+
+  for (const file of files) {
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype)) {
+      throw new AppError(
+        `File "${file.originalname}" harus berupa gambar JPG, PNG, atau WEBP`,
+        400
+      );
+    }
+
+    if (fieldNames.includes(file.fieldname)) {
+      throw new AppError(`Field "${file.fieldname}" tidak boleh duplikat`, 400);
+    }
+
+    fieldNames.push(file.fieldname);
+  }
+};
+
+const uploadImageToSdee = async (file) => {
+  const fileName = generateUniqueFileName(file);
+  const imageBlob = new Blob([file.buffer], { type: file.mimetype });
+  const formData = new FormData();
+  formData.append('file', imageBlob, fileName);
+
+  let response;
+
+  try {
+    response = await fetch(process.env.SDEE_UPLOAD_URL, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch {
+    throw new AppError(
+      `Gagal menghubungi server upload untuk file "${file.originalname}"`,
+      502
+    );
+  }
+
+  const responseData = await response.json().catch(() => null);
+
+  if (
+    !response.ok ||
+    responseData?.status !== 'success' ||
+    !responseData?.data?.file
+  ) {
+    throw new AppError(
+      responseData?.message || `Gagal mengupload file "${file.originalname}"`,
+      502
+    );
+  }
+
+  const uploadedFile = responseData.data;
+  const uploadedFileSize = Number(uploadedFile.size);
+  const encodedFileName = encodeURIComponent(uploadedFile.file);
+  const encodedToken = encodeURIComponent(process.env.SDEE_VIEW_TOKEN);
+
+  return {
+    field_name: file.fieldname,
+    image_url: `${process.env.SDEE_VIEW_URL}/${encodedFileName}?token=${encodedToken}`,
+    file_name: uploadedFile.file,
+    external_full_path: uploadedFile.fullPath || null,
+    mime_type: uploadedFile.mimeType || file.mimetype,
+    file_size: Number.isFinite(uploadedFileSize) ? uploadedFileSize : file.size,
+  };
+};
+
+export const uploadImagesService = async ({
+  files,
+  sourceType,
+  uploadedById,
+}) => {
+  validateUploadRequest({
+    files,
+    sourceType,
+  });
+
+  const uploadTasks = files.map((file) => uploadImageToSdee(file));
+  const uploadedImages = await Promise.all(uploadTasks);
+  const imageRows = uploadedImages.map((image) => ({
+    source_type: sourceType,
+    source_row_id: null,
+    uploaded_by_id: uploadedById,
+    image_url: image.image_url,
+    file_name: image.file_name,
+    external_full_path: image.external_full_path,
+    mime_type: image.mime_type,
+    file_size: image.file_size,
+    deleted_at: null,
+  }));
+
+  const savedImages =
+    await imageManagementRepository.bulkCreateImages(imageRows);
+
+  const result = {};
+
+  for (let index = 0; index < savedImages.length; index++) {
+    const savedImage = savedImages[index];
+    const uploadedImage = uploadedImages[index];
+
+    result[uploadedImage.field_name] = {
+      image_management_id: savedImage.id,
+      image_url: savedImage.image_url,
+      file_name: savedImage.file_name,
+      mime_type: savedImage.mime_type,
+      file_size: savedImage.file_size,
+    };
+  }
+
+  return result;
+};
+
+const deleteImageFromSdee = async (image) => {
+  const deleteUrl = `${process.env.SDEE_DELETE_URL}/${encodeURIComponent(image.file_name)}`;
+
+  let response;
+
+  try {
+    response = await fetch(deleteUrl, {
+      method: 'DELETE',
+    });
+  } catch {
+    throw new AppError(
+      `Gagal menghubungi server untuk menghapus "${image.file_name}"`,
+      502
+    );
+  }
+
+  const responseData = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new AppError(
+      responseData?.message || `Gagal menghapus file "${image.file_name}"`,
+      502
+    );
+  }
+};
+
+export const deleteImagesService = async ({ imageIds, userId }) => {
+  if (!Array.isArray(imageIds) || imageIds.length === 0) {
+    throw new AppError('Minimal pilih satu gambar untuk dihapus', 400);
+  }
+
+  if (imageIds.length > MAX_DELETE_IMAGES) {
+    throw new AppError(
+      `Maksimal menghapus ${MAX_DELETE_IMAGES} gambar sekaligus`,
+      400
+    );
+  }
+
+  const uniqueImageIds = [];
+
+  for (const imageId of imageIds) {
+    if (!Number.isInteger(imageId) || imageId <= 0) {
+      throw new AppError('ID gambar tidak valid', 400);
+    }
+
+    if (!uniqueImageIds.includes(imageId)) {
+      uniqueImageIds.push(imageId);
+    }
+  }
+
+  if (!process.env.SDEE_DELETE_URL) {
+    throw new AppError(
+      'Konfigurasi server penghapusan gambar belum lengkap',
+      500
+    );
+  }
+
+  const images = await imageManagementRepository.findActiveImagesByIdsAndUserId(
+    uniqueImageIds,
+    userId
+  );
+
+  if (images.length === 0) {
+    throw new AppError('Gambar tidak ditemukan atau sudah dihapus', 404);
+  }
+
+  const deleteTasks = images.map(async (image) => {
+    try {
+      await deleteImageFromSdee(image);
+
+      return {
+        success: true,
+        image,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        image,
+        message: error.message,
+      };
+    }
+  });
+
+  const deleteResults = await Promise.all(deleteTasks);
+
+  const deletedImageIds = [];
+  const deletedImages = [];
+  const failedImages = [];
+
+  for (const result of deleteResults) {
+    if (result.success) {
+      deletedImageIds.push(result.image.id);
+
+      deletedImages.push({
+        id: result.image.id,
+        file_name: result.image.file_name,
+      });
+    } else {
+      failedImages.push({
+        id: result.image.id,
+        file_name: result.image.file_name,
+        message: result.message,
+      });
+    }
+  }
+
+  for (const imageId of uniqueImageIds) {
+    const imageWasFound = images.some((image) => Number(image.id) === imageId);
+
+    if (!imageWasFound) {
+      failedImages.push({
+        id: imageId,
+        file_name: null,
+        message: 'Gambar tidak ditemukan atau tidak dapat dihapus',
+      });
+    }
+  }
+
+  if (deletedImageIds.length > 0) {
+    await imageManagementRepository.markImagesAsDeleted(
+      deletedImageIds,
+      new Date()
+    );
+  }
+
+  return {
+    requested_count: uniqueImageIds.length,
+    deleted_count: deletedImages.length,
+    failed_count: failedImages.length,
+    deleted: deletedImages,
+    failed: failedImages,
+  };
+};

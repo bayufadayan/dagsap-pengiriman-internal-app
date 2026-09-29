@@ -1,0 +1,38 @@
+import { Op } from 'sequelize';
+
+import db from '#database/models/index';
+
+const { ImageManagement } = db;
+
+export const bulkCreateImages = async (images) => {
+  return ImageManagement.bulkCreate(images, {
+    validate: true,
+  });
+};
+
+export const findActiveImagesByIdsAndUserId = async (imageIds, userId) => {
+  return ImageManagement.findAll({
+    where: {
+      id: {
+        [Op.in]: imageIds,
+      },
+      uploaded_by_id: userId,
+      deleted_at: null,
+    },
+  });
+};
+
+export const markImagesAsDeleted = async (imageIds, deletedAt) => {
+  return ImageManagement.update(
+    {
+      deleted_at: deletedAt,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: imageIds,
+        },
+      },
+    }
+  );
+};

@@ -1,13 +1,5 @@
-import {
-  countActiveOutgoingByUserId,
-  countCompletedByUserId,
-  countCreatedByUserId,
-  countUnfinishedIncomingByUserId,
-  findActiveOutgoingByUserId,
-  findRecentOutgoingByUserId,
-  findUnfinishedIncomingByUserId,
-} from '#modules/shipment/shipment.repository';
-import { findLatestTwoByShipmentIds } from '#modules/shipment-tracking/shipment-tracking.repository';
+import * as shipmentRepository from '#modules/shipment/shipment.repository';
+import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
 
 export const getUserDashboardService = async (userId) => {
@@ -20,13 +12,13 @@ export const getUserDashboardService = async (userId) => {
     recentOutgoingRows,
     activeOutgoingRows,
   ] = await Promise.all([
-    countActiveOutgoingByUserId(userId),
-    countUnfinishedIncomingByUserId(userId),
-    countCompletedByUserId(userId),
-    countCreatedByUserId(userId),
-    findUnfinishedIncomingByUserId(userId),
-    findRecentOutgoingByUserId(userId),
-    findActiveOutgoingByUserId(userId),
+    shipmentRepository.countActiveOutgoingByUserId(userId),
+    shipmentRepository.countUnfinishedIncomingByUserId(userId),
+    shipmentRepository.countCompletedByUserId(userId),
+    shipmentRepository.countCreatedByUserId(userId),
+    shipmentRepository.findUnfinishedIncomingByUserId(userId),
+    shipmentRepository.findRecentOutgoingByUserId(userId),
+    shipmentRepository.findActiveOutgoingByUserId(userId),
   ]);
 
   const allShipments = incomingRows.concat(
@@ -41,7 +33,8 @@ export const getUserDashboardService = async (userId) => {
       shipmentIds.push(shipment.id);
     }
   }
-  const eventsByShipmentId = await findLatestTwoByShipmentIds(shipmentIds);
+  const eventsByShipmentId =
+    await shipmentTrackingRepository.findLatestTwoByShipmentIds(shipmentIds);
 
   const mapShipmentCard = (shipment) => {
     const events = eventsByShipmentId[shipment.id] ?? [];
