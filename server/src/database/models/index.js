@@ -1,18 +1,20 @@
-import sequelize from '#config/db.config';
 import { DataTypes } from 'sequelize';
 
-import Location from './location.js';
-import User from './user.js';
+import sequelize from '#config/db.config';
+
 import Box from './box.js';
+import BoxShipment from './box-shipment.js';
+import CodeSequence from './code-sequence.js';
+import DeliveryProof from './delivery-proof.js';
 import DriverTrip from './driver-trip.js';
+import ImageManagement from './image-management.js';
+import Location from './location.js';
+import PickupCancellationRequest from './pickup-cancellation-request.js';
 import Shipment from './shipment.js';
 import ShipmentItem from './shipment-item.js';
-import BoxShipment from './box-shipment.js';
 import ShipmentTracking from './shipment-tracking.js';
-import DeliveryProof from './delivery-proof.js';
+import User from './user.js';
 import UserRole from './user-role.js';
-import CodeSequence from './code-sequence.js';
-import PickupCancellationRequest from './pickup-cancellation-request.js';
 
 const db = {};
 
@@ -20,6 +22,7 @@ db.Location = Location(sequelize, DataTypes);
 db.User = User(sequelize, DataTypes);
 db.Box = Box(sequelize, DataTypes);
 db.DriverTrip = DriverTrip(sequelize, DataTypes);
+db.ImageManagement = ImageManagement(sequelize, DataTypes);
 db.Shipment = Shipment(sequelize, DataTypes);
 db.ShipmentItem = ShipmentItem(sequelize, DataTypes);
 db.BoxShipment = BoxShipment(sequelize, DataTypes);
