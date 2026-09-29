@@ -84,12 +84,16 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT)),
         allowNull: false,
       },
-      shipment_status: {
-        type: DataTypes.STRING(40),
+      title: {
+        type: DataTypes.STRING(180),
         allowNull: true,
       },
-      notes: {
+      description: {
         type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      shipment_status: {
+        type: DataTypes.STRING(40),
         allowNull: true,
       },
       metadata: {

@@ -73,6 +73,8 @@ export const SHIPMENT_TRACKING_EVENT = Object.freeze({
   AT_TRANSIT: 'at_transit',
   AT_DESTINATION: 'at_destination',
   UNBOXED: 'unboxed',
+  INTERNAL_COURIER_ASSIGNED: 'internal_courier_assigned',
+  HANDED_TO_RECIPIENT: 'handed_to_recipient',
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
   DELIVERY_FAILED: 'delivery_failed',

@@ -87,13 +87,16 @@ module.exports = {
         type: Sequelize.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT)),
         allowNull: false,
       },
+      title: {
+        type: Sequelize.STRING(180),
+        allowNull: true,
+      },
+      description: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
       shipment_status: {
         type: Sequelize.STRING(40),
-        allowNull: true,
-        comment: 'Snapshot status shipment setelah event terjadi',
-      },
-      notes: {
-        type: Sequelize.TEXT,
         allowNull: true,
       },
       metadata: {
