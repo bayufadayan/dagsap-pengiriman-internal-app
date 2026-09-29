@@ -25,6 +25,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardRedirect />} />
         <Route path="/forbidden" element={<ForbiddenPage />} />
+        
         <Route element={<MainLayout />}>
           <Route path="/preview" element={<DashboardPlaceholderPage />} />
 

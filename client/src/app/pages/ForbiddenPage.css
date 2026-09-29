@@ -1,0 +1,39 @@
+.forbidden-page__url {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ebd8d8;
+  border-radius: 0.5rem;
+  background: #f8f0f0;
+  text-align: left;
+}
+
+.forbidden-page__url-label {
+  color: #7b5252;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.forbidden-page__url-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: #951515;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forbidden-page__url-link:hover {
+  color: #4f1717;
+}
+
+.forbidden-page__url-link:focus-visible {
+  outline: 3px solid #b81d1d;
+  outline-offset: 3px;
+}

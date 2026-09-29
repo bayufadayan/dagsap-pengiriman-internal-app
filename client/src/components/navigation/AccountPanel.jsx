@@ -27,9 +27,6 @@ export default function AccountPanel({
       )}
       {availableRoles.length > 1 ? (
         <div className="account-panel__role">
-          <label className="visually-hidden" htmlFor={selectId}>
-            Tampilan peran
-          </label>
           <select
             id={selectId}
             value={activeRole}

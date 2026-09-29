@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
 
@@ -20,6 +21,7 @@ export function PublicRoute() {
 
 export function ProtectedRoute({ allowedRoles = [] }) {
   const { user, isBootstrapping } = useAuth();
+  const location = useLocation();
 
   if (isBootstrapping) {
     return <LoadingPage />;
@@ -30,10 +32,18 @@ export function ProtectedRoute({ allowedRoles = [] }) {
   }
 
   if (allowedRoles.length > 0) {
-    const hasRole = allowedRoles.some((role) => user.roles.includes(role));
+    let hasRole = false;
+    for (const role of allowedRoles) {
+      if (user.roles.includes(role)) {
+        hasRole = true;
+        break;
+      }
+    }
 
     if (!hasRole) {
-      return <Navigate to="/forbidden" replace />;
+      return (
+        <Navigate to="/forbidden" replace state={{ from: location.pathname + location.search }} />
+      );
     }
   }
 
