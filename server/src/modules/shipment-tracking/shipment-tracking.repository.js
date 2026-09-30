@@ -2,7 +2,7 @@ import { Op } from 'sequelize';
 
 import db from '#database/models/index';
 
-const { Shipment } = db;
+const { Shipment, ShipmentTracking } = db;
 
 export const findLatestTwoByShipmentIds = async (shipmentIds) => {
   if (shipmentIds.length === 0) return {};
@@ -48,4 +48,7 @@ export const findLatestTwoByShipmentIds = async (shipmentIds) => {
     ])
   );
 };
-  
+
+export const createShipmentTracking = (data, transaction) => {
+  return ShipmentTracking.create(data, { transaction });
+};

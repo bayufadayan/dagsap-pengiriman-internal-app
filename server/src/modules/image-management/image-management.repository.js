@@ -36,3 +36,29 @@ export const markImagesAsDeleted = async (imageIds, deletedAt) => {
     }
   );
 };
+
+export const attachImageToSource = async ({
+  imageId,
+  sourceType,
+  sourceRowId,
+  userId,
+  transaction,
+}) => {
+  const [updatedCount] = await ImageManagement.update(
+    {
+      source_row_id: String(sourceRowId),
+    },
+    {
+      where: {
+        id: imageId,
+        source_type: sourceType,
+        source_row_id: null,
+        uploaded_by_id: userId,
+        deleted_at: null,
+      },
+      transaction,
+    }
+  );
+
+  return updatedCount;
+};
