@@ -252,3 +252,20 @@ export const findShipmentById = (id, transaction) => {
     transaction,
   });
 };
+
+export const assignShipmentToBox = (shipmentId, boxId, transaction) => {
+  return Shipment.update(
+    {
+      current_box_id: boxId,
+      status: SHIPMENT_STATUS.BOXED,
+    },
+    {
+      where: {
+        id: shipmentId,
+        current_box_id: null,
+        status: SHIPMENT_STATUS.PENDING,
+      },
+      transaction,
+    }
+  );
+};

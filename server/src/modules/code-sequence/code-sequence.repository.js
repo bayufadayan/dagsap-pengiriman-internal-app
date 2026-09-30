@@ -1,16 +1,16 @@
 import db from '#database/models/index';
-import { CODE_SEQUENCE_TYPE } from '#shared/constants/enum.constants';
 
 const { CodeSequence } = db;
 
-export const getNextShipmentNumber = async (
+export const getNextCodeNumber = async ({
+  entityType,
   locationId,
   operationalDate,
-  transaction
-) => {
+  transaction,
+}) => {
   const [sequence] = await CodeSequence.findOrCreate({
     where: {
-      entity_type: CODE_SEQUENCE_TYPE.SHIPMENT,
+      entity_type: entityType,
       location_id: locationId,
       sequence_date: operationalDate,
     },

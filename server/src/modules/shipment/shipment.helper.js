@@ -1,4 +1,3 @@
-import { getNextShipmentNumber } from '#modules/code-sequence/code-sequence.repository';
 import {
   attachImageToSource,
   findActiveImagesByIdsAndUserId,
@@ -9,31 +8,6 @@ import { SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 // --------- SERVICE HELPER ---------
-
-export const generateShipmentCode = async (originLocation, transaction) => {
-  const dateParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-
-  const year = dateParts.find((part) => part.type === 'year').value;
-  const month = dateParts.find((part) => part.type === 'month').value;
-  const day = dateParts.find((part) => part.type === 'day').value;
-  const operationalDate = `${year}-${month}-${day}`;
-
-  const sequenceNumber = await getNextShipmentNumber(
-    originLocation.id,
-    operationalDate,
-    transaction
-  );
-
-  return (
-    `${year.slice(-2)}${month}${day}-${originLocation.code}-` +
-    String(sequenceNumber).padStart(3, '0')
-  );
-};
 
 export const createShipmentItemsWithImages = async ({
   shipmentId,
