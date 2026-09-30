@@ -50,5 +50,21 @@ export const findLatestTwoByShipmentIds = async (shipmentIds) => {
 };
 
 export const createShipmentTracking = (data, transaction) => {
-  return ShipmentTracking.create(data, { transaction });
+  return ShipmentTracking.create(
+    {
+      shipment_id: data.shipment_id,
+      box_id: data.box_id,
+      driver_trip_id: data.driver_trip_id,
+      location_id: data.location_id,
+      from_location_id: data.from_location_id,
+      to_location_id: data.to_location_id,
+      actor_id: data.actor_id,
+      event_type: data.event_type,
+      shipment_status: data.shipment_status,
+      title: data.title,
+      description: data.description,
+      metadata: data.metadata,
+    },
+    { transaction: transaction }
+  );
 };

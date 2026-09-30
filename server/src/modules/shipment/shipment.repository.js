@@ -188,3 +188,67 @@ export const findActiveOutgoingByUserId = (userId) =>
     ],
     limit: 10,
   });
+
+export const createShipment = (data, transaction) => {
+  return Shipment.create(
+    {
+      code: data.code,
+      created_by_id: data.created_by_id,
+      shipment_category: data.shipment_category,
+      sender_id: data.sender_id,
+      sender_name: data.sender_name,
+      sender_phone: data.sender_phone,
+      recipient_id: data.recipient_id,
+      recipient_name: data.recipient_name,
+      recipient_alias: data.recipient_alias,
+      recipient_phone: data.recipient_phone,
+      origin_location_id: data.origin_location_id,
+      destination_location_id: data.destination_location_id,
+      current_location_id: data.current_location_id,
+      status: data.status,
+      is_round_trip: data.is_round_trip,
+      parent_shipment_id: data.parent_shipment_id,
+      notes: data.notes,
+    },
+    { transaction: transaction }
+  );
+};
+
+export const findShipmentDetailById = (id) => {
+  return Shipment.findByPk(id, {
+    include: [
+      {
+        association: 'originLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'currentLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'items',
+        separate: true,
+        order: [['position', 'ASC']],
+      },
+      {
+        association: 'trackingLogs',
+        separate: true,
+        order: [
+          ['created_at', 'ASC'],
+          ['id', 'ASC'],
+        ],
+      },
+    ],
+  });
+};
+
+export const findShipmentById = (id, transaction) => {
+  return Shipment.findByPk(id, {
+    attributes: ['id'],
+    transaction,
+  });
+};

@@ -319,3 +319,22 @@ export const updatePrimaryRoleById = async (id, primaryRole, transaction) => {
     }
   );
 };
+
+// OTHER DOMAIN USED
+export const findActiveUserWithRolesById = (id, transaction) => {
+  return User.findOne({
+    where: {
+      id,
+      is_active: true,
+    },
+    attributes: ['id', 'role'],
+    include: [
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+        required: false,
+      },
+    ],
+    transaction,
+  });
+};
