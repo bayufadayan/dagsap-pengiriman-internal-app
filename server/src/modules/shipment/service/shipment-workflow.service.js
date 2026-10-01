@@ -1,4 +1,5 @@
 import sequelize from '#config/db.config';
+import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
@@ -73,5 +74,93 @@ export const confirmShipmentReceivedService = async (shipmentId, userId) => {
     return shipment.id;
   });
 
-  return shipmentRepository.findShipmentById(confirmedShipmentId);
+  return shipmentRepository.findShipmentDetailById(confirmedShipmentId);
+};
+
+export const cancelShipmentService = async (shipmentId, userId) => {
+  const cancelledShipmentId = await sequelize.transaction(async (transaction) => {
+    const shipment = await shipmentRepository.findShipmentById(shipmentId, transaction);
+
+    if (!shipment) {
+      throw new AppError('Pengiriman tidak ditemukan', 404);
+    }
+
+    if (shipment.sender_id !== userId) {
+      throw new AppError('Hanya pengirim yang dapat membatalkan pengiriman ini', 403);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+      throw new AppError('Pengiriman sudah dibatalkan', 409);
+    }
+
+    if (shipment.confirmed_at || shipment.status === SHIPMENT_STATUS.DELIVERED) {
+      throw new AppError('Pengiriman yang sudah diterima tidak dapat dibatalkan', 409);
+    }
+
+    if (shipment.current_location_id !== shipment.origin_location_id) {
+      throw new AppError(
+        'Pengiriman sudah meninggalkan lokasi asal dan tidak dapat dibatalkan langsung',
+        409
+      );
+    }
+
+    if (shipment.current_driver_trip_id !== null) {
+      throw new AppError(
+        'Pengiriman sedang dalam perjalanan dan tidak dapat dibatalkan langsung',
+        409
+      );
+    }
+
+    const currentBoxId = shipment.current_box_id;
+
+    if (currentBoxId !== null) {
+      const deletedCount = await boxShipmentRepository.deleteBoxShipmentByShipmentAndBoxId(
+        shipment.id,
+        currentBoxId,
+        transaction
+      );
+
+      if (deletedCount === 0) {
+        throw new AppError('Data pengiriman pada box tidak ditemukan', 409);
+      }
+    }
+
+    const cancelledAt = new Date();
+
+    const [updatedCount] = await shipmentRepository.cancelShipmentById(
+      shipment.id,
+      cancelledAt,
+      transaction
+    );
+
+    if (updatedCount !== 1) {
+      throw new AppError('Pengiriman gagal dibatalkan', 409);
+    }
+
+    await shipmentTrackingRepository.createShipmentTracking(
+      {
+        shipment_id: shipment.id,
+        box_id: currentBoxId,
+        driver_trip_id: null,
+        location_id: shipment.current_location_id,
+        from_location_id: null,
+        to_location_id: null,
+        actor_id: userId,
+        event_type: SHIPMENT_TRACKING_EVENT.CANCELLED,
+        shipment_status: SHIPMENT_STATUS.CANCELLED,
+        title: 'Pengiriman dibatalkan',
+        description: 'Pengirim membatalkan pengiriman sebelum diberangkatkan.',
+        metadata: null,
+      },
+      transaction
+    );
+
+    return shipment.id;
+  });
+
+  const shipment = await shipmentRepository.findShipmentById(cancelledShipmentId);
+
+  return {
+    shipment,
+  };
 };

@@ -3,6 +3,7 @@ import { AppError } from '#shared/errors/app.error';
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
+  cancelShipmentService,
   confirmShipmentReceivedService,
   createShipmentPicLessService,
   createShipmentStandardService,
@@ -60,6 +61,16 @@ export const confirmShipmentReceivedController = asyncHandler(async (req, res) =
   return res.status(200).json({
     success: true,
     message: 'Pengiriman berhasil dikonfirmasi',
+    data,
+  });
+});
+
+export const cancelShipmentController = asyncHandler(async (req, res) => {
+  const data = await cancelShipmentService(req.validatedParams.id, req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Pengiriman berhasil dibatalkan',
     data,
   });
 });

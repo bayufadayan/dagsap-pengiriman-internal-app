@@ -5,12 +5,14 @@ import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 import { validateBody, validateParams } from '#shared/middlewares/validation.middleware';
 
 import {
+  cancelShipmentController,
   confirmShipmentReceivedController,
   createShipmentController,
   getShipmentDetailController,
   getShipmentDetailForViewController,
 } from './shipment.controller.js';
 import {
+  cancelShipmentParamsSchema,
   confirmShipmentParamsSchema,
   createShipmentBodySchema,
   getShipmentDetailParamsSchema,
@@ -39,6 +41,11 @@ router.post(
   '/:id/confirm',
   validateParams(confirmShipmentParamsSchema),
   confirmShipmentReceivedController
+);
+router.post(
+  '/:id/cancel',
+  validateParams(cancelShipmentParamsSchema),
+  cancelShipmentController
 );
 
 export default router;

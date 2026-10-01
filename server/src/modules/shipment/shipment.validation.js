@@ -58,3 +58,7 @@ export const getShipmentDetailParamsSchema = z.object({
 export const confirmShipmentParamsSchema = z.object({
   id: compactIdSchema('ID pengiriman tidak valid'),
 });
+
+export const cancelShipmentParamsSchema = z.object({
+  id: compactIdSchema('ID pengiriman tidak valid'),
+});

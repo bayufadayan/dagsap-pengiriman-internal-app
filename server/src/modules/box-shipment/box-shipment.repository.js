@@ -13,3 +13,13 @@ export const createBoxShipment = (data, transaction) => {
     { transaction }
   );
 };
+
+export const deleteBoxShipmentByShipmentAndBoxId = (shipmentId, boxId, transaction) => {
+  return BoxShipment.destroy({
+    where: {
+      shipment_id: shipmentId,
+      box_id: boxId,
+    },
+    transaction,
+  });
+};

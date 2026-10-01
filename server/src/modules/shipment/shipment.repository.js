@@ -304,3 +304,20 @@ export const confirmShipmentById = (id, confirmedAt, transaction) => {
     }
   );
 };
+
+export const cancelShipmentById = (id, cancelledAt, transaction) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.CANCELLED,
+      current_box_id: null,
+      current_driver_trip_id: null,
+      cancelled_at: cancelledAt,
+    },
+    {
+      where: {
+        id,
+      },
+      transaction,
+    }
+  );
+};
