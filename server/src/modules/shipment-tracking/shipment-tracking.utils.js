@@ -60,7 +60,7 @@ export const getNextStep = (shipment, latestEvent) => {
       type: 'waiting',
       actor: 'driver',
       title: 'Menunggu penjemputan',
-      description: 'Driver akan membawa kiriman ke lokasi berikutnya.',
+      description: 'Driver akan pickup dan membawa kiriman ke lokasi berikutnya.',
     };
   }
 

@@ -53,3 +53,7 @@ export const createShipmentBodySchema = z.object({
   notes: z.string().trim().nullish(),
   items: z.array(shipmentItemInputSchema).optional().default([]),
 });
+
+export const getShipmentDetailParamsSchema = z.object({
+  id: compactIdSchema('ID pengiriman tidak valid'),
+});

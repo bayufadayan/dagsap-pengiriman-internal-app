@@ -68,3 +68,15 @@ export const createShipmentTracking = (data, transaction) => {
     { transaction: transaction }
   );
 };
+
+export const findAllByShipmentId = (shipmentId) => {
+  return ShipmentTracking.findAll({
+    where: {
+      shipment_id: shipmentId,
+    },
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

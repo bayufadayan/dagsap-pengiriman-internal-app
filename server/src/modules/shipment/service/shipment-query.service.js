@@ -1,4 +1,9 @@
+import * as locationRepository from '#modules/location/location.repository';
 import { findById as findLocationById } from '#modules/location/location.repository';
+import * as shipmentRepository from '#modules/shipment/shipment.repository';
+import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
+import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
+import * as userRepository from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
 export const getShipmentOperationModeService = async (originLocationId) => {
@@ -9,4 +14,212 @@ export const getShipmentOperationModeService = async (originLocationId) => {
   }
 
   return location.operation_mode;
+};
+
+export const getShipmentDetailByIdService = async (shipmentId) => {
+  const shipment = await shipmentRepository.findShipmentDetailById(shipmentId);
+
+  if (!shipment) {
+    throw new AppError('Pengiriman tidak ditemukan', 404);
+  }
+
+  return shipment;
+};
+
+export const getShipmentDetailForViewByIdService = async (shipmentId) => {
+  const shipment = await shipmentRepository.findShipmentDetailById(shipmentId);
+  if (!shipment) {
+    throw new AppError('Pengiriman tidak ditemukan', 404);
+  }
+
+  const trackingLogs = await shipmentTrackingRepository.findAllByShipmentId(shipmentId);
+  const latestTracking = trackingLogs.length > 0 ? trackingLogs[trackingLogs.length - 1] : null;
+
+  const originLocationId = shipment.origin_location_id;
+  const destinationLocationId = shipment.destination_location_id;
+  const routeLocationIds = [originLocationId];
+  for (const tracking of trackingLogs) {
+    if (!tracking.to_location_id) continue;
+    if (tracking.to_location_id === destinationLocationId) continue;
+    const lastLocationId = routeLocationIds[routeLocationIds.length - 1];
+
+    if (tracking.to_location_id !== lastLocationId) {
+      routeLocationIds.push(tracking.to_location_id);
+    }
+  }
+  const currentLocationIndex = routeLocationIds.findIndex(
+    (locationId) => locationId === shipment.current_location_id
+  );
+
+  routeLocationIds.push(destinationLocationId);
+  const locations = await locationRepository.findAllByIds(routeLocationIds);
+  const route = routeLocationIds.map((locationId, index) => {
+    const location = locations.find((item) => item.id === locationId);
+    const isFirst = index === 0;
+    const isLast = index === routeLocationIds.length - 1;
+
+    let label;
+
+    if (isFirst) {
+      label = 'Asal';
+    } else if (isLast) {
+      label = 'Tujuan Akhir';
+    } else if (index === currentLocationIndex + 1) {
+      label = 'Transit Selanjutnya';
+    } else {
+      label = `Transit ${index}`;
+    }
+
+    let status;
+
+    if (index < currentLocationIndex) {
+      status = 'passed';
+    } else if (index === currentLocationIndex) {
+      status = 'current';
+    } else if (index === currentLocationIndex + 1) {
+      status = 'next';
+    } else {
+      status = 'upcoming';
+    }
+
+    let line = null;
+
+    if (!isLast) {
+      if (index < currentLocationIndex) {
+        line = 'solid';
+      } else if (
+        index === currentLocationIndex &&
+        latestTracking?.to_location_id === routeLocationIds[index + 1]
+      ) {
+        line = 'moving';
+      } else {
+        line = 'suggested';
+      }
+    }
+
+    return {
+      location_id: locationId,
+      label: label,
+      place: location.name,
+      status: status,
+      line: line,
+    };
+  });
+
+  const actorIds = [];
+  for (const tracking of trackingLogs) {
+    if (tracking.actor_id && !actorIds.includes(tracking.actor_id)) {
+      actorIds.push(tracking.actor_id);
+    }
+  }
+  const actors = await userRepository.findAllByIds(actorIds);
+
+  const tracking = trackingLogs.map((tracking, index) => {
+    const actor = actors.find((user) => user.id === tracking.actor_id);
+
+    return {
+      title: tracking.title,
+      description: tracking.description,
+      actor: actor?.name ?? null,
+      event_type: tracking.event_type,
+      status: index === trackingLogs.length - 1 ? 'latest' : 'passed',
+      created_at: tracking.created_at,
+    };
+  });
+
+  const nextStep = getNextStep(shipment, latestTracking);
+  if (nextStep) {
+    tracking.push({
+      title: nextStep.title,
+      description: nextStep.description,
+      actor: nextStep.actor,
+      event_type: null,
+      status: 'suggestion',
+      created_at: null,
+    });
+  }
+
+  return {
+    shipment: {
+      id: shipment.id,
+      code: shipment.code,
+      sender: {
+        id: shipment.sender_id,
+        name: shipment.sender_name,
+        phone: shipment.sender_phone,
+      },
+      recipient: {
+        id: shipment.recipient_id,
+        name: shipment.recipient_name,
+        phone: shipment.recipient_phone,
+        alias: shipment.recipient_alias,
+      },
+      shipment_category: shipment.shipment_category,
+      item_count: shipment.items.length,
+      status: shipment.status,
+      is_round_trip: shipment.is_round_trip,
+      notes: shipment.notes,
+      origin_location: shipment.originLocation
+        ? {
+            id: shipment.originLocation.id,
+            code: shipment.originLocation.code,
+            name: shipment.originLocation.name,
+          }
+        : null,
+      destination_location: shipment.destinationLocation
+        ? {
+            id: shipment.destinationLocation.id,
+            code: shipment.destinationLocation.code,
+            name: shipment.destinationLocation.name,
+          }
+        : null,
+      current_location: shipment.currentLocation
+        ? {
+            id: shipment.currentLocation.id,
+            code: shipment.currentLocation.code,
+            name: shipment.currentLocation.name,
+          }
+        : null,
+      current_box: shipment.currentBox
+        ? {
+            id: shipment.currentBox.id,
+            code: shipment.currentBox.code,
+            name: shipment.currentBox.name,
+          }
+        : null,
+      current_driver_trip: shipment.currentDriverTrip
+        ? {
+            id: shipment.currentDriverTrip.id,
+            code: shipment.currentDriverTrip.code,
+            driver: shipment.currentDriverTrip.driver
+              ? {
+                  id: shipment.currentDriverTrip.driver.id,
+                  name: shipment.currentDriverTrip.driver.name,
+                  location: shipment.currentDriverTrip.driver.defaultLocation
+                    ? {
+                        id: shipment.currentDriverTrip.driver.defaultLocation.id,
+                        code: shipment.currentDriverTrip.driver.defaultLocation.code,
+                        name: shipment.currentDriverTrip.driver.defaultLocation.name,
+                      }
+                    : null,
+                }
+              : null,
+          }
+        : null,
+      latest_tracking: latestTracking
+        ? {
+            id: latestTracking.id,
+            event_type: latestTracking.event_type,
+            title: latestTracking.title,
+            description: latestTracking.description,
+          }
+        : null,
+      created_at: shipment.created_at,
+      updated_at: shipment.updated_at,
+      confirmed_at: shipment.confirmed_at,
+      completed_at: shipment.completed_at,
+    },
+    route: route,
+    tracking: tracking,
+  };
 };

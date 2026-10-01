@@ -5,6 +5,8 @@ import { asyncHandler } from '#shared/utils/async-handler';
 import {
   createShipmentPicLessService,
   createShipmentStandardService,
+  getShipmentDetailByIdService,
+  getShipmentDetailForViewByIdService,
   getShipmentOperationModeService,
 } from './shipment.service.js';
 
@@ -32,3 +34,25 @@ export const createShipmentController = asyncHandler(async (req, res) => {
     data: shipment,
   });
 });
+
+export const getShipmentDetailController = asyncHandler(async (req, res) => {
+  const shipment = await getShipmentDetailByIdService(req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Detail pengiriman berhasil diambil',
+    data: shipment,
+  });
+});
+
+export const getShipmentDetailForViewController = asyncHandler(
+  async (req, res) => {
+    const shipment = await getShipmentDetailForViewByIdService(req.validatedParams.id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Detail pengiriman berhasil diambil dengan format view.',
+      data: shipment,
+    });
+  }
+);

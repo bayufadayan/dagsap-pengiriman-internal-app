@@ -230,6 +230,26 @@ export const findShipmentDetailById = (id) => {
         attributes: ['id', 'code', 'name'],
       },
       {
+        association: 'currentBox',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'currentDriverTrip',
+        attributes: ['id', 'code'],
+        include: [
+          {
+            association: 'driver',
+            attributes: ['id', 'name'],
+            include: [
+              {
+                association: 'defaultLocation',
+                attributes: ['id', 'code', 'name'],
+              },
+            ],
+          },
+        ],
+      },
+      {
         association: 'items',
         separate: true,
         order: [['position', 'ASC']],

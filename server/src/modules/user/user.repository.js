@@ -72,10 +72,7 @@ export const create = async ({
 };
 
 export const updatePassword = async (id, newPassword) => {
-  const updateResult = await User.update(
-    { password: newPassword },
-    { where: { id: id } }
-  );
+  const updateResult = await User.update({ password: newPassword }, { where: { id: id } });
 
   const affectedRows = updateResult[0];
   const isUpdateSuccess = affectedRows > 0;
@@ -244,16 +241,7 @@ export const findByEmployeeId = async (employeeId) => {
 
 export const updateById = async (
   id,
-  {
-    employeeId,
-    name,
-    email,
-    role,
-    phone,
-    position,
-    defaultLocationId,
-    isActive,
-  }
+  { employeeId, name, email, role, phone, position, defaultLocationId, isActive }
 ) => {
   const updateData = {};
 
@@ -336,5 +324,13 @@ export const findActiveUserWithRolesById = (id, transaction) => {
       },
     ],
     transaction,
+  });
+};
+
+export const findAllByIds = (ids) => {
+  return User.findAll({
+    where: {
+      id: ids,
+    },
   });
 };

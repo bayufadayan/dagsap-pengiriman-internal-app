@@ -173,3 +173,11 @@ export const deleteById = async (id) => {
     },
   });
 };
+
+export const findAllByIds = (ids) => {
+  return Location.findAll({
+    where: {
+      id: ids,
+    },
+  });
+};
