@@ -13,6 +13,7 @@ import { ProtectedRoute, PublicRoute } from "./guards";
 import AboutPage from "./pages/AboutPage";
 import ForbiddenPage from "./pages/ForbiddenPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PreviewPage from "./pages/PreviewPage";
 
 export default function AppRoutes() {
   return (
@@ -25,9 +26,10 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardRedirect />} />
         <Route path="/forbidden" element={<ForbiddenPage />} />
-        
+
         <Route element={<MainLayout />}>
           <Route path="/preview" element={<DashboardPlaceholderPage />} />
+          <Route path="/preview2" element={<PreviewPage />} />
 
           <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
             <Route path="/dashboard/user" element={<UserDashboardPage />} />
