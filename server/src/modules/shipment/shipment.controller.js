@@ -3,6 +3,7 @@ import { AppError } from '#shared/errors/app.error';
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
+  confirmShipmentReceivedService,
   createShipmentPicLessService,
   createShipmentStandardService,
   getShipmentDetailByIdService,
@@ -14,9 +15,7 @@ export const createShipmentController = asyncHandler(async (req, res) => {
   const payload = req.validatedBody;
   const userId = req.user.id;
 
-  const operationMode = await getShipmentOperationModeService(
-    payload.origin_location_id
-  );
+  const operationMode = await getShipmentOperationModeService(payload.origin_location_id);
 
   let shipment;
 
@@ -45,14 +44,22 @@ export const getShipmentDetailController = asyncHandler(async (req, res) => {
   });
 });
 
-export const getShipmentDetailForViewController = asyncHandler(
-  async (req, res) => {
-    const shipment = await getShipmentDetailForViewByIdService(req.validatedParams.id);
+export const getShipmentDetailForViewController = asyncHandler(async (req, res) => {
+  const shipment = await getShipmentDetailForViewByIdService(req.validatedParams.id);
 
-    return res.status(200).json({
-      success: true,
-      message: 'Detail pengiriman berhasil diambil dengan format view.',
-      data: shipment,
-    });
-  }
-);
+  return res.status(200).json({
+    success: true,
+    message: 'Detail pengiriman berhasil diambil dengan format view.',
+    data: shipment,
+  });
+});
+
+export const confirmShipmentReceivedController = asyncHandler(async (req, res) => {
+  const data = await confirmShipmentReceivedService(req.validatedParams.id, req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Pengiriman berhasil dikonfirmasi',
+    data,
+  });
+});

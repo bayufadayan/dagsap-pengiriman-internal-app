@@ -3,8 +3,7 @@ import z from 'zod';
 import { SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
 
 // --------- SCHEMA HELPER ---------
-const compactIdSchema = (message) =>
-  z.string().regex(/^\d{4}-[0-9a-f]{16}$/, message);
+const compactIdSchema = (message) => z.string().regex(/^\d{4}-[0-9a-f]{16}$/, message);
 
 // --------- SCHEMA RULES ---------
 export const shipmentItemInputSchema = z.object({
@@ -47,13 +46,15 @@ export const createShipmentBodySchema = z.object({
   origin_location_id: compactIdSchema('ID lokasi asal tidak valid'),
   destination_location_id: compactIdSchema('ID lokasi tujuan tidak valid'),
   is_round_trip: z.boolean().optional().default(false),
-  parent_shipment_id: compactIdSchema(
-    'ID parent shipment tidak valid'
-  ).nullish(),
+  parent_shipment_id: compactIdSchema('ID parent shipment tidak valid').nullish(),
   notes: z.string().trim().nullish(),
   items: z.array(shipmentItemInputSchema).optional().default([]),
 });
 
 export const getShipmentDetailParamsSchema = z.object({
+  id: compactIdSchema('ID pengiriman tidak valid'),
+});
+
+export const confirmShipmentParamsSchema = z.object({
   id: compactIdSchema('ID pengiriman tidak valid'),
 });

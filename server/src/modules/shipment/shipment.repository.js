@@ -268,7 +268,6 @@ export const findShipmentDetailById = (id) => {
 
 export const findShipmentById = (id, transaction) => {
   return Shipment.findByPk(id, {
-    attributes: ['id'],
     transaction,
   });
 };
@@ -284,6 +283,22 @@ export const assignShipmentToBox = (shipmentId, boxId, transaction) => {
         id: shipmentId,
         current_box_id: null,
         status: SHIPMENT_STATUS.PENDING,
+      },
+      transaction,
+    }
+  );
+};
+
+export const confirmShipmentById = (id, confirmedAt, transaction) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.DELIVERED,
+      confirmed_at: confirmedAt,
+      completed_at: confirmedAt,
+    },
+    {
+      where: {
+        id,
       },
       transaction,
     }
