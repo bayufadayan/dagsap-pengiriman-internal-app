@@ -1,3 +1,4 @@
+import * as deliveryProofRepository from '#modules/delivery-proof/delivery-proof.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import { findById as findLocationById } from '#modules/location/location.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
@@ -98,6 +99,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     }
 
     return {
+      id: index,
       location_id: locationId,
       label: label,
       place: location.name,
@@ -118,6 +120,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     const actor = actors.find((user) => user.id === tracking.actor_id);
 
     return {
+      id: tracking.id,
       title: tracking.title,
       description: tracking.description,
       actor: actor?.name ?? null,
@@ -130,6 +133,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
   const nextStep = getNextStep(shipment, latestTracking);
   if (nextStep) {
     tracking.push({
+      id: 'suggestion',
       title: nextStep.title,
       description: nextStep.description,
       actor: nextStep.actor,
@@ -138,6 +142,27 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
       created_at: null,
     });
   }
+
+  const items = shipment.items.map((item) => {
+    return {
+      id: item.id,
+      position: item.position,
+      item_name: item.item_name,
+      quantity: item.quantity,
+      description: item.description,
+      img_item_url: item.img_item_url,
+    };
+  });
+
+  const deliveryProofRows = await deliveryProofRepository.findAllByShipmentId(shipmentId);
+  const deliveryProofs = deliveryProofRows.map((proof) => {
+    return {
+      id: proof.id,
+      uploaded_by: proof.uploadedBy?.name ?? null,
+      file_url: proof.file_url,
+      notes: proof.notes,
+    };
+  });
 
   return {
     shipment: {
@@ -221,5 +246,11 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     },
     route: route,
     tracking: tracking,
+    items: {
+      total: shipment.items.length,
+      category: shipment.shipment_category,
+      data: items,
+    },
+    delivery_proof: deliveryProofs,
   };
 };
