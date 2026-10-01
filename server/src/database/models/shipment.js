@@ -101,6 +101,12 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         unique: true,
       },
+      share_token: {
+        type: DataTypes.STRING(16),
+        allowNull: true,
+        defaultValue: null,
+        unique: true,
+      },
       created_by_id: {
         type: DataTypes.STRING(21),
         allowNull: true,

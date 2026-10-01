@@ -1,6 +1,17 @@
-import "./PreviewPage.css";
+import "./PreviewShipmentDetailPage.css";
 
-import { Camera, CircleCheck, CircleX, Copy, Download, Eye, Printer, QrCode, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  Camera,
+  CircleCheck,
+  CircleX,
+  Copy,
+  Download,
+  Eye,
+  Printer,
+  QrCode,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
@@ -41,7 +52,7 @@ const shortDocumentList = [
   { id: "purchase-order", name: "Purchase order", note: "Gambar contoh, bukan lampiran asli" },
 ];
 
-const longDocumentList = Array.from({ length: 15 }, (_, index) => ({
+const longDocumentList = Array.from({ length: 11 }, (_, index) => ({
   id: `lampiran-${String(index + 1).padStart(2, "0")}`,
   name: `Dokumen lampiran ${String(index + 1).padStart(2, "0")}`,
   note: "Gambar contoh",
@@ -50,20 +61,20 @@ const longDocumentList = Array.from({ length: 15 }, (_, index) => ({
 const documentListLimit = 10;
 
 const highlightStates = [
-  {
-    key: "pending",
-    status: "Menunggu pengiriman",
-    title: "Pengiriman belum dimulai",
-    description: "Kiriman tercatat dan menunggu proses selanjutnya.",
-    location: "Pabrik Sentul",
-  },
   // {
-  //   key: "in-progress",
-  //   status: "Dalam perjalanan",
-  //   title: "Sedang menuju Grand Wijaya",
-  //   description: "Menunggu driver tiba di Grand Wijaya.",
-  //   location: "Pabrik Bantul",
+  //   key: "pending",
+  //   status: "Menunggu pengiriman",
+  //   title: "Pengiriman belum dimulai",
+  //   description: "Kiriman tercatat dan menunggu proses selanjutnya.",
+  //   location: "Pabrik Sentul",
   // },
+  {
+    key: "in-progress",
+    status: "Dalam perjalanan",
+    title: "Sedang menuju Grand Wijaya",
+    description: "Menunggu driver tiba di Grand Wijaya.",
+    location: "Pabrik Bantul",
+  },
   // {
   //   key: "complete",
   //   status: "Selesai",
@@ -82,79 +93,88 @@ const highlightStates = [
 
 const trackingEvents = [
   {
+    type: "driver_activity",
     title: "Berangkat dari Pabrik Bantul",
     description: "Kiriman melanjutkan perjalanan menuju Grand Wijaya.",
-    location: "Pabrik Bantul",
+    actor: "Driver Sentul: Renggas Dengklok",
     dateTime: "2026-03-24T09:20:00+07:00",
     time: "24 Mar 2026, 09.20 WIB",
   },
   {
+    type: "at_location",
     title: "Tiba di Pabrik Bantul",
     description: "Kiriman tercatat di lokasi transit.",
-    location: "Pabrik Bantul",
     dateTime: "2026-03-24T08:45:00+07:00",
     time: "24 Mar 2026, 08.45 WIB",
   },
   {
+    type: "driver_activity",
     title: "Berangkat dari Pabrik Sentul",
     description: "Kiriman mulai dikirim dari lokasi asal.",
-    location: "Pabrik Sentul",
+    actor: "Driver Sentul: Renggas Dengklok",
     dateTime: "2026-03-24T07:00:00+07:00",
     time: "24 Mar 2026, 07.00 WIB",
   },
   {
+    type: "driver_activity",
     title: "Pengiriman dibuat",
     description: "Permintaan pengiriman tercatat.",
-    location: "Pabrik Sentul",
+    actor: "Driver Sentul: Renggas Dengklok",
     dateTime: "2026-03-23T19:30:00+07:00",
     time: "23 Mar 2026, 19.30 WIB",
   },
 ];
 
 const routeExamples = [
-  {
-    key: "toward-destination",
-    stops: [
-      { label: "Lokasi terakhir", place: "Pabrik Sentul", status: "passed", line: "moving", lastKnown: true },
-      { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
-    ],
-  },
-  {
-    key: "through-transit",
-    stops: [
-      { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
-      { label: "Lokasi terakhir", place: "Pabrik Bantul", status: "current", line: "moving", lastKnown: true },
-      { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
-    ],
-  },
-  {
-    key: "suggested-next",
-    stops: [
-      { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
-      { label: "Transit 1", place: "Pabrik Bantul", status: "passed", line: "solid" },
-      { label: "Lokasi terakhir", place: "Pabrik Subang", status: "current", line: "suggested", lastKnown: true },
-      { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
-    ],
-  },
+  // {
+  //   key: "toward-destination",
+  //   stops: [
+  //     { label: "Lokasi terakhir", place: "Pabrik Sentul", status: "passed", line: "moving", lastKnown: true },
+  //     { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
+  //   ],
+  // },
+  // {
+  //   key: "through-transit",
+  //   stops: [
+  //     { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
+  //     { label: "Lokasi terakhir", place: "Pabrik Bantul", status: "current", line: "moving", lastKnown: true },
+  //     { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
+  //   ],
+  // },
+  // {
+  //   key: "suggested-next",
+  //   stops: [
+  //     { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
+  //     { label: "Transit 1", place: "Pabrik Bantul", status: "passed", line: "solid" },
+  //     { label: "Lokasi terakhir", place: "Pabrik Subang", status: "current", line: "suggested", lastKnown: true },
+  //     { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
+  //   ],
+  // },
   {
     key: "toward-next-transit",
     stops: [
       { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
-      { label: "Lokasi terakhir", place: "Pabrik Bantul", status: "current", line: "moving", lastKnown: true },
+      {
+        label: "Lokasi terakhir",
+        place: "Pabrik Bantul",
+        status: "current",
+        line: "moving",
+        lastKnown: true,
+      },
       { label: "Transit selanjutnya", place: "Pabrik Subang", status: "next", line: "suggested" },
       { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
     ],
   },
-  {
-    key: "five-stops",
-    stops: [
-      { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
-      { label: "Transit 1", place: "Pabrik Bantul", status: "passed", line: "solid" },
-      { label: "Transit 2", place: "Pabrik Subang", status: "passed", line: "solid" },
-      { label: "Lokasi terakhir", place: "Pabrik Bekasi", status: "current", line: "moving", lastKnown: true },
-      { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
-    ],
-  },
+  // {
+  //   key: "five-stops",
+  //   stops: [
+  //     { label: "Asal", place: "Pabrik Sentul", status: "passed", line: "solid" },
+  //     { label: "Transit 1", place: "Pabrik Bantul", status: "passed", line: "solid" },
+  //     { label: "Transit 2", place: "Pabrik Subang", status: "passed", line: "solid" },
+  //     { label: "Lokasi terakhir", place: "Pabrik Bekasi", status: "current", line: "moving", lastKnown: true },
+  //     { label: "Tujuan akhir", place: "Grand Wijaya", status: "upcoming" },
+  //   ],
+  // },
 ];
 
 function RouteMotion() {
@@ -162,11 +182,27 @@ function RouteMotion() {
 
   return (
     <span className="preview-page__route-motion" aria-hidden="true">
-      <svg className="preview-page__route-motion-horizontal" viewBox="0 0 48 8" fill="none" stroke="currentColor" strokeWidth="1.5">
-        {chevrons.map((offset) => <path key={offset} d={`M${offset + 4} 1.5l4 2.5-4 2.5`} />)}
+      <svg
+        className="preview-page__route-motion-horizontal"
+        viewBox="0 0 48 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        {chevrons.map((offset) => (
+          <path key={offset} d={`M${offset + 4} 1.5l4 2.5-4 2.5`} />
+        ))}
       </svg>
-      <svg className="preview-page__route-motion-vertical" viewBox="0 0 8 48" fill="none" stroke="currentColor" strokeWidth="1.5">
-        {chevrons.map((offset) => <path key={offset} d={`M1.5 ${offset + 4}l2.5 4 2.5-4`} />)}
+      <svg
+        className="preview-page__route-motion-vertical"
+        viewBox="0 0 8 48"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
+        {chevrons.map((offset) => (
+          <path key={offset} d={`M1.5 ${offset + 4}l2.5 4 2.5-4`} />
+        ))}
       </svg>
     </span>
   );
@@ -174,9 +210,8 @@ function RouteMotion() {
 
 function ShipmentDocuments({ documents, headingId, expanded = false, onToggle, onOpen }) {
   const isCompact = documents.length > 6;
-  const visibleDocuments = isCompact && !expanded
-    ? documents.slice(0, documentListLimit)
-    : documents;
+  const visibleDocuments =
+    isCompact && !expanded ? documents.slice(0, documentListLimit) : documents;
   const hasHiddenDocuments = documents.length > documentListLimit;
 
   return (
@@ -197,14 +232,20 @@ function ShipmentDocuments({ documents, headingId, expanded = false, onToggle, o
             key={document.id}
             className={`preview-page__item${isCompact ? " preview-page__item--compact" : ""}`}
           >
-            <div className={`preview-page__item-thumbnail${isCompact ? " preview-page__item-thumbnail--compact" : ""}`}>
+            <div
+              className={`preview-page__item-thumbnail${isCompact ? " preview-page__item-thumbnail--compact" : ""}`}
+            >
               <img src={sampleInvoiceUrl} alt={`Contoh tampilan ${document.name.toLowerCase()}`} />
             </div>
             <div className="preview-page__item-content">
               <h3 className="preview-page__item-name">{document.name}</h3>
               <p className="preview-page__item-note">{document.note}</p>
               <div className="preview-page__item-actions">
-                <button className="preview-page__item-view" type="button" onClick={() => onOpen(document)}>
+                <button
+                  className="preview-page__item-view"
+                  type="button"
+                  onClick={() => onOpen(document)}
+                >
                   <Eye size={14} aria-hidden="true" />
                   Lihat
                 </button>
@@ -229,14 +270,16 @@ function ShipmentDocuments({ documents, headingId, expanded = false, onToggle, o
           aria-controls={`${headingId}-list`}
           onClick={onToggle}
         >
-          {expanded ? "Tampilkan lebih sedikit" : `Lihat lebih banyak (${documents.length - documentListLimit})`}
+          {expanded
+            ? "Tampilkan lebih sedikit"
+            : `Tampilkan lebih banyak (${documents.length - documentListLimit})`}
         </button>
       )}
     </section>
   );
 }
 
-export default function PreviewPage() {
+export default function PreviewShipmentDetailPage() {
   const [headerCopyStatus, setHeaderCopyStatus] = useState("idle");
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
@@ -344,9 +387,7 @@ export default function PreviewPage() {
           </div>
           <p className="preview-page__description">
             Dibuat pada{" "}
-            <time dateTime="2026-03-23T19:30:00+07:00" >
-              Senin, 23 Maret 2026 pukul 19.30 WIB
-            </time>
+            <time dateTime="2026-03-23T19:30:00+07:00">Senin, 23 Maret 2026 pukul 19.30 WIB</time>
           </p>
         </div>
       </header>
@@ -410,7 +451,7 @@ export default function PreviewPage() {
                       <dt>Tujuan</dt>
                       <dd>Grand Wijaya</dd>
                     </div>
-                    <br className="break"/>
+                    <br className="break" />
                   </dl>
                 </div>
               </div>
@@ -454,18 +495,33 @@ export default function PreviewPage() {
         ))}
       </div>
 
-      <section className="preview-page__shipment-panel" aria-label="Aksi dokumen dan QR code pengiriman">
+      <section
+        className="preview-page__shipment-panel"
+        aria-label="Aksi dokumen dan QR code pengiriman"
+      >
         <div className="preview-page__pdf-actions">
           <div className="preview-page__pdf-action-list">
-            <button className="preview-page__pdf-action preview-page__pdf-action--download" type="button" disabled>
+            <button
+              className="preview-page__pdf-action preview-page__pdf-action--download"
+              type="button"
+              disabled
+            >
               <Download size={18} aria-hidden="true" />
               Download PDF
             </button>
-            <button className="preview-page__pdf-action preview-page__pdf-action--preview" type="button" disabled>
+            <button
+              className="preview-page__pdf-action preview-page__pdf-action--preview"
+              type="button"
+              disabled
+            >
               <Eye size={18} aria-hidden="true" />
               Preview PDF
             </button>
-            <button className="preview-page__pdf-action preview-page__pdf-action--print" type="button" disabled>
+            <button
+              className="preview-page__pdf-action preview-page__pdf-action--print"
+              type="button"
+              disabled
+            >
               <Printer size={18} aria-hidden="true" />
               Print PDF
             </button>
@@ -501,7 +557,7 @@ export default function PreviewPage() {
               aria-labelledby={`preview-route-${example.key}`}
             >
               <h2 id={`preview-route-${example.key}`} className="preview-page__route-title">
-                Riwayat rute pengiriman
+                Riwayat rute
               </h2>
               <ol
                 className={`preview-page__route-list${example.stops.length > 4 ? " preview-page__route-list--wrap" : ""}`}
@@ -529,14 +585,17 @@ export default function PreviewPage() {
             <h2 id="preview-activity-title" className="preview-page__activity-title">
               Riwayat aktivitas
             </h2>
-            <div className="preview-page__activity-suggestion">
-              <p className="preview-page__activity-suggestion-label">Perkiraan tahap berikutnya</p>
-              <p className="preview-page__activity-suggestion-title">Tiba di Grand Wijaya</p>
-              <p className="preview-page__activity-suggestion-description">
-                Pembaruan berikutnya dicatat saat kiriman sampai di tujuan.
-              </p>
-            </div>
             <ol className="preview-page__activity-list">
+              <li className="preview-page__activity-item preview-page__activity-item--suggested">
+                <span className="preview-page__activity-marker" aria-hidden="true" />
+                <div className="preview-page__activity-entry">
+                  <p className="preview-page__activity-suggestion-label">Tahap berikutnya</p>
+                  <h3 className="preview-page__activity-entry-title">Tiba di Grand Wijaya</h3>
+                  <p className="preview-page__activity-entry-description">
+                    Menunggu konfirmasi tiba dari driver.
+                  </p>
+                </div>
+              </li>
               {trackingEvents.map((event, index) => (
                 <li
                   key={event.dateTime}
@@ -549,7 +608,16 @@ export default function PreviewPage() {
                       <time dateTime={event.dateTime}>{event.time}</time>
                     </div>
                     <p className="preview-page__activity-entry-description">{event.description}</p>
-                    <p className="preview-page__activity-entry-location">{event.location}</p>
+                    {event.type === "at_location" ? (
+                      <a
+                        className="preview-page__activity-entry-proof"
+                        href="#preview-proofs-title"
+                      >
+                        Lihat bukti pengiriman
+                      </a>
+                    ) : (
+                      <p className="preview-page__activity-entry-driver">{event.actor}</p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -558,11 +626,11 @@ export default function PreviewPage() {
         </div>
 
         <aside className="preview-page__aside" aria-label="Informasi pengiriman">
-          <ShipmentDocuments
+          {/* <ShipmentDocuments
             documents={shortDocumentList}
             headingId="preview-items-title-short"
             onOpen={openDocument}
-          />
+          /> */}
 
           <ShipmentDocuments
             documents={longDocumentList}
@@ -628,13 +696,22 @@ export default function PreviewPage() {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          Pengiriman <strong>{shipmentCode}</strong> akan dihentikan. Tindakan ini tidak dapat dibatalkan.
+          Pengiriman <strong>{shipmentCode}</strong> akan dihentikan. Tindakan ini tidak dapat
+          dibatalkan.
         </Modal.Body>
         <Modal.Footer>
-          <button type="button" className="preview-page__cancel-back" onClick={() => setIsCancelOpen(false)}>
+          <button
+            type="button"
+            className="preview-page__cancel-back"
+            onClick={() => setIsCancelOpen(false)}
+          >
             Kembali
           </button>
-          <button type="button" className="preview-page__cancel-confirm" onClick={handleCancelShipment}>
+          <button
+            type="button"
+            className="preview-page__cancel-confirm"
+            onClick={handleCancelShipment}
+          >
             Ya, batalkan
           </button>
         </Modal.Footer>
@@ -661,7 +738,9 @@ export default function PreviewPage() {
             <img
               src={sampleInvoiceUrl}
               alt={`Contoh ${selectedDocument.name.toLowerCase()}, bukan lampiran asli`}
-              style={{ width: `min(${documentZoom * 100}%, ${documentZoom * 30}rem, ${documentZoom * 47}dvh)` }}
+              style={{
+                width: `min(${documentZoom * 100}%, ${documentZoom * 30}rem, ${documentZoom * 47}dvh)`,
+              }}
             />
           </div>
         </Modal.Body>
