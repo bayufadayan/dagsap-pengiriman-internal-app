@@ -8,6 +8,7 @@ import {
   cancelShipmentController,
   confirmShipmentReceivedController,
   createShipmentController,
+  forceConfirmShipmentReceivedController,
   getShipmentDetailController,
   getShipmentDetailForViewController,
   getShipmentTrackingByCodeController,
@@ -16,6 +17,7 @@ import {
   cancelShipmentParamsSchema,
   confirmShipmentParamsSchema,
   createShipmentBodySchema,
+  forceConfirmShipmentBodySchema,
   getShipmentDetailParamsSchema,
   getShipmentTrackingParamsSchema,
 } from './shipment.validation.js';
@@ -49,6 +51,12 @@ router.post(
   '/:id/confirm',
   validateParams(confirmShipmentParamsSchema),
   confirmShipmentReceivedController
+);
+router.post(
+  '/:id/force-confirm',
+  validateParams(confirmShipmentParamsSchema),
+  validateBody(forceConfirmShipmentBodySchema),
+  forceConfirmShipmentReceivedController
 );
 router.post(
   '/:id/cancel',

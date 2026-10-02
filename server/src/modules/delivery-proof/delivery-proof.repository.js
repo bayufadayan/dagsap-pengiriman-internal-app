@@ -20,3 +20,20 @@ export const findAllByShipmentId = (shipmentId) => {
     ],
   });
 };
+
+export const createDeliveryProof = (
+  { shipmentId, uploadedById, fileUrl, notes },
+  transaction
+) => {
+  return DeliveryProof.create(
+    {
+      shipment_id: shipmentId,
+      uploaded_by_id: uploadedById,
+      file_url: fileUrl,
+      notes,
+    },
+    {
+      transaction,
+    }
+  );
+};

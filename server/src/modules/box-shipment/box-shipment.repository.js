@@ -76,3 +76,40 @@ export const findHistoryByShipmentId = (shipmentId) => {
     ],
   });
 };
+
+export const findActiveBoxShipmentForUpdate = (shipmentId, boxId, transaction) => {
+  return BoxShipment.findOne({
+    where: {
+      shipment_id: shipmentId,
+      box_id: boxId,
+      removed_at: null,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const markBoxShipmentRemoved = (id, removedAt, transaction) => {
+  return BoxShipment.update(
+    {
+      removed_at: removedAt,
+    },
+    {
+      where: {
+        id,
+        removed_at: null,
+      },
+      transaction,
+    }
+  );
+};
+
+export const countActiveBoxShipmentsByBoxId = (boxId, transaction) => {
+  return BoxShipment.count({
+    where: {
+      box_id: boxId,
+      removed_at: null,
+    },
+    transaction,
+  });
+};

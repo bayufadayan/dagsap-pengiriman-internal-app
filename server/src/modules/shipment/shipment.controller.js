@@ -7,6 +7,7 @@ import {
   confirmShipmentReceivedService,
   createShipmentPicLessService,
   createShipmentStandardService,
+  forceConfirmShipmentReceivedService,
   getShipmentDetailByIdService,
   getShipmentDetailForViewByIdService,
   getShipmentOperationModeService,
@@ -82,6 +83,20 @@ export const getShipmentTrackingByCodeController = asyncHandler(async (req, res)
   return res.status(200).json({
     success: true,
     message: 'Tracking pengiriman berhasil diambil',
+    data,
+  });
+});
+
+export const forceConfirmShipmentReceivedController = asyncHandler(async (req, res) => {
+  const data = await forceConfirmShipmentReceivedService(
+    req.validatedParams.id,
+    req.user.id,
+    req.validatedBody
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Pengiriman berhasil dikonfirmasi secara manual',
     data,
   });
 });

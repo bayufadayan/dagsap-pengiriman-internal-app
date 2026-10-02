@@ -59,6 +59,15 @@ export const confirmShipmentParamsSchema = z.object({
   id: compactIdSchema('ID pengiriman tidak valid'),
 });
 
+export const forceConfirmShipmentBodySchema = z.object({
+  image_management_id: z
+    .number()
+    .int('ID gambar harus bilangan bulat')
+    .positive('ID gambar tidak valid'),
+
+  notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter').nullish(),
+});
+
 export const cancelShipmentParamsSchema = z.object({
   id: compactIdSchema('ID pengiriman tidak valid'),
 });

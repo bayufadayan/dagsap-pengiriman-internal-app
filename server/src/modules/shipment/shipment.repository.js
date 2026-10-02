@@ -330,3 +330,34 @@ export const findShipmentByCode = (code) => {
     attributes: ['id'],
   });
 };
+
+export const findShipmentByIdForUpdate = (id, transaction) => {
+  return Shipment.findByPk(id, {
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const forceConfirmShipmentById = (
+  id,
+  destinationLocationId,
+  confirmedAt,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      current_location_id: destinationLocationId,
+      current_box_id: null,
+      current_driver_trip_id: null,
+      status: SHIPMENT_STATUS.DELIVERED,
+      confirmed_at: confirmedAt,
+      completed_at: confirmedAt,
+    },
+    {
+      where: {
+        id,
+      },
+      transaction,
+    }
+  );
+};

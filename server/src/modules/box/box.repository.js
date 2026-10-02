@@ -5,12 +5,7 @@ import { BOXES_STATUS } from '#shared/constants/enum.constants';
 
 const { Box } = db;
 
-export const findOpenPicLessBox = ({
-  locationId,
-  boxDate,
-  codePrefix,
-  transaction,
-}) => {
+export const findOpenPicLessBox = ({ locationId, boxDate, codePrefix, transaction }) => {
   return Box.findOne({
     where: {
       location_id: locationId,
@@ -29,13 +24,7 @@ export const findOpenPicLessBox = ({
   });
 };
 
-export const createPicLessBox = ({
-  code,
-  name,
-  locationId,
-  boxDate,
-  transaction,
-}) => {
+export const createPicLessBox = ({ code, name, locationId, boxDate, transaction }) => {
   return Box.create(
     {
       code,
@@ -46,5 +35,27 @@ export const createPicLessBox = ({
       status: BOXES_STATUS.OPEN,
     },
     { transaction }
+  );
+};
+
+export const findBoxByIdForUpdate = (id, transaction) => {
+  return Box.findByPk(id, {
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const completeBoxById = (id, completedAt, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.COMPLETED,
+      completed_at: completedAt,
+    },
+    {
+      where: {
+        id,
+      },
+      transaction,
+    }
   );
 };
