@@ -10,15 +10,23 @@ import {
   createShipmentController,
   getShipmentDetailController,
   getShipmentDetailForViewController,
+  getShipmentTrackingByCodeController,
 } from './shipment.controller.js';
 import {
   cancelShipmentParamsSchema,
   confirmShipmentParamsSchema,
   createShipmentBodySchema,
   getShipmentDetailParamsSchema,
+  getShipmentTrackingParamsSchema,
 } from './shipment.validation.js';
 
 const router = express.Router();
+
+router.get(
+  '/tracking/:code',
+  validateParams(getShipmentTrackingParamsSchema),
+  getShipmentTrackingByCodeController
+);
 
 router.use(authenticate);
 router.post(

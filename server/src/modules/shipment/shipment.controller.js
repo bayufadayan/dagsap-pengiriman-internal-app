@@ -10,6 +10,7 @@ import {
   getShipmentDetailByIdService,
   getShipmentDetailForViewByIdService,
   getShipmentOperationModeService,
+  getShipmentTrackingByCodeService,
 } from './shipment.service.js';
 
 export const createShipmentController = asyncHandler(async (req, res) => {
@@ -71,6 +72,16 @@ export const cancelShipmentController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Pengiriman berhasil dibatalkan',
+    data,
+  });
+});
+
+export const getShipmentTrackingByCodeController = asyncHandler(async (req, res) => {
+  const data = await getShipmentTrackingByCodeService(req.validatedParams.code);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Tracking pengiriman berhasil diambil',
     data,
   });
 });

@@ -321,3 +321,12 @@ export const cancelShipmentById = (id, cancelledAt, transaction) => {
     }
   );
 };
+
+export const findShipmentByCode = (code) => {
+  return Shipment.findOne({
+    where: {
+      code,
+    },
+    attributes: ['id'],
+  });
+};

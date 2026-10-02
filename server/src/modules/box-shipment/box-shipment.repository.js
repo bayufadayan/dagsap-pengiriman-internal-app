@@ -23,3 +23,56 @@ export const deleteBoxShipmentByShipmentAndBoxId = (shipmentId, boxId, transacti
     transaction,
   });
 };
+
+export const findHistoryByShipmentId = (shipmentId) => {
+  return BoxShipment.findAll({
+    where: {
+      shipment_id: shipmentId,
+    },
+    attributes: ['id', 'added_at', 'removed_at'],
+    include: [
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'status'],
+        include: [
+          {
+            association: 'driverTrip',
+            attributes: [
+              'id',
+              'code',
+              'status',
+              'departed_at',
+              'arrived_at',
+              'completed_at',
+              'created_at',
+            ],
+            include: [
+              {
+                association: 'fromLocation',
+                attributes: ['name'],
+              },
+              {
+                association: 'toLocation',
+                attributes: ['name'],
+              },
+              {
+                association: 'driver',
+                attributes: ['name'],
+                include: [
+                  {
+                    association: 'defaultLocation',
+                    attributes: ['name'],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    order: [
+      ['added_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

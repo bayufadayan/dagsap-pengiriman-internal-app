@@ -1,3 +1,4 @@
+import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
 import * as deliveryProofRepository from '#modules/delivery-proof/delivery-proof.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import { findById as findLocationById } from '#modules/location/location.repository';
@@ -34,7 +35,8 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
   }
 
   const trackingLogs = await shipmentTrackingRepository.findAllByShipmentId(shipmentId);
-  const latestTracking = trackingLogs.length > 0 ? trackingLogs[trackingLogs.length - 1] : null;
+  const latestTracking =
+    trackingLogs.length > 0 ? trackingLogs[trackingLogs.length - 1] : null;
 
   const originLocationId = shipment.origin_location_id;
   const destinationLocationId = shipment.destination_location_id;
@@ -252,5 +254,88 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
       data: items,
     },
     delivery_proof: deliveryProofs,
+  };
+};
+
+export const getShipmentTrackingByCodeService = async (shipmentCode) => {
+  const shipmentRow = await shipmentRepository.findShipmentByCode(shipmentCode);
+  if (!shipmentRow) {
+    throw new AppError('Pengiriman tidak ditemukan', 404);
+  }
+
+  const detail = await getShipmentDetailForViewByIdService(shipmentRow.id);
+  const boxHistoryRows = await boxShipmentRepository.findHistoryByShipmentId(
+    shipmentRow.id
+  );
+
+  const boxes = boxHistoryRows
+    .filter((row) => row.box)
+    .map((row) => {
+      return {
+        code: row.box.code,
+        name: row.box.name,
+        status: row.box.status,
+      };
+    });
+
+  const tripRows = boxHistoryRows
+    .map((row) => row.box?.driverTrip)
+    .filter(Boolean)
+    .sort((a, b) => {
+      return new Date(a.created_at) - new Date(b.created_at);
+    });
+
+  const trips = tripRows.map((trip) => {
+    const from = trip.fromLocation?.name ?? null;
+    const to = trip.toLocation?.name ?? null;
+
+    return {
+      code: trip.code,
+      name: from && to ? `Trip ${from} - ${to}` : trip.code,
+      status: trip.status,
+      from,
+      to,
+      departed_at: trip.departed_at,
+      arrived_at: trip.arrived_at,
+      completed_at: trip.completed_at,
+      driver: trip.driver
+        ? {
+            name: trip.driver.name,
+            location: trip.driver.defaultLocation?.name ?? null,
+          }
+        : null,
+    };
+  });
+
+  const proofs = detail.delivery_proof;
+
+  return {
+    shipment: {
+      id: detail.shipment.id,
+      code: detail.shipment.code,
+      status: detail.shipment.status,
+      shipment_category: detail.shipment.shipment_category,
+      item_count: detail.shipment.item_count,
+      notes: detail.shipment.notes,
+      sender_name: detail.shipment.sender.name,
+      recipient_name: detail.shipment.recipient.name,
+      recipient_alias: detail.shipment.recipient.alias,
+      origin_location: detail.shipment.origin_location?.name ?? null,
+      destination_location: detail.shipment.destination_location?.name ?? null,
+    },
+    route: detail.route,
+    tracking: detail.tracking,
+    box_history: {
+      total: boxes.length,
+      boxes,
+    },
+    trip_history: {
+      total: trips.length,
+      trips,
+    },
+    delivery_proofs: {
+      total: proofs.length,
+      proofs,
+    },
   };
 };

@@ -62,3 +62,11 @@ export const confirmShipmentParamsSchema = z.object({
 export const cancelShipmentParamsSchema = z.object({
   id: compactIdSchema('ID pengiriman tidak valid'),
 });
+
+export const getShipmentTrackingParamsSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Kode pengiriman wajib diisi')
+    .max(80, 'Kode pengiriman tidak valid'),
+});
