@@ -2,7 +2,11 @@ import sequelize from '#config/db.config';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
-import { SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
+import {
+  SHIPMENT_CONFIRM_ERROR,
+  SHIPMENT_STATUS,
+  SHIPMENT_TRACKING_EVENT,
+} from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 import { formatDateTime } from '#shared/utils/date-time';
 
@@ -11,35 +15,64 @@ export const confirmShipmentReceivedService = async (shipmentId, userId) => {
     const shipment = await shipmentRepository.findShipmentById(shipmentId, transaction);
 
     if (!shipment) {
-      throw new AppError('Pengiriman tidak ditemukan', 404);
+      throw new AppError('Pengiriman tidak ditemukan', 404, {
+        code: SHIPMENT_CONFIRM_ERROR.NOT_FOUND,
+        force_confirm_allowed: false,
+      });
     }
     if (shipment.recipient_id !== userId) {
-      throw new AppError('Hanya penerima yang dapat mengonfirmasi pengiriman ini', 403);
+      throw new AppError('Hanya penerima yang dapat mengonfirmasi pengiriman ini', 403, {
+        code: SHIPMENT_CONFIRM_ERROR.NOT_RECIPIENT,
+        force_confirm_allowed: false,
+      });
     }
     if (shipment.confirmed_at) {
       throw new AppError(
         `Pengiriman sudah dikonfirmasi pada ${formatDateTime(shipment.confirmed_at)}`,
-        409
+        409,
+        {
+          code: SHIPMENT_CONFIRM_ERROR.ALREADY_CONFIRMED,
+          force_confirm_allowed: false,
+        }
       );
     }
     if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
-      throw new AppError('Pengiriman sudah dibatalkan dan tidak dapat dikonfirmasi', 409);
+      throw new AppError('Pengiriman sudah dibatalkan dan tidak dapat dikonfirmasi', 409, {
+        code: SHIPMENT_CONFIRM_ERROR.CANCELLED,
+        force_confirm_allowed: false,
+      });
     }
     if (shipment.current_location_id !== shipment.destination_location_id) {
-      throw new AppError('Pengiriman belum berada di lokasi tujuan', 409);
+      throw new AppError('Pengiriman belum berada di lokasi tujuan', 409, {
+        code: SHIPMENT_CONFIRM_ERROR.NOT_AT_DESTINATION,
+        force_confirm_allowed: true,
+      });
     }
     if (shipment.current_box_id !== null) {
-      throw new AppError('Pengiriman masih berada di dalam box', 409);
+      throw new AppError('Pengiriman masih berada di dalam box', 409, {
+        code: SHIPMENT_CONFIRM_ERROR.STILL_IN_BOX,
+        force_confirm_allowed: true,
+      });
     }
     if (shipment.current_driver_trip_id !== null) {
-      throw new AppError('Pengiriman masih berada dalam perjalanan', 409);
+      throw new AppError('Pengiriman masih berada dalam perjalanan', 409, {
+        code: SHIPMENT_CONFIRM_ERROR.IN_ACTIVE_TRIP,
+        force_confirm_allowed: true,
+      });
     }
 
     const trackingLogs = await shipmentTrackingRepository.findAllByShipmentId(shipmentId);
     const latestTracking =
       trackingLogs.length > 0 ? trackingLogs[trackingLogs.length - 1] : null;
     if (latestTracking?.event_type === SHIPMENT_TRACKING_EVENT.INTERNAL_COURIER_ASSIGNED) {
-      throw new AppError('Pengiriman masih dalam proses pengantaran oleh OB/Security', 409);
+      throw new AppError(
+        'Pengiriman masih dalam proses pengantaran oleh OB/Security',
+        409,
+        {
+          code: SHIPMENT_CONFIRM_ERROR.INTERNAL_COURIER_ACTIVE,
+          force_confirm_allowed: true,
+        }
+      );
     }
 
     const confirmedAt = new Date();
