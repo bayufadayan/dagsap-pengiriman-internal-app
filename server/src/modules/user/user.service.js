@@ -42,9 +42,7 @@ export const updateUserService = async (id, payload) => {
   }
 
   if (payload.employee_id !== undefined) {
-    const existingEmployeeId = await userRepository.findByEmployeeId(
-      payload.employee_id
-    );
+    const existingEmployeeId = await userRepository.findByEmployeeId(payload.employee_id);
 
     if (existingEmployeeId && existingEmployeeId.id !== id) {
       throw new AppError('NIK Karyawan sudah terdaftar', 409);
@@ -59,13 +57,8 @@ export const updateUserService = async (id, payload) => {
     }
   }
 
-  if (
-    payload.default_location_id !== undefined &&
-    payload.default_location_id !== null
-  ) {
-    const location = await locationRepository.findById(
-      payload.default_location_id
-    );
+  if (payload.default_location_id !== undefined && payload.default_location_id !== null) {
+    const location = await locationRepository.findById(payload.default_location_id);
 
     if (!location) {
       throw new AppError('Lokasi tidak ditemukan', 404);
@@ -160,4 +153,36 @@ export const replaceUserRolesService = async (id, primaryRole, roles) => {
   });
 
   return userRepository.findDetailById(id);
+};
+
+export const getMyProfileService = async (userId) => {
+  const user = await userRepository.findProfileById(userId);
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  const roles = [user.role];
+  for (const userRole of user.userRoles) {
+    if (!roles.includes(userRole.role)) {
+      roles.push(userRole.role);
+    }
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    employee_id: user.employee_id,
+    phone: user.phone,
+    position: user.position,
+    location: user.defaultLocation
+      ? {
+          id: user.defaultLocation.id,
+          code: user.defaultLocation.code,
+          name: user.defaultLocation.name,
+        }
+      : null,
+    primary_role: user.role,
+    roles: roles,
+  };
 };

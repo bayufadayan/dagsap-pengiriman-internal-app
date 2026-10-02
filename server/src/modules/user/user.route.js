@@ -18,6 +18,7 @@ import {
 
 import {
   deleteUserController,
+  getMyProfileController,
   getUserByIdController,
   getUsersController,
   replaceUserRolesController,
@@ -35,6 +36,13 @@ import {
 const router = express.Router();
 
 router.use(authenticate);
+router.get('/me/profile', getMyProfileController);
+router.patch(
+  '/me/navigation-mode',
+  validateBody(updateMyNavigationModeBodySchema),
+  updateMyNavigationModeController
+);
+
 router.get(
   '/',
   authorize([ROLE.SUPER_ADMIN]),
@@ -66,11 +74,6 @@ router.delete(
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
   deleteUserController
-);
-router.patch(
-  '/me/navigation-mode',
-  validateBody(updateMyNavigationModeBodySchema),
-  updateMyNavigationModeController
 );
 
 export default router;

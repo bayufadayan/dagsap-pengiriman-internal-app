@@ -2,6 +2,7 @@ import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
   deleteUserService,
+  getMyProfileService,
   getUserByIdService,
   getUsersService,
   replaceUserRolesService,
@@ -55,20 +56,18 @@ export const deleteUserController = asyncHandler(async (req, res) => {
   });
 });
 
-export const updateMyNavigationModeController = asyncHandler(
-  async (req, res) => {
-    const result = await updateMyNavigationModeService(
-      req.user.id,
-      req.validatedBody.navigation_mode
-    );
+export const updateMyNavigationModeController = asyncHandler(async (req, res) => {
+  const result = await updateMyNavigationModeService(
+    req.user.id,
+    req.validatedBody.navigation_mode
+  );
 
-    return res.status(200).json({
-      success: true,
-      message: 'Tampilan menu berhasil diperbarui',
-      data: result,
-    });
-  }
-);
+  return res.status(200).json({
+    success: true,
+    message: 'Tampilan menu berhasil diperbarui',
+    data: result,
+  });
+});
 
 export const replaceUserRolesController = asyncHandler(async (req, res) => {
   const { id } = req.validatedParams;
@@ -80,5 +79,15 @@ export const replaceUserRolesController = asyncHandler(async (req, res) => {
     success: true,
     message: 'Role user berhasil diperbarui',
     data: user,
+  });
+});
+
+export const getMyProfileController = asyncHandler(async (req, res) => {
+  const data = await getMyProfileService(req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Profil berhasil diambil',
+    data,
   });
 });

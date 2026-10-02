@@ -334,3 +334,19 @@ export const findAllByIds = (ids) => {
     },
   });
 };
+
+export const findProfileById = (id) => {
+  return User.findByPk(id, {
+    attributes: ['id', 'name', 'email', 'employee_id', 'phone', 'position', 'role', 'navigation_mode'],
+    include: [
+      {
+        association: 'defaultLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+      },
+    ],
+  });
+};
