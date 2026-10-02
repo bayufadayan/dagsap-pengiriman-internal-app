@@ -124,19 +124,20 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       transaction
     );
 
-    // STEP 1: Hard Guard
     if (!shipment) {
       throw new AppError('Pengiriman tidak ditemukan', 404, {
         code: SHIPMENT_CONFIRM_ERROR.NOT_FOUND,
         force_confirm_allowed: false,
       });
     }
+
     if (shipment.recipient_id !== userId) {
       throw new AppError('Hanya penerima yang dapat melakukan konfirmasi paksa', 403, {
         code: SHIPMENT_CONFIRM_ERROR.NOT_RECIPIENT,
         force_confirm_allowed: false,
       });
     }
+
     if (shipment.confirmed_at) {
       throw new AppError(
         `Pengiriman sudah dikonfirmasi pada ${formatDateTime(shipment.confirmed_at)}`,
@@ -147,6 +148,7 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
         }
       );
     }
+
     if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
       throw new AppError('Pengiriman sudah dibatalkan dan tidak dapat dikonfirmasi', 409, {
         code: SHIPMENT_CONFIRM_ERROR.CANCELLED,
@@ -154,13 +156,13 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       });
     }
 
-    // STEP 2: Cek Image ownship
     const images = await imageManagementRepository.findActiveImagesByIdsAndUserId(
       [payload.image_management_id],
       userId
     );
 
     const image = images[0];
+
     if (!image) {
       throw new AppError('Bukti foto tidak ditemukan atau tidak dapat digunakan', 400);
     }
@@ -176,14 +178,12 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       );
     }
 
-    // STEP 3: Simpan state sementara
     const forceConfirmedAt = new Date();
 
     const previousLocationId = shipment.current_location_id;
     const previousBoxId = shipment.current_box_id;
     const previousDriverTripId = shipment.current_driver_trip_id;
 
-    // STEP 4: Resolve driver trip
     let driverTrip = null;
     let relatedBoxId = previousBoxId;
 
@@ -210,7 +210,6 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       relatedBoxId = driverTrip.box_id;
     }
 
-    // STEP 5: Solve box state
     let box = null;
     let activeBoxShipment = null;
 
@@ -297,7 +296,6 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       }
     }
 
-    // Final step:
     const [updatedShipmentCount] = await shipmentRepository.forceConfirmShipmentById(
       shipment.id,
       shipment.destination_location_id,
@@ -357,6 +355,7 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       },
       transaction
     );
+
     return shipment.id;
   });
 
