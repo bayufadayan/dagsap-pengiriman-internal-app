@@ -16,6 +16,8 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
+import PageHeader from "@/components/shared/PageHeader";
+
 const shipmentCode = "260903-STL-003";
 
 function createQrSvg(code) {
@@ -343,54 +345,50 @@ export default function PreviewShipmentDetailPage() {
 
   return (
     <div className="preview-page">
-      <header className="preview-page__header">
-        <div className="preview-page__header-text">
-          <p className="preview-page__breadcrumb">
-            <span>Pengiriman Saya</span>
-            <span className="preview-page__breadcrumb-current" aria-current="page">
-              <span className="preview-page__breadcrumb-separator" aria-hidden="true">
-                /
-              </span>
-              2609-hduu5k3k2j32n
-            </span>
-          </p>
-          <div className="preview-page__title-row">
-            <h1 className="preview-page__title">{shipmentCode}</h1>
-            <div className="preview-page__header-copy-container">
-              <button
-                className={`preview-page__header-copy${headerCopyStatus === "copied" ? " preview-page__header-copy--copied" : headerCopyStatus === "error" ? " preview-page__header-copy--error" : ""}`}
-                type="button"
-                onClick={handleCopyHeaderCode}
-                aria-label={
-                  headerCopyStatus === "copied"
-                    ? "Salin kode lagi"
-                    : headerCopyStatus === "error"
-                      ? "Gagal menyalin kode. Coba lagi."
-                      : "Salin kode pengiriman"
-                }
-                title="Salin kode pengiriman"
-              >
-                {headerCopyStatus === "copied" ? (
-                  <CircleCheck size={18} aria-hidden="true" />
-                ) : (
-                  <Copy size={18} aria-hidden="true" />
-                )}
-              </button>
-              <span
-                className={`preview-page__header-copy-feedback${headerCopyStatus === "error" ? " preview-page__header-copy-feedback--error" : ""}`}
-                role="status"
-              >
-                {headerCopyStatus === "copied" && "Berhasil di salin ke clipboard"}
-                {headerCopyStatus === "error" && "Gagal menyalin kode. Coba lagi."}
-              </span>
-            </div>
-          </div>
-          <p className="preview-page__description">
+      <PageHeader
+        title={shipmentCode}
+        description={
+          <>
             Dibuat pada{" "}
             <time dateTime="2026-03-23T19:30:00+07:00">Senin, 23 Maret 2026 pukul 19.30 WIB</time>
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        breadcrumbs={[
+          { label: "Pengiriman Saya" },
+          { label: "2609-hduu5k3k2j32n" },
+        ]}
+        actionPlacement="title"
+        action={
+          <div className="preview-page__header-copy-container">
+            <button
+              className={`preview-page__header-copy${headerCopyStatus === "copied" ? " preview-page__header-copy--copied" : headerCopyStatus === "error" ? " preview-page__header-copy--error" : ""}`}
+              type="button"
+              onClick={handleCopyHeaderCode}
+              aria-label={
+                headerCopyStatus === "copied"
+                  ? "Salin kode lagi"
+                  : headerCopyStatus === "error"
+                    ? "Gagal menyalin kode. Coba lagi."
+                    : "Salin kode pengiriman"
+              }
+              title="Salin kode pengiriman"
+            >
+              {headerCopyStatus === "copied" ? (
+                <CircleCheck size={18} aria-hidden="true" />
+              ) : (
+                <Copy size={18} aria-hidden="true" />
+              )}
+            </button>
+            <span
+              className={`preview-page__header-copy-feedback${headerCopyStatus === "error" ? " preview-page__header-copy-feedback--error" : ""}`}
+              role="status"
+            >
+              {headerCopyStatus === "copied" && "Berhasil di salin ke clipboard"}
+              {headerCopyStatus === "error" && "Gagal menyalin kode. Coba lagi."}
+            </span>
+          </div>
+        }
+      />
 
       <div className="preview-page__highlights">
         {highlightStates.map((state) => (

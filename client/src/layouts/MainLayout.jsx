@@ -3,8 +3,8 @@ import "./MainLayout.css";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
-import BottomNav from "@/components/navigation/BottomNav";
-import Sidebar from "@/components/navigation/Sidebar";
+import BottomNav from "@/components/shared/navigation/BottomNav";
+import Sidebar from "@/components/shared/navigation/Sidebar";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { getFinalNavigation } from "@/utils/navigation/getFinalNavigation";
 import { getActiveNavigationItem, getNavigationKey } from "@/utils/navigation/navigationHelpers";
@@ -29,7 +29,7 @@ export default function MainLayout({ children, onActionClick }) {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [location.pathname, location.state?.navigationKey]);
+  }, [location.pathname]);
 
   function handleRoleChange(role) {
     if (!availableRoles.includes(role)) return;

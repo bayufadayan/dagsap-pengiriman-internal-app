@@ -23,12 +23,5 @@ export function getActiveNavigationItem(navigation, location) {
     (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
   );
 
-  // Menu sementara berbagi /preview; key membedakan menu yang dipilih.
-  const selectedItem = matchingItems.find(
-    (item) => getNavigationKey(item) === location.state?.navigationKey,
-  );
-
-  return (
-    selectedItem ?? matchingItems.sort((first, second) => second.path.length - first.path.length)[0]
-  );
+  return matchingItems.sort((first, second) => second.path.length - first.path.length)[0];
 }

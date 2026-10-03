@@ -56,7 +56,6 @@ export default function NavigationItem({
     <Link
       className={className}
       to={item.path}
-      state={{ navigationKey: itemKey, navigationLabel: item.label }}
       aria-current={active ? "page" : undefined}
       aria-label={item.label}
       title={item.label}
