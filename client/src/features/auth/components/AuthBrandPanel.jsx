@@ -3,7 +3,9 @@ import "./AuthBrandPanel.css";
 import AppLogo from "@/assets/app-logo.svg";
 import AuthIllustration from "@/assets/images/auth-illustration.png";
 
-export default function AuthBrandPanel({ children }) {
+import TrackingSearchForm from "./TrackingSearchForm";
+
+export default function AuthBrandPanel({ onTrackingSearch }) {
   return (
     <section className="auth-brand" aria-label="Tentang SPID">
       <img className="auth-brand__logo" src={AppLogo} alt="SPID" />
@@ -13,16 +15,19 @@ export default function AuthBrandPanel({ children }) {
           <br />
           Internal <span>Dagsap.</span>
         </h2>
-        <p>Pengiriman dokumen dan barang antarbagian di PT Dagsap Endura Eatore.</p>
+        <p>Pengiriman dokumen dan barang PT Dagsap Endura Eatore.</p>
+      </div>
+      <div className="auth-brand__content">
+        <TrackingSearchForm onSearch={onTrackingSearch} />
       </div>
       <img
         className="auth-brand__illustration"
         src={AuthIllustration}
-        alt="Ilustrasi dokumen dan barang yang terhubung melalui jalur pengiriman"
+        alt=""
+        aria-hidden="true"
         width="660"
         height="495"
       />
-      {children && <div className="auth-brand__content">{children}</div>}
     </section>
   );
 }

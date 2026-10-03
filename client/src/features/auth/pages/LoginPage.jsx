@@ -6,7 +6,6 @@ import { useState } from "react";
 import AuthLayout from "@/layouts/AuthLayout";
 
 import LoginForm from "../components/LoginForm";
-import TrackingSearchForm from "../components/TrackingSearchForm";
 import TrackingSearchModal from "../components/TrackingSearchModal";
 
 export default function LoginPage() {
@@ -22,8 +21,8 @@ export default function LoginPage() {
     <>
       <AuthLayout
         title="Masuk ke SPID"
-        description="Selamat datang kembali. Gunakan akun karyawan Anda untuk melanjutkan."
-        desktopBrandContent={<TrackingSearchForm onSearch={openTrackingSearch} />}
+        description="Untuk melanjutkan akses ke dalam sistem, silakan login menggunakan akun Anda."
+        onTrackingSearch={openTrackingSearch}
         mobileTopAction={
           <button
             className="login-page__tracking-button"

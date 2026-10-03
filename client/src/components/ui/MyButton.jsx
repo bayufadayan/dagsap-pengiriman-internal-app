@@ -1,3 +1,5 @@
+import "./MyButton.css";
+
 import clsx from "clsx";
 import { Button } from "react-bootstrap";
 
@@ -36,7 +38,7 @@ export default function MyButton({
     <Button
       type={type}
       className={clsx(
-        "my-btn w-100 px-4 fw-semibold rounded-3 transition-all d-flex align-items-center justify-content-center gap-2",
+        "my-btn w-100 px-4 fw-semibold transition-all d-flex align-items-center justify-content-center gap-2",
         variant === "solid" && "btn-solid",
         variant === "outline" && "btn-outline",
         variant === "plain" && "btn-plain",

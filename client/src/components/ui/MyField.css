@@ -1,0 +1,108 @@
+.my-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.my-field__label {
+  color: var(--field-label-color, var(--auth-text, #17324f));
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.my-field__control {
+  position: relative;
+  min-width: 0;
+}
+
+.my-field__input,
+.my-field__select {
+  width: 100%;
+  min-width: 0;
+  min-height: 3.125rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--field-border-color, var(--auth-border, #7e90a3));
+  border-radius: 0.625rem;
+  color: var(--field-text-color, var(--auth-text, #17324f));
+  background: var(--field-background, #fcfdff);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  scroll-margin-block: 2rem;
+}
+
+.my-field__input::placeholder {
+  color: var(--field-placeholder-color, var(--auth-muted, #52657b));
+  opacity: 1;
+}
+
+.my-field__input:focus-visible,
+.my-field__select:focus-visible {
+  border-color: var(--field-focus-color, var(--auth-primary, #1d72b8));
+  outline: 3px solid var(--field-focus-color, var(--auth-primary, #1d72b8));
+  outline-offset: 2px;
+}
+
+.my-field__input[aria-invalid="true"],
+.my-field__select[aria-invalid="true"] {
+  border-color: #bf3d4b;
+}
+
+.my-field__input:disabled,
+.my-field__select:disabled {
+  color: var(--field-disabled-color, var(--auth-muted, #52657b));
+  background: var(--field-disabled-background, #edf3f8);
+  cursor: not-allowed;
+}
+
+.my-field__control--with-start .my-field__input {
+  padding-left: 3rem;
+}
+
+.my-field__control--with-end .my-field__input,
+.my-field__select {
+  padding-right: 3.5rem;
+}
+
+.my-field__start,
+.my-field__end {
+  position: absolute;
+  top: 0.25rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--field-placeholder-color, var(--auth-muted, #52657b));
+}
+
+.my-field__start {
+  left: 0.125rem;
+  pointer-events: none;
+}
+
+.my-field__end {
+  right: 0.25rem;
+}
+
+.my-field__select {
+  appearance: none;
+}
+
+.my-field__select + .my-field__end {
+  pointer-events: none;
+}
+
+.my-field__message {
+  margin: 0;
+  color: var(--field-helper-color, var(--auth-muted, #52657b));
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.my-field__message--error {
+  color: #9f2430;
+}

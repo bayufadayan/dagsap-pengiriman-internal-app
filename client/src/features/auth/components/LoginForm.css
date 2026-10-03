@@ -1,46 +1,10 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 8px;
 }
-.login-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.login-form__field label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.login-form__field input {
-  width: 100%;
-  min-width: 0;
-  min-height: 3.125rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--auth-border);
-  border-radius: 0.625rem;
-  color: var(--auth-text);
-  background: #fcfdff;
-  font-size: 1rem;
-  line-height: 1.5;
-  scroll-margin-block: 2rem;
-}
-.login-form__field input::placeholder {
-  color: var(--auth-muted);
-  opacity: 1;
-}
-.login-form__password-control {
-  position: relative;
-}
-.login-form__password-control input {
-  padding-right: 3.5rem;
-}
+
 .login-form__password-toggle {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -52,17 +16,68 @@
   color: var(--auth-muted);
   background: transparent;
 }
+
 .login-form__password-toggle:hover:not(:disabled),
 .login-form__password-toggle:active:not(:disabled) {
   color: var(--auth-text);
   background: #edf3f8;
 }
+
+.login-form__save-credentials {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-top: -0.25rem;
+}
+
+.login-form__save-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  color: var(--auth-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.login-form__save-label input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--auth-primary);
+}
+
+.login-form__save-label input:disabled,
+.login-form[aria-busy="true"] .login-form__save-label {
+  cursor: wait;
+}
+
+.login-form__save-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 2.75rem;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  margin-left: -0.375rem;
+  border-radius: 0.375rem;
+  color: var(--auth-primary);
+}
+
+.login-form__save-help:hover,
+.login-form__save-help:active {
+  color: #155b95;
+  background: #edf3f8;
+}
+
 .login-form__submit {
   min-height: 3.125rem;
   margin-top: 0.25rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--auth-primary);
-  border-radius: 0.625rem;
   color: #fff;
   background: var(--auth-primary);
   font-size: 1rem;
@@ -70,11 +85,13 @@
   line-height: 1.5;
   transition: background-color 160ms ease;
 }
+
 .login-form__submit:hover:not(:disabled),
 .login-form__submit:active:not(:disabled) {
   border-color: #155b95;
   background: #155b95;
 }
+
 .login-form__error {
   margin: 0;
   padding: 0.875rem 1rem;
@@ -87,9 +104,7 @@
   overflow-wrap: anywhere;
 }
 
-.login-form__field input:disabled {
-  color: var(--auth-muted);
-  background: #edf3f8;
+.login-form .my-field__input:disabled {
   cursor: wait;
 }
 
@@ -102,6 +117,7 @@
   background: #155b95;
   cursor: wait;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .login-form__submit {
     transition: none;

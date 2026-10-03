@@ -8,7 +8,7 @@ export default function AuthLayout({
   title,
   description,
   children,
-  desktopBrandContent,
+  onTrackingSearch,
   mobileTopAction,
 }) {
   const release = import.meta.env.VITE_APP_RELEASE;
@@ -18,7 +18,7 @@ export default function AuthLayout({
       <div className="auth-layout__container">
         <div className="auth-layout__shell">
           <div className="auth-layout__desktop-brand">
-            <AuthBrandPanel>{desktopBrandContent}</AuthBrandPanel>
+            <AuthBrandPanel onTrackingSearch={onTrackingSearch} />
           </div>
 
           <header className="auth-layout__mobile-brand">
@@ -41,7 +41,9 @@ export default function AuthLayout({
                 <h1 id="auth-title">{title}</h1>
                 <p>{description}</p>
               </header>
-              {children}
+              <div>
+                {children}
+              </div>
             </div>
           </section>
         </div>

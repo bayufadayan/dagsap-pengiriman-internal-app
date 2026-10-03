@@ -58,6 +58,3 @@
   outline-offset: 3px;
   box-shadow: none;
 }
-.tracking-modal .tracking-search__control input:focus-visible {
-  outline-offset: -3px;
-}
