@@ -74,6 +74,11 @@
   flex: 1;
 }
 
+.user-dashboard__columns {
+  background-color: red;
+}
+
+/* Tablet / laptop kecil — <= 1088px */
 @media (max-width: 68rem) {
   .user-dashboard__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -89,6 +94,7 @@
   }
 }
 
+/* Mobile — <= 768px */
 @media (max-width: 48rem) {
   .user-dashboard__track-button {
     min-width: 0;
@@ -97,6 +103,7 @@
   }
 }
 
+/* Mobile sangat kecil — <= 352px */
 @media (max-width: 22rem) {
   .user-dashboard__stats {
     grid-template-columns: minmax(0, 1fr);

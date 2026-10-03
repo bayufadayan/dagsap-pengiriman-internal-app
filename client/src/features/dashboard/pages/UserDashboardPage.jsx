@@ -6,7 +6,6 @@ import { useState } from "react";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import MyButton from "@/components/ui/MyButton";
 import MySearchField from "@/components/ui/MySearchField";
-// import MySearchField from "@/components/ui/MySearchField";
 import MyStatsCard from "@/components/ui/MyStatsCard";
 import TrackingSearchModal from "@/features/auth/components/TrackingSearchModal";
 
@@ -40,7 +39,7 @@ export default function UserDashboardPage() {
 
       <section className="user-dashboard__stats" aria-label="Ringkasan pengiriman">
         <MyStatsCard
-          label="Pengiriman Saya Aktif"
+          label="Kiriman Saya Aktif"
           count={previewStatistics.active_outgoing}
           icon={Truck}
           variant="primary"
@@ -52,13 +51,13 @@ export default function UserDashboardPage() {
           variant="info"
         />
         <MyStatsCard
-          label="Kiriman Selesai"
+          label="Kiriman Saya Selesai"
           count={previewStatistics.completed_total}
           icon={PackageCheck}
           variant="warning"
         />
         <MyStatsCard
-          label="Total Pengiriman Dibuat"
+          label="Total Kiriman Dibuat"
           count={previewStatistics.total_created}
           icon={PackagePlus}
           variant="neutral"
@@ -75,6 +74,12 @@ export default function UserDashboardPage() {
           <PackagePlus size={20} aria-hidden="true" /> Buat Pengiriman
         </MyButton>
       </section>
+
+      <div className="user-dashboard__columns">
+        <div className="user-dashboard__left-column"></div>
+
+        <div className="user-dashboard__right-column"></div>
+      </div>
 
       {isTrackingOpen && (
         <TrackingSearchModal initialCode="" onClose={() => setIsTrackingOpen(false)} />
