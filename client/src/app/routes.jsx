@@ -6,7 +6,7 @@ import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
 import DashboardPlaceholderPage from "@/features/dashboard/pages/DashboardPlaceholder";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboard";
-import UserDashboardPage from "@/features/dashboard/pages/UserDashboard";
+import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import MainLayout from "@/layouts/MainLayout";
 
 import { ProtectedRoute, PublicRoute } from "./guards";
@@ -29,7 +29,7 @@ export default function AppRoutes() {
         <Route path="/forbidden" element={<ForbiddenPage />} />
 
         <Route element={<MainLayout />}>
-          <Route path="/preview" element={<DashboardPlaceholderPage />} />
+          <Route path="/preview" element={<PreviewDashboardUserPage />} />
           <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
           <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
 

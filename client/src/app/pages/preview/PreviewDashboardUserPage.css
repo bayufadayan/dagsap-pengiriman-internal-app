@@ -59,8 +59,7 @@
   flex: 1 1 0;
   min-width: 0;
   min-height: 5rem;
-  padding-inline: 1rem;
-  padding-block: 1.5rem;
+  padding: 1rem;
   border: 1px solid var(--pd-line);
   border-radius: 0.6rem;
 }
@@ -88,7 +87,7 @@
   color: #41618a;
   font-size: 0.82rem;
   font-weight: 700;
-  line-height: 1.25;
+  max-width: 12ch;
 }
 
 .preview-dashboard__stat-copy strong {
@@ -217,8 +216,14 @@
   min-width: 0;
 }
 
-.preview-dashboard__left-column { flex: 2 1 0; }
-.preview-dashboard__right-column { flex: 1 1 0; min-width: 19rem; }
+.preview-dashboard__left-column {
+  flex: 2 1 0;
+}
+
+.preview-dashboard__right-column {
+  flex: 1 1 0;
+  min-width: 19rem;
+}
 
 .preview-dashboard__panel {
   min-width: 0;
@@ -626,8 +631,13 @@
   gap: 0.3rem;
 }
 
-.preview-dashboard__tracking-people dt { flex: 0 0 4.7rem; }
-.preview-dashboard__tracking-people dd { min-width: 0; }
+.preview-dashboard__tracking-people dt {
+  flex: 0 0 4.7rem;
+}
+
+.preview-dashboard__tracking-people dd {
+  min-width: 0;
+}
 
 .preview-dashboard__tracking-people dt {
   color: #52657b;
@@ -887,8 +897,13 @@
   gap: 0.5rem;
 }
 
-.preview-dashboard__dialog dt { flex: 0 0 4.5rem; }
-.preview-dashboard__dialog dd { min-width: 0; }
+.preview-dashboard__dialog dt {
+  flex: 0 0 4.5rem;
+}
+
+.preview-dashboard__dialog dd {
+  min-width: 0;
+}
 
 .preview-dashboard__dialog dt {
   color: #52657b;
@@ -910,8 +925,13 @@
 }
 
 @media (max-width: 78rem) {
-  .preview-dashboard__left-column { flex-grow: 1.55; }
-  .preview-dashboard__right-column { min-width: 17rem; }
+  .preview-dashboard__left-column {
+    flex-grow: 1.55;
+  }
+
+  .preview-dashboard__right-column {
+    min-width: 17rem;
+  }
 
   .preview-dashboard__incoming-card {
     flex-basis: min(19rem, 84%);
@@ -939,7 +959,7 @@
     flex-wrap: wrap;
   }
 
-  .preview-dashboard__right-column > .preview-dashboard__panel {
+  .preview-dashboard__right-column>.preview-dashboard__panel {
     flex: 1 1 calc(50% - 0.65rem);
   }
 
@@ -961,7 +981,7 @@
     flex-direction: column;
   }
 
-  .preview-dashboard__right-column > .preview-dashboard__panel {
+  .preview-dashboard__right-column>.preview-dashboard__panel {
     width: 100%;
     flex: none;
   }
@@ -1038,7 +1058,7 @@
     flex-direction: column;
   }
 
-  .preview-dashboard__right-column > .preview-dashboard__panel {
+  .preview-dashboard__right-column>.preview-dashboard__panel {
     width: 100%;
     flex: none;
   }

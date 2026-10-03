@@ -14,7 +14,7 @@ export default function MyButton({
   ...props
 }) {
   const colorMap = {
-    blue: "#0142AF",
+    blue: "#1d72b8",
     red: "#DC2626",
     green: "#16A34A",
     yellow: "#FACC15",

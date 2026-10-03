@@ -84,7 +84,7 @@
     align-items: stretch;
     width: 100%;
     gap: 1.2rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0rem;
   }
 
   .page-header--side-action .page-header__content,

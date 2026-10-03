@@ -16,7 +16,7 @@ import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import PageHeader from "@/components/shared/PageHeader";
+import PageHeader from "@/components/shared/page-header/PageHeader";
 
 const shipmentCode = "260903-STL-003";
 
@@ -353,10 +353,7 @@ export default function PreviewShipmentDetailPage() {
             <time dateTime="2026-03-23T19:30:00+07:00">Senin, 23 Maret 2026 pukul 19.30 WIB</time>
           </>
         }
-        breadcrumbs={[
-          { label: "Pengiriman Saya" },
-          { label: "2609-hduu5k3k2j32n" },
-        ]}
+        breadcrumbs={[{ label: "Pengiriman Saya" }, { label: "2609-hduu5k3k2j32n" }]}
         actionPlacement="title"
         action={
           <div className="preview-page__header-copy-container">

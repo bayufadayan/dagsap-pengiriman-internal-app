@@ -18,7 +18,7 @@ export default function TrackingSearchModal({ initialCode, onClose }) {
     >
       <Modal.Header closeButton closeLabel="Tutup pencarian">
         <Modal.Title id="tracking-modal-title" as="h2">
-          Cari kiriman
+          Lacak kiriman 
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
