@@ -72,7 +72,7 @@ export default function UserDashboardPage() {
         description="Ringkasan pengiriman dan aktivitas terbaru Anda."
         action={
           <button
-            className="user-dashboard__track-button"
+            className="user-dashboard__track-button hide"
             type="button"
             onClick={() => setIsTrackingOpen(true)}
             aria-haspopup="dialog"
@@ -144,9 +144,20 @@ export default function UserDashboardPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+
             <MyButton color="red" className="user-dashboard__create-button" to="/preview">
               <PackagePlus size={20} aria-hidden="true" /> Buat Pengiriman
             </MyButton>
+
+            <button
+              className="user-dashboard__track-button hide-dekstop"
+              type="button"
+              onClick={() => setIsTrackingOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <MapPinned size={17} aria-hidden="true" />
+              <span>Lacak pengiriman</span>
+            </button>
           </section>
 
           <div className="user-dashboard__columns">

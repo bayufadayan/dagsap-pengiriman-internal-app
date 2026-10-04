@@ -230,11 +230,18 @@
   }
 }
 
+.hide-dekstop {
+  display: none;
+}
+
 /* Mobile — <= 768px */
 @media (max-width: 48rem) {
   .user-dashboard__track-button {
     min-width: 0;
     min-height: 2.75rem;
+  }
+
+  .hide {
     display: none;
   }
 

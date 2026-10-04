@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import ShipmentRoute from "@/components/shared/tracking/ShipmentRoute";
+import ShipmentTracking from "@/components/shared/tracking/ShipmentTracking";
 
 const shipmentCode = "260903-STL-003";
 
@@ -106,6 +108,7 @@ const trackingEvents = [
     type: "at_location",
     title: "Tiba di Pabrik Bantul",
     description: "Kiriman tercatat di lokasi transit.",
+    proofHref: "#preview-proofs-title",
     dateTime: "2026-03-24T08:45:00+07:00",
     time: "24 Mar 2026, 08.45 WIB",
   },
@@ -179,36 +182,10 @@ const routeExamples = [
   // },
 ];
 
-function RouteMotion() {
-  const chevrons = [0, 12, 24, 36];
-
-  return (
-    <span className="preview-page__route-motion" aria-hidden="true">
-      <svg
-        className="preview-page__route-motion-horizontal"
-        viewBox="0 0 48 8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        {chevrons.map((offset) => (
-          <path key={offset} d={`M${offset + 4} 1.5l4 2.5-4 2.5`} />
-        ))}
-      </svg>
-      <svg
-        className="preview-page__route-motion-vertical"
-        viewBox="0 0 8 48"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        {chevrons.map((offset) => (
-          <path key={offset} d={`M1.5 ${offset + 4}l2.5 4 2.5-4`} />
-        ))}
-      </svg>
-    </span>
-  );
-}
+const nextTrackingStep = {
+  title: "Tiba di Grand Wijaya",
+  description: "Menunggu konfirmasi tiba dari driver.",
+};
 
 function ShipmentDocuments({ documents, headingId, expanded = false, onToggle, onOpen }) {
   const isCompact = documents.length > 6;
@@ -546,78 +523,18 @@ export default function PreviewShipmentDetailPage() {
       <div className="preview-page__body">
         <div className="preview-page__content">
           {routeExamples.map((example) => (
-            <section
+            <ShipmentRoute
               key={example.key}
-              className="preview-page__route"
-              aria-labelledby={`preview-route-${example.key}`}
-            >
-              <h2 id={`preview-route-${example.key}`} className="preview-page__route-title">
-                Riwayat rute
-              </h2>
-              <ol
-                className={`preview-page__route-list${example.stops.length > 4 ? " preview-page__route-list--wrap" : ""}`}
-                style={{
-                  "--route-stop-count": example.stops.length,
-                  "--route-track-width": `${12 + Math.min(example.stops.length, 4) * 8}rem`,
-                }}
-              >
-                {example.stops.map((stop) => (
-                  <li
-                    key={`${example.key}-${stop.label}`}
-                    className={`preview-page__route-stop preview-page__route-stop--${stop.status}${stop.line ? ` preview-page__route-stop--line-${stop.line}` : ""}${stop.lastKnown ? " preview-page__route-stop--last-known" : ""}`}
-                  >
-                    <span className="preview-page__route-marker" aria-hidden="true" />
-                    {stop.line === "moving" && <RouteMotion />}
-                    <span className="preview-page__route-label">{stop.label}</span>
-                    <span className="preview-page__route-place">{stop.place}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+              stops={example.stops}
+              headingId={`preview-route-${example.key}`}
+            />
           ))}
 
-          <section className="preview-page__activity" aria-labelledby="preview-activity-title">
-            <h2 id="preview-activity-title" className="preview-page__activity-title">
-              Riwayat aktivitas
-            </h2>
-            <ol className="preview-page__activity-list">
-              <li className="preview-page__activity-item preview-page__activity-item--suggested">
-                <span className="preview-page__activity-marker" aria-hidden="true" />
-                <div className="preview-page__activity-entry">
-                  <p className="preview-page__activity-suggestion-label">Tahap berikutnya</p>
-                  <h3 className="preview-page__activity-entry-title">Tiba di Grand Wijaya</h3>
-                  <p className="preview-page__activity-entry-description">
-                    Menunggu konfirmasi tiba dari driver.
-                  </p>
-                </div>
-              </li>
-              {trackingEvents.map((event, index) => (
-                <li
-                  key={event.dateTime}
-                  className={`preview-page__activity-item ${index === 0 ? "preview-page__activity-item--latest" : "preview-page__activity-item--past"}`}
-                >
-                  <span className="preview-page__activity-marker" aria-hidden="true" />
-                  <div className="preview-page__activity-entry">
-                    <div className="preview-page__activity-entry-heading">
-                      <h3 className="preview-page__activity-entry-title">{event.title}</h3>
-                      <time dateTime={event.dateTime}>{event.time}</time>
-                    </div>
-                    <p className="preview-page__activity-entry-description">{event.description}</p>
-                    {event.type === "at_location" ? (
-                      <a
-                        className="preview-page__activity-entry-proof"
-                        href="#preview-proofs-title"
-                      >
-                        Lihat bukti pengiriman
-                      </a>
-                    ) : (
-                      <p className="preview-page__activity-entry-driver">{event.actor}</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <ShipmentTracking
+            events={trackingEvents}
+            nextStep={nextTrackingStep}
+            headingId="preview-activity-title"
+          />
         </div>
 
         <aside className="preview-page__aside" aria-label="Informasi pengiriman">

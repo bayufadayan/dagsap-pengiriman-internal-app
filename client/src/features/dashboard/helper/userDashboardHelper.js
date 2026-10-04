@@ -14,3 +14,5 @@ const STATUS_DETAILS = {
   delivered: { label: "Sudah diterima", variant: "complete" },
   cancelled: { label: "Dibatalkan", variant: "cancelled" },
 };
+
+getStatusDetails("pending");

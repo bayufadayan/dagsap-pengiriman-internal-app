@@ -1,0 +1,174 @@
+.shipment-journey {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 0.75rem;
+  color: #17324f;
+  background: #fff;
+}
+
+.shipment-journey__heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin-bottom: 0.875rem;
+}
+
+.shipment-journey__heading>svg,
+.shipment-journey__card>header>svg {
+  flex: none;
+  color: #246cc3;
+}
+
+.shipment-journey__heading>svg {
+  margin-top: 0.125rem;
+}
+
+.shipment-journey__heading h2,
+.shipment-journey__card h3 {
+  margin: 0;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-weight: 700;
+}
+
+.shipment-journey__heading h2 {
+  font-size: 1.0625rem;
+}
+
+.shipment-journey__heading p,
+.shipment-journey__card>p {
+  margin: 0.15rem 0 0;
+  color: #52657b;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.shipment-journey__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+
+.shipment-journey__card {
+  position: relative;
+  min-width: 0;
+  padding: 1rem;
+  overflow: hidden;
+  border: 1px solid #d4e0ea;
+  border-radius: 0.625rem;
+  background: #f9fbfd;
+}
+
+.shipment-journey__card>header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  padding-right: 2.75rem;
+}
+
+.shipment-journey__card h3 {
+  font-size: 0.85rem;
+}
+
+.shipment-journey__ribbon {
+  position: absolute;
+  top: 0.75rem;
+  right: -2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 7rem;
+  min-height: 1.4rem;
+  padding-inline: 0.25rem;
+  transform: rotate(45deg);
+  color: #fff;
+  background: #1d5f98;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.shipment-journey__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.shipment-journey__list>div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid #dce5ec;
+}
+
+.shipment-journey__list strong,
+.shipment-journey__proof strong {
+  font-size: 0.78rem;
+}
+
+.shipment-journey__list span,
+.shipment-journey__list small,
+.shipment-journey__proof span,
+.shipment-journey__proof small {
+  color: #52657b;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.shipment-journey__proof-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.shipment-journey__proof {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.5rem;
+  border: 1px solid #d6e1ea;
+  border-radius: 0.5rem;
+  color: inherit;
+  background: #fff;
+  text-decoration: none;
+}
+
+.shipment-journey__proof:hover {
+  border-color: #6d9fc6;
+  background: #f5faff;
+}
+
+.shipment-journey__proof:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: 3px;
+}
+
+.shipment-journey__proof img {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.375rem;
+  object-fit: cover;
+  background: #edf2f7;
+}
+
+.shipment-journey__proof>div {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shipment-journey__proof small {
+  margin-top: 0.125rem;
+}
+
+@media (max-width: 40rem) {
+  .shipment-journey {
+    padding: 1rem;
+  }
+}
