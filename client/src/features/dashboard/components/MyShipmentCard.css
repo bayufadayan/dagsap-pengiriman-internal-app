@@ -167,3 +167,14 @@
   flex: none;
   color: #52657b;
 }
+
+@media (max-width: 48rem) {
+  .my-shipment-card {
+    padding-top: 2.5rem;
+  }
+
+  .my-shipment-card__status {
+    width: 100%;
+    border-radius: 0;
+  }
+}
