@@ -11,6 +11,7 @@ import TrackingSearchModal from "@/features/auth/components/TrackingSearchModal"
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipmentCard";
 import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
+import TrackingShipmentPanel from "@/features/dashboard/components/TrackingShipmentPanel";
 
 import { dashboardData } from "../helper/data";
 
@@ -130,7 +131,11 @@ export default function UserDashboardPage() {
           </DashboardSection>
         </div>
 
-        <div className="user-dashboard__right-column"></div>
+        <div className="user-dashboard__right-column">
+          <DashboardSection id="tracking-shipment-title" title="Tracking Shipment">
+            <TrackingShipmentPanel trackingPanel={dashboardData.tracking_panel} />
+          </DashboardSection>
+        </div>
       </div>
 
       {isTrackingOpen && (
