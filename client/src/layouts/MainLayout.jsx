@@ -3,23 +3,31 @@ import "./MainLayout.css";
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import BottomNav from "@/components/shared/navigation/BottomNav";
 import Sidebar from "@/components/shared/navigation/Sidebar";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { getFinalNavigation } from "@/utils/navigation/getFinalNavigation";
 import { getActiveNavigationItem, getNavigationKey } from "@/utils/navigation/navigationHelpers";
-import { roleMenus } from "@/utils/navigation/navigationMenu";
+import { NAVIGATION_ACTIONS, roleMenus } from "@/utils/navigation/navigationMenu";
 
-export default function MainLayout({ children, onActionClick }) {
+export default function MainLayout({ children }) {
   const { user, updateNavigationMode } = useAuth();
+  const { openCreateShipmentModal } = useCreateShipmentModal();
   const location = useLocation();
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isNavigationUpdating, setIsNavigationUpdating] = useState(false);
   const [navigationError, setNavigationError] = useState("");
+
   const navigation = user
     ? getFinalNavigation(user)
-    : { mainMenu: [], actions: [], addonMenus: [] };
+    : {
+        mainMenu: [],
+        actions: [],
+        addonMenus: [],
+      };
+
   const isV1 = user?.navigation_mode !== "menu_v2610";
   const activeItem = getActiveNavigationItem(navigation, location);
   const activeKey = activeItem ? getNavigationKey(activeItem) : undefined;
@@ -32,13 +40,31 @@ export default function MainLayout({ children, onActionClick }) {
   }, [location.pathname]);
 
   function handleRoleChange(role) {
-    if (!availableRoles.includes(role)) return;
+    if (!availableRoles.includes(role)) {
+      return;
+    }
     localStorage.setItem(`activeMenuRole:${user.id}`, role);
     navigate(roleMenus[role].mainMenu[0].path);
   }
 
+  function handleActionClick(item) {
+    switch (item.action) {
+      case NAVIGATION_ACTIONS.CREATE_SHIPMENT:
+        openCreateShipmentModal({
+          source: "navigation",
+        });
+        break;
+
+      default:
+        console.warn("Navigation action tidak dikenali:", item.action);
+    }
+  }
+
   async function handleNavigationModeChange(mode) {
-    if (isNavigationUpdating) return;
+    if (isNavigationUpdating) {
+      return;
+    }
+
     setIsNavigationUpdating(true);
     setNavigationError("");
 
@@ -63,6 +89,7 @@ export default function MainLayout({ children, onActionClick }) {
       <a className="main-layout__skip-link" href="#main-content">
         Lewati ke konten
       </a>
+
       <Sidebar
         navigation={navigation}
         activeKey={activeKey}
@@ -71,7 +98,7 @@ export default function MainLayout({ children, onActionClick }) {
         user={showsAccountPanel ? user : null}
         availableRoles={availableRoles}
         onRoleChange={handleRoleChange}
-        onActionClick={onActionClick}
+        onActionClick={handleActionClick}
         navigationModeProps={navigationModeProps}
         showNavigationModeSwitch={hasMultipleRoles}
       />
@@ -88,7 +115,7 @@ export default function MainLayout({ children, onActionClick }) {
         user={showsAccountPanel ? user : null}
         availableRoles={availableRoles}
         onRoleChange={handleRoleChange}
-        onActionClick={onActionClick}
+        onActionClick={handleActionClick}
         navigationModeProps={navigationModeProps}
         showNavigationModeSwitch={hasMultipleRoles}
       />

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import SearchShipmentModal from "@/components/shared/search-shipment-modal/SearchShipmentModal";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
@@ -31,6 +32,7 @@ export default function UserDashboardPage() {
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const { openCreateShipmentModal } = useCreateShipmentModal();
   const myShipments = dashboardData?.my_shipments ?? [];
   const incomingShipments = dashboardData?.incoming_shipments ?? [];
   const trackingPanel = dashboardData?.tracking_panel;
@@ -156,7 +158,16 @@ export default function UserDashboardPage() {
               aria-haspopup="dialog"
             />
 
-            <MyButton color="red" className="user-dashboard__create-button" to="/preview">
+            <MyButton
+              color="red"
+              className="user-dashboard__create-button"
+              to="/preview"
+              onClick={() =>
+                openCreateShipmentModal({
+                  source: "dashboard-user",
+                })
+              }
+            >
               <PackagePlus size={20} aria-hidden="true" /> Buat Pengiriman
             </MyButton>
 

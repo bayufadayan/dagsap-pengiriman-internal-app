@@ -1,6 +1,6 @@
 import "./ShipmentDetailPage.css";
 
-import { CircleAlert, CircleCheck, Copy } from "lucide-react";
+import { CircleCheck, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 
@@ -14,7 +14,9 @@ import formatCreatedAt from "@/utils/formatCreatedAt";
 import { getShipmentDetailById } from "../api/shipmentApi";
 import ShipmentDeliveryProof from "../components/ShipmentDeliveryProof";
 import ShipmentDetailActions from "../components/ShipmentDetailActions";
+import ShipmentDetailErrorState from "../components/ShipmentDetailErrorState";
 import ShipmentDetailHighlight from "../components/ShipmentDetailHighlight";
+import ShipmentDetailLoadingSkeleton from "../components/ShipmentDetailLoadingSkeleton";
 import ShipmentItemsSection from "../components/ShipmentItemsSection";
 
 export default function ShipmentDetailPage() {
@@ -28,6 +30,7 @@ export default function ShipmentDetailPage() {
   });
 
   const [copyStatus, setCopyStatus] = useState("idle");
+  const [retryCount, setRetryCount] = useState(0);
   const copyResetTimeout = useRef(null);
 
   const isLoading = requestState.id !== id;
@@ -62,7 +65,7 @@ export default function ShipmentDetailPage() {
     return () => {
       isCancelled = true;
     };
-  }, [id]);
+  }, [id, retryCount]);
 
   useEffect(
     () => () => {
@@ -96,31 +99,21 @@ export default function ShipmentDetailPage() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="shipment-detail-page__state" role="status">
-        <span className="shipment-detail-page__loader" />
+  function handleRetry() {
+    setRequestState({
+      id: null,
+      data: null,
+      errorMessage: "",
+    });
+    setRetryCount((current) => current + 1);
+  }
 
-        <div>
-          <strong>Memuat detail pengiriman</strong>
-          <span>Informasi kiriman sedang disiapkan.</span>
-        </div>
-      </div>
-    );
+  if (isLoading) {
+    return <ShipmentDetailLoadingSkeleton />;
   }
 
   if (requestState.errorMessage) {
-    return (
-      <div className="shipment-detail-page__state shipment-detail-page__state--error" role="alert">
-        <CircleAlert size={22} aria-hidden="true" />
-
-        <div>
-          <strong>Detail pengiriman tidak dapat dimuat</strong>
-
-          <span>{requestState.errorMessage}</span>
-        </div>
-      </div>
-    );
+    return <ShipmentDetailErrorState message={requestState.errorMessage} onRetry={handleRetry} />;
   }
 
   const data = requestState.data;

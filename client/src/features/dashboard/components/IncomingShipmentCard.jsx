@@ -15,7 +15,7 @@ export default function IncomingShipmentCard({ shipment }) {
   const otherItemCount = Math.max(items.length - 1, 0);
   const firstItem = items[0]?.name ?? "";
   const firstItemImage = items[0]?.image_url;
-  const hasMultipleItems = items.length > 0;
+  const hasMultipleItems = items.length > 1;
   const truncatedFirstItem = firstItem.length > 18 ? `${firstItem.slice(0, 18)}...` : firstItem;
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;

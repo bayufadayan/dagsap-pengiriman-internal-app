@@ -10,37 +10,102 @@ import {
   Users,
 } from "lucide-react";
 
+export const NAVIGATION_ACTIONS = {
+  CREATE_SHIPMENT: "create_shipment",
+};
+
 export const roleMenus = {
   user: {
     mainMenu: [
-      { label: "Dashboard", path: "/dashboard/user", icon: LayoutDashboard },
-      { label: "Pengiriman", path: "/preview", icon: Package },
+      {
+        label: "Dashboard",
+        path: "/dashboard/user",
+        icon: LayoutDashboard,
+      },
+      {
+        label: "Pengiriman",
+        path: "/shipments",
+        icon: Package,
+      },
     ],
-    actions: [{ label: "Buat pengiriman", path: "/preview", icon: Plus }],
+
+    actions: [
+      {
+        label: "Buat pengiriman",
+        action: NAVIGATION_ACTIONS.CREATE_SHIPMENT,
+        icon: Plus,
+      },
+    ],
   },
+
   pic: {
     mainMenu: [
-      { label: "Dashboard", path: "/dashboard/pic", icon: Box },
-      { label: "Riwayat Box", path: "/preview", icon: History },
+      {
+        label: "Dashboard",
+        path: "/dashboard/pic",
+        icon: Box,
+      },
+      {
+        label: "Riwayat Box",
+        path: "/preview",
+        icon: History,
+      },
     ],
+
     actions: [],
   },
+
   driver: {
     mainMenu: [
-      { label: "Dashboard", path: "/dashboard/driver", icon: LayoutDashboard },
-      { label: "Riwayat Trip", path: "/preview", icon: Route },
+      {
+        label: "Dashboard",
+        path: "/dashboard/driver",
+        icon: LayoutDashboard,
+      },
+      {
+        label: "Riwayat Trip",
+        path: "/preview",
+        icon: Route,
+      },
     ],
+
     actions: [],
   },
+
   super_admin: {
     mainMenu: [
-      { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-      { label: "User", path: "/admin/users", icon: Users },
-      { label: "Lokasi", path: "/admin/locations", icon: Building2 },
-      { label: "Kiriman", path: "/admin/shipments", icon: Package },
-      { label: "Trip Driver", path: "/admin/driver-trips", icon: Route },
-      { label: "Box", path: "/admin/boxes", icon: Boxes },
+      {
+        label: "Dashboard",
+        path: "/admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        label: "User",
+        path: "/admin/users",
+        icon: Users,
+      },
+      {
+        label: "Lokasi",
+        path: "/admin/locations",
+        icon: Building2,
+      },
+      {
+        label: "Kiriman",
+        path: "/admin/shipments",
+        icon: Package,
+      },
+      {
+        label: "Trip Driver",
+        path: "/admin/driver-trips",
+        icon: Route,
+      },
+      {
+        label: "Box",
+        path: "/admin/boxes",
+        icon: Boxes,
+      },
     ],
+
     actions: [],
   },
 };

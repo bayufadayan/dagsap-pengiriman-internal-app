@@ -35,7 +35,9 @@ export default function BottomNav({
       <nav
         className="bottom-nav"
         aria-label="Menu utama mobile"
-        style={{ "--bottom-nav-columns": visibleItems.length + 1 }}
+        style={{
+          "--bottom-nav-columns": visibleItems.length + 1,
+        }}
       >
         {visibleItems.map((item) => (
           <NavigationItem
@@ -46,7 +48,9 @@ export default function BottomNav({
           />
         ))}
         <button
-          className={`navigation-item navigation-item--bottom${moreIsActive ? " navigation-item--active" : ""}`}
+          className={`navigation-item navigation-item--bottom${
+            moreIsActive ? " navigation-item--active" : ""
+          }`}
           type="button"
           onClick={() => setShowMore(true)}
           aria-label={moreIsActive ? "Lainnya, menu aktif ada di sini" : "Lainnya"}
