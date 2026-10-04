@@ -2,13 +2,20 @@ import "./ShipmentJourneyHistory.css";
 
 import { Box, Camera, Route, Truck } from "lucide-react";
 
-export default function ShipmentJourneyHistory({ boxes = [], trips = [], proofs = [], proofTotal = 0 }) {
+export default function ShipmentJourneyHistory({
+  boxes = [],
+  trips = [],
+  proofs = [],
+  proofTotal = 0,
+  headingAs: Heading = "h2",
+  cardHeadingAs: CardHeading = "h3",
+}) {
   return (
     <section className="shipment-journey" aria-labelledby="shipment-journey-title">
       <header className="shipment-journey__heading">
         <Route size={19} aria-hidden="true" />
         <div>
-          <h2 id="shipment-journey-title">Riwayat perjalanan</h2>
+          <Heading id="shipment-journey-title">Riwayat perjalanan</Heading>
           <p>Box, trip driver, dan bukti penerimaan kiriman.</p>
         </div>
       </header>
@@ -18,7 +25,7 @@ export default function ShipmentJourneyHistory({ boxes = [], trips = [], proofs 
           <span className="shipment-journey__ribbon">{boxes.length} riwayat</span>
           <header>
             <Box size={18} aria-hidden="true" />
-            <h3>Box</h3>
+            <CardHeading>Box</CardHeading>
           </header>
 
           {boxes.length > 0 ? (
@@ -40,7 +47,7 @@ export default function ShipmentJourneyHistory({ boxes = [], trips = [], proofs 
           <span className="shipment-journey__ribbon">{trips.length} riwayat</span>
           <header>
             <Truck size={18} aria-hidden="true" />
-            <h3>Trip driver</h3>
+            <CardHeading>Trip driver</CardHeading>
           </header>
 
           {trips.length > 0 ? (
@@ -62,7 +69,7 @@ export default function ShipmentJourneyHistory({ boxes = [], trips = [], proofs 
           <span className="shipment-journey__ribbon">{proofTotal} bukti</span>
           <header>
             <Camera size={18} aria-hidden="true" />
-            <h3>Bukti penerimaan</h3>
+            <CardHeading>Bukti penerimaan</CardHeading>
           </header>
 
           {proofs.length > 0 ? (

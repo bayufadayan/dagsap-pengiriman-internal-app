@@ -7,20 +7,24 @@ export default function ShipmentTracking({
   nextStep,
   headingId = "shipment-tracking-title",
   actorPrefix = "",
+  headingAs: Heading = "h2",
+  eventHeadingAs: EventHeading = "h3",
 }) {
   const entries = nextStep ? [{ ...nextStep, id: "next-step", status: "suggestion" }, ...events] : events;
+  const latestEventIndex = entries.findIndex((event) => event.status !== "suggestion");
 
   return (
     <section className="shipment-tracking" aria-labelledby={headingId}>
-      <h2 id={headingId} className="shipment-tracking__title">
+      <Heading id={headingId} className="shipment-tracking__title">
         Riwayat aktivitas
-      </h2>
+      </Heading>
 
       {entries.length > 0 ? (
         <ol className="shipment-tracking__list">
           {entries.map((event, index) => {
             const isSuggestion = event.status === "suggestion";
-            const isLatest = event.status === "latest" || (!event.status && index === 0);
+            const isLatest =
+              event.status === "latest" || (!event.status && index === latestEventIndex);
             const itemStatus = isSuggestion ? "suggested" : isLatest ? "latest" : "past";
             const dateTime = event.created_at ?? event.dateTime;
             const timeLabel = event.time ?? (event.created_at ? formatCreatedAt(event.created_at) : "");
@@ -38,7 +42,9 @@ export default function ShipmentTracking({
                   )}
 
                   <div className="shipment-tracking__entry-heading">
-                    <h3 className="shipment-tracking__entry-title">{event.title}</h3>
+                    <EventHeading className="shipment-tracking__entry-title">
+                      {event.title}
+                    </EventHeading>
                     {timeLabel && <time dateTime={dateTime}>{timeLabel}</time>}
                   </div>
 

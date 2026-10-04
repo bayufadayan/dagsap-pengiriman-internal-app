@@ -144,17 +144,22 @@ export default function TrackingSearchModal({ initialCode = "", onClose }) {
               stops={route}
               headingId="tracking-modal-route-title"
               description="Posisi kiriman dari lokasi asal hingga tujuan."
+              headingAs="h3"
             />
             <ShipmentTracking
               events={tracking}
               headingId="tracking-modal-activity-title"
               actorPrefix="Oleh "
+              headingAs="h3"
+              eventHeadingAs="h4"
             />
             <ShipmentJourneyHistory
               boxes={boxes}
               trips={trips}
               proofs={proofs}
               proofTotal={proofTotal}
+              headingAs="h3"
+              cardHeadingAs="h4"
             />
           </div>
         )}

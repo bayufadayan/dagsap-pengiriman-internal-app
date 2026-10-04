@@ -1,0 +1,195 @@
+.search-shipment-skeleton,
+.search-shipment-skeleton__content {
+  min-width: 0;
+}
+
+.search-shipment-skeleton {
+  margin-top: 1.25rem;
+}
+
+.search-shipment-skeleton__message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.search-shipment-skeleton__shape {
+  display: block;
+  background: linear-gradient(90deg, #d6e2ed 25%, #eef4f8 50%, #d6e2ed 75%);
+  background-size: 200% 100%;
+  animation: search-shipment-skeleton-loading 1.4s ease-in-out infinite;
+}
+
+.search-shipment-skeleton__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.search-shipment-skeleton__heading>div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.search-shipment-skeleton__title {
+  width: 8.5rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+}
+
+.search-shipment-skeleton__subtitle {
+  width: min(100%, 15rem);
+  height: 0.7rem;
+  border-radius: 0.2rem;
+}
+
+.search-shipment-skeleton__count {
+  flex: none;
+  width: 4.5rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+}
+
+.search-shipment-skeleton__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.search-shipment-skeleton__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.95rem;
+  min-height: 6.35rem;
+  padding: 1rem 1rem 0;
+  overflow: hidden;
+  border: 1px solid #d5e2ed;
+  border-radius: 0.55rem;
+  background: #fff;
+}
+
+.search-shipment-skeleton__status {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6.5rem;
+  height: 1.6rem;
+  border-radius: 0 0 0 0.5rem;
+}
+
+.search-shipment-skeleton__icon {
+  width: 3.9rem;
+  height: 3.9rem;
+  border-radius: 0.65rem;
+}
+
+.search-shipment-skeleton__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.search-shipment-skeleton__code {
+  width: min(70%, 13rem);
+  height: 1rem;
+  border-radius: 0.25rem;
+}
+
+.search-shipment-skeleton__line {
+  width: min(82%, 18rem);
+  height: 0.7rem;
+  border-radius: 0.2rem;
+}
+
+.search-shipment-skeleton__line--short {
+  width: min(52%, 11rem);
+}
+
+.search-shipment-skeleton__meta {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.3rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid #e1e9f0;
+}
+
+.search-shipment-skeleton__meta span {
+  width: min(36%, 11rem);
+  height: 0.65rem;
+  border-radius: 0.2rem;
+}
+
+.search-shipment-skeleton__meta span:last-child {
+  width: min(52%, 17rem);
+}
+
+@keyframes search-shipment-skeleton-loading {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (max-width: 48rem) {
+  .search-shipment-skeleton__card {
+    padding-top: 2.5rem;
+  }
+
+  .search-shipment-skeleton__status {
+    width: 100%;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 36rem) {
+  .search-shipment-skeleton__heading {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .search-shipment-skeleton__card {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .search-shipment-skeleton__icon {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .search-shipment-skeleton__meta {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .search-shipment-skeleton__meta span,
+  .search-shipment-skeleton__meta span:last-child {
+    width: 75%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-shipment-skeleton__shape {
+    animation: none;
+  }
+}

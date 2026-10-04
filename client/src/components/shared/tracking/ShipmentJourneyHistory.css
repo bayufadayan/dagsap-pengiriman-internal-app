@@ -24,14 +24,14 @@
   margin-top: 0.125rem;
 }
 
-.shipment-journey__heading h2,
-.shipment-journey__card h3 {
+.shipment-journey__heading :is(h2, h3),
+.shipment-journey__card :is(h3, h4) {
   margin: 0;
   font-family: "Figtree", "Segoe UI", sans-serif;
   font-weight: 700;
 }
 
-.shipment-journey__heading h2 {
+.shipment-journey__heading :is(h2, h3) {
   font-size: 1.0625rem;
 }
 
@@ -67,7 +67,7 @@
   padding-right: 2.75rem;
 }
 
-.shipment-journey__card h3 {
+.shipment-journey__card :is(h3, h4) {
   font-size: 0.85rem;
 }
 

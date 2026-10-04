@@ -261,6 +261,78 @@
   background: #124a82;
 }
 
+.incoming-shipment-card__media {
+  position: relative;
+  z-index: 0;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.incoming-shipment-card__category-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 0.6rem;
+  color: #246cc3;
+  background: #eaf2fb;
+}
+
+.incoming-shipment-card__media--with-image {
+  width: 3.75rem;
+  height: 3.75rem;
+}
+
+.incoming-shipment-card__thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #d5e2ed;
+  border-radius: 0.6rem;
+  object-fit: cover;
+}
+
+.incoming-shipment-card__media--with-image .incoming-shipment-card__category-icon {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.35rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #246cc3;
+  background: #eaf2fb;
+  box-shadow: 0 2px 5px rgb(23 50 79 / 14%);
+}
+
+.incoming-shipment-card__media--stacked::before,
+.incoming-shipment-card__media--stacked::after {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.6rem;
+  background: #edf3f8;
+  content: "";
+}
+
+.incoming-shipment-card__media--stacked::before {
+  z-index: -1;
+  top: 0.2rem;
+  left: 0.2rem;
+}
+
+.incoming-shipment-card__media--stacked::after {
+  z-index: -2;
+  top: 0.4rem;
+  left: 0.4rem;
+}
+
 @media (max-width: 48rem) {
   .incoming-shipment-card__header {
     min-height: 5.5rem;

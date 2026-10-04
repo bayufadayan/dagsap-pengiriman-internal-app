@@ -34,12 +34,13 @@ export default function ShipmentRoute({
   headingId = "shipment-route-title",
   title = "Riwayat rute",
   description,
+  headingAs: Heading = "h2",
 }) {
   return (
     <section className="shipment-route" aria-labelledby={headingId}>
-      <h2 id={headingId} className="shipment-route__title">
+      <Heading id={headingId} className="shipment-route__title">
         {title}
-      </h2>
+      </Heading>
       {description && <p className="shipment-route__description">{description}</p>}
 
       {stops.length > 0 ? (

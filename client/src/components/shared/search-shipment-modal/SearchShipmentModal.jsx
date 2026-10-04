@@ -1,13 +1,6 @@
 import "./SearchShipmentModal.css";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  PackageSearch,
-  SearchX,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, PackageSearch, SearchX } from "lucide-react";
 import { useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
@@ -15,6 +8,7 @@ import { getMyShipments } from "@/features/dashboard/api/dashboardApi";
 import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
 
 import SearchShipmentForm from "./SearchShipmentForm";
+import SearchShipmentLoadingSkeleton from "./SearchShipmentLoadingSkeleton";
 
 export default function SearchShipmentModal({ initialQuery = "", onClose }) {
   const searchInputRef = useRef(null);
@@ -30,7 +24,6 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
     totalData: 0,
     totalPage: 0,
   });
-
 
   async function loadShipments(query, page = 1) {
     try {
@@ -126,16 +119,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
           </div>
         )}
 
-        {isLoading && (
-          <div className="search-shipment-modal__state" role="status" aria-live="polite">
-            <Clock3 size={23} aria-hidden="true" />
-
-            <div>
-              <strong>Mencari kiriman</strong>
-              <span>Hasil pencarian sedang disiapkan.</span>
-            </div>
-          </div>
-        )}
+        {isLoading && <SearchShipmentLoadingSkeleton />}
 
         {!isLoading && errorMessage && (
           <div
