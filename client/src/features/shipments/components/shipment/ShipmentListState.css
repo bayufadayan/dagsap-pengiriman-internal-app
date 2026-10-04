@@ -1,0 +1,93 @@
+.shipment-list-state {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.25rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 0.75rem;
+  color: #52657b;
+  background: #fff;
+}
+
+.shipment-list-state__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: #1d5f98;
+  background: #eaf2fb;
+}
+
+.shipment-list-state>div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.shipment-list-state strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.shipment-list-state span {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.shipment-list-state--error {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.shipment-list-state--error .shipment-list-state__icon {
+  color: #a02e32;
+  background: #fff1f2;
+}
+
+.shipment-list-state--error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #1d5f98;
+  border-radius: 0.45rem;
+  color: #fff;
+  background: #1d5f98;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shipment-list-state__spinner {
+  animation: shipment-list-state-spin 700ms linear infinite;
+}
+
+@keyframes shipment-list-state-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 40rem) {
+  .shipment-list-state--error {
+    grid-template-columns:
+      auto minmax(0, 1fr);
+  }
+
+  .shipment-list-state--error button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shipment-list-state__spinner {
+    animation: none;
+  }
+}

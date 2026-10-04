@@ -1,0 +1,71 @@
+.shipments-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  width: 100%;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #d5e0e9;
+}
+
+.shipments-tabs__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  /* min-height: 3rem; */
+  padding: 0 0 0.75rem;
+  border: 0;
+  color: #6f8092;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.shipments-tabs__item::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: transparent;
+  content: "";
+}
+
+.shipments-tabs__item:hover {
+  color: #17324f;
+}
+
+.shipments-tabs__item--active {
+  color: #0f62d6;
+}
+
+.shipments-tabs__item--active::after {
+  background: #0f62d6;
+}
+
+.shipments-tabs__item svg {
+  flex: none;
+}
+
+.shipments-tabs__item:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid #1d5f98;
+  outline-offset: 3px;
+}
+
+@media (max-width: 30rem) {
+  .shipments-tabs {
+    gap: 1.25rem;
+    overflow-x: auto;
+  }
+
+  .shipments-tabs__item {
+    flex: none;
+    white-space: nowrap;
+  }
+}

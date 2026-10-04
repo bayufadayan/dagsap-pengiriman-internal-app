@@ -12,12 +12,12 @@ import copyToClipboard from "@/utils/copyClipboard";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
 import { getShipmentDetailById } from "../api/shipmentApi";
-import ShipmentDeliveryProof from "../components/ShipmentDeliveryProof";
-import ShipmentDetailActions from "../components/ShipmentDetailActions";
-import ShipmentDetailErrorState from "../components/ShipmentDetailErrorState";
-import ShipmentDetailHighlight from "../components/ShipmentDetailHighlight";
-import ShipmentDetailLoadingSkeleton from "../components/ShipmentDetailLoadingSkeleton";
-import ShipmentItemsSection from "../components/ShipmentItemsSection";
+import ShipmentDeliveryProof from "../components/shipment-detail/ShipmentDeliveryProof";
+import ShipmentDetailActions from "../components/shipment-detail/ShipmentDetailActions";
+import ShipmentDetailErrorState from "../components/shipment-detail/ShipmentDetailErrorState";
+import ShipmentDetailHighlight from "../components/shipment-detail/ShipmentDetailHighlight";
+import ShipmentDetailLoadingSkeleton from "../components/shipment-detail/ShipmentDetailLoadingSkeleton";
+import ShipmentItemsSection from "../components/shipment-detail/ShipmentItemsSection";
 
 export default function ShipmentDetailPage() {
   const { id } = useParams();
@@ -150,7 +150,8 @@ export default function ShipmentDetailPage() {
             to: "/dashboard/user",
           },
           {
-            label: "Pengiriman Saya",
+            label: isSender ? "Pengiriman Saya" : "Pengiriman Masuk",
+            to: isSender ? "/shipments?tabs=mine" : "shipments?tabs=incoming",
           },
           {
             label: shipment.id,

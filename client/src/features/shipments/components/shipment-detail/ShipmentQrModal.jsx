@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { useMemo, useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../utils/shipmentPdf";
+import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
 
 function createQrSvg(code) {
   if (!code) {

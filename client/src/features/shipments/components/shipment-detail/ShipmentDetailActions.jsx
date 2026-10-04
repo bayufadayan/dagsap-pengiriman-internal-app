@@ -3,7 +3,7 @@ import "./ShipmentDetailActions.css";
 import { CircleCheck, CircleX, Download, Eye, Printer, QrCode } from "lucide-react";
 import { useState } from "react";
 
-import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../utils/shipmentPdf";
+import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
 import ShipmentCancelModal from "./ShipmentCancelModal";
 import ShipmentConfirmModal from "./ShipmentConfirmModal";
 import ShipmentQrModal from "./ShipmentQrModal";

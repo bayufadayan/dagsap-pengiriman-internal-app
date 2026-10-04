@@ -1,0 +1,50 @@
+.shipments-page {
+  min-width: 0;
+  color: #17324f;
+}
+
+.shipments-page__create {
+  display: inline-flex;
+  gap: 0.55rem;
+  min-height: 3.1rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.5rem;
+  background: #2162bb;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.shipments-page__create:hover {
+  background: #154f9e;
+  color: #fff;
+}
+
+.shipments-page__grid {
+  display: grid;
+  grid-template-columns:
+    repeat(3,
+      minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.shipments-page__grid>* {
+  min-width: 0;
+  height: 100%;
+}
+
+@media (max-width: 52rem) {
+  .shipments-page__grid {
+    grid-template-columns:
+      minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 48rem) {
+  .shipments-page .page-header {
+    margin-bottom: 1.25rem;
+  }
+}

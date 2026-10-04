@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { getStatusDetails } from "@/features/dashboard/helper/userDashboardHelper";
 
-import getHighlightVariant from "../helper/getHighlightVariant";
+import getHighlightVariant from "../../helper/getHighlightVariant";
 
 export default function ShipmentDetailHighlight({ shipment, isSender = false }) {
   const [isDetailExpanded, setIsDetailExpanded] = useState(false);

@@ -1,5 +1,21 @@
 import api from "@/lib/api/client";
 
+export async function getMyShipments(params = {}) {
+  const response = await api.get("/shipments/my", {
+    params,
+  });
+
+  return response.data.data;
+}
+
+export async function getIncomingShipments(params = {}) {
+  const response = await api.get("/shipments/incoming", {
+    params,
+  });
+
+  return response.data.data;
+}
+
 export async function getShipmentDetailById(id) {
   const response = await api.get(`/shipments/${encodeURIComponent(id)}/view`);
 
