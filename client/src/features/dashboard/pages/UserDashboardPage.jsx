@@ -1,7 +1,7 @@
 import "./UserDashboardPage.css";
 
 import { Inbox, MapPinned, PackageCheck, PackagePlus, Send, Truck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import MyButton from "@/components/ui/MyButton";
@@ -13,19 +13,48 @@ import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipme
 import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
 import TrackingShipmentPanel from "@/features/dashboard/components/TrackingShipmentPanel";
 
-import { dashboardData } from "../helper/data";
+import { getUserDashboard } from "../api/dashboardApi";
 
 export default function UserDashboardPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const statistics = dashboardData.counts;
-  const incomingShipments = dashboardData.incoming_shipments;
-  const myShipments = dashboardData.my_shipments;
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const myShipments = dashboardData?.my_shipments ?? [];
+  const incomingShipments = dashboardData?.incoming_shipments ?? [];
+  const trackingPanel = dashboardData?.tracking_panel;
+  const counts = dashboardData?.counts;
 
-  const previewIncomingState = {
-    isLoading: false,
-    errorMessage: "",
-  };
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadDashboard() {
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+
+        const data = await getUserDashboard();
+
+        if (!isCancelled) {
+          setDashboardData(data);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(error.response?.data?.message ?? "Dashboard gagal dimuat.");
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadDashboard();
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   return (
     <div className="user-dashboard">
@@ -48,25 +77,25 @@ export default function UserDashboardPage() {
       <section className="user-dashboard__stats" aria-label="Ringkasan pengiriman">
         <MyStatsCard
           label="Kiriman Saya Aktif"
-          count={statistics.active_outgoing}
+          count={counts?.active_outgoing ?? "-"}
           icon={Truck}
           variant="primary"
         />
         <MyStatsCard
           label="Kiriman Masuk Aktif"
-          count={statistics.incoming_unfinished}
+          count={counts?.incoming_unfinished ?? "-"}
           icon={Inbox}
           variant="info"
         />
         <MyStatsCard
           label="Kiriman Saya Selesai"
-          count={statistics.completed_total}
+          count={counts?.completed_total ?? "-"}
           icon={PackageCheck}
           variant="warning"
         />
         <MyStatsCard
           label="Total Kiriman Dibuat"
-          count={statistics.total_created}
+          count={counts?.total_created ?? "-"}
           icon={PackagePlus}
           variant="neutral"
         />
@@ -89,15 +118,15 @@ export default function UserDashboardPage() {
       <div className="user-dashboard__columns">
         <div className="user-dashboard__left-column">
           <DashboardSection id="incoming-shipments-title" icon={Inbox} title="Kiriman Datang">
-            {previewIncomingState.isLoading ? (
+            {isLoading ? (
               <div className="user-dashboard__data-state" role="status" aria-live="polite">
                 <strong>Memuat kiriman datang</strong>
                 <span>Informasi kiriman sedang disiapkan.</span>
               </div>
-            ) : previewIncomingState.errorMessage ? (
+            ) : errorMessage ? (
               <div className="user-dashboard__data-state" role="alert">
                 <strong>Kiriman datang belum dapat dimuat</strong>
-                <span>{previewIncomingState.errorMessage}</span>
+                <span>{errorMessage}</span>
               </div>
             ) : incomingShipments.length > 0 ? (
               <ul className="user-dashboard__incoming-list" aria-label="Daftar kiriman datang">
@@ -133,7 +162,7 @@ export default function UserDashboardPage() {
 
         <div className="user-dashboard__right-column">
           <DashboardSection id="tracking-shipment-title" title="Tracking Shipment">
-            <TrackingShipmentPanel trackingPanel={dashboardData.tracking_panel} />
+            <TrackingShipmentPanel trackingPanel={trackingPanel} />
           </DashboardSection>
         </div>
       </div>

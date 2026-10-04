@@ -1,9 +1,10 @@
-import { defineConfig, loadEnv } from "vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import babel from "@rolldown/plugin-babel";
-import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig, loadEnv } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,8 +28,7 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: appName,
           short_name: appShortName,
-          description:
-            "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
+          description: "Sistem Pengiriman Internal untuk PT. Dagsap Endura Eatore",
           start_url: "/",
           display: "standalone",
           background_color: "#F8F9FA",
@@ -62,22 +62,6 @@ export default defineConfig(({ mode }) => {
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-          runtimeCaching: [
-            {
-              urlPattern: ({ url }) => {
-                const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "";
-                return apiBaseUrl && url.href.startsWith(apiBaseUrl);
-              },
-              handler: "NetworkFirst",
-              options: {
-                cacheName: "spid-api-cache",
-                networkTimeoutSeconds: 5,
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
         },
 
         devOptions: {
