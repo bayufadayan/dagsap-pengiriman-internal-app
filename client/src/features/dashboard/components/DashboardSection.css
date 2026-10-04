@@ -1,0 +1,96 @@
+.dashboard-section {
+  min-width: 0;
+  padding: 1.35rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(23 50 79 / 4%);
+}
+
+.dashboard-section__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.dashboard-section__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.dashboard-section__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.dashboard-section__heading-copy {
+  min-width: 0;
+}
+
+.dashboard-section__heading-copy h2 {
+  margin: 0;
+  color: #123967;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.dashboard-section__heading-copy p {
+  margin: 0.3rem 0 0;
+  color: #52657b;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.dashboard-section__action {
+  flex: none;
+}
+
+.dashboard-section__content {
+  min-width: 0;
+}
+
+@media (max-width: 48rem) {
+  .dashboard-section {
+    padding: 0.9rem;
+    border-radius: 0.6rem;
+  }
+
+  .dashboard-section__header {
+    gap: 0.7rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .dashboard-section__heading {
+    gap: 0.55rem;
+  }
+
+  .dashboard-section__icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .dashboard-section__icon svg {
+    width: 1.1rem;
+  }
+
+  .dashboard-section__heading-copy h2 {
+    font-size: 1.05rem;
+  }
+
+  .dashboard-section__heading-copy p {
+    font-size: 0.75rem;
+  }
+}

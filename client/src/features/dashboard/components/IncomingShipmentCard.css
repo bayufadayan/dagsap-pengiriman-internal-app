@@ -1,0 +1,314 @@
+.incoming-shipment-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #9bbbd8;
+  border-radius: 0.65rem;
+  color: #17324f;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(23 50 79 / 8%);
+}
+
+.incoming-shipment-card__ribbon {
+  /* position: absolute; */
+  top: 0rem;
+  right: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  /* background-color: red !important; */
+}
+
+.incoming-shipment-card__ribbon--waiting {
+  background: #7a4800;
+}
+
+.incoming-shipment-card__ribbon--transit {
+  background: #175ca9;
+}
+
+.incoming-shipment-card__ribbon--arrived {
+  background: #17615b;
+}
+
+.incoming-shipment-card__ribbon--complete {
+  background: #17643d;
+}
+
+.incoming-shipment-card__ribbon--cancelled {
+  background: #922f3d;
+}
+
+.incoming-shipment-card__ribbon--neutral {
+  background: #4c6074;
+}
+
+.incoming-shipment-card__header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 6.15rem;
+  padding: 1rem;
+  color: #fff;
+  background: #174f89;
+}
+
+.incoming-shipment-card__category-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.35rem;
+  height: 3.35rem;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 0.55rem;
+  background: rgb(255 255 255 / 12%);
+}
+
+.incoming-shipment-card__identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.incoming-shipment-card__identity>span {
+  color: #d7e9fb;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.incoming-shipment-card__identity h3 {
+  margin: 0.15rem 0;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+
+.incoming-shipment-card__identity time {
+  color: #d7e9fb;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.incoming-shipment-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem;
+}
+
+.incoming-shipment-card__information span,
+.incoming-shipment-card__items span:first-child {
+  color: #52657b;
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.incoming-shipment-card__information {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #d5e2ed;
+  border-radius: 0.5rem;
+  background: #f7fafc;
+}
+
+.incoming-shipment-card__information>div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.incoming-shipment-card__information span {
+  color: #66788b;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.incoming-shipment-card__information strong {
+  color: #173e74;
+  font-size: 0.85rem;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.incoming-shipment-card__information small {
+  display: flex;
+  align-items: center;
+  color: #66788b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  /* height: 0.75rem; */
+}
+
+.incoming-shipment-card__information small svg {
+  display: flex;
+  width: 0.75rem;
+  height: fit-content;
+  margin-right: 0.3rem;
+}
+
+.incoming-shipment-card__items {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.incoming-shipment-card__items>div:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.incoming-shipment-card__items strong {
+  color: #173e74;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.incoming-shipment-card__items small {
+  color: #52657b;
+  font-size: 0.68rem;
+}
+
+.incoming-shipment-card__item-content {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.incoming-shipment-card__items .incoming-shipment-card__quantity {
+  display: flex;
+  padding: 0.35rem 1rem;
+  border: 1px solid #a9c3da;
+  border-radius: 100rem;
+  color: #174f89;
+  background: #edf4fa;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.incoming-shipment-card__quantity:nth-child(2) {
+  background-color: white;
+  border-radius: 100rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.incoming-shipment-card__quantity:nth-child(2):hover {
+  background: #f4f9fd;
+}
+
+.incoming-shipment-card__quantity svg {
+  width: 0.9rem;
+  height: fit-content;
+
+}
+
+.incoming-shipment-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 3.6rem;
+  padding: 0.65rem 1rem;
+  border-top: 1px solid #d5e2ed;
+  background: #f8fafc;
+}
+
+.incoming-shipment-card__footer>span {
+  max-width: 25ch;
+  color: #52657b;
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.incoming-shipment-card__footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.4rem;
+  color: #fff;
+  background: #1d62ad;
+  font-size: 0.75rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.incoming-shipment-card__footer a:hover {
+  color: #fff;
+  background: #124a82;
+}
+
+@media (max-width: 48rem) {
+  .incoming-shipment-card__header {
+    min-height: 5.5rem;
+    padding: 0.8rem 4.25rem 0.8rem 0.8rem;
+  }
+
+  .incoming-shipment-card__category-icon {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+
+  .incoming-shipment-card__identity h3 {
+    font-size: 0.88rem;
+  }
+
+  .incoming-shipment-card__body {
+    gap: 0.75rem;
+    padding: 0.8rem;
+  }
+
+  .incoming-shipment-card__information {
+    gap: 0.4rem;
+    padding: 0.65rem;
+  }
+
+  .incoming-shipment-card__footer {
+    padding: 0.55rem 0.8rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .incoming-shipment-card__information {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .incoming-shipment-card__information-icon {
+    display: none;
+  }
+
+  .incoming-shipment-card__information div:last-child {
+    grid-column: 2;
+  }
+
+  .incoming-shipment-card__footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .incoming-shipment-card__footer>span {
+    max-width: none;
+  }
+}

@@ -7,7 +7,6 @@ import {
   Package,
   Plus,
   Route,
-  Truck,
   Users,
 } from "lucide-react";
 
@@ -16,7 +15,6 @@ export const roleMenus = {
     mainMenu: [
       { label: "Dashboard", path: "/dashboard/user", icon: LayoutDashboard },
       { label: "Pengiriman", path: "/preview", icon: Package },
-      { label: "Lacak Dokumen/Barang", mobileLabel: "Lacak", path: "/preview", icon: Truck },
     ],
     actions: [{ label: "Buat pengiriman", path: "/preview", icon: Plus }],
   },
