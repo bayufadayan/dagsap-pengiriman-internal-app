@@ -25,3 +25,4 @@ dist-ssr
 
 .info-layout-qa/
 anti-slop/
+.chrome-dashboard-state-qa/
