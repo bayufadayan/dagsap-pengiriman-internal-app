@@ -1,6 +1,8 @@
 .shipment-delivery-proof {
+  position: relative;
   min-width: 0;
-  padding: 1.25rem;
+  overflow: hidden;
+  padding: 1.5rem;
   border: 1px solid #d5e0e9;
   border-radius: 0.75rem;
   background: #fff;
@@ -10,20 +12,36 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding-right: 5.5rem;
 }
 
 .shipment-delivery-proof__heading h2 {
   margin: 0;
   color: #17324f;
-  font-family: "Figtree", "Segoe UI", sans-serif;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .shipment-delivery-proof__heading span {
   color: #52657b;
   font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.shipment-delivery-proof__heading>span {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.4375rem 0.75rem;
+  border-radius: 0 0 0 0.5rem;
+  color: #fff;
+  background: #1d5f98;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .shipment-delivery-proof__list {
@@ -32,73 +50,109 @@
   list-style: none;
 }
 
-.shipment-delivery-proof__list li+li {
-  margin-top: 0.65rem;
+.shipment-delivery-proof__list li {
+  padding: 1rem 0;
+  border-bottom: 1px solid #e2eaf1;
 }
 
-.shipment-delivery-proof__item {
+.shipment-delivery-proof__list li:first-child {
+  padding-top: 0;
+}
+
+.shipment-delivery-proof__list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.shipment-delivery-proof__overview {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 0.6rem;
-  border: 1px solid #d6e1ea;
-  border-radius: 0.55rem;
+  grid-template-columns:
+    3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem;
   color: inherit;
-  background: #fff;
   text-decoration: none;
 }
 
-.shipment-delivery-proof__item:hover {
-  border-color: #6d9fc6;
-  background: #f5faff;
+a.shipment-delivery-proof__overview:hover .shipment-delivery-proof__info h3 {
+  color: #1d5f98;
 }
 
-.shipment-delivery-proof__thumbnail {
-  display: grid;
-  place-items: center;
+a.shipment-delivery-proof__overview:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+.shipment-delivery-proof__photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
   width: 3.5rem;
   height: 3.5rem;
   overflow: hidden;
-  border-radius: 0.4rem;
-  color: #52657b;
-  background: #edf3f8;
+  border: 1px solid #d2e0ec;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #f0f6fb;
 }
 
-.shipment-delivery-proof__thumbnail img {
+.shipment-delivery-proof__photo img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.shipment-delivery-proof__copy {
-  display: flex;
-  flex-direction: column;
+.shipment-delivery-proof__photo span {
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.shipment-delivery-proof__info {
   min-width: 0;
 }
 
-.shipment-delivery-proof__copy strong {
+.shipment-delivery-proof__info h3 {
+  margin: 0;
   color: #17324f;
-  font-size: 0.8rem;
-}
-
-.shipment-delivery-proof__copy small,
-.shipment-delivery-proof__copy>span {
-  margin-top: 0.15rem;
-  color: #52657b;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
+  font-weight: 700;
   line-height: 1.4;
 }
 
-.shipment-delivery-proof__empty {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.shipment-delivery-proof__info p {
+  display: block;
+  margin: 0.25rem 0 0;
   color: #52657b;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
-.shipment-delivery-proof__item:focus-visible {
-  outline: 3px solid #1d5f98;
-  outline-offset: 3px;
+.shipment-delivery-proof__actor {
+  margin: 0.625rem 0 0;
+  color: #52657b;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.shipment-delivery-proof__actor strong {
+  color: #17324f;
+  font-weight: 600;
+}
+
+.shipment-delivery-proof__empty {
+  margin: 1rem 0 0;
+  color: #52657b;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .shipment-delivery-proof {
+    padding: 1.25rem;
+  }
 }

@@ -1,35 +1,94 @@
 .shipment-detail-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
+  gap: 1.25rem;
   margin-top: 1rem;
   padding: 1rem 1.25rem;
-  border: 1px solid #cbdbe9;
+  border: 1px solid #d5e0e9;
   border-radius: 0.75rem;
   background: #fff;
 }
 
-.shipment-detail-actions__documents,
-.shipment-detail-actions__shipment {
+.shipment-detail-actions__pdf-actions {
+  min-width: 0;
+}
+
+.shipment-detail-actions__pdf-action-list {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: 0.625rem;
 }
 
-.shipment-detail-actions__button {
+.shipment-detail-actions__pdf-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #1d5f98;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shipment-detail-actions__pdf-action--download {
+  color: #fff;
+  background: #1d5f98;
+}
+
+.shipment-detail-actions__pdf-action--print {
+  border-color: #75899b;
+  color: #17324f;
+}
+
+.shipment-detail-actions__pdf-action--preview:not( :disabled):hover {
+  background: #eaf3fb;
+}
+
+.shipment-detail-actions__pdf-action--download:not( :disabled):hover {
+  background: #164d7e;
+}
+
+.shipment-detail-actions__pdf-action--print:not( :disabled):hover {
+  background: #f0f4f7;
+}
+
+.shipment-detail-actions__pdf-action:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
+.shipment-detail-actions__pdf-action:disabled {
+  cursor: not-allowed;
+}
+
+.shipment-detail-actions__secondary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+
+.shipment-detail-actions__qr,
+.shipment-detail-actions__cancel,
+.shipment-detail-actions__confirm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.625rem 0.875rem;
-  border: 1px solid #8aa3ba;
+  border: 1px solid #17324f;
   border-radius: 0.5rem;
-  color: #17324f;
-  background: #fff;
+  color: #fff;
+  background: #17324f;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -37,59 +96,101 @@
   cursor: pointer;
 }
 
-.shipment-detail-actions__button:hover:not(:disabled) {
-  background: #edf3f8;
-}
-
-.shipment-detail-actions__button--primary {
-  border-color: #1d5f98;
-  color: #fff;
-  background: #1d5f98;
-}
-
-.shipment-detail-actions__button--primary:hover:not(:disabled) {
-  background: #164d7e;
-}
-
-.shipment-detail-actions__button--qr {
-  border-color: #17324f;
-  color: #fff;
-  background: #17324f;
-}
-
-.shipment-detail-actions__button--qr:hover {
+.shipment-detail-actions__qr:hover {
+  border-color: #0f2740;
   background: #0f2740;
 }
 
-.shipment-detail-actions__button--cancel {
-  border-color: #9f2029;
-  color: #fff;
-  background: #9f2029;
+.shipment-detail-actions__qr:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
 }
 
-.shipment-detail-actions__button--cancel:hover {
-  background: #7f1820;
+.shipment-detail-actions__cancel {
+  border-color: #8b1e24;
+  background: #8b1e24;
 }
 
-.shipment-detail-actions__button--confirm {
+.shipment-detail-actions__cancel:hover {
+  border-color: #71181d;
+  background: #71181d;
+}
+
+.shipment-detail-actions__cancel:focus-visible {
+  outline: 2px solid #8b1e24;
+  outline-offset: 2px;
+}
+
+.shipment-detail-actions__confirm {
   border-color: #177245;
-  color: #fff;
   background: #177245;
 }
 
-.shipment-detail-actions__button--confirm:hover {
+.shipment-detail-actions__confirm:hover {
+  border-color: #115d37;
   background: #115d37;
 }
 
-.shipment-detail-actions__button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.shipment-detail-actions__confirm:focus-visible {
+  outline: 2px solid #177245;
+  outline-offset: 2px;
 }
 
-.shipment-detail-actions__button:focus-visible {
-  outline: 3px solid #1d5f98;
-  outline-offset: 3px;
+/* CANCEL MODAL */
+
+.shipment-detail-actions__cancel-modal .modal-title {
+  color: #17324f;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
+
+.shipment-detail-actions__cancel-modal .modal-body {
+  color: #344b63;
+  line-height: 1.6;
+}
+
+.shipment-detail-actions__cancel-modal .modal-footer {
+  gap: 0.625rem;
+}
+
+.shipment-detail-actions__cancel-modal .modal-footer button {
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shipment-detail-actions__cancel-back {
+  border: 1px solid #75899b;
+  color: #17324f;
+  background: #fff;
+}
+
+.shipment-detail-actions__cancel-back:hover {
+  background: #f0f4f7;
+}
+
+.shipment-detail-actions__cancel-confirm {
+  border: 1px solid #8b1e24;
+  color: #fff;
+  background: #8b1e24;
+}
+
+.shipment-detail-actions__cancel-confirm:hover {
+  border-color: #71181d;
+  background: #71181d;
+}
+
+.shipment-detail-actions__cancel-modal :is(.btn-close, button):focus-visible {
+  outline: 2px solid #8b1e24;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* QR MODAL */
 
 .shipment-detail-actions__qr-modal {
   color: #17324f;
@@ -100,56 +201,147 @@
   border-radius: 0.75rem;
 }
 
+.shipment-detail-actions__qr-modal .modal-header,
+.shipment-detail-actions__qr-modal .modal-body,
+.shipment-detail-actions__qr-modal .modal-footer {
+  padding: 1.25rem;
+}
+
 .shipment-detail-actions__qr-modal .modal-title {
   font-size: 1.25rem;
   font-weight: 700;
 }
 
+.shipment-detail-actions__qr-modal .btn-close:focus-visible,
+.shipment-detail-actions__qr-modal .modal-footer :is(button, a):focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 .shipment-detail-actions__qr-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
   padding: 1rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 0.5rem;
+  background: #fff;
+  text-align: center;
 }
 
 .shipment-detail-actions__qr-content img {
   display: block;
   width: min(100%, 17rem);
   height: auto;
+  margin-inline: auto;
 }
 
-.shipment-detail-actions__qr-content strong {
+.shipment-detail-actions__qr-content p {
+  margin: 0.75rem 0 0;
   color: #17324f;
   font-size: 0.875rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
 }
 
-.shipment-detail-actions__qr-close {
+.shipment-detail-actions__qr-modal .modal-footer {
+  gap: 0.5rem;
+}
+
+.shipment-detail-actions__qr-modal .modal-footer :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid #65798c;
-  border-radius: 0.5rem;
-  color: #17324f;
-  background: #fff;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #bfd5e8;
+  border-radius: 0.375rem;
+  color: #1d5f98;
+  background: #f7fafc;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-@media (max-width: 48rem) {
+.shipment-detail-actions__qr-modal .modal-footer :is(button, a):hover {
+  background: #eaf3fb;
+}
+
+@media (max-width: 52rem) {
   .shipment-detail-actions {
-    align-items: stretch;
+    grid-template-columns:
+      minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .shipment-detail-actions {
+    gap: 0.625rem;
+    padding: 0.875rem 1rem;
+  }
+
+  .shipment-detail-actions__pdf-action-list {
     flex-direction: column;
   }
 
-  .shipment-detail-actions__documents,
-  .shipment-detail-actions__shipment {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+  .shipment-detail-actions__pdf-action,
+  .shipment-detail-actions__qr,
+  .shipment-detail-actions__cancel,
+  .shipment-detail-actions__confirm {
+    width: 100%;
+    justify-content: center;
   }
 
-  .shipment-detail-actions__button {
+  .shipment-detail-actions__secondary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .shipment-detail-actions__cancel-modal .modal-footer button {
     width: 100%;
+  }
+
+  .shipment-detail-actions__qr-modal .modal-footer :is(button, a) {
+    flex: 1 1 auto;
+  }
+}
+
+@media print {
+
+  body>#root,
+  .modal-backdrop,
+  .shipment-detail-actions__qr-modal .modal-header,
+  .shipment-detail-actions__qr-modal .modal-footer {
+    display: none !important;
+  }
+
+  .shipment-detail-actions__qr-modal {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .shipment-detail-actions__qr-modal .modal-dialog {
+    max-width: none;
+    margin: 0;
+    transform: none !important;
+  }
+
+  .shipment-detail-actions__qr-modal .modal-content,
+  .shipment-detail-actions__qr-content {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .shipment-detail-actions__qr-modal .modal-body,
+  .shipment-detail-actions__qr-content {
+    padding: 0;
+  }
+
+  .shipment-detail-actions__qr-content img {
+    width: 70mm;
+    max-width: 100%;
   }
 }

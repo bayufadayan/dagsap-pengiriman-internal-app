@@ -3,70 +3,92 @@
   color: #17324f;
 }
 
-.shipment-detail-page__body {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1.65fr) minmax(18rem, 1fr);
-  gap: 1.25rem;
-  margin-top: 1.5rem;
-}
-
-.shipment-detail-page__main,
-.shipment-detail-page__aside {
-  min-width: 0;
-}
-
-.shipment-detail-page__main {
+.shipment-detail-page__header-copy-container {
   display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.shipment-detail-page__aside {
-  display: flex;
-  flex-direction: column;
-  align-self: start;
-  gap: 1.25rem;
-}
-
-.shipment-detail-page__copy {
-  display: flex;
+  margin: 0;
+  padding: 0;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.4rem;
 }
 
-.shipment-detail-page__copy button {
-  display: grid;
+.shipment-detail-page__header-copy {
+  display: inline-grid;
   place-items: center;
-  width: 2.75rem;
+  flex: none;
+  width: 2rem;
   height: 2.75rem;
   padding: 0;
   border: 0;
-  border-radius: 0.4rem;
   color: #1d5f98;
   background: transparent;
   cursor: pointer;
 }
 
-.shipment-detail-page__copy button:hover {
-  background: #edf5fb;
+.shipment-detail-page__header-copy:hover {
+  color: #17324f;
 }
 
-.shipment-detail-page__copy button:focus-visible {
-  outline: 3px solid #1d5f98;
-  outline-offset: 3px;
+.shipment-detail-page__header-copy:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
 }
 
-.shipment-detail-page__copy>span {
+.shipment-detail-page__header-copy--copied,
+.shipment-detail-page__header-copy--copied:hover,
+.shipment-detail-page__header-copy-feedback {
   color: #177245;
-  font-size: 0.75rem;
-  font-weight: 600;
 }
 
-.shipment-detail-page__copy .shipment-detail-page__copy-error {
+.shipment-detail-page__header-copy-feedback {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.shipment-detail-page__header-copy-feedback:empty {
+  display: none;
+}
+
+.shipment-detail-page__header-copy-feedback--error {
   color: #a02e32;
 }
+
+.shipment-detail-page__header-copy--error,
+.shipment-detail-page__header-copy--error:hover {
+  color: #a02e32;
+}
+
+.shipment-detail-page__highlights {
+  display: grid;
+  gap: 1rem;
+}
+
+.shipment-detail-page__body {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.shipment-detail-page__content {
+  min-width: 0;
+}
+
+.shipment-detail-page__content>.shipment-route+.shipment-route,
+.shipment-detail-page__content>.shipment-tracking {
+  margin-top: 1.25rem;
+}
+
+.shipment-detail-page__aside {
+  display: grid;
+  gap: 1.25rem;
+  align-self: start;
+  min-width: 0;
+}
+
+/* Loading & error */
 
 .shipment-detail-page__state {
   display: flex;
@@ -121,30 +143,36 @@
   }
 }
 
-@media (max-width: 68rem) {
+@media (max-width: 72rem) {
   .shipment-detail-page__body {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .shipment-detail-page__aside {
-    display: grid;
-    grid-template-columns:
-      repeat(2, minmax(0, 1fr));
+    width: 100%;
   }
 }
 
-@media (max-width: 48rem) {
-  .shipment-detail-page__body {
-    gap: 1rem;
-    margin-top: 1rem;
-  }
-
-  .shipment-detail-page__main {
-    gap: 1rem;
+@media (max-width: 40rem) {
+  .shipment-detail-page__content {
+    order: 2;
   }
 
   .shipment-detail-page__aside {
-    display: flex;
+    order: 1;
+    width: 100%;
+  }
+
+  .shipment-detail-page__header-copy-feedback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 }
 

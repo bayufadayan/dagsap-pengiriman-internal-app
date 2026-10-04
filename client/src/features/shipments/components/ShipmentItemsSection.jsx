@@ -1,66 +1,109 @@
 import "./ShipmentItemsSection.css";
 
 import { Download, Eye, ImageOff, Package } from "lucide-react";
+import { useState } from "react";
 
 import handleDownload from "@/utils/download";
 
-export default function ShipmentItemsSection({ items = [], total = items.length }) {
+export default function ShipmentItemsSection({ items = [], total = items.length, category }) {
+  const ITEM_LIST_LIMIT = 10;
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isCompact = items.length > 6;
+  const visibleItems = isCompact && !isExpanded ? items.slice(0, ITEM_LIST_LIMIT) : items;
+  const hasHiddenItems = items.length > ITEM_LIST_LIMIT;
+  const countLabel = category === "document" ? `${total} dokumen` : `${total} item`;
+
   return (
-    <section className="shipment-items-section" aria-labelledby="shipment-items-title">
+    <section
+      className={`shipment-items-section${isCompact ? " shipment-items-section--compact" : ""}`}
+      aria-labelledby="shipment-items-title"
+    >
       <div className="shipment-items-section__heading">
         <h2 id="shipment-items-title">Isi pengiriman</h2>
-
-        <span>{total} item</span>
+        <span>{countLabel}</span>
       </div>
 
       {items.length > 0 ? (
-        <ul className="shipment-items-section__list">
-          {items.map((item) => (
-            <li key={item.id} className="shipment-items-section__item">
-              <div className="shipment-items-section__thumbnail">
-                {item.img_item_url ? (
-                  <img src={item.img_item_url} alt="" />
-                ) : (
-                  <ImageOff size={20} aria-hidden="true" />
-                )}
-              </div>
+        <>
+          <ul
+            id="shipment-items-list"
+            className={`shipment-items-section__list${
+              isCompact ? " shipment-items-section__list--compact" : ""
+            }`}
+          >
+            {visibleItems.map((item) => (
+              <li
+                key={item.id}
+                className={`shipment-items-section__item${
+                  isCompact ? " shipment-items-section__item--compact" : ""
+                }`}
+              >
+                <div
+                  className={`shipment-items-section__thumbnail${
+                    isCompact ? " shipment-items-section__thumbnail--compact" : ""
+                  }`}
+                >
+                  {item.img_item_url ? (
+                    <img src={item.img_item_url} alt="" />
+                  ) : (
+                    <ImageOff size={20} aria-hidden="true" />
+                  )}
+                </div>
 
-              <div className="shipment-items-section__content">
-                <h3>{item.item_name}</h3>
+                <div className="shipment-items-section__item-content">
+                  <h3 className="shipment-items-section__item-name">{item.item_name}</h3>
 
-                <p>{item.description?.trim() || `Jumlah: ${item.quantity ?? "-"}`}</p>
+                  <p className="shipment-items-section__item-note">
+                    {item.description?.trim() || `Jumlah: ${item.quantity ?? "-"}`}
+                  </p>
 
-                {item.img_item_url && (
-                  <div className="shipment-items-section__actions">
-                    <a
-                      className="shipment-items-section__view"
-                      href={item.img_item_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <Eye size={13} aria-hidden="true" />
-                      Lihat
-                    </a>
+                  {item.img_item_url && (
+                    <div className="shipment-items-section__item-actions">
+                      <a
+                        className="shipment-items-section__item-view"
+                        href={item.img_item_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <Eye size={14} aria-hidden="true" />
+                        Lihat
+                      </a>
 
-                    <button
-                      type="button"
-                      className="shipment-items-section__download"
-                      onClick={() =>
-                        handleDownload(item.img_item_url, `${item.item_name || "item"}.jpg`)
-                      }
-                    >
-                      <Download size={13} aria-hidden="true" />
-                      Download
-                    </button>
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                      <button
+                        className="shipment-items-section__item-download"
+                        type="button"
+                        onClick={() =>
+                          handleDownload(item.img_item_url, `${item.item_name || "item"}.jpg`)
+                        }
+                      >
+                        <Download size={14} aria-hidden="true" />
+                        Download
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {hasHiddenItems && (
+            <button
+              className="shipment-items-section__more"
+              type="button"
+              aria-expanded={isExpanded}
+              aria-controls="shipment-items-list"
+              onClick={() => setIsExpanded((current) => !current)}
+            >
+              {isExpanded
+                ? "Tampilkan lebih sedikit"
+                : `Tampilkan lebih banyak (${items.length - ITEM_LIST_LIMIT})`}
+            </button>
+          )}
+        </>
       ) : (
         <div className="shipment-items-section__empty" role="status">
           <Package size={20} aria-hidden="true" />
+
           <span>Belum ada item pengiriman.</span>
         </div>
       )}

@@ -20,6 +20,7 @@ import ShipmentItemsSection from "../components/ShipmentItemsSection";
 export default function ShipmentDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
+
   const [requestState, setRequestState] = useState({
     id: null,
     data: null,
@@ -46,8 +47,6 @@ export default function ShipmentDetailPage() {
           });
         }
       } catch (error) {
-        console.error("SHIPMENT DETAIL ERROR:", error);
-
         if (!isCancelled) {
           setRequestState({
             id,
@@ -92,6 +91,7 @@ export default function ShipmentDetailPage() {
     } catch (error) {
       console.error("Copy error:", error);
 
+      window.clearTimeout(copyResetTimeout.current);
       setCopyStatus("error");
     }
   }
@@ -134,10 +134,9 @@ export default function ShipmentDetailPage() {
   const route = data.route ?? [];
 
   const tracking = [...(data.tracking ?? [])].reverse();
-
   const items = data.items?.data ?? [];
   const itemTotal = data.items?.total ?? items.length;
-
+  const itemCategory = data.items?.category ?? shipment.shipment_category;
   const proofs = data.delivery_proof ?? [];
 
   return (
@@ -147,7 +146,9 @@ export default function ShipmentDetailPage() {
         description={
           <>
             Dibuat pada{" "}
-            <time dateTime={shipment.created_at}>{formatCreatedAt(shipment.created_at)}</time>
+            <time dateTime={shipment.created_at}>
+              {formatCreatedAt(shipment.created_at, { detail: true })}
+            </time>
           </>
         }
         breadcrumbs={[
@@ -156,17 +157,31 @@ export default function ShipmentDetailPage() {
             to: "/dashboard/user",
           },
           {
-            label: shipment.code,
+            label: "Pengiriman Saya",
+          },
+          {
+            label: shipment.id,
           },
         ]}
         actionPlacement="title"
         action={
-          <div className="shipment-detail-page__copy">
+          <div className="shipment-detail-page__header-copy-container">
             <button
+              className={`shipment-detail-page__header-copy${
+                copyStatus === "copied"
+                  ? " shipment-detail-page__header-copy--copied"
+                  : copyStatus === "error"
+                    ? " shipment-detail-page__header-copy--error"
+                    : ""
+              }`}
               type="button"
               onClick={handleCopyCode}
               aria-label={
-                copyStatus === "copied" ? "Kode berhasil disalin" : "Salin kode pengiriman"
+                copyStatus === "copied"
+                  ? "Salin kode lagi"
+                  : copyStatus === "error"
+                    ? "Gagal menyalin kode. Coba lagi."
+                    : "Salin kode pengiriman"
               }
               title="Salin kode pengiriman"
             >
@@ -177,39 +192,38 @@ export default function ShipmentDetailPage() {
               )}
             </button>
 
-            {copyStatus === "copied" && <span role="status">Berhasil disalin</span>}
-
-            {copyStatus === "error" && (
-              <span className="shipment-detail-page__copy-error" role="status">
-                Gagal menyalin
-              </span>
-            )}
+            <span
+              className={`shipment-detail-page__header-copy-feedback${
+                copyStatus === "error" ? " shipment-detail-page__header-copy-feedback--error" : ""
+              }`}
+              role="status"
+            >
+              {copyStatus === "copied" && "Berhasil di salin ke clipboard"}
+              {copyStatus === "error" && "Gagal menyalin kode. Coba lagi."}
+            </span>
           </div>
         }
       />
 
-      <ShipmentDetailHighlight shipment={shipment} />
-      <ShipmentDetailActions shipment={shipment} isSender={isSender} />
+      <div className="shipment-detail-page__highlights">
+        <ShipmentDetailHighlight shipment={shipment} isSender={isSender} />
+      </div>
+
+      <ShipmentDetailActions shipment={shipment} items={items} isSender={isSender} />
 
       <div className="shipment-detail-page__body">
-        <main className="shipment-detail-page__main">
-          <ShipmentRoute
-            stops={route}
-            headingId="shipment-detail-route-title"
-            title="Rute pengiriman"
-            description="Perjalanan kiriman dari lokasi asal hingga tujuan."
-          />
+        <div className="shipment-detail-page__content">
+          <ShipmentRoute stops={route} headingId="shipment-detail-route-title" />
 
           <ShipmentTracking
             events={tracking}
-            headingId="shipment-detail-tracking-title"
+            headingId="shipment-detail-activity-title"
             actorPrefix="Oleh "
           />
-        </main>
+        </div>
 
-        <aside className="shipment-detail-page__aside" aria-label="Informasi tambahan pengiriman">
-          <ShipmentItemsSection items={items} total={itemTotal} />
-
+        <aside className="shipment-detail-page__aside" aria-label="Informasi pengiriman">
+          <ShipmentItemsSection items={items} total={itemTotal} category={itemCategory} />
           <ShipmentDeliveryProof proofs={proofs} />
         </aside>
       </div>

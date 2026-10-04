@@ -1,91 +1,103 @@
 import "./ShipmentDetailActions.css";
 
 import { CircleCheck, CircleX, Download, Eye, Printer, QrCode } from "lucide-react";
-import QRCode from "qrcode";
-import { useMemo, useState } from "react";
-import { Modal } from "react-bootstrap";
+import { useState } from "react";
 
-function createQrDataUrl(code) {
-  if (!code) {
-    return "";
-  }
+import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../utils/shipmentPdf";
+import ShipmentCancelModal from "./ShipmentCancelModal";
+import ShipmentConfirmModal from "./ShipmentConfirmModal";
+import ShipmentQrModal from "./ShipmentQrModal";
 
-  const { modules } = QRCode.create(code, {
-    errorCorrectionLevel: "M",
-  });
+export default function ShipmentDetailActions({
+  shipment,
+  items = [],
+  isSender = false,
+  onCancel,
+  onConfirm,
+}) {
+  const [isQrOpen, setIsQrOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [pdfAction, setPdfAction] = useState(null);
+  const isPdfBusy = pdfAction !== null;
 
-  const margin = 4;
-  const size = modules.size + margin * 2;
-  const cells = [];
+  async function handlePdfAction(action) {
+    if (isPdfBusy) {
+      return;
+    }
 
-  for (let row = 0; row < modules.size; row += 1) {
-    for (let column = 0; column < modules.size; column += 1) {
-      if (modules.get(row, column)) {
-        cells.push(`M${column + margin} ${row + margin}h1v1h-1z`);
+    const payload = {
+      shipment,
+      items,
+    };
+
+    setPdfAction(action);
+
+    try {
+      if (action === "download") {
+        await downloadShipmentPdf(payload);
+        return;
       }
+
+      if (action === "preview") {
+        await previewShipmentPdf(payload);
+        return;
+      }
+
+      if (action === "print") {
+        await printShipmentPdf(payload);
+      }
+    } catch (error) {
+      console.error(`PDF ${action} error:`, error);
+    } finally {
+      setPdfAction(null);
     }
   }
 
-  const svg = `
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 ${size} ${size}"
-      width="400"
-      height="400"
-      shape-rendering="crispEdges"
-    >
-      <path fill="#fff" d="M0 0h${size}v${size}H0z"/>
-      <path fill="#111" d="${cells.join("")}"/>
-    </svg>
-  `;
-
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-export default function ShipmentDetailActions({ shipment, isSender = false }) {
-  const [isQrOpen, setIsQrOpen] = useState(false);
-
-  const qrDataUrl = useMemo(() => createQrDataUrl(shipment?.code), [shipment?.code]);
-
   return (
     <>
-      <section className="shipment-detail-actions" aria-label="Aksi pengiriman">
-        <div className="shipment-detail-actions__documents">
-          <button
-            type="button"
-            className="shipment-detail-actions__button shipment-detail-actions__button--primary"
-            disabled
-            title="PDF belum tersedia"
-          >
-            <Download size={18} aria-hidden="true" />
-            Download PDF
-          </button>
+      <section className="shipment-detail-actions" aria-label="Aksi dokumen dan QR code pengiriman">
+        <div className="shipment-detail-actions__pdf-actions">
+          <div className="shipment-detail-actions__pdf-action-list">
+            <button
+              className="shipment-detail-actions__pdf-action shipment-detail-actions__pdf-action--download"
+              type="button"
+              disabled={isPdfBusy}
+              aria-busy={pdfAction === "download"}
+              onClick={() => handlePdfAction("download")}
+            >
+              <Download size={18} aria-hidden="true" />
+              Download PDF
+            </button>
 
-          <button
-            type="button"
-            className="shipment-detail-actions__button"
-            disabled
-            title="PDF belum tersedia"
-          >
-            <Eye size={18} aria-hidden="true" />
-            Preview PDF
-          </button>
+            <button
+              className="shipment-detail-actions__pdf-action shipment-detail-actions__pdf-action--preview"
+              type="button"
+              disabled={isPdfBusy}
+              aria-busy={pdfAction === "preview"}
+              onClick={() => handlePdfAction("preview")}
+            >
+              <Eye size={18} aria-hidden="true" />
+              Preview PDF
+            </button>
 
-          <button
-            type="button"
-            className="shipment-detail-actions__button"
-            disabled
-            title="PDF belum tersedia"
-          >
-            <Printer size={18} aria-hidden="true" />
-            Print PDF
-          </button>
+            <button
+              className="shipment-detail-actions__pdf-action shipment-detail-actions__pdf-action--print"
+              type="button"
+              disabled={isPdfBusy}
+              aria-busy={pdfAction === "print"}
+              onClick={() => handlePdfAction("print")}
+            >
+              <Printer size={18} aria-hidden="true" />
+              Print PDF
+            </button>
+          </div>
         </div>
 
-        <div className="shipment-detail-actions__shipment">
+        <div className="shipment-detail-actions__secondary">
           <button
+            className="shipment-detail-actions__qr"
             type="button"
-            className="shipment-detail-actions__button shipment-detail-actions__button--qr"
             onClick={() => setIsQrOpen(true)}
           >
             <QrCode size={18} aria-hidden="true" />
@@ -94,16 +106,18 @@ export default function ShipmentDetailActions({ shipment, isSender = false }) {
 
           {isSender ? (
             <button
+              className="shipment-detail-actions__cancel"
               type="button"
-              className="shipment-detail-actions__button shipment-detail-actions__button--cancel"
+              onClick={() => setIsCancelOpen(true)}
             >
               <CircleX size={18} aria-hidden="true" />
               Batalkan Pengiriman
             </button>
           ) : (
             <button
+              className="shipment-detail-actions__confirm"
               type="button"
-              className="shipment-detail-actions__button shipment-detail-actions__button--confirm"
+              onClick={() => setIsConfirmOpen(true)}
             >
               <CircleCheck size={18} aria-hidden="true" />
               Konfirmasi Pesanan
@@ -112,37 +126,26 @@ export default function ShipmentDetailActions({ shipment, isSender = false }) {
         </div>
       </section>
 
-      <Modal
+      <ShipmentCancelModal
+        show={isCancelOpen}
+        shipmentCode={shipment.code}
+        onClose={() => setIsCancelOpen(false)}
+        onConfirm={onCancel}
+      />
+
+      <ShipmentConfirmModal
+        show={isConfirmOpen}
+        shipmentCode={shipment.code}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={onConfirm}
+      />
+
+      <ShipmentQrModal
         show={isQrOpen}
-        onHide={() => setIsQrOpen(false)}
-        centered
-        className="shipment-detail-actions__qr-modal"
-        aria-labelledby="shipment-qr-title"
-      >
-        <Modal.Header closeButton>
-          <Modal.Title id="shipment-qr-title" as="h2">
-            QR Code Pengiriman
-          </Modal.Title>
-        </Modal.Header>
-
-        <Modal.Body>
-          <div className="shipment-detail-actions__qr-content">
-            <img src={qrDataUrl} alt={`QR Code pengiriman ${shipment?.code}`} />
-
-            <strong>{shipment?.code}</strong>
-          </div>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <button
-            type="button"
-            className="shipment-detail-actions__qr-close"
-            onClick={() => setIsQrOpen(false)}
-          >
-            Tutup
-          </button>
-        </Modal.Footer>
-      </Modal>
+        shipment={shipment}
+        items={items}
+        onClose={() => setIsQrOpen(false)}
+      />
     </>
   );
 }
