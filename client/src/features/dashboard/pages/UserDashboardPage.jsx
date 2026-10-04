@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import SearchShipmentModal from "@/components/shared/search-shipment-modal/SearchShipmentModal";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
 import MyButton from "@/components/ui/MyButton";
 import MySearchField from "@/components/ui/MySearchField";
@@ -26,7 +27,7 @@ import { getUserDashboard } from "../api/dashboardApi";
 
 export default function UserDashboardPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [isSearchShipmentOpen, setIsSearchShipmentOpen] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -64,6 +65,14 @@ export default function UserDashboardPage() {
       isCancelled = true;
     };
   }, []);
+
+  function handleSearchFocus() {
+    setIsSearchShipmentOpen(true);
+  }
+
+  function handleSearchClose() {
+    setIsSearchShipmentOpen(false);
+  }
 
   return (
     <div className="user-dashboard">
@@ -141,8 +150,10 @@ export default function UserDashboardPage() {
               showLabel={false}
               placeholder="Cari kode shipment, pengirim, atau penerima"
               className="user-dashboard__search-button"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value=""
+              readOnly
+              onFocus={handleSearchFocus}
+              aria-haspopup="dialog"
             />
 
             <MyButton color="red" className="user-dashboard__create-button" to="/preview">
@@ -225,6 +236,8 @@ export default function UserDashboardPage() {
           </div>
         </>
       )}
+
+      {isSearchShipmentOpen && <SearchShipmentModal onClose={handleSearchClose} />}
 
       {isTrackingOpen && (
         <TrackingSearchModal initialCode="" onClose={() => setIsTrackingOpen(false)} />
