@@ -18,7 +18,7 @@ export default function IncomingShipmentCard({ shipment }) {
   const hasMultipleItems = items.length > 0;
   const truncatedFirstItem = firstItem.length > 18 ? `${firstItem.slice(0, 18)}...` : firstItem;
   const [isItemsOpen, setIsItemsOpen] = useState(false);
-  const detailUrl = `/not-found`;
+  const detailUrl = `/shipments/${shipment.id}`;
 
   return (
     <>
