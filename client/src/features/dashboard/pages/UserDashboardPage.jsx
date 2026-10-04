@@ -15,9 +15,14 @@ const previewIncomingShipments = [
   {
     id: 145,
     code: "SPID-20261004-012",
-    shipment_category: "document",
-    sender_name: "Ahmad Fauzan",
-    recipient_name: "Muhamad Bayu",
+    sender: {
+      id: 8,
+      name: "Ahmad Fauzan",
+    },
+    recipient: {
+      id: 21,
+      name: "Muhamad Bayu",
+    },
     origin_location: {
       id: 1,
       code: "HO",
@@ -28,22 +33,51 @@ const previewIncomingShipments = [
       code: "STL",
       name: "Pabrik Sentul",
     },
+    current_location: {
+      id: 1,
+      code: "HO",
+      name: "Head Office",
+    },
+    category: "document",
+    notes: null,
+    status: "in_transit",
+    item_count: 1,
+    total_quantity: 1,
     items: [
       {
         id: 301,
-        item_name: "Dokumen Invoice",
+        name: "Dokumen Invoice Pembelian Deterjen Bubuk",
         quantity: 1,
+        image_url: null,
+        description: null,
+        position: 1,
+      },
+      {
+        id: 301,
+        name: "Dokumen Invoice",
+        quantity: 1,
+        image_url: null,
+        description: null,
+        position: 2,
       },
     ],
-    status: "in_transit",
+    tracking_preview: {
+      events: [],
+      next_step: null,
+    },
     created_at: "2026-10-04T07:15:22.000Z",
   },
   {
-    id: 145,
+    id: 146,
     code: "SPID-20261004-0012",
-    shipment_category: "document",
-    sender_name: "Ahmad Fauzan",
-    recipient_name: "Muhamad Bayu",
+    sender: {
+      id: 8,
+      name: "Ahmad Fauzan",
+    },
+    recipient: {
+      id: 21,
+      name: "Muhamad Bayu",
+    },
     origin_location: {
       id: 1,
       code: "HO",
@@ -54,22 +88,43 @@ const previewIncomingShipments = [
       code: "PLANT",
       name: "Plant",
     },
+    current_location: {
+      id: 1,
+      code: "HO",
+      name: "Head Office",
+    },
+    category: "document",
+    notes: null,
+    status: "in_transit",
+    item_count: 1,
+    total_quantity: 1,
     items: [
       {
-        id: 301,
-        item_name: "Dokumen Invoice",
+        id: 302,
+        name: "Dokumen Invoice",
         quantity: 1,
+        image_url: null,
+        description: null,
+        position: 1,
       },
     ],
-    status: "in_transit",
+    tracking_preview: {
+      events: [],
+      next_step: null,
+    },
     created_at: "2026-10-04T07:15:22.000Z",
   },
   {
-    id: 145,
-    code: "SPID-20261004-0012",
-    shipment_category: "document",
-    sender_name: "Ahmad Fauzan",
-    recipient_name: "Muhamad Bayu",
+    id: 147,
+    code: "SPID-20261004-0013",
+    sender: {
+      id: 8,
+      name: "Ahmad Fauzan",
+    },
+    recipient: {
+      id: 21,
+      name: "Muhamad Bayu",
+    },
     origin_location: {
       id: 1,
       code: "HO",
@@ -80,14 +135,30 @@ const previewIncomingShipments = [
       code: "PLANT",
       name: "Plant",
     },
+    current_location: {
+      id: 1,
+      code: "HO",
+      name: "Head Office",
+    },
+    category: "document",
+    notes: null,
+    status: "in_transit",
+    item_count: 1,
+    total_quantity: 1,
     items: [
       {
-        id: 301,
-        item_name: "Dokumen Invoice",
+        id: 303,
+        name: "Dokumen Invoice",
         quantity: 1,
+        image_url: null,
+        description: null,
+        position: 1,
       },
     ],
-    status: "in_transit",
+    tracking_preview: {
+      events: [],
+      next_step: null,
+    },
     created_at: "2026-10-04T07:15:22.000Z",
   },
 ];
@@ -104,33 +175,9 @@ const previewIncomingState = {
   errorMessage: "",
 };
 
-function matchesShipmentSearch(shipment, query) {
-  const normalizedQuery = query.trim().toLowerCase();
-
-  if (!normalizedQuery) {
-    return true;
-  }
-
-  const searchableValues = [
-    shipment.code,
-    shipment.sender?.name,
-    shipment.sender_name,
-    shipment.recipient?.name,
-    shipment.recipient_name,
-    shipment.origin_location?.name,
-    shipment.destination_location?.name,
-    ...(shipment.items ?? []).map((item) => item.name ?? item.item_name),
-  ];
-
-  return searchableValues.some((value) => value?.toLowerCase().includes(normalizedQuery));
-}
-
 export default function UserDashboardPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const filteredIncomingShipments = previewIncomingShipments.filter((shipment) =>
-    matchesShipmentSearch(shipment, query),
-  );
 
   return (
     <div className="user-dashboard">
@@ -193,11 +240,7 @@ export default function UserDashboardPage() {
 
       <div className="user-dashboard__columns">
         <div className="user-dashboard__left-column">
-          <DashboardSection
-            id="incoming-shipments-title"
-            icon={Inbox}
-            title="Kiriman Datang"
-          >
+          <DashboardSection id="incoming-shipments-title" icon={Inbox} title="Kiriman Datang">
             {previewIncomingState.isLoading ? (
               <div className="user-dashboard__data-state" role="status" aria-live="polite">
                 <strong>Memuat kiriman datang</strong>
@@ -208,9 +251,9 @@ export default function UserDashboardPage() {
                 <strong>Kiriman datang belum dapat dimuat</strong>
                 <span>{previewIncomingState.errorMessage}</span>
               </div>
-            ) : filteredIncomingShipments.length > 0 ? (
+            ) : previewIncomingShipments.length > 0 ? (
               <ul className="user-dashboard__incoming-list" aria-label="Daftar kiriman datang">
-                {filteredIncomingShipments.map((shipment, index) => (
+                {previewIncomingShipments.map((shipment, index) => (
                   <li key={`${shipment.id}-${shipment.code}-${index}`}>
                     <IncomingShipmentCard shipment={shipment} />
                   </li>

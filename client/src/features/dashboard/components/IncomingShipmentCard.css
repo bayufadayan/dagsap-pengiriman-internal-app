@@ -175,14 +175,21 @@
 .incoming-shipment-card__items>div:first-child {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
+  gap: 4px;
 }
 
 .incoming-shipment-card__items strong {
+  display: block;
+  width: 100%;
   color: #173e74;
   font-size: 0.8rem;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .incoming-shipment-card__items small {
@@ -195,28 +202,22 @@
   gap: 0.25rem;
 }
 
-.incoming-shipment-card__items .incoming-shipment-card__quantity {
+.incoming-shipment-card__items .incoming-shipment-card__button {
   display: flex;
-  padding: 0.35rem 1rem;
   border: 1px solid #a9c3da;
-  border-radius: 100rem;
   color: #174f89;
-  background: #edf4fa;
   font-size: 0.7rem;
   font-weight: 800;
-}
-
-.incoming-shipment-card__quantity:nth-child(2) {
   background-color: white;
-  border-radius: 100rem;
+  border-radius: 0.5rem;
   padding: 0.35rem 0.5rem;
 }
 
-.incoming-shipment-card__quantity:nth-child(2):hover {
+.incoming-shipment-card__button:hover {
   background: #f4f9fd;
 }
 
-.incoming-shipment-card__quantity svg {
+.incoming-shipment-card__button svg {
   width: 0.9rem;
   height: fit-content;
 
