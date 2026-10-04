@@ -133,7 +133,7 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
             {sortedEvents.map((event, index) => {
               const EventIcon = getEventIcon(event.event_type);
               const isLatest = index === 0;
-
+              
               return (
                 <li
                   key={event.id}
@@ -147,7 +147,7 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
                     <div className="tracking-shipment-panel__timeline-heading">
                       <strong>{event.title}</strong>
 
-                      <time dateTime={event.created_at}>{formatCreatedAt(event.created_at)}</time>
+                      <time dateTime={event.occurred_at}>{formatCreatedAt(event.occurred_at)}</time>
                     </div>
 
                     <p>{event.description}</p>

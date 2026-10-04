@@ -1,0 +1,177 @@
+.shipments-loading-skeleton {
+  min-width: 0;
+}
+
+.shipments-loading-skeleton__message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shipments-loading-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.shipments-loading-skeleton__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.9rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.95rem;
+  min-width: 0;
+  min-height: 10.5rem;
+  padding: 2.5rem 1rem 0;
+  overflow: hidden;
+  border: 1px solid #c5d4e1;
+  border-radius: 0.55rem;
+  background: #fff;
+}
+
+.shipments-loading-skeleton__shape {
+  display: block;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, #d6e2ed 25%, #eef4f8 50%, #d6e2ed 75%);
+  background-size: 200% 100%;
+  animation: shipments-skeleton-loading 1.4s ease-in-out infinite;
+}
+
+.shipments-loading-skeleton--incoming .shipments-loading-skeleton__shape {
+  background-image: linear-gradient(90deg, #d7e4e8 25%, #eff5f6 50%, #d7e4e8 75%);
+}
+
+.shipments-loading-skeleton__status {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 1.75rem;
+  border-radius: 0;
+}
+
+.shipments-loading-skeleton__icon {
+  width: 3.9rem;
+  height: 3.9rem;
+  border-radius: 0.65rem;
+}
+
+.shipments-loading-skeleton__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.shipments-loading-skeleton__code {
+  width: min(72%, 10rem);
+  height: 1rem;
+}
+
+.shipments-loading-skeleton__label {
+  width: 2.5rem;
+  height: 0.55rem;
+  margin-top: 0.125rem;
+}
+
+.shipments-loading-skeleton__person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.shipments-loading-skeleton__person .shipments-loading-skeleton__shape:first-child {
+  width: min(48%, 7rem);
+  height: 0.75rem;
+}
+
+.shipments-loading-skeleton__person .shipments-loading-skeleton__shape:last-child {
+  width: min(36%, 5rem);
+  height: 0.625rem;
+}
+
+.shipments-loading-skeleton__meta {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid #e1e9f0;
+}
+
+.shipments-loading-skeleton__meta .shipments-loading-skeleton__shape:first-child {
+  width: min(30%, 6rem);
+  height: 0.625rem;
+}
+
+.shipments-loading-skeleton__meta .shipments-loading-skeleton__shape:last-child {
+  width: min(52%, 11rem);
+  height: 0.625rem;
+}
+
+.shipments-loading-skeleton__card:nth-child(2n) .shipments-loading-skeleton__code {
+  width: min(62%, 8rem);
+}
+
+.shipments-loading-skeleton__card:nth-child(3n) .shipments-loading-skeleton__person > :first-child {
+  width: min(58%, 8rem);
+}
+
+@keyframes shipments-skeleton-loading {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (max-width: 52rem) {
+  .shipments-loading-skeleton__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shipments-loading-skeleton__card {
+    min-height: 9.5rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .shipments-loading-skeleton__card {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .shipments-loading-skeleton__icon {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+
+  .shipments-loading-skeleton__person {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .shipments-loading-skeleton__person .shipments-loading-skeleton__shape:first-child,
+  .shipments-loading-skeleton__person .shipments-loading-skeleton__shape:last-child {
+    width: min(75%, 10rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shipments-loading-skeleton__shape {
+    animation: none;
+  }
+}

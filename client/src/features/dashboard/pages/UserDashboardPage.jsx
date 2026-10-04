@@ -240,7 +240,7 @@ export default function UserDashboardPage() {
             </div>
 
             <div className="user-dashboard__right-column">
-              <DashboardSection id="tracking-shipment-title" title="Tracking Shipment">
+              <DashboardSection id="tracking-shipment-title" title="Jejak Pengiriman">
                 <TrackingShipmentPanel trackingPanel={trackingPanel} />
               </DashboardSection>
             </div>

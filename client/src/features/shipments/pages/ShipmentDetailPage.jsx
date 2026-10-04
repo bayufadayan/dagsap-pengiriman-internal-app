@@ -151,7 +151,7 @@ export default function ShipmentDetailPage() {
           },
           {
             label: isSender ? "Pengiriman Saya" : "Pengiriman Masuk",
-            to: isSender ? "/shipments?tabs=mine" : "shipments?tabs=incoming",
+            to: isSender ? "/shipments?tab=mine" : "/shipments?tab=incoming",
           },
           {
             label: shipment.id,

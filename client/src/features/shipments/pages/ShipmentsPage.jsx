@@ -12,6 +12,7 @@ import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
 import { getIncomingShipments, getMyShipments } from "../api/shipmentApi";
 import ShipmentListState from "../components/shipment/ShipmentListState";
 import ShipmentPagination from "../components/shipment/ShipmentPagination";
+import ShipmentsLoadingSkeleton from "../components/shipment/ShipmentsLoadingSkeleton";
 import ShipmentsTabs from "../components/shipment/ShipmentsTabs";
 import ShipmentsToolbar from "../components/shipment/ShipmentsToolbar";
 
@@ -189,7 +190,7 @@ export default function ShipmentsPage() {
       />
 
       {isLoading ? (
-        <ShipmentListState type="loading" activeTab={activeTab} />
+        <ShipmentsLoadingSkeleton activeTab={activeTab} />
       ) : requestState.errorMessage ? (
         <ShipmentListState
           type="error"
