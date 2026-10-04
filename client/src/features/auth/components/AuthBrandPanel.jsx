@@ -2,8 +2,7 @@ import "./AuthBrandPanel.css";
 
 import AppLogo from "@/assets/app-logo.svg";
 import AuthIllustration from "@/assets/images/auth-illustration.png";
-
-import TrackingSearchForm from "./TrackingSearchForm";
+import TrackingSearchForm from "@/components/shared/tracking/TrackingSearchForm";
 
 export default function AuthBrandPanel({ onTrackingSearch }) {
   return (

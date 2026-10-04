@@ -12,10 +12,10 @@ import {
 import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
 import MyButton from "@/components/ui/MyButton";
 import MySearchField from "@/components/ui/MySearchField";
 import MyStatsCard from "@/components/ui/MyStatsCard";
-import TrackingSearchModal from "@/features/auth/components/TrackingSearchModal";
 import DashboardLoadingSkeleton from "@/features/dashboard/components/DashboardLoadingSkeleton";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipmentCard";
@@ -97,7 +97,9 @@ export default function UserDashboardPage() {
           <div className="user-dashboard__data-state-copy">
             <strong>Dashboard tidak dapat dimuat</strong>
             <span>{errorMessage}</span>
-            <small>Data statistik, kiriman, dan tracking belum tersedia. Periksa koneksi Anda.</small>
+            <small>
+              Data statistik, kiriman, dan tracking belum tersedia. Periksa koneksi Anda.
+            </small>
           </div>
 
           <button type="button" onClick={() => window.location.reload()}>
@@ -169,7 +171,9 @@ export default function UserDashboardPage() {
 
                     <div className="user-dashboard__data-state-copy">
                       <strong>Belum ada kiriman yang menuju Anda</strong>
-                      <span>Kiriman masuk baru akan muncul di sini setelah dibuat oleh pengirim.</span>
+                      <span>
+                        Kiriman masuk baru akan muncul di sini setelah dibuat oleh pengirim.
+                      </span>
                     </div>
                   </div>
                 )}
@@ -193,7 +197,9 @@ export default function UserDashboardPage() {
 
                     <div className="user-dashboard__data-state-copy">
                       <strong>Anda belum membuat kiriman</strong>
-                      <span>Status dan detail kiriman Anda akan tampil di sini setelah dibuat.</span>
+                      <span>
+                        Status dan detail kiriman Anda akan tampil di sini setelah dibuat.
+                      </span>
                     </div>
                   </div>
                 )}

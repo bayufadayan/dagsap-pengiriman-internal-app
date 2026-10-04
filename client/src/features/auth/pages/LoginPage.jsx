@@ -3,10 +3,10 @@ import "./LoginPage.css";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
+import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
 import AuthLayout from "@/layouts/AuthLayout";
 
 import LoginForm from "../components/LoginForm";
-import TrackingSearchModal from "../components/TrackingSearchModal";
 
 export default function LoginPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);

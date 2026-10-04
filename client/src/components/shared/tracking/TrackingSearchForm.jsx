@@ -3,12 +3,14 @@ import "./TrackingSearchForm.css";
 import { Search } from "lucide-react";
 import { useState } from "react";
 
-export default function TrackingSearchForm({ initialCode = "", onSearch }) {
+export default function TrackingSearchForm({ initialCode = "", onSearch, isLoading = false }) {
   const [code, setCode] = useState(initialCode);
 
   function handleSubmit(event) {
     event.preventDefault();
+
     const cleanCode = code.trim().toUpperCase();
+
     if (cleanCode) {
       onSearch(cleanCode);
     }
@@ -18,6 +20,7 @@ export default function TrackingSearchForm({ initialCode = "", onSearch }) {
     <form className="tracking-search" onSubmit={handleSubmit}>
       <div className="tracking-search__control">
         <Search className="tracking-search__icon" size={18} aria-hidden="true" />
+
         <input
           name="trackingCode"
           type="text"
@@ -31,9 +34,13 @@ export default function TrackingSearchForm({ initialCode = "", onSearch }) {
           maxLength={80}
           pattern=".*\S.*"
           title="Masukkan kode pengiriman, bukan hanya spasi."
+          disabled={isLoading}
           required
         />
-        <button type="submit">Cari</button>
+
+        <button type="submit" disabled={isLoading}>
+          {isLoading ? "Mencari..." : "Cari"}
+        </button>
       </div>
     </form>
   );

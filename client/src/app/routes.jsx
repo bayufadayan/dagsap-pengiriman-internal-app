@@ -29,7 +29,7 @@ export default function AppRoutes() {
         <Route path="/forbidden" element={<ForbiddenPage />} />
 
         <Route element={<MainLayout />}>
-          <Route path="/preview" element={<PreviewDashboardUserPage />} />
+          <Route path="/preview" element={<PreviewShipmentDetailPage />} />
           <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
           <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
 
