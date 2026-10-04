@@ -19,12 +19,12 @@ export const loginService = async ({ identifier, password }) => {
   const user = await userRepository.findByIdentifier(identifier);
 
   if (!user) {
-    throw new AppError('Email atau NIK Karyawan atau password salah', 401);
+    throw new AppError('NIK Karyawan atau password salah', 401);
   }
 
   const isPasswordMatch = await bcrypt.compare(password, user.password);
   if (!isPasswordMatch) {
-    throw new AppError('Email atau NIK Karyawan atau password salah', 401);
+    throw new AppError('NIK Karyawan atau password salah', 401);
   }
 
   if (!user.is_active) {

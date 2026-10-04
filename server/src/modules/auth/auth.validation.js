@@ -4,8 +4,8 @@ import { ROLE } from '#shared/constants/enum.constants';
 
 export const loginSchema = z.object({
   identifier: z
-    .string({ required_error: 'Email atau NIK Karyawan wajib diisi' })
-    .min(1, 'Email atau NIK Karyawan tidak boleh kosong'),
+    .string({ required_error: 'NIK Karyawan wajib diisi' })
+    .min(1, 'NIK Karyawan tidak boleh kosong'),
   password: z
     .string({ required_error: 'Password wajib diisi' })
     .min(1, 'Password tidak boleh kosong'),
