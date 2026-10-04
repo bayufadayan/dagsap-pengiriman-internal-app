@@ -1,6 +1,6 @@
 import "./UserDashboardPage.css";
 
-import { Inbox, MapPinned, PackageCheck, PackagePlus, Truck } from "lucide-react";
+import { Inbox, MapPinned, PackageCheck, PackagePlus, Send, Truck } from "lucide-react";
 import { useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -10,174 +10,21 @@ import MyStatsCard from "@/components/ui/MyStatsCard";
 import TrackingSearchModal from "@/features/auth/components/TrackingSearchModal";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipmentCard";
+import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
 
-const previewIncomingShipments = [
-  {
-    id: 145,
-    code: "SPID-20261004-012",
-    sender: {
-      id: 8,
-      name: "Ahmad Fauzan",
-    },
-    recipient: {
-      id: 21,
-      name: "Muhamad Bayu",
-    },
-    origin_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    destination_location: {
-      id: 3,
-      code: "STL",
-      name: "Pabrik Sentul",
-    },
-    current_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    category: "document",
-    notes: null,
-    status: "in_transit",
-    item_count: 1,
-    total_quantity: 1,
-    items: [
-      {
-        id: 301,
-        name: "Dokumen Invoice Pembelian Deterjen Bubuk",
-        quantity: 1,
-        image_url: null,
-        description: null,
-        position: 1,
-      },
-      {
-        id: 301,
-        name: "Dokumen Invoice",
-        quantity: 1,
-        image_url: null,
-        description: null,
-        position: 2,
-      },
-    ],
-    tracking_preview: {
-      events: [],
-      next_step: null,
-    },
-    created_at: "2026-10-04T07:15:22.000Z",
-  },
-  {
-    id: 146,
-    code: "SPID-20261004-0012",
-    sender: {
-      id: 8,
-      name: "Ahmad Fauzan",
-    },
-    recipient: {
-      id: 21,
-      name: "Muhamad Bayu",
-    },
-    origin_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    destination_location: {
-      id: 3,
-      code: "PLANT",
-      name: "Plant",
-    },
-    current_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    category: "document",
-    notes: null,
-    status: "in_transit",
-    item_count: 1,
-    total_quantity: 1,
-    items: [
-      {
-        id: 302,
-        name: "Dokumen Invoice",
-        quantity: 1,
-        image_url: null,
-        description: null,
-        position: 1,
-      },
-    ],
-    tracking_preview: {
-      events: [],
-      next_step: null,
-    },
-    created_at: "2026-10-04T07:15:22.000Z",
-  },
-  {
-    id: 147,
-    code: "SPID-20261004-0013",
-    sender: {
-      id: 8,
-      name: "Ahmad Fauzan",
-    },
-    recipient: {
-      id: 21,
-      name: "Muhamad Bayu",
-    },
-    origin_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    destination_location: {
-      id: 3,
-      code: "PLANT",
-      name: "Plant",
-    },
-    current_location: {
-      id: 1,
-      code: "HO",
-      name: "Head Office",
-    },
-    category: "document",
-    notes: null,
-    status: "in_transit",
-    item_count: 1,
-    total_quantity: 1,
-    items: [
-      {
-        id: 303,
-        name: "Dokumen Invoice",
-        quantity: 1,
-        image_url: null,
-        description: null,
-        position: 1,
-      },
-    ],
-    tracking_preview: {
-      events: [],
-      next_step: null,
-    },
-    created_at: "2026-10-04T07:15:22.000Z",
-  },
-];
-
-const previewStatistics = {
-  active_outgoing: 3,
-  incoming_unfinished: previewIncomingShipments.length,
-  completed_total: 18,
-  total_created: 24,
-};
-
-const previewIncomingState = {
-  isLoading: false,
-  errorMessage: "",
-};
+import { dashboardData } from "../helper/data";
 
 export default function UserDashboardPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const statistics = dashboardData.counts;
+  const incomingShipments = dashboardData.incoming_shipments;
+  const myShipments = dashboardData.my_shipments;
+
+  const previewIncomingState = {
+    isLoading: false,
+    errorMessage: "",
+  };
 
   return (
     <div className="user-dashboard">
@@ -200,25 +47,25 @@ export default function UserDashboardPage() {
       <section className="user-dashboard__stats" aria-label="Ringkasan pengiriman">
         <MyStatsCard
           label="Kiriman Saya Aktif"
-          count={previewStatistics.active_outgoing}
+          count={statistics.active_outgoing}
           icon={Truck}
           variant="primary"
         />
         <MyStatsCard
           label="Kiriman Masuk Aktif"
-          count={previewStatistics.incoming_unfinished}
+          count={statistics.incoming_unfinished}
           icon={Inbox}
           variant="info"
         />
         <MyStatsCard
           label="Kiriman Saya Selesai"
-          count={previewStatistics.completed_total}
+          count={statistics.completed_total}
           icon={PackageCheck}
           variant="warning"
         />
         <MyStatsCard
           label="Total Kiriman Dibuat"
-          count={previewStatistics.total_created}
+          count={statistics.total_created}
           icon={PackagePlus}
           variant="neutral"
         />
@@ -251,9 +98,9 @@ export default function UserDashboardPage() {
                 <strong>Kiriman datang belum dapat dimuat</strong>
                 <span>{previewIncomingState.errorMessage}</span>
               </div>
-            ) : previewIncomingShipments.length > 0 ? (
+            ) : incomingShipments.length > 0 ? (
               <ul className="user-dashboard__incoming-list" aria-label="Daftar kiriman datang">
-                {previewIncomingShipments.map((shipment, index) => (
+                {incomingShipments.map((shipment, index) => (
                   <li key={`${shipment.id}-${shipment.code}-${index}`}>
                     <IncomingShipmentCard shipment={shipment} />
                   </li>
@@ -261,8 +108,23 @@ export default function UserDashboardPage() {
               </ul>
             ) : (
               <div className="user-dashboard__data-state" role="status">
-                <strong>Tidak ada kiriman yang cocok</strong>
-                <span>Coba gunakan kode shipment, nama pengirim, atau nama penerima lain.</span>
+                <strong>Belum ada kiriman datang</strong>
+                <span>Kiriman yang ditujukan kepada Anda akan tampil di sini.</span>
+              </div>
+            )}
+          </DashboardSection>
+
+          <DashboardSection id="my-shipments-title" icon={Send} title="Kiriman Saya">
+            {myShipments.length > 0 ? (
+              <div className="user-dashboard__shipment-list">
+                {myShipments.map((shipment) => (
+                  <MyShipmentCard key={shipment.id} shipment={shipment} />
+                ))}
+              </div>
+            ) : (
+              <div className="user-dashboard__data-state" role="status">
+                <strong>Belum ada kiriman</strong>
+                <span>Kiriman yang Anda buat akan tampil di sini.</span>
               </div>
             )}
           </DashboardSection>

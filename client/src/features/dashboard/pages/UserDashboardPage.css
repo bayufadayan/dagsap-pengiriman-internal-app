@@ -103,7 +103,7 @@
   scrollbar-width: thin;
 }
 
-.user-dashboard__incoming-list > li {
+.user-dashboard__incoming-list>li {
   flex: 0 0 calc((100% - 0.85rem) / 2);
   min-width: 18rem;
   scroll-snap-align: start;
@@ -129,6 +129,12 @@
   font-size: 0.82rem;
 }
 
+.user-dashboard__shipment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 /* Tablet / laptop kecil — <= 1088px */
 @media (max-width: 68rem) {
   .user-dashboard__stats {
@@ -148,7 +154,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .user-dashboard__incoming-list > li {
+  .user-dashboard__incoming-list>li {
     flex-basis: calc((100% - 0.85rem) / 2);
   }
 }
@@ -178,7 +184,7 @@
     scroll-snap-type: none;
   }
 
-  .user-dashboard__incoming-list > li {
+  .user-dashboard__incoming-list>li {
     flex: none;
     width: 100%;
     min-width: 0;
