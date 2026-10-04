@@ -8,11 +8,33 @@ import {
   createShipmentPicLessService,
   createShipmentStandardService,
   forceConfirmShipmentReceivedService,
+  getIncomingShipmentsService,
+  getMyShipmentsService,
   getShipmentDetailByIdService,
   getShipmentDetailForViewByIdService,
   getShipmentOperationModeService,
   getShipmentTrackingByCodeService,
 } from './shipment.service.js';
+
+export const getMyShipmentsController = asyncHandler(async (req, res) => {
+  const data = await getMyShipmentsService(req.user.id, req.validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment saya berhasil diambil',
+    data,
+  });
+});
+
+export const getIncomingShipmentsController = asyncHandler(async (req, res) => {
+  const data = await getIncomingShipmentsService(req.user.id, req.validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment masuk berhasil diambil',
+    data,
+  });
+});
 
 export const createShipmentController = asyncHandler(async (req, res) => {
   const payload = req.validatedBody;

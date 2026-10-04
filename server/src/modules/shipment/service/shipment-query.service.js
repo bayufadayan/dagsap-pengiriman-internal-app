@@ -2,11 +2,72 @@ import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repos
 import * as deliveryProofRepository from '#modules/delivery-proof/delivery-proof.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import { findById as findLocationById } from '#modules/location/location.repository';
+import { mapShipmentCard } from '#modules/shipment/shipment.helper';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
 import * as userRepository from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
+
+export const getMyShipmentsService = async (userId, { page, limit, ...filters }) => {
+  const offset = (page - 1) * limit;
+
+  const { rows, count } = await shipmentRepository.findAndCountOutgoingByUserId(userId, {
+    ...filters,
+    limit,
+    offset,
+  });
+
+  const shipmentIds = rows.map((shipment) => shipment.id);
+  const eventsByShipmentId =
+    await shipmentTrackingRepository.findLatestTwoByShipmentIds(shipmentIds);
+
+  const mappedRows = rows.map((shipment) => {
+    const events = eventsByShipmentId[shipment.id] ?? [];
+
+    return mapShipmentCard(shipment, events);
+  });
+
+  return {
+    rows: mappedRows,
+    pagination: {
+      page,
+      limit,
+      totalData: count,
+      totalPage: Math.ceil(count / limit),
+    },
+  };
+};
+
+export const getIncomingShipmentsService = async (userId, { page, limit, ...filters }) => {
+  const offset = (page - 1) * limit;
+
+  const { rows, count } = await shipmentRepository.findAndCountIncomingByUserId(userId, {
+    ...filters,
+    limit,
+    offset,
+  });
+
+  const shipmentIds = rows.map((shipment) => shipment.id);
+  const eventsByShipmentId =
+    await shipmentTrackingRepository.findLatestTwoByShipmentIds(shipmentIds);
+
+  const mappedRows = rows.map((shipment) => {
+    const events = eventsByShipmentId[shipment.id] ?? [];
+
+    return mapShipmentCard(shipment, events);
+  });
+
+  return {
+    rows: mappedRows,
+    pagination: {
+      page,
+      limit,
+      totalData: count,
+      totalPage: Math.ceil(count / limit),
+    },
+  };
+};
 
 export const getShipmentOperationModeService = async (originLocationId) => {
   const location = await findLocationById(originLocationId);

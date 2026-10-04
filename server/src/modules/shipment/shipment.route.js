@@ -2,13 +2,19 @@ import express from 'express';
 
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
-import { validateBody, validateParams } from '#shared/middlewares/validation.middleware';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '#shared/middlewares/validation.middleware';
 
 import {
   cancelShipmentController,
   confirmShipmentReceivedController,
   createShipmentController,
   forceConfirmShipmentReceivedController,
+  getIncomingShipmentsController,
+  getMyShipmentsController,
   getShipmentDetailController,
   getShipmentDetailForViewController,
   getShipmentTrackingByCodeController,
@@ -19,6 +25,7 @@ import {
   createShipmentBodySchema,
   forceConfirmShipmentBodySchema,
   getShipmentDetailParamsSchema,
+  getShipmentsQuerySchema,
   getShipmentTrackingParamsSchema,
 } from './shipment.validation.js';
 
@@ -31,6 +38,12 @@ router.get(
 );
 
 router.use(authenticate);
+router.get('/my', validateQuery(getShipmentsQuerySchema), getMyShipmentsController);
+router.get(
+  '/incoming',
+  validateQuery(getShipmentsQuerySchema),
+  getIncomingShipmentsController
+);
 router.post(
   '/',
   authorize([ROLE.USER, ROLE.PIC, ROLE.DRIVER]),

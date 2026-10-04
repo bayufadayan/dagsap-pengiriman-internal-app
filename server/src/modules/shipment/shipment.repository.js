@@ -1,9 +1,26 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
+import { findAndCountForUser } from '#modules/shipment/shipment.helper';
 import { SHIPMENT_STATUS } from '#shared/constants/enum.constants';
 
 const { Shipment } = db;
+
+export const findAndCountOutgoingByUserId = (userId, filters) => {
+  return findAndCountForUser({
+    ...filters,
+    userField: 'sender_id',
+    userId,
+  });
+};
+
+export const findAndCountIncomingByUserId = (userId, filters) => {
+  return findAndCountForUser({
+    ...filters,
+    userField: 'recipient_id',
+    userId,
+  });
+};
 
 export const countActiveOutgoingByUserId = (userId) =>
   Shipment.count({
