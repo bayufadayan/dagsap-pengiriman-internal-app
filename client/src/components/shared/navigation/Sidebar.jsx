@@ -41,7 +41,7 @@ export default function Sidebar({
           <img src={isCollapsed ? AppIcon : AppLogo} alt="SPID" />
         </Link>
         <button
-          className="sidebar__toggle"
+          className={`sidebar__toggle ${isCollapsed && "sidebar__toggle--collapsed"}`}
           type="button"
           onClick={onToggle}
           aria-label={isCollapsed ? "Perluas sidebar" : "Ciutkan sidebar"}

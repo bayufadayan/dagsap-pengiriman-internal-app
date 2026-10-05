@@ -72,11 +72,11 @@
 
 @media (min-width: 72rem) {
   .main-layout {
-    --sidebar-width: 16.5rem;
+    --sidebar-width: 15rem;
   }
 
   .main-layout--collapsed {
-    --sidebar-width: 5rem;
+    --sidebar-width: 4.5rem;
   }
 
   .main-layout__content {

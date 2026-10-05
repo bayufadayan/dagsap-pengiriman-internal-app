@@ -80,6 +80,12 @@
   font-size: 0.75rem;
 }
 
+.shipment-detail__people dd small {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+}
+
 .shipment-detail__copy h3 {
   margin: 0.125rem 0;
   font-family: "Figtree", "Segoe UI", sans-serif;
@@ -114,7 +120,6 @@
 .shipment-detail__people dd {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
   min-width: 0;
   margin: 0;
 }

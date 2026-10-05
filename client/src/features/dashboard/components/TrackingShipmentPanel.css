@@ -16,6 +16,10 @@
   --tracking-accent-border: #efc18a;
 }
 
+/* =========================================================
+   TABS
+   ========================================================= */
+
 .tracking-shipment-panel__tabs {
   display: flex;
   gap: 0.2rem;
@@ -66,14 +70,19 @@
   background: var(--tracking-accent-muted);
 }
 
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
 .tracking-shipment-panel__content {
   padding-top: 1.15rem;
 }
 
+/* =========================================================
+   ACTIVE SHIPMENT
+   ========================================================= */
+
 .tracking-shipment-panel__shipment {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
   min-width: 0;
 }
 
@@ -89,25 +98,199 @@
   background: var(--tracking-accent-soft);
 }
 
-.tracking-shipment-panel__shipment>div {
+/* =========================================================
+   ACTIVE SHIPMENT SELECT
+   ========================================================= */
+
+.tracking-shipment-panel__shipment-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* control */
+
+.tracking-shipment-panel__shipment-select .my-search-select__control {
+  min-height: 3.75rem !important;
+  border-color: transparent !important;
+  border-radius: 0.55rem !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__control:hover {
+  background: #f7f9fc !important;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__control--is-focused {
+  border-color: var(--tracking-accent-strong) !important;
+  box-shadow: 0 0 0 2px var(--tracking-accent-strong) !important;
+}
+
+/* value */
+
+.tracking-shipment-panel__shipment-select .my-search-select__value-container {
+  min-width: 0;
+  padding: 0 !important;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__single-value {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* indicator */
+
+.tracking-shipment-panel__shipment-select .my-search-select__indicators {
+  align-self: stretch;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__indicator-separator {
+  display: none;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__dropdown-indicator {
+  padding: 0.5rem;
+  color: #52657b;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__dropdown-indicator:hover {
+  color: var(--tracking-accent-strong);
+}
+
+/* menu */
+
+.tracking-shipment-panel__shipment-select .my-search-select__menu {
+  z-index: 30 !important;
+  min-width: 18rem;
+  overflow: hidden;
+  border: 1px solid #cbd8e4;
+  border-radius: 0.5rem !important;
+  background: #fff !important;
+  box-shadow: 0 0.75rem 1.75rem rgb(23 50 79 / 14%) !important;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__menu-list {
+  padding: 0.25rem;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__option {
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.35rem;
+  background: #fff !important;
+  cursor: pointer;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__option--is-focused {
+  background: var(--tracking-accent-soft) !important;
+}
+
+.tracking-shipment-panel__shipment-select .my-search-select__option--is-selected {
+  color: inherit !important;
+  background: var(--tracking-accent-muted) !important;
+}
+
+/* selected value */
+
+.tracking-shipment-panel__shipment-selected {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 0.8rem;
+}
+
+.tracking-shipment-panel__shipment-selected-copy {
   display: flex;
   flex: 1;
-  flex-direction: column;
   min-width: 0;
-  line-height: 1.35;
+  flex-direction: column;
+  line-height: 1.25;
 }
 
-.tracking-shipment-panel__shipment small,
-.tracking-shipment-panel__shipment span {
+.tracking-shipment-panel__shipment-selected-copy small {
   color: #52657b;
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
 }
 
-.tracking-shipment-panel__shipment strong {
+.tracking-shipment-panel__shipment-selected-copy strong {
+  max-width: 100%;
+  overflow: hidden;
   color: #123967;
   font-size: 0.95rem;
-  overflow-wrap: anywhere;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
+.tracking-shipment-panel__shipment-selected-copy>span {
+  max-width: 100%;
+  overflow: hidden;
+  color: #52657b;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* dropdown option */
+
+.tracking-shipment-panel__shipment-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.tracking-shipment-panel__shipment-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.tracking-shipment-panel__shipment-option-top strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #123967;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tracking-shipment-panel__shipment-option-top span {
+  flex: none;
+  color: #52657b;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.tracking-shipment-panel__shipment-option-person {
+  overflow: hidden;
+  color: #405a73;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tracking-shipment-panel__shipment-option small {
+  overflow: hidden;
+  color: #52657b;
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   PEOPLE
+   ========================================================= */
 
 .tracking-shipment-panel__people {
   display: flex;
@@ -157,6 +340,10 @@
 .tracking-shipment-panel__people dd small svg {
   flex: none;
 }
+
+/* =========================================================
+   STATUS
+   ========================================================= */
 
 .tracking-shipment-panel__status {
   display: flex;
@@ -210,6 +397,10 @@
   color: #4c6074;
   background: #edf1f4;
 }
+
+/* =========================================================
+   TIMELINE
+   ========================================================= */
 
 .tracking-shipment-panel__timeline {
   display: flex;
@@ -287,6 +478,10 @@
   line-height: 1.45;
 }
 
+/* =========================================================
+   NEXT STEP
+   ========================================================= */
+
 .tracking-shipment-panel__next-step {
   display: flex;
   gap: 0.6rem;
@@ -325,6 +520,10 @@
   line-height: 1.4;
 }
 
+/* =========================================================
+   DETAIL
+   ========================================================= */
+
 .tracking-shipment-panel__detail {
   display: inline-flex;
   align-items: center;
@@ -341,8 +540,52 @@
   text-decoration: underline;
 }
 
+/* =========================================================
+   EMPTY
+   ========================================================= */
+
 .tracking-shipment-panel__empty {
   padding: 1rem 0;
   color: #52657b;
   font-size: 0.8rem;
+}
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 40rem) {
+  .tracking-shipment-panel__shipment-select {
+    width: 100%;
+  }
+
+  .tracking-shipment-panel__shipment-select .my-search-select__menu {
+    min-width: 100%;
+  }
+
+  .tracking-shipment-panel__people div {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .tracking-shipment-panel__timeline-heading {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .tracking-shipment-panel__timeline-heading time {
+    align-self: flex-start;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .tracking-shipment-panel *,
+  .tracking-shipment-panel *::before,
+  .tracking-shipment-panel *::after {
+    scroll-behavior: auto;
+  }
 }

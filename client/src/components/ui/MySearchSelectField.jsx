@@ -15,6 +15,7 @@ export default function MySearchSelectField({
   placeholder = "Cari atau pilih opsi",
   noOptionsText = "Pilihan tidak ditemukan.",
   className = "",
+  isSearchable = true,
   ref,
   ...props
 }) {
@@ -37,13 +38,13 @@ export default function MySearchSelectField({
         inputId={fieldId}
         options={options}
         placeholder={placeholder}
-        className={clsx("my-search-select", error && "my-search-select--error")}
+        className={clsx("my-search-select z-3", error && "my-search-select--error")}
         classNamePrefix="my-search-select"
-        isSearchable
         noOptionsMessage={() => noOptionsText}
         aria-label={!showLabel ? label : props["aria-label"]}
         aria-invalid={Boolean(error)}
         aria-describedby={message ? messageId : props["aria-describedby"]}
+        isSearchable={isSearchable}
       />
 
       {message && (

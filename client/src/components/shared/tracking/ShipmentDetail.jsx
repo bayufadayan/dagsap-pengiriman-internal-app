@@ -38,8 +38,19 @@ export default function ShipmentDetail({ shipment, statusLabel }) {
         <div>
           <dt>Kepada</dt>
           <dd>
-            <strong>{shipment.recipient_name ?? "-"}</strong>
-            {shipment.recipient_alias && <small>{shipment.recipient_alias}</small>}
+            {
+              shipment.recipient_alias 
+              ? (
+                <>
+                <strong>{shipment.recipient_alias}</strong>
+                <small>Nama asli: {shipment.recipient_name}</small>
+                </>
+              )
+              : (
+                <strong>{shipment.recipient_name ?? "-"}</strong>
+              )
+            }
+            
             <span>
               <MapPin size={14} aria-hidden="true" />
               {shipment.destination_location ?? "-"}
