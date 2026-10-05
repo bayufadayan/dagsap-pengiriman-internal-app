@@ -2,7 +2,7 @@ import "./IncomingShipmentCard.css";
 
 import { Eye, FileText, MapPin, Package } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
@@ -10,6 +10,7 @@ import { getStatusDetails } from "../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
 
 export default function IncomingShipmentCard({ shipment }) {
+  const navigate = useNavigate();
   const items = shipment.items ?? [];
   const status = getStatusDetails(shipment.status);
   const otherItemCount = Math.max(items.length - 1, 0);
@@ -20,16 +21,42 @@ export default function IncomingShipmentCard({ shipment }) {
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;
 
+  function handleCardClick(event) {
+    if (event.target.closest("a, button, input, select, textarea")) {
+      return;
+    }
+
+    navigate(detailUrl);
+  }
+
+  function handleCardKeyDown(event) {
+    if (event.target === event.currentTarget && event.key === "Enter") {
+      navigate(detailUrl);
+    }
+  }
+
+  function handleItemsClick(event) {
+    event.stopPropagation();
+    setIsItemsOpen(true);
+  }
+
   return (
     <>
-      <article className="incoming-shipment-card">
+      <article
+        className="incoming-shipment-card"
+        role="link"
+        tabIndex={0}
+        aria-label={`Lihat detail pengiriman ${shipment.code}`}
+        onClick={handleCardClick}
+        onKeyDown={handleCardKeyDown}
+      >
         <header className="incoming-shipment-card__header">
           <button
             type="button"
             className={`incoming-shipment-card__media ${
               firstItemImage ? "incoming-shipment-card__media--with-image" : ""
             } ${hasMultipleItems ? "incoming-shipment-card__media--stacked" : ""}`}
-            onClick={() => setIsItemsOpen(true)}
+            onClick={handleItemsClick}
             aria-label={`Lihat ${items.length} item pengiriman`}
             aria-haspopup="dialog"
           >
@@ -80,7 +107,7 @@ export default function IncomingShipmentCard({ shipment }) {
               <button
                 className="incoming-shipment-card__button"
                 type="button"
-                onClick={() => setIsItemsOpen(true)}
+                onClick={handleItemsClick}
                 aria-label="Lihat daftar item"
                 aria-haspopup="dialog"
               >
@@ -98,7 +125,9 @@ export default function IncomingShipmentCard({ shipment }) {
         </span>
         <footer className="incoming-shipment-card__footer">
           <span>Periksa isi kiriman sebelum mengonfirmasi penerimaan.</span>
-          <Link to={detailUrl}>Lihat detail</Link>
+          <Link to={detailUrl} onClick={(event) => event.stopPropagation()}>
+            Lihat detail
+          </Link>
         </footer>
       </article>
 

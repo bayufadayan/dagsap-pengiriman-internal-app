@@ -1,6 +1,9 @@
 import "./UserDashboardPage.css";
 
 import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   Inbox,
   MapPinned,
@@ -9,7 +12,8 @@ import {
   Send,
   Truck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -27,20 +31,47 @@ import TrackingShipmentPanel from "@/features/dashboard/components/TrackingShipm
 import { getUserDashboard } from "../api/dashboardApi";
 
 export default function UserDashboardPage() {
+  const incomingListRef = useRef(null);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [isSearchShipmentOpen, setIsSearchShipmentOpen] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [incomingCarousel, setIncomingCarousel] = useState({
+    canScrollBackward: false,
+    canScrollForward: false,
+  });
   const { openCreateShipmentModal } = useCreateShipmentModal();
   const myShipments = dashboardData?.my_shipments ?? [];
   const incomingShipments = dashboardData?.incoming_shipments ?? [];
   const trackingPanel = dashboardData?.tracking_panel;
   const counts = dashboardData?.counts;
 
+  const updateIncomingCarousel = useCallback(() => {
+    const list = incomingListRef.current;
+    if (!list) {
+      return;
+    }
+
+    const maxScrollLeft = Math.max(list.scrollWidth - list.clientWidth, 0);
+    const nextState = {
+      canScrollBackward: list.scrollLeft > 4,
+      canScrollForward: list.scrollLeft < maxScrollLeft - 4,
+    };
+    setIncomingCarousel((current) => {
+      if (
+        current.canScrollBackward === nextState.canScrollBackward &&
+        current.canScrollForward === nextState.canScrollForward
+      ) {
+        return current;
+      }
+
+      return nextState;
+    });
+  }, []);
+
   useEffect(() => {
     let isCancelled = false;
-
     async function loadDashboard() {
       try {
         setIsLoading(true);
@@ -68,12 +99,47 @@ export default function UserDashboardPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const list = incomingListRef.current;
+
+    if (!list) {
+      return undefined;
+    }
+
+    const animationFrame = window.requestAnimationFrame(updateIncomingCarousel);
+    const resizeObserver = new ResizeObserver(updateIncomingCarousel);
+
+    resizeObserver.observe(list);
+
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      resizeObserver.disconnect();
+    };
+  }, [incomingShipments.length, updateIncomingCarousel]);
+
   function handleSearchFocus() {
     setIsSearchShipmentOpen(true);
   }
 
   function handleSearchClose() {
     setIsSearchShipmentOpen(false);
+  }
+
+  function scrollIncomingShipments(direction) {
+    const list = incomingListRef.current;
+    if (!list) {
+      return;
+    }
+
+    const firstCard = list.querySelector("li");
+    const listGap = Number.parseFloat(window.getComputedStyle(list).columnGap) || 0;
+    const cardWidth = firstCard?.getBoundingClientRect().width ?? list.clientWidth;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    list.scrollBy({
+      left: direction * (cardWidth + listGap),
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
   }
 
   return (
@@ -184,15 +250,67 @@ export default function UserDashboardPage() {
 
           <div className="user-dashboard__columns">
             <div className="user-dashboard__left-column">
-              <DashboardSection id="incoming-shipments-title" icon={Inbox} title="Kiriman Datang">
+              <DashboardSection
+                id="incoming-shipments-title"
+                icon={Inbox}
+                title="Kiriman Datang"
+                action={
+                  incomingCarousel.canScrollBackward || incomingCarousel.canScrollForward ? (
+                    <div className="user-dashboard__incoming-controls">
+                      <button
+                        type="button"
+                        onClick={() => scrollIncomingShipments(-1)}
+                        disabled={!incomingCarousel.canScrollBackward}
+                        aria-label="Lihat kiriman sebelumnya"
+                      >
+                        <ChevronLeft size={15} aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => scrollIncomingShipments(1)}
+                        disabled={!incomingCarousel.canScrollForward}
+                        aria-label="Lihat kiriman berikutnya"
+                      >
+                        <ChevronRight size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : null
+                }
+              >
                 {incomingShipments.length > 0 ? (
-                  <ul className="user-dashboard__incoming-list" aria-label="Daftar kiriman datang">
-                    {incomingShipments.map((shipment, index) => (
-                      <li key={`${shipment.id}-${shipment.code}-${index}`}>
-                        <IncomingShipmentCard shipment={shipment} />
-                      </li>
-                    ))}
-                  </ul>
+                  <div
+                    className="user-dashboard__incoming-carousel"
+                    role="region"
+                    aria-label="Kiriman datang terbaru"
+                  >
+                    <ul
+                      ref={incomingListRef}
+                      className="user-dashboard__incoming-list"
+                      aria-label="Daftar kiriman datang"
+                      tabIndex={
+                        incomingCarousel.canScrollBackward || incomingCarousel.canScrollForward
+                          ? 0
+                          : undefined
+                      }
+                      onScroll={updateIncomingCarousel}
+                    >
+                      {incomingShipments.map((shipment) => (
+                        <li key={shipment.id}>
+                          <IncomingShipmentCard shipment={shipment} />
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="user-dashboard__incoming-footer">
+                      <Link
+                        className="user-dashboard__incoming-view-all"
+                        to="/shipments?tab=incoming"
+                      >
+                        Lihat semua <ArrowRight size={14}/>
+                      </Link>
+                    </div>
+                  </div>
                 ) : (
                   <div
                     className="user-dashboard__data-state user-dashboard__data-state--empty"

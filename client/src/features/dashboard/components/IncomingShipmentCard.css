@@ -10,6 +10,20 @@
   color: #17324f;
   background: #fff;
   box-shadow: 0 3px 10px rgb(23 50 79 / 8%);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.incoming-shipment-card:hover {
+  border-color: #4e92d3;
+  box-shadow: 0 5px 14px rgb(23 50 79 / 12%);
+}
+
+.incoming-shipment-card:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: -3px;
 }
 
 .incoming-shipment-card__ribbon {
@@ -383,5 +397,11 @@
 
   .incoming-shipment-card__footer>span {
     max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .incoming-shipment-card {
+    transition: none;
   }
 }
