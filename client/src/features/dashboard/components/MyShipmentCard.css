@@ -181,6 +181,30 @@
   line-height: 1.4;
 }
 
+.my-shipment-card__items {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.my-shipment-card__items:hover,
+.my-shipment-card__items:focus-visible {
+  color: #173e74;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+}
+
+.my-shipment-card__items:focus-visible {
+  border-radius: 0.15rem;
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
 .my-shipment-card__status {
   position: absolute;
   top: 0;

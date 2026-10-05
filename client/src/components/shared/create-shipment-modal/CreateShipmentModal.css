@@ -164,14 +164,15 @@
   width: 1.75rem;
   height: 1.75rem;
   color: #fff;
-  background: #1d5f98;
+  background: #2e9d62;
 }
 
 .create-shipment-modal__route-destination {
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-block: 0.4375rem;
-  border: 2px solid #75899b;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.3rem;
+  margin-bottom: 1rem;
+  border: 8px solid #ea7b22;
   background: #fff;
 }
 

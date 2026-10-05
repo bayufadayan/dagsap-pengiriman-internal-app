@@ -43,6 +43,11 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
     }
   }
 
+  function handleItemsClick(event) {
+    event.stopPropagation();
+    setIsItemsOpen(true);
+  }
+
   return (
     <>
       <article
@@ -84,11 +89,17 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
           <time dateTime={shipment.created_at}>{formatCreatedAt(shipment.created_at)}</time>
 
           {items.length > 0 && (
-            <span className="my-shipment-card__items">
+            <button
+              type="button"
+              className="my-shipment-card__items"
+              onClick={handleItemsClick}
+              aria-label={`Lihat ${items.length} item pengiriman`}
+              aria-haspopup="dialog"
+            >
               Isi pengiriman: <strong>{truncatedFirstItem}</strong>
               {otherItemCount > 0 && <> +{otherItemCount} lainnya</>}
               {shipment.total_quantity != null && <> ({shipment.total_quantity} Item)</>}
-            </span>
+            </button>
           )}
         </div>
       </article>
