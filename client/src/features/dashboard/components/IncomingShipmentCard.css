@@ -286,6 +286,11 @@
   cursor: pointer;
 }
 
+.incoming-shipment-card__media:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 .incoming-shipment-card__category-icon {
   display: flex;
   align-items: center;

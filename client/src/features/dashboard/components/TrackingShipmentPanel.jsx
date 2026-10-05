@@ -5,9 +5,7 @@ import {
   AtSign,
   CircleCheck,
   Clock3,
-  FileText,
   MapPin,
-  Package,
   Truck,
 } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +15,8 @@ import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
 import { getStatusDetails } from "../helper/userDashboardHelper";
+import ShipmentItemsModal from "./ShipmentItemsModal";
+import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
 export default function TrackingShipmentPanel({ trackingPanel }) {
   const [activeTab, setActiveTab] = useState("outgoing");
@@ -24,6 +24,7 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
     outgoing: null,
     incoming: null,
   });
+  const [isItemsOpen, setIsItemsOpen] = useState(false);
   const outgoing = trackingPanel?.outgoing ?? {
     total: 0,
     shipments: [],
@@ -63,14 +64,8 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
   }
 
   function renderShipmentPickerValue(option) {
-    const ShipmentIcon = option.shipment.category === "document" ? FileText : Package;
-
     return (
       <div className="tracking-shipment-panel__shipment-selected">
-        <span className="tracking-shipment-panel__shipment-icon" aria-hidden="true">
-          <ShipmentIcon size={27} />
-        </span>
-
         <span className="tracking-shipment-panel__shipment-selected-copy">
           <small>Kode pengiriman</small>
           <strong>{option.label}</strong>
@@ -131,46 +126,55 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
           <>
             <div className="tracking-shipment-panel__shipment z-3">
               {activeGroup.shipments.length > 1 ? (
-                <MySearchSelectField
-                  label="Pilih kode pengiriman"
-                  showLabel={false}
-                  className="tracking-shipment-panel__shipment-select"
-                  value={selectedShipmentOption}
-                  options={shipmentOptions}
-                  isSearchable={false}
-                  menuPosition="fixed"
-                  onChange={handleShipmentChange}
-                  formatOptionLabel={(option, { context }) => {
-                    if (context === "value") {
-                      return renderShipmentPickerValue(option);
-                    }
+                <>
+                  <ShipmentItemsPreview
+                    items={items}
+                    category={shipment.category}
+                    variant="tracking"
+                    className="tracking-shipment-panel__shipment-media--select"
+                    onClick={() => setIsItemsOpen(true)}
+                  />
 
-                    return (
-                      <div className="tracking-shipment-panel__shipment-option">
-                        <div className="tracking-shipment-panel__shipment-option-top">
-                          <strong>{option.label}</strong>
+                  <MySearchSelectField
+                    label="Pilih kode pengiriman"
+                    showLabel={false}
+                    className="tracking-shipment-panel__shipment-select"
+                    value={selectedShipmentOption}
+                    options={shipmentOptions}
+                    isSearchable={false}
+                    menuPosition="fixed"
+                    onChange={handleShipmentChange}
+                    formatOptionLabel={(option, { context }) => {
+                      if (context === "value") {
+                        return renderShipmentPickerValue(option);
+                      }
 
-                          <span>{activeTab === "outgoing" ? "Kepada" : "Dari"}</span>
+                      return (
+                        <div className="tracking-shipment-panel__shipment-option">
+                          <div className="tracking-shipment-panel__shipment-option-top">
+                            <strong>{option.label}</strong>
+
+                            <span>{activeTab === "outgoing" ? "Kepada" : "Dari"}</span>
+                          </div>
+
+                          <span className="tracking-shipment-panel__shipment-option-person">
+                            {option.personName ?? "-"}
+                          </span>
+
+                          <small>{option.itemSummary}</small>
                         </div>
-
-                        <span className="tracking-shipment-panel__shipment-option-person">
-                          {option.personName ?? "-"}
-                        </span>
-
-                        <small>{option.itemSummary}</small>
-                      </div>
-                    );
-                  }}
-                />
+                      );
+                    }}
+                  />
+                </>
               ) : (
                 <div className="tracking-shipment-panel__shipment-selected">
-                  <span className="tracking-shipment-panel__shipment-icon" aria-hidden="true">
-                    {shipment.category === "document" ? (
-                      <FileText size={27} />
-                    ) : (
-                      <Package size={27} />
-                    )}
-                  </span>
+                  <ShipmentItemsPreview
+                    items={items}
+                    category={shipment.category}
+                    variant="tracking"
+                    onClick={() => setIsItemsOpen(true)}
+                  />
 
                   <span className="tracking-shipment-panel__shipment-selected-copy">
                     <small>Kode pengiriman</small>
@@ -265,6 +269,8 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
           </>
         )}
       </div>
+
+      {isItemsOpen && <ShipmentItemsModal items={items} onClose={() => setIsItemsOpen(false)} />}
     </div>
   );
 }

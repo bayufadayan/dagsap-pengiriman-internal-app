@@ -1,6 +1,6 @@
 import "./IncomingShipmentCard.css";
 
-import { Eye, FileText, MapPin, Package } from "lucide-react";
+import { Eye, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import formatCreatedAt from "@/utils/formatCreatedAt";
 
 import { getStatusDetails } from "../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
+import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
 export default function IncomingShipmentCard({ shipment }) {
   const navigate = useNavigate();
@@ -15,8 +16,6 @@ export default function IncomingShipmentCard({ shipment }) {
   const status = getStatusDetails(shipment.status);
   const otherItemCount = Math.max(items.length - 1, 0);
   const firstItem = items[0]?.name ?? "";
-  const firstItemImage = items[0]?.image_url;
-  const hasMultipleItems = items.length > 1;
   const truncatedFirstItem = firstItem.length > 18 ? `${firstItem.slice(0, 18)}...` : firstItem;
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;
@@ -51,27 +50,12 @@ export default function IncomingShipmentCard({ shipment }) {
         onKeyDown={handleCardKeyDown}
       >
         <header className="incoming-shipment-card__header">
-          <button
-            type="button"
-            className={`incoming-shipment-card__media ${
-              firstItemImage ? "incoming-shipment-card__media--with-image" : ""
-            } ${hasMultipleItems ? "incoming-shipment-card__media--stacked" : ""}`}
-            onClick={handleItemsClick}
-            aria-label={`Lihat ${items.length} item pengiriman`}
-            aria-haspopup="dialog"
-          >
-            {firstItemImage && (
-              <img className="incoming-shipment-card__thumbnail" src={firstItemImage} alt="" />
-            )}
-
-            <span className="incoming-shipment-card__category-icon" aria-hidden="true">
-              {shipment.category === "document" ? (
-                <FileText size={firstItemImage ? 15 : 26} />
-              ) : (
-                <Package size={firstItemImage ? 15 : 26} />
-              )}
-            </span>
-          </button>
+          <ShipmentItemsPreview
+            items={items}
+            category={shipment.category}
+            variant="incoming"
+            onClick={() => setIsItemsOpen(true)}
+          />
 
           <div className="incoming-shipment-card__identity">
             <span>{shipment.category === "document" ? "Dokumen" : "Barang"}</span>

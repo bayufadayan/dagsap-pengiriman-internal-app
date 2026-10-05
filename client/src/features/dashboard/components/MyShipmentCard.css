@@ -13,6 +13,7 @@
   border-radius: 0.55rem;
   color: inherit;
   background: #fff;
+  cursor: pointer;
   text-align: left;
   text-decoration: none;
   transition:
@@ -26,16 +27,81 @@
   background: #f8fbff;
 }
 
+.my-shipment-card:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: -3px;
+}
+
+.my-shipment-card__media {
+  position: relative;
+  z-index: 0;
+  display: block;
+  flex: none;
+  width: 3.9rem;
+  height: 3.9rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .my-shipment-card__icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 3.9rem;
-  height: 3.9rem;
+  width: 100%;
+  height: 100%;
   border-radius: 0.65rem;
   color: #246cc3;
   background: #eaf2fb;
+}
+
+.my-shipment-card__thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #d5e2ed;
+  border-radius: 0.65rem;
+  object-fit: cover;
+}
+
+.my-shipment-card__media--with-image .my-shipment-card__icon {
+  position: absolute;
+  right: -0.3rem;
+  bottom: -0.3rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgb(23 50 79 / 14%);
+}
+
+.my-shipment-card__media--stacked::before,
+.my-shipment-card__media--stacked::after {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.65rem;
+  background: #edf3f8;
+  content: "";
+}
+
+.my-shipment-card__media--stacked::before {
+  z-index: -1;
+  top: 0.18rem;
+  left: 0.18rem;
+}
+
+.my-shipment-card__media--stacked::after {
+  z-index: -2;
+  top: 0.36rem;
+  left: 0.36rem;
+}
+
+.my-shipment-card__media:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: 2px;
 }
 
 .my-shipment-card__details {
