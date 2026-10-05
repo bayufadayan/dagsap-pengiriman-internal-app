@@ -27,6 +27,7 @@ import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipmentCard";
 import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
 import TrackingShipmentPanel from "@/features/dashboard/components/TrackingShipmentPanel";
+import { confirmShipmentReceipt } from "@/features/shipments/api/shipmentApi";
 
 import { getUserDashboard } from "../api/dashboardApi";
 
@@ -140,6 +141,19 @@ export default function UserDashboardPage() {
       left: direction * (cardWidth + listGap),
       behavior: prefersReducedMotion ? "auto" : "smooth",
     });
+  }
+
+  async function handleConfirmReceipt(shipmentId, payload) {
+    await confirmShipmentReceipt(shipmentId, payload);
+  }
+
+  async function handleReceiptConfirmed() {
+    try {
+      const data = await getUserDashboard();
+      setDashboardData(data);
+    } catch (error) {
+      console.error("Refresh dashboard after shipment confirmation failed:", error);
+    }
   }
 
   return (
@@ -297,7 +311,11 @@ export default function UserDashboardPage() {
                     >
                       {incomingShipments.map((shipment) => (
                         <li key={shipment.id}>
-                          <IncomingShipmentCard shipment={shipment} />
+                          <IncomingShipmentCard
+                            shipment={shipment}
+                            onConfirmReceipt={handleConfirmReceipt}
+                            onReceiptConfirmed={handleReceiptConfirmed}
+                          />
                         </li>
                       ))}
                     </ul>

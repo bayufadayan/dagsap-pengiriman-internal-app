@@ -5,22 +5,54 @@ import { Modal } from "react-bootstrap";
 
 const DEFAULT_NOTES = "Dokumen / barang sudah diterima lengkap.";
 
-export default function ShipmentConfirmModal({ show = false, shipmentCode, onClose, onConfirm }) {
+export default function ShipmentConfirmModal({
+  show = false,
+  shipmentCode,
+  onClose,
+  onConfirm,
+  onSuccess,
+}) {
   const [notes, setNotes] = useState(DEFAULT_NOTES);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function handleClose() {
+  function closeModal() {
     setNotes(DEFAULT_NOTES);
+    setErrorMessage("");
     onClose?.();
   }
 
-  function handleSubmit(event) {
+  function handleClose() {
+    if (!isSubmitting) {
+      closeModal();
+    }
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    onConfirm?.({
-      notes: notes.trim(),
-    });
+    if (isSubmitting) {
+      return;
+    }
 
-    handleClose();
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    try {
+      await onConfirm?.({
+        notes: notes.trim(),
+      });
+    } catch (error) {
+      setErrorMessage(
+        error.response?.data?.message ?? "Penerimaan gagal dikonfirmasi. Silakan coba lagi.",
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    setIsSubmitting(false);
+    closeModal();
+    onSuccess?.();
   }
 
   return (
@@ -51,18 +83,35 @@ export default function ShipmentConfirmModal({ show = false, shipmentCode, onClo
               id="shipment-confirm-notes"
               value={notes}
               rows={4}
+              disabled={isSubmitting}
               onChange={(event) => setNotes(event.target.value)}
             />
           </div>
+
+          {errorMessage && (
+            <p className="shipment-confirm-modal__error" role="alert">
+              {errorMessage}
+            </p>
+          )}
         </Modal.Body>
 
         <Modal.Footer>
-          <button type="button" className="shipment-confirm-modal__back" onClick={handleClose}>
+          <button
+            type="button"
+            className="shipment-confirm-modal__back"
+            disabled={isSubmitting}
+            onClick={handleClose}
+          >
             Kembali
           </button>
 
-          <button type="submit" className="shipment-confirm-modal__confirm">
-            Ya, konfirmasi
+          <button
+            type="submit"
+            className="shipment-confirm-modal__confirm"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+          >
+            {isSubmitting ? "Mengonfirmasi..." : "Ya, konfirmasi"}
           </button>
         </Modal.Footer>
       </form>

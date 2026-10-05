@@ -6,11 +6,12 @@ import { Link, useNavigate } from "react-router-dom";
 
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
+import ShipmentConfirmModal from "../../shipments/components/shipment-detail/ShipmentConfirmModal";
 import { getStatusDetails } from "../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
 import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
-export default function IncomingShipmentCard({ shipment }) {
+export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onReceiptConfirmed }) {
   const navigate = useNavigate();
   const items = shipment.items ?? [];
   const status = getStatusDetails(shipment.status);
@@ -18,7 +19,10 @@ export default function IncomingShipmentCard({ shipment }) {
   const firstItem = items[0]?.name ?? "";
   const truncatedFirstItem = firstItem.length > 18 ? `${firstItem.slice(0, 18)}...` : firstItem;
   const [isItemsOpen, setIsItemsOpen] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [hasConfirmed, setHasConfirmed] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;
+  const canConfirmReceipt = shipment.can_confirm_receipt && !hasConfirmed;
 
   function handleCardClick(event) {
     if (event.target.closest("a, button, input, select, textarea")) {
@@ -37,6 +41,16 @@ export default function IncomingShipmentCard({ shipment }) {
   function handleItemsClick(event) {
     event.stopPropagation();
     setIsItemsOpen(true);
+  }
+
+  function handleConfirmClick(event) {
+    event.stopPropagation();
+    setIsConfirmOpen(true);
+  }
+
+  async function handleConfirmReceipt(payload) {
+    await onConfirmReceipt?.(shipment.id, payload);
+    setHasConfirmed(true);
   }
 
   return (
@@ -109,13 +123,37 @@ export default function IncomingShipmentCard({ shipment }) {
         </span>
         <footer className="incoming-shipment-card__footer">
           <span>Periksa isi kiriman sebelum mengonfirmasi penerimaan.</span>
-          <Link to={detailUrl} onClick={(event) => event.stopPropagation()}>
-            Lihat detail
-          </Link>
+          {canConfirmReceipt ? (
+            <button
+              type="button"
+              className="incoming-shipment-card__footer-action"
+              onClick={handleConfirmClick}
+              aria-haspopup="dialog"
+              style={{ backgroundColor: "#17615b" }}
+            >
+              Konfirmasi
+            </button>
+          ) : (
+            <Link
+              className="incoming-shipment-card__footer-action"
+              to={detailUrl}
+              onClick={(event) => event.stopPropagation()}
+            >
+              Lihat detail
+            </Link>
+          )}
         </footer>
       </article>
 
       {isItemsOpen && <ShipmentItemsModal items={items} onClose={() => setIsItemsOpen(false)} />}
+
+      <ShipmentConfirmModal
+        show={isConfirmOpen}
+        shipmentCode={shipment.code}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={handleConfirmReceipt}
+        onSuccess={() => onReceiptConfirmed?.(shipment.id)}
+      />
     </>
   );
 }

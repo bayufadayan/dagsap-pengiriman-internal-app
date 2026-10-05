@@ -50,6 +50,19 @@
   outline-offset: 1px;
 }
 
+.shipment-confirm-modal__field textarea:disabled {
+  color: #65788c;
+  background: #edf3f8;
+  cursor: not-allowed;
+}
+
+.shipment-confirm-modal__error {
+  margin: 0.75rem 0 0;
+  color: #922f3d;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
 .shipment-confirm-modal .modal-footer {
   gap: 0.625rem;
 }
@@ -62,6 +75,11 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.shipment-confirm-modal .modal-footer button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .shipment-confirm-modal__back {

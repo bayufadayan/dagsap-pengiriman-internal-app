@@ -27,3 +27,9 @@ export async function createShipment(payload) {
 
   return response.data.data;
 }
+
+export async function confirmShipmentReceipt(id, payload = {}) {
+  const response = await api.post(`/shipments/${encodeURIComponent(id)}/confirm`, payload);
+
+  return response.data.data;
+}

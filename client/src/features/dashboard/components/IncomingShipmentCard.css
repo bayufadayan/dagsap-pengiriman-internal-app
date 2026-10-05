@@ -255,24 +255,31 @@
   line-height: 1.35;
 }
 
-.incoming-shipment-card__footer a {
+.incoming-shipment-card__footer-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   min-height: 2.75rem;
   padding: 0.45rem 0.75rem;
+  border: 0;
   border-radius: 0.4rem;
   color: #fff;
   background: #1d62ad;
   font-size: 0.75rem;
   font-weight: 750;
   text-decoration: none;
+  cursor: pointer;
 }
 
-.incoming-shipment-card__footer a:hover {
+.incoming-shipment-card__footer-action:hover {
   color: #fff;
   background: #124a82;
+}
+
+.incoming-shipment-card__footer-action:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: 2px;
 }
 
 .incoming-shipment-card__media {
