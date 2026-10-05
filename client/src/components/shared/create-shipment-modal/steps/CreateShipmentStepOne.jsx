@@ -22,7 +22,7 @@ export default function CreateShipmentStepOne({ form, onCancel }) {
       />
 
       <section className="create-shipment-modal__section">
-        <h3>Kategori Pengiriman</h3>
+        <h3>Jenis Paket</h3>
 
         <div className="create-shipment-modal__category-grid">
           <ShipmentCategoryCard
