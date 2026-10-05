@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 
+import { useAuth } from "@/features/auth/context/AuthContext";
+
 import CreateShipmentModal from "../CreateShipmentModal";
 import CreateShipmentModalContext from "./CreateShipmentModalContext";
 
-export default function CreateShipmentModalProvider({ children, currentUser, onSubmit }) {
+export default function CreateShipmentModalProvider({ children, onSubmit }) {
+  const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [modalOptions, setModalOptions] = useState({});
 
@@ -33,7 +36,7 @@ export default function CreateShipmentModalProvider({ children, currentUser, onS
       {isOpen && (
         <CreateShipmentModal
           show
-          currentUser={modalOptions.currentUser ?? currentUser}
+          currentUser={modalOptions.currentUser ?? user}
           onClose={closeCreateShipmentModal}
           onSubmit={(payload) => {
             onSubmit?.(payload, modalOptions);

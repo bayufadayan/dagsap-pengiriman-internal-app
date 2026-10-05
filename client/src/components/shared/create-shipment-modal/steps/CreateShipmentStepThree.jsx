@@ -3,13 +3,19 @@ import { ArrowLeft, Check, Edit3, FileText, Package, Plus, Trash2 } from "lucide
 import ShipmentItemEditor from "../ShipmentItemEditor";
 import ShipmentSummary from "../ShipmentSummary";
 
-export default function CreateShipmentStepThree({ form, onSubmit }) {
+export default function CreateShipmentStepThree({
+  form,
+  onSubmit,
+  isSubmitting = false,
+  submitStage = "",
+  errorMessage = "",
+}) {
   function handleSubmit() {
-    if (!form.canSubmit) {
+    if (!form.canSubmit || isSubmitting) {
       return;
     }
 
-    onSubmit(form.buildPayload());
+    onSubmit();
   }
 
   return (
@@ -99,15 +105,32 @@ export default function CreateShipmentStepThree({ form, onSubmit }) {
         </label>
       </section>
 
+      {errorMessage && (
+        <div className="create-shipment-modal__submit-error" role="alert">
+          {errorMessage}
+        </div>
+      )}
+
+      {isSubmitting && (
+        <div className="create-shipment-modal__submit-status" role="status">
+          {submitStage === "uploading" ? "Mengupload gambar..." : "Membuat pengiriman..."}
+        </div>
+      )}
+
       <div className="create-shipment-modal__actions">
-        <button type="button" onClick={() => form.setStep(2)}>
+        <button type="button" disabled={isSubmitting} onClick={() => form.setStep(2)}>
           <ArrowLeft size={16} />
           Balik
         </button>
 
-        <button type="button" disabled={!form.canSubmit} onClick={handleSubmit}>
+        <button type="button" disabled={!form.canSubmit || isSubmitting} onClick={handleSubmit}>
           <Check size={16} />
-          Buat Pengiriman
+
+          {submitStage === "uploading"
+            ? "Mengupload..."
+            : submitStage === "creating"
+              ? "Membuat..."
+              : "Buat Pengiriman"}
         </button>
       </div>
     </>

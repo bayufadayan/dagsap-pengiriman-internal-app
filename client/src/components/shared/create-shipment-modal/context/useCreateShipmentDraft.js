@@ -20,37 +20,36 @@ export function createEmptyShipmentItem() {
 }
 
 function getDefaultOrigin(currentUser) {
-  return (
-    currentUser?.location?.name ||
-    currentUser?.defaultLocation?.name ||
-    currentUser?.default_location?.name ||
-    currentUser?.location_name ||
-    "Lokasi Anda"
-  );
+  return currentUser?.location ?? null;
 }
 
 export default function useCreateShipmentDraft(currentUser) {
   const defaultOrigin = useMemo(() => getDefaultOrigin(currentUser), [currentUser]);
   const [step, setStep] = useState(1);
-  const [origin, setOrigin] = useState(defaultOrigin);
+
+  const [selectedOrigin, setSelectedOrigin] = useState(null);
+  const origin = selectedOrigin ?? defaultOrigin;
+
   const [isOriginEditable, setIsOriginEditable] = useState(false);
-  const [destination, setDestinationState] = useState("");
+  const [destination, setDestinationState] = useState(null);
   const [shipmentCategory, setShipmentCategoryState] = useState("document");
   const [recipientPrefix, setRecipientPrefix] = useState("");
-  const [recipient, setRecipient] = useState("");
+  const [recipient, setRecipient] = useState(null);
   const [recipientAlias, setRecipientAlias] = useState("");
   const [items, setItems] = useState([]);
   const [editingItem, setEditingItem] = useState(null);
   const [notes, setNotes] = useState("");
+
   const isDocument = shipmentCategory === "document";
-  const canContinueStepOne = Boolean(destination.trim());
-  const canContinueStepTwo = Boolean(recipient.trim());
+
+  const canContinueStepOne = Boolean(origin?.id && destination?.id);
+  const canContinueStepTwo = Boolean(recipient?.id);
   const canSubmit = items.length > 0;
 
   function setDestination(value) {
     setDestinationState(value);
 
-    setRecipient("");
+    setRecipient(null);
     setRecipientAlias("");
     setItems([]);
     setEditingItem(null);
@@ -103,27 +102,46 @@ export default function useCreateShipmentDraft(currentUser) {
     }
   }
 
-  function buildPayload() {
+  function buildPayload(uploadedImagesByItemId = {}) {
     return {
-      origin_name: origin.trim(),
-      destination_name: destination.trim(),
       shipment_category: shipmentCategory,
-      recipient: {
-        name: recipient.trim(),
-        prefix: recipientPrefix,
-        alias: recipientAlias.trim(),
-      },
-      notes: notes.trim(),
-      items,
+
+      sender_id: currentUser?.id ?? null,
+      sender_name: currentUser?.name ?? "",
+      sender_phone: currentUser?.phone ?? null,
+
+      recipient_id: recipient?.id ?? null,
+      recipient_name: recipientPrefix
+        ? `${recipientPrefix} ${recipient?.name ?? ""}`
+        : (recipient?.name ?? ""),
+      recipient_alias: recipientAlias.trim()
+        ? [recipientPrefix, recipientAlias.trim()].filter(Boolean).join(" ")
+        : null,
+      recipient_phone: recipient?.phone ?? null,
+
+      origin_location_id: origin?.id,
+      destination_location_id: destination?.id,
+
+      is_round_trip: false,
+      parent_shipment_id: null,
+
+      notes: notes.trim() || null,
+
+      items: items.map((item) => ({
+        item_name: item.item_name.trim(),
+        quantity: isDocument ? 1 : Number(item.quantity) || 1,
+        description: item.description?.trim() || null,
+        image_management_id: uploadedImagesByItemId[item.id]?.image_management_id ?? null,
+      })),
     };
   }
 
   return {
     step,
     setStep,
-    
+
     origin,
-    setOrigin,
+    setOrigin: setSelectedOrigin,
 
     isOriginEditable,
     setIsOriginEditable,

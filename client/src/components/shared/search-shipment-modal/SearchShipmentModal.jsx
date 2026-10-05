@@ -89,7 +89,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
       <Modal.Header closeButton closeLabel="Tutup pencarian">
         <div>
           <Modal.Title id="search-shipment-modal-title" as="h2">
-            Cari kiriman
+            Cari kiriman Anda
           </Modal.Title>
 
           <p className="search-shipment-modal__subtitle">

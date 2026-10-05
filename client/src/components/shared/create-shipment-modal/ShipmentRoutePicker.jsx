@@ -1,6 +1,6 @@
 import { ArrowRight, Pencil, X } from "lucide-react";
 
-import ShipmentSearchField from "./ShipmentSearchField";
+import ShipmentLocationSelect from "./ShipmentLocationSelect";
 
 export default function ShipmentRoutePicker({
   origin,
@@ -28,13 +28,13 @@ export default function ShipmentRoutePicker({
             <span>Dikirim dari</span>
 
             {isOriginEditable ? (
-              <ShipmentSearchField
+              <ShipmentLocationSelect
                 value={origin}
                 onChange={onOriginChange}
                 placeholder="Cari lokasi asal..."
               />
             ) : (
-              <strong>{origin}</strong>
+              <strong>{origin?.name ?? "Lokasi belum tersedia"}</strong>
             )}
           </div>
 
@@ -54,10 +54,12 @@ export default function ShipmentRoutePicker({
           <div className="create-shipment-modal__route-field">
             <span>Lokasi tujuan</span>
 
-            <ShipmentSearchField
+            <ShipmentLocationSelect
               value={destination}
               onChange={onDestinationChange}
               placeholder="Mau kirim ke mana?"
+              disabledLocationId={origin?.id}
+              disabledLocationLabel="Lokasi Anda"
             />
           </div>
         </div>

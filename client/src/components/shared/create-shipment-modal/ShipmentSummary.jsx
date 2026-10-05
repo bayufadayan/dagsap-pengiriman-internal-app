@@ -8,20 +8,20 @@ export default function ShipmentSummary({
   recipientPrefix,
   recipientAlias,
 }) {
-  const recipientDisplay = recipient?.trim()
-    ? [recipientPrefix, recipientAlias?.trim() || recipient.trim()].filter(Boolean).join(" ")
+  const recipientDisplay = recipient?.name
+    ? [recipientPrefix, recipientAlias?.trim() || recipient.name].filter(Boolean).join(" ")
     : "";
 
   return (
     <div className="create-shipment-modal__summary">
       <div>
         <span>Dikirim dari</span>
-        <strong>{origin || "-"}</strong>
+        <strong>{origin?.name ?? "-"}</strong>
       </div>
 
       <div>
         <span>Menuju</span>
-        <strong>{destination || "-"}</strong>
+        <strong>{destination?.name ?? "-"}</strong>
       </div>
 
       <div>

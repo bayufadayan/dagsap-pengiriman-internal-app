@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-import ShipmentSearchField from "../ShipmentSearchField";
 import ShipmentSummary from "../ShipmentSummary";
+import ShipmentUserSelect from "../ShipmentUserSelect";
 
 const PREFIX_OPTIONS = [
   {
@@ -59,15 +59,14 @@ export default function CreateShipmentStepTwo({ form }) {
       <section className="create-shipment-modal__section">
         <h3>Pilih Penerima</h3>
 
-        <ShipmentSearchField
+        <ShipmentUserSelect
           value={form.recipient}
+          locationId={form.destination?.id}
           onChange={form.setRecipient}
-          prefix={form.recipientPrefix}
-          placeholder="Cari penerima di lokasi tujuan..."
         />
 
         <p className="create-shipment-modal__hint">
-          Nanti field ini kita sambungkan ke pencarian user berdasarkan lokasi tujuan.
+          Penerima ditampilkan berdasarkan lokasi tujuan yang dipilih.
         </p>
       </section>
 

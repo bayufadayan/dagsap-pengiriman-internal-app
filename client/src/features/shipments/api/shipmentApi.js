@@ -21,3 +21,9 @@ export async function getShipmentDetailById(id) {
 
   return response.data.data;
 }
+
+export async function createShipment(payload) {
+  const response = await api.post("/shipments", payload);
+
+  return response.data.data;
+}
