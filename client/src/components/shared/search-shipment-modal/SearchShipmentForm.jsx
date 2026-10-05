@@ -8,6 +8,7 @@ import MySearchField from "@/components/ui/MySearchField";
 
 export default function SearchShipmentForm({
   initialQuery = "",
+  placeholder = "Cari kode shipment, pengirim, atau penerima",
   onSearch,
   isLoading = false,
   inputRef,
@@ -32,7 +33,7 @@ export default function SearchShipmentForm({
         ref={inputRef}
         label="Cari kiriman"
         showLabel={false}
-        placeholder="Cari kode shipment, pengirim, atau penerima"
+        placeholder={placeholder}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         disabled={isLoading}

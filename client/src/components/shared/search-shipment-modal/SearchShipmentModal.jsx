@@ -1,40 +1,83 @@
 import "./SearchShipmentModal.css";
 
-import { ChevronLeft, ChevronRight, CircleAlert, PackageSearch, SearchX } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Inbox,
+  Package,
+  PackageSearch,
+  SearchX,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import { getMyShipments } from "@/features/dashboard/api/dashboardApi";
 import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
+import { getIncomingShipments, getMyShipments } from "@/features/shipments/api/shipmentApi";
 
 import SearchShipmentForm from "./SearchShipmentForm";
 import SearchShipmentLoadingSkeleton from "./SearchShipmentLoadingSkeleton";
 
-export default function SearchShipmentModal({ initialQuery = "", onClose }) {
-  const searchInputRef = useRef(null);
-  const [submittedQuery, setSubmittedQuery] = useState(initialQuery.trim());
-  const [results, setResults] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const PAGE_LIMIT = 10;
+const PAGE_LIMIT = 10;
+const SHIPMENT_TABS = [
+  {
+    id: "mine",
+    label: "Kiriman Saya",
+    icon: Package,
+  },
+  {
+    id: "incoming",
+    label: "Kiriman Masuk",
+    icon: Inbox,
+  },
+];
 
-  const [pagination, setPagination] = useState({
+function createInitialPagination() {
+  return {
     page: 1,
     limit: PAGE_LIMIT,
     totalData: 0,
     totalPage: 0,
-  });
+  };
+}
 
-  async function loadShipments(query, page = 1) {
+export default function SearchShipmentModal({ initialQuery = "", onClose }) {
+  const searchInputRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const [activeTab, setActiveTab] = useState("mine");
+  const [submittedQuery, setSubmittedQuery] = useState(initialQuery.trim());
+  const [results, setResults] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [pagination, setPagination] = useState(createInitialPagination);
+  const isIncoming = activeTab === "incoming";
+  const activeTabLabel = isIncoming ? "Kiriman Masuk" : "Kiriman Saya";
+
+  useEffect(
+    () => () => {
+      requestIdRef.current += 1;
+    },
+    [],
+  );
+
+  async function loadShipments(query, page = 1, shipmentType = activeTab) {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+
     try {
       setIsLoading(true);
       setErrorMessage("");
 
-      const data = await getMyShipments({
+      const getShipments = shipmentType === "incoming" ? getIncomingShipments : getMyShipments;
+      const data = await getShipments({
         q: query,
         page,
         limit: PAGE_LIMIT,
       });
+
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
 
       setResults(data.rows ?? []);
 
@@ -47,11 +90,17 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
         },
       );
     } catch (error) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
       setResults([]);
 
       setErrorMessage(error.response?.data?.message ?? "Kiriman gagal dicari. Silakan coba lagi.");
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
   }
 
@@ -63,7 +112,22 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
     }
 
     setSubmittedQuery(cleanQuery);
-    loadShipments(cleanQuery, 1);
+    loadShipments(cleanQuery, 1, activeTab);
+  }
+
+  function handleTabChange(nextTab) {
+    if (nextTab === activeTab) {
+      return;
+    }
+
+    setActiveTab(nextTab);
+    setResults([]);
+    setErrorMessage("");
+    setPagination(createInitialPagination());
+
+    if (submittedQuery) {
+      loadShipments(submittedQuery, 1, nextTab);
+    }
   }
 
   function handlePageChange(page) {
@@ -71,7 +135,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
       return;
     }
 
-    loadShipments(submittedQuery, page);
+    loadShipments(submittedQuery, page, activeTab);
   }
 
   return (
@@ -89,31 +153,67 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
       <Modal.Header closeButton closeLabel="Tutup pencarian">
         <div>
           <Modal.Title id="search-shipment-modal-title" as="h2">
-            Cari kiriman Anda
+            Cari kiriman
           </Modal.Title>
 
           <p className="search-shipment-modal__subtitle">
-            Temukan kiriman berdasarkan kode shipment, pengirim, atau penerima.
+            Temukan kiriman yang Anda buat atau terima berdasarkan kode, pengirim, atau penerima.
           </p>
         </div>
       </Modal.Header>
 
       <Modal.Body>
-        <SearchShipmentForm
-          initialQuery={initialQuery}
-          onSearch={handleSearch}
-          isLoading={isLoading}
-          inputRef={searchInputRef}
-        />
+        <div className="search-shipment-modal__tabs" role="tablist" aria-label="Jenis kiriman">
+          {SHIPMENT_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                id={`search-shipment-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls="search-shipment-tabpanel"
+                className={isActive ? "search-shipment-modal__tab--active" : undefined}
+                onClick={() => handleTabChange(tab.id)}
+              >
+                <Icon size={17} aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          id="search-shipment-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`search-shipment-tab-${activeTab}`}
+          aria-busy={isLoading}
+        >
+          <SearchShipmentForm
+            initialQuery={initialQuery}
+            placeholder={
+              isIncoming
+                ? "Cari kode shipment atau pengirim"
+                : "Cari kode shipment atau penerima"
+            }
+            onSearch={handleSearch}
+            isLoading={isLoading}
+            inputRef={searchInputRef}
+          />
 
         {!submittedQuery && !isLoading && (
           <div className="search-shipment-modal__state" role="status">
             <PackageSearch size={23} aria-hidden="true" />
 
             <div>
-              <strong>Cari kiriman Anda</strong>
+              <strong>Cari {activeTabLabel.toLowerCase()}</strong>
               <span>
-                Masukkan kode shipment, nama pengirim, nama penerima, atau catatan kiriman.
+                {isIncoming
+                  ? "Masukkan kode shipment atau nama pengirim yang mengirim kepada Anda."
+                  : "Masukkan kode shipment atau nama penerima kiriman Anda."}
               </span>
             </div>
           </div>
@@ -140,8 +240,11 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
             <SearchX size={23} aria-hidden="true" />
 
             <div>
-              <strong>Kiriman tidak ditemukan</strong>
-              <span>Tidak ada kiriman yang cocok dengan &ldquo;{submittedQuery}&rdquo;.</span>
+              <strong>{activeTabLabel} tidak ditemukan</strong>
+              <span>
+                Tidak ada {activeTabLabel.toLowerCase()} yang cocok dengan
+                &ldquo;{submittedQuery}&rdquo;.
+              </span>
             </div>
           </div>
         )}
@@ -153,7 +256,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
           >
             <div className="search-shipment-modal__result-heading">
               <div>
-                <h3 id="search-shipment-results-title">Hasil pencarian</h3>
+                <h3 id="search-shipment-results-title">Hasil {activeTabLabel}</h3>
 
                 <p>
                   Menampilkan hasil untuk <strong>&ldquo;{submittedQuery}&rdquo;</strong>
@@ -166,7 +269,10 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
             <div className="search-shipment-modal__list">
               {results.map((shipment) => (
                 <div className="search-shipment-modal__result-item" key={shipment.id}>
-                  <MyShipmentCard shipment={shipment} />
+                  <MyShipmentCard
+                    shipment={shipment}
+                    direction={isIncoming ? "incoming" : "outgoing"}
+                  />
                 </div>
               ))}
             </div>
@@ -219,6 +325,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
             )}
           </section>
         )}
+        </div>
       </Modal.Body>
 
       <Modal.Footer>
