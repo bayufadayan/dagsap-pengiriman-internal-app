@@ -1,0 +1,223 @@
+import "./PicShipmentQueueDrawer.css";
+
+import {
+  ArrowRight,
+  Box,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  PackageSearch,
+} from "lucide-react";
+import { useState } from "react";
+import { Offcanvas } from "react-bootstrap";
+
+import MySearchField from "@/components/ui/MySearchField";
+
+function formatQueueDate(value) {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
+  const [activeTab, setActiveTab] = useState("ready_for_box");
+  const [query, setQuery] = useState("");
+  const [targetBoxId, setTargetBoxId] = useState("");
+  const [selectedShipmentIds, setSelectedShipmentIds] = useState([]);
+  const [expandedShipmentId, setExpandedShipmentId] = useState(null);
+
+  const targetBox = boxes.find((boxItem) => boxItem.id === targetBoxId) ?? null;
+  const keyword = query.trim().toLowerCase();
+  const shipments = queue[activeTab].filter((shipment) =>
+    [
+      shipment.code,
+      shipment.recipient?.name,
+      shipment.destination_location?.name,
+      shipment.current_location?.name,
+    ]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(keyword)),
+  );
+
+  function handleTabChange(nextTab) {
+    setActiveTab(nextTab);
+    setSelectedShipmentIds([]);
+    setExpandedShipmentId(null);
+  }
+
+  function handleShipmentToggle(shipmentId) {
+    setSelectedShipmentIds((current) =>
+      current.includes(shipmentId)
+        ? current.filter((currentId) => currentId !== shipmentId)
+        : [...current, shipmentId],
+    );
+  }
+
+  function handleAssign() {
+    if (!targetBox || selectedShipmentIds.length === 0) {
+      return;
+    }
+
+    setSelectedShipmentIds([]);
+    onClose();
+  }
+
+  return (
+    <Offcanvas
+      show
+      placement="end"
+      onHide={onClose}
+      className="pic-shipment-queue-drawer"
+      aria-labelledby="pic-shipment-queue-title"
+    >
+      <Offcanvas.Header closeButton closeLabel="Tutup antrean shipment">
+        <div className="pic-shipment-queue-drawer__target">
+          <span className="pic-shipment-queue-drawer__target-icon" aria-hidden="true">
+            <Box size={19} />
+          </span>
+
+          <div>
+            <span>Box tujuan</span>
+            <Offcanvas.Title id="pic-shipment-queue-title" as="h2">
+              {targetBox?.name || "Box tujuan belum dipilih"}
+            </Offcanvas.Title>
+            <p>
+              {targetBox
+                ? `${targetBox.code} · ${targetBox.destination_location?.name ?? "Tujuan belum ditentukan"}`
+                : "Pilih box sebelum memproses shipment."}
+            </p>
+
+            <label className="pic-shipment-queue-drawer__box-select">
+              <span className="visually-hidden">Pilih box tujuan</span>
+              <select value={targetBoxId} onChange={(event) => setTargetBoxId(event.target.value)}>
+                <option value="">Pilih box</option>
+                {boxes.map((boxItem) => (
+                  <option key={boxItem.id} value={boxItem.id}>
+                    {boxItem.code} · {boxItem.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </label>
+          </div>
+        </div>
+      </Offcanvas.Header>
+
+      <Offcanvas.Body>
+        <div className="pic-shipment-queue-drawer__tabs" role="tablist" aria-label="Jenis antrean">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "ready_for_box"}
+            className={activeTab === "ready_for_box" ? "is-active" : ""}
+            onClick={() => handleTabChange("ready_for_box")}
+          >
+            Siap Dikemas
+            <span>{queue.summary.ready_for_box}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "ready_to_receive"}
+            className={activeTab === "ready_to_receive" ? "is-active" : ""}
+            onClick={() => handleTabChange("ready_to_receive")}
+          >
+            Siap Diterima
+            <span>{queue.summary.ready_to_receive}</span>
+          </button>
+        </div>
+
+        <MySearchField
+          className="pic-shipment-queue-drawer__search"
+          showLabel={false}
+          label="Cari shipment"
+          placeholder="Cari kode, penerima, atau tujuan"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+
+        <div className="pic-shipment-queue-drawer__list">
+          {shipments.length > 0 ? (
+            shipments.map((shipment) => {
+              const isSelected = selectedShipmentIds.includes(shipment.id);
+              const isExpanded = expandedShipmentId === shipment.id;
+
+              return (
+                <article key={shipment.id} className="pic-shipment-queue-drawer__item">
+                  <div className="pic-shipment-queue-drawer__item-main">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      aria-label={`Pilih shipment ${shipment.code}`}
+                      onChange={() => handleShipmentToggle(shipment.id)}
+                    />
+
+                    <div className="pic-shipment-queue-drawer__item-copy">
+                      <strong>{shipment.code}</strong>
+                      <span>{shipment.recipient.name}</span>
+                      <small>
+                        <MapPin size={12} aria-hidden="true" />
+                        {shipment.current_location.name} <ArrowRight size={11} aria-hidden="true" />{" "}
+                        {shipment.destination_location.name}
+                      </small>
+                    </div>
+
+                    <time dateTime={shipment.created_at}>{formatQueueDate(shipment.created_at)}</time>
+
+                    <button
+                      type="button"
+                      className="pic-shipment-queue-drawer__expand"
+                      aria-label={`${isExpanded ? "Tutup" : "Lihat"} detail shipment ${shipment.code}`}
+                      aria-expanded={isExpanded}
+                      onClick={() => setExpandedShipmentId(isExpanded ? null : shipment.id)}
+                    >
+                      {isExpanded ? (
+                        <ChevronUp size={15} aria-hidden="true" />
+                      ) : (
+                        <ChevronDown size={15} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="pic-shipment-queue-drawer__item-detail">
+                      <span>Pengirim: {shipment.sender.name}</span>
+                      <span>
+                        {shipment.item_count} item ·{" "}
+                        {shipment.category === "document" ? "Dokumen" : "Barang"}
+                      </span>
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          ) : (
+            <div className="pic-shipment-queue-drawer__empty" role="status">
+              <PackageSearch size={22} aria-hidden="true" />
+              <strong>Shipment tidak ditemukan</strong>
+              <span>Coba gunakan kata kunci lain.</span>
+            </div>
+          )}
+        </div>
+      </Offcanvas.Body>
+
+      <footer className="pic-shipment-queue-drawer__footer">
+        <div>
+          <strong>{selectedShipmentIds.length} shipment dipilih</strong>
+          <span>{targetBox ? targetBox.code : "Box tujuan belum dipilih"}</span>
+        </div>
+        <button
+          type="button"
+          disabled={!targetBox || selectedShipmentIds.length === 0}
+          onClick={handleAssign}
+        >
+          {targetBox ? "Masukkan ke Box" : "Pilih Box Tujuan"}
+        </button>
+      </footer>
+    </Offcanvas>
+  );
+}

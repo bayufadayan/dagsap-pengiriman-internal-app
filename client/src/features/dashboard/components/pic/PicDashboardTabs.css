@@ -1,16 +1,21 @@
 .pic-dashboard__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: flex-end;
-  gap: 0.4rem;
-
-  margin-bottom: 1rem;
-
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  padding-top: 0.35rem;
   overflow-x: auto;
   overflow-y: hidden;
-
   border-bottom: 1px solid #d8e3ed;
+  background: #f7f9fb;
+  scrollbar-width: none;
+}
 
-  scrollbar-width: thin;
+.pic-dashboard__tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .pic-dashboard__tab {
@@ -18,25 +23,18 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-
   flex: none;
-
-  min-height: 2.8rem;
-  padding: 0.55rem 0.8rem;
-
+  min-height: 2.9rem;
+  padding: 0.55rem 0.85rem;
   border: 0;
   border-bottom: 2px solid transparent;
-
   color: #52657b;
   background: transparent;
-
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-
+  font-size: 0.875rem;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-
   transition:
     color 150ms ease,
     border-color 150ms ease,
@@ -45,7 +43,7 @@
 
 .pic-dashboard__tab:hover {
   color: #175ca9;
-  background: #f7fafe;
+  background: #f7fafc;
 }
 
 .pic-dashboard__tab--active {
@@ -55,10 +53,9 @@
 }
 
 .pic-dashboard__tab:focus-visible {
-  border-radius: 0.35rem 0.35rem 0 0;
-
-  outline: 3px solid #175ca9;
-  outline-offset: -3px;
+  border-radius: 0.35rem;
+  outline: 3px solid #1d72b8;
+  outline-offset: -4px;
 }
 
 .pic-dashboard__tab svg {
@@ -70,8 +67,8 @@
   align-items: center;
   justify-content: center;
 
-  min-width: 1.35rem;
-  min-height: 1.35rem;
+  min-width: 1.4rem;
+  min-height: 1.4rem;
   padding: 0.1rem 0.38rem;
 
   border-radius: 999px;
@@ -79,7 +76,7 @@
   color: #175ca9;
   background: #eaf2fb;
 
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -92,20 +89,19 @@
 @media (max-width: 48rem) {
   .pic-dashboard__tabs {
     gap: 0.15rem;
-    margin-bottom: 0.85rem;
+    margin-bottom: 1rem;
   }
 
   .pic-dashboard__tab {
-    min-height: 2.65rem;
+    min-height: 2.75rem;
     padding-inline: 0.65rem;
-
-    font-size: 0.76rem;
+    font-size: 0.8125rem;
   }
 
   .pic-dashboard__tab-count {
     min-width: 1.25rem;
     min-height: 1.25rem;
 
-    font-size: 0.64rem;
+    font-size: 0.6875rem;
   }
 }
