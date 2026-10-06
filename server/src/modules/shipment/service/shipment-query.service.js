@@ -7,6 +7,7 @@ import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
 import * as userRepository from '#modules/user/user.repository';
+import { SHIPMENT_STATUS, SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 export const getMyShipmentsService = async (userId, { page, limit, ...filters }) => {
@@ -227,6 +228,14 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     };
   });
 
+  const canConfirmReceipt =
+    shipment.status === SHIPMENT_STATUS.UNBOXED &&
+    shipment.current_location_id === shipment.destination_location_id &&
+    shipment.current_box_id === null &&
+    shipment.current_driver_trip_id === null &&
+    !shipment.confirmed_at &&
+    latestTracking.event_type !== SHIPMENT_TRACKING_EVENT.INTERNAL_COURIER_ASSIGNED;
+
   return {
     shipment: {
       id: shipment.id,
@@ -306,6 +315,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
       updated_at: shipment.updated_at,
       confirmed_at: shipment.confirmed_at,
       completed_at: shipment.completed_at,
+      can_confirm_receipt: canConfirmReceipt,
     },
     route: route,
     tracking: tracking,

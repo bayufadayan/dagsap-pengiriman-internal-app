@@ -45,7 +45,7 @@ router.patch(
 
 router.get(
   '/',
-  authorize([ROLE.SUPER_ADMIN]),
+  authorize([ROLE.SUPER_ADMIN, ROLE.USER]),
   validateQuery(getUsersQuerySchema),
   getUsersController
 );

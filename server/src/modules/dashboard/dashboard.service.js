@@ -1,6 +1,6 @@
+import { mapShipmentCard } from '#modules/shipment/shipment.helper';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
-import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
 
 export const getUserDashboardService = async (userId) => {
   const [
@@ -21,10 +21,10 @@ export const getUserDashboardService = async (userId) => {
     shipmentRepository.findActiveOutgoingByUserId(userId),
   ]);
 
-  const allShipments = incomingRows.concat(
-    recentOutgoingRows,
-    activeOutgoingRows
-  );
+  console.log('incomingRows:', incomingRows.length);
+  console.log('recentOutgoingRows:', recentOutgoingRows.length);
+  console.log('activeOutgoingRows:', activeOutgoingRows.length);
+  const allShipments = incomingRows.concat(recentOutgoingRows, activeOutgoingRows);
 
   const shipmentIds = [];
 
@@ -35,48 +35,8 @@ export const getUserDashboardService = async (userId) => {
   }
   const eventsByShipmentId =
     await shipmentTrackingRepository.findLatestTwoByShipmentIds(shipmentIds);
-
-  const mapShipmentCard = (shipment) => {
-    const events = eventsByShipmentId[shipment.id] ?? [];
-    const latestEvent = events.length > 0 ? events[events.length - 1] : null;
-
-    return {
-      id: shipment.id,
-      code: shipment.code,
-      sender: {
-        id: shipment.sender_id,
-        name: shipment.sender_name,
-      },
-      recipient: {
-        id: shipment.recipient_id,
-        name: shipment.recipient_name,
-      },
-      origin_location: shipment.originLocation,
-      destination_location: shipment.destinationLocation,
-      current_location: shipment.currentLocation,
-      category: shipment.shipment_category,
-      notes: shipment.notes,
-      status: shipment.status,
-      item_count: shipment.items.length,
-      total_quantity: shipment.items.reduce(
-        (total, item) => total + item.quantity,
-        0
-      ),
-      items: shipment.items.map((item) => ({
-        id: item.id,
-        name: item.item_name,
-        quantity: item.quantity,
-        image_url: item.img_item_url,
-        description: item.description,
-        position: item.position,
-      })),
-      tracking_preview: {
-        events,
-        next_step: getNextStep(shipment, latestEvent),
-      },
-      created_at: shipment.created_at,
-    };
-  };
+  const mapWithEvents = (shipment) =>
+    mapShipmentCard(shipment, eventsByShipmentId[shipment.id] ?? []);
 
   return {
     counts: {
@@ -85,18 +45,18 @@ export const getUserDashboardService = async (userId) => {
       completed_total: completedTotal,
       total_created: totalCreated,
     },
-    incoming_shipments: incomingRows.map(mapShipmentCard),
-    my_shipments: recentOutgoingRows.map(mapShipmentCard),
+    incoming_shipments: incomingRows.map(mapWithEvents),
+    my_shipments: recentOutgoingRows.map(mapWithEvents),
     tracking_panel: {
       outgoing: {
         total: activeOutgoing,
         has_more: activeOutgoing > activeOutgoingRows.length,
-        shipments: activeOutgoingRows.map(mapShipmentCard),
+        shipments: activeOutgoingRows.map(mapWithEvents),
       },
       incoming: {
         total: incomingUnfinished,
         has_more: incomingUnfinished > incomingRows.length,
-        shipments: incomingRows.map(mapShipmentCard),
+        shipments: incomingRows.map(mapWithEvents),
       },
     },
   };

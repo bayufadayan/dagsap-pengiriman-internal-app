@@ -45,7 +45,7 @@ router.post(
 );
 router.get(
   '/',
-  authorize([ROLE.SUPER_ADMIN]),
+  authorize([ROLE.SUPER_ADMIN, ROLE.SUPER_ADMIN, ROLE.USER, ROLE.PIC, ROLE.DRIVER]),
   validateQuery(getLocationsQuerySchema),
   getLocationsController
 );

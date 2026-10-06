@@ -8,7 +8,11 @@ import {
 import { bulkCreateShipmentItems } from '#modules/shipment-item/shipment-item.repository';
 import { getNextStep } from '#modules/shipment-tracking/shipment-tracking.utils';
 import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
-import { SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
+import {
+  SHIPMENT_CATEGORY,
+  SHIPMENT_STATUS,
+  SHIPMENT_TRACKING_EVENT,
+} from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 const { Shipment } = db;
@@ -73,6 +77,13 @@ export const createShipmentItemsWithImages = async ({
 
 export const mapShipmentCard = (shipment, events = []) => {
   const latestEvent = events.length > 0 ? events[events.length - 1] : null;
+  const canConfirmReceipt =
+    shipment.status === SHIPMENT_STATUS.UNBOXED &&
+    shipment.current_location_id === shipment.destination_location_id &&
+    shipment.current_box_id === null &&
+    shipment.current_driver_trip_id === null &&
+    !shipment.confirmed_at &&
+    latestEvent?.event_type !== SHIPMENT_TRACKING_EVENT.INTERNAL_COURIER_ASSIGNED;
 
   return {
     id: shipment.id,
@@ -106,6 +117,7 @@ export const mapShipmentCard = (shipment, events = []) => {
       next_step: getNextStep(shipment, latestEvent),
     },
     created_at: shipment.created_at,
+    can_confirm_receipt: canConfirmReceipt,
   };
 };
 
@@ -132,10 +144,11 @@ export const findAndCountForUser = ({
   };
 
   if (q) {
+    const relatedPersonField = userField === 'sender_id' ? 'recipient_name' : 'sender_name';
+
     where[Op.or] = [
       { code: { [Op.like]: `%${q}%` } },
-      { sender_name: { [Op.like]: `%${q}%` } },
-      { recipient_name: { [Op.like]: `%${q}%` } },
+      { [relatedPersonField]: { [Op.like]: `%${q}%` } },
       { notes: { [Op.like]: `%${q}%` } },
     ];
   }

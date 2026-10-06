@@ -71,9 +71,66 @@ export const findUnfinishedIncomingByUserId = (userId) =>
       'recipient_id',
       'recipient_name',
       'shipment_category',
+      'destination_location_id',
+      'current_location_id',
+      'current_box_id',
+      'current_driver_trip_id',
       'notes',
       'status',
       'created_at',
+      'confirmed_at',
+    ],
+    include: [
+      {
+        association: 'originLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'currentLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'items',
+        attributes: [
+          'id',
+          'position',
+          'item_name',
+          'quantity',
+          'description',
+          'img_item_url',
+        ],
+      },
+    ],
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+    limit: 20,
+  });
+
+export const findRecentOutgoingByUserId = (userId) =>
+  Shipment.findAll({
+    where: { sender_id: userId },
+    attributes: [
+      'id',
+      'code',
+      'sender_id',
+      'sender_name',
+      'recipient_id',
+      'recipient_name',
+      'shipment_category',
+      'destination_location_id',
+      'current_location_id',
+      'current_box_id',
+      'current_driver_trip_id',
+      'notes',
+      'status',
+      'created_at',
+      'confirmed_at',
     ],
     include: [
       {
@@ -105,53 +162,6 @@ export const findUnfinishedIncomingByUserId = (userId) =>
       ['id', 'DESC'],
     ],
     limit: 10,
-  });
-
-export const findRecentOutgoingByUserId = (userId) =>
-  Shipment.findAll({
-    where: { sender_id: userId },
-    attributes: [
-      'id',
-      'code',
-      'sender_id',
-      'sender_name',
-      'recipient_id',
-      'recipient_name',
-      'shipment_category',
-      'notes',
-      'status',
-      'created_at',
-    ],
-    include: [
-      {
-        association: 'originLocation',
-        attributes: ['id', 'code', 'name'],
-      },
-      {
-        association: 'destinationLocation',
-        attributes: ['id', 'code', 'name'],
-      },
-      {
-        association: 'currentLocation',
-        attributes: ['id', 'code', 'name'],
-      },
-      {
-        association: 'items',
-        attributes: [
-          'id',
-          'position',
-          'item_name',
-          'quantity',
-          'description',
-          'img_item_url',
-        ],
-      },
-    ],
-    order: [
-      ['created_at', 'DESC'],
-      ['id', 'DESC'],
-    ],
-    limit: 5,
   });
 
 export const findActiveOutgoingByUserId = (userId) =>
