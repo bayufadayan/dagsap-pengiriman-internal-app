@@ -19,7 +19,9 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
   const shipments = queue[activeTab].filter((shipment) =>
     [
       shipment.code,
+      shipment.sender?.name,
       shipment.recipient?.name,
+      shipment.origin_location?.name,
       shipment.destination_location?.name,
       shipment.current_location?.name,
     ]
@@ -61,17 +63,21 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
       <Offcanvas.Header closeButton closeLabel="Tutup antrean shipment">
         <div className="pic-shipment-queue-drawer__target">
           <span className="pic-shipment-queue-drawer__target-icon" aria-hidden="true">
-            <Box size={19} />
+            <Box size={20} />
           </span>
 
-          <div>
+          <div className="pic-shipment-queue-drawer__target-copy">
             <span>Box tujuan</span>
-            <Offcanvas.Title id="pic-shipment-queue-title" as="h2">
+            <Offcanvas.Title
+              id="pic-shipment-queue-title"
+              as="h2"
+              className={targetBox ? "" : "is-placeholder"}
+            >
               {targetBox?.name || "Box tujuan belum dipilih"}
             </Offcanvas.Title>
             <p>
               {targetBox
-                ? `${targetBox.code} · ${targetBox.destination_location?.name ?? "Tujuan belum ditentukan"}`
+                ? `${targetBox.code} • ${targetBox.destination_location?.name ?? "Tujuan belum ditentukan"}`
                 : "Pilih box sebelum memproses shipment."}
             </p>
 
@@ -81,11 +87,10 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
                 <option value="">Pilih box</option>
                 {boxes.map((boxItem) => (
                   <option key={boxItem.id} value={boxItem.id}>
-                    {boxItem.code} · {boxItem.name}
+                    {boxItem.code} • {boxItem.name}
                   </option>
                 ))}
               </select>
-              <ChevronDown size={14} aria-hidden="true" />
             </label>
           </div>
         </div>
@@ -120,7 +125,7 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
           className="pic-shipment-queue-drawer__search"
           showLabel={false}
           label="Cari shipment"
-          placeholder="Cari kode, penerima, atau tujuan"
+          placeholder="Cari kode, pengirim, penerima, atau tujuan"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -130,24 +135,33 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
             shipments.map((shipment) => {
               const isSelected = selectedShipmentIds.includes(shipment.id);
               const isExpanded = expandedShipmentId === shipment.id;
+              const detailId = `pic-shipment-detail-${shipment.id}`;
 
               return (
-                <article key={shipment.id} className="pic-shipment-queue-drawer__item">
+                <article
+                  key={shipment.id}
+                  className={`pic-shipment-queue-drawer__item${isSelected ? " is-selected" : ""}`}
+                >
                   <div className="pic-shipment-queue-drawer__item-main">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      aria-label={`Pilih shipment ${shipment.code}`}
-                      onChange={() => handleShipmentToggle(shipment.id)}
-                    />
+                    <label className="pic-shipment-queue-drawer__check">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => handleShipmentToggle(shipment.id)}
+                      />
+                      <span className="visually-hidden">Pilih shipment {shipment.code}</span>
+                    </label>
 
                     <div className="pic-shipment-queue-drawer__item-copy">
                       <strong>{shipment.code}</strong>
-                      <span>{shipment.recipient.name}</span>
-                      <small>
-                        <MapPin size={12} aria-hidden="true" />
-                        {shipment.current_location.name} <ArrowRight size={11} aria-hidden="true" />{" "}
-                        {shipment.destination_location.name}
+                      <span>{shipment.sender.name} <ArrowRight size={14}/> {shipment.recipient.name}</span>
+                      <small className="pic-shipment-queue-drawer__route">
+                        <MapPin size={13} aria-hidden="true" />
+                        <span>
+                          {shipment.origin_location?.name ?? shipment.current_location?.name ?? "-"}
+                        </span>
+                        <ArrowRight size={12} aria-hidden="true" />
+                        <span>{shipment.destination_location?.name ?? "-"}</span>
                       </small>
                     </div>
 
@@ -160,23 +174,29 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
                       className="pic-shipment-queue-drawer__expand"
                       aria-label={`${isExpanded ? "Tutup" : "Lihat"} detail shipment ${shipment.code}`}
                       aria-expanded={isExpanded}
+                      aria-controls={detailId}
                       onClick={() => setExpandedShipmentId(isExpanded ? null : shipment.id)}
                     >
                       {isExpanded ? (
-                        <ChevronUp size={15} aria-hidden="true" />
+                        <ChevronUp size={16} aria-hidden="true" />
                       ) : (
-                        <ChevronDown size={15} aria-hidden="true" />
+                        <ChevronDown size={16} aria-hidden="true" />
                       )}
                     </button>
                   </div>
 
                   {isExpanded && (
-                    <div className="pic-shipment-queue-drawer__item-detail">
-                      <span>Pengirim: {shipment.sender.name}</span>
-                      <span>
-                        {shipment.item_count} item ·{" "}
-                        {shipment.category === "document" ? "Dokumen" : "Barang"}
-                      </span>
+                    <div id={detailId} className="pic-shipment-queue-drawer__item-detail">
+                      <strong>Isi ({shipment.item_count} item)</strong>
+                      <ul>
+                        {shipment.items.map((item) => (
+                          <li key={item.id}>
+                            <span>{item.name}</span>
+                            <small>{item.quantity} pcs</small>
+                          </li>
+                        ))}
+                      </ul>
+                      {shipment.notes && <p>Catatan: {shipment.notes}</p>}
                     </div>
                   )}
                 </article>
