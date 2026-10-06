@@ -169,7 +169,7 @@
 }
 
 .shipment-detail-highlight__summary-note {
-  display: -webkit-box;
+  display: block;
   margin: 0;
   padding: 0.625rem 0.75rem;
   overflow: hidden;
@@ -180,6 +180,11 @@
     var(--highlight-location-surface);
   font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+.shipment-detail-highlight__summary-note-text {
+  display: -webkit-box;
+  overflow: hidden;
   overflow-wrap: anywhere;
   text-overflow: ellipsis;
   -webkit-box-orient: vertical;

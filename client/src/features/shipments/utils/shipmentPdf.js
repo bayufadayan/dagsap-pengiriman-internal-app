@@ -102,25 +102,83 @@ export async function previewShipmentPdf({ shipment, items = [] }) {
   }
 
   try {
-    previewWindow.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>Menyiapkan PDF...</title>
-        </head>
-
-        <body
-          style="
-            margin:0;
-            padding:24px;
-            font-family:Arial,sans-serif;
-            color:#17324f;
-          "
-        >
-          Menyiapkan preview PDF...
-        </body>
-      </html>
-    `);
+    const doc = previewWindow.document;
+    doc.documentElement.lang = "id";
+    doc.documentElement.innerHTML = `
+    <head>
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>Menyiapkan PDF...</title>
+      <style>
+        :root {
+          color-scheme: light dark;
+          --bg: #f4f7fa;
+          --text: #17324f;
+          --muted: #4a5d73;
+          --track: #cfd9e4;
+          --accent: #1f6feb;
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            --bg: #0f1b2a;
+            --text: #e8eef5;
+            --muted: #a9b8c9;
+            --track: #2b3d52;
+            --accent: #6cb0ff;
+          }
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+          display: grid;
+          place-items: center;
+          padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+                   max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+          background: var(--bg);
+          color: var(--text);
+          font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+        .loader {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 16px;
+          max-width: 28rem;
+          text-align: center;
+        }
+        .spinner {
+          width: 40px;
+          height: 40px;
+          border: 4px solid var(--track);
+          border-top-color: var(--accent);
+          border-radius: 50%;
+          animation: spin 0.9s linear infinite;
+        }
+        .title {
+          margin: 0;
+          font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.25rem);
+          font-weight: 600;
+        }
+        .hint {
+          margin: 0;
+          font-size: clamp(0.9rem, 0.85rem + 0.25vw, 1rem);
+          line-height: 1.5;
+          color: var(--muted);
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .spinner { animation-duration: 3s; }
+        }
+      </style>
+    </head>
+    <body>
+      <main class="loader" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="title">Menyiapkan preview PDF...</p>
+        <p class="hint">Mohon tunggu, halaman ini akan menampilkan PDF otomatis.</p>
+      </main>
+    </body>
+  `;
 
     const blob = await createShipmentPdfBlob({
       shipment,
@@ -168,25 +226,87 @@ export async function printShipmentPdf({ shipment, items = [] }) {
   }
 
   try {
-    printWindow.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>Menyiapkan Print...</title>
-        </head>
-
-        <body
-          style="
-            margin:0;
-            padding:24px;
-            font-family:Arial,sans-serif;
-            color:#17324f;
-          "
-        >
-          Menyiapkan dokumen untuk print...
-        </body>
-      </html>
-    `);
+    const doc = printWindow.document;
+    doc.documentElement.lang = "id";
+    doc.documentElement.innerHTML = `
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Menyiapkan Print...</title>
+        <style>
+          :root {
+            color-scheme: light dark;
+            --bg: #f4f7fa;
+            --text: #17324f;
+            --muted: #4a5d73;
+            --track: #cfd9e4;
+            --accent: #1f6feb;
+          }
+          @media (prefers-color-scheme: dark) {
+            :root {
+              --bg: #0f1b2a;
+              --text: #e8eef5;
+              --muted: #a9b8c9;
+              --track: #2b3d52;
+              --accent: #6cb0ff;
+            }
+          }
+          * { box-sizing: border-box; }
+          html, body { height: 100%; margin: 0; }
+          body {
+            display: grid;
+            place-items: center;
+            padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+                    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+          }
+          .loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            max-width: 28rem;
+            text-align: center;
+          }
+          .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--track);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+          }
+          .title {
+            margin: 0;
+            font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.25rem);
+            font-weight: 600;
+          }
+          .hint {
+            margin: 0;
+            font-size: clamp(0.9rem, 0.85rem + 0.25vw, 1rem);
+            line-height: 1.5;
+            color: var(--muted);
+          }
+          @keyframes spin { to { transform: rotate(360deg); } }
+          @media (prefers-reduced-motion: reduce) {
+            .spinner { animation-duration: 3s; }
+          }
+          @media print {
+            body { background: #fff; color: #000; }
+            .spinner { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <main class="loader" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="title">Menyiapkan dokumen untuk print...</p>
+          <p class="hint">Mohon tunggu, dialog print akan muncul otomatis.</p>
+        </main>
+      </body>
+    `;
 
     const blob = await createShipmentPdfBlob({
       shipment,

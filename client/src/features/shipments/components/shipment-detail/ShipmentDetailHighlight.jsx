@@ -127,11 +127,15 @@ export default function ShipmentDetailHighlight({ shipment, isSender = false }) 
               href="#shipment-note"
               title="Lihat catatan lengkap"
             >
-              <strong>Catatan:</strong> {shipmentNote}
+              <span className="shipment-detail-highlight__summary-note-text">
+                <strong>Catatan:</strong> {shipmentNote}
+              </span>
             </a>
           ) : (
             <p className="shipment-detail-highlight__summary-note">
-              <strong>Catatan:</strong> Tidak ada catatan.
+              <span className="shipment-detail-highlight__summary-note-text">
+                <strong>Catatan:</strong> Tidak ada catatan.
+              </span>
             </p>
           )}
         </div>
