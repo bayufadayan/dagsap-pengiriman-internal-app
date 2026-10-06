@@ -31,25 +31,32 @@
   white-space: nowrap;
 }
 
-.pic-box-card__ribbon--open {
+.pic-box-card__ribbon.pic-box-card__ribbon--open,
+.pic-box-card__destination.pic-box-card__destination--open {
   color: #17613d;
   background: #e4f4ea;
 }
 
-.pic-box-card__ribbon--locked,
-.pic-box-card__ribbon--assigned {
+.pic-box-card__ribbon.pic-box-card__ribbon--locked,
+.pic-box-card__ribbon.pic-box-card__ribbon--assigned,
+.pic-box-card__destination.pic-box-card__destination--locked,
+.pic-box-card__destination.pic-box-card__destination--assigned {
   color: #765014;
   background: #fff1cf;
 }
 
-.pic-box-card__ribbon--picked_up,
-.pic-box-card__ribbon--on_the_way {
+.pic-box-card__ribbon.pic-box-card__ribbon--picked_up,
+.pic-box-card__ribbon.pic-box-card__ribbon--on_the_way,
+.pic-box-card__destination.pic-box-card__destination--picked_up,
+.pic-box-card__destination.pic-box-card__destination--on_the_way {
   color: #fff;
   background: #2162bb;
 }
 
-.pic-box-card__ribbon--arrived,
-.pic-box-card__ribbon--completed {
+.pic-box-card__ribbon.pic-box-card__ribbon--arrived,
+.pic-box-card__ribbon.pic-box-card__ribbon--completed,
+.pic-box-card__destination.pic-box-card__destination--arrived,
+.pic-box-card__destination.pic-box-card__destination--completed {
   color: #fff;
   background: #18794e;
 }
@@ -79,22 +86,23 @@
   display: block;
   max-width: 100%;
   overflow: hidden;
-  color: #175ca9;
+  color: #909aa7;
   font-size: 0.8125rem;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: 0.015em;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: monospace;
 }
 
 .pic-box-card h3 {
   max-width: 100%;
-  margin: 0.25rem 0 0;
+  margin: 0 0 1px 0;
   overflow: hidden;
   color: #17324f;
   font-family: "Figtree", "Segoe UI", sans-serif;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -102,22 +110,32 @@
 }
 
 .pic-box-card__destination {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.25rem;
-  max-width: 100%;
-  margin-top: 0.55rem;
-  padding: 0.2rem 0.5rem;
+  width: calc(100% + 2rem);
+  max-width: none;
+  min-height: 2rem;
+  margin: 0.65rem -1rem 0;
+  padding: 0.35rem 0.75rem;
   overflow: hidden;
-  border: 1px solid #bfd5e8;
-  border-radius: 999px;
-  color: #175ca9;
-  background: #f4f8fc;
+  border-top: 1px solid #bfd5e8;
+  border-bottom: 1px solid #bfd5e8;
+  background: #000000;
+  color: #f4f8fc;
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pic-box-card__destination span {
+  display: flex;
+  gap: 1px;
+  justify-content: center;
+  align-items: center;
 }
 
 .pic-box-card__content p {
@@ -219,6 +237,11 @@
 @media (max-width: 48rem) {
   .pic-box-card__content {
     padding-inline: 0.875rem;
+  }
+
+  .pic-box-card__destination {
+    width: calc(100% + 1.75rem);
+    margin-inline: -0.875rem;
   }
 
   .pic-box-card__actions button {

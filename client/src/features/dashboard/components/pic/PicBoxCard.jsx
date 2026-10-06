@@ -1,8 +1,8 @@
 import "./PicBoxCard.css";
 
 import {
+  AtSign,
   Box,
-  MapPin,
   MoreHorizontal,
   PackageCheck,
   PackagePlus,
@@ -39,12 +39,15 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
           <Box size={30} />
         </span>
 
-        <strong className="pic-box-card__code">{displayBox.code}</strong>
         <h3>{displayBox.name || "Box belum diberi nama"}</h3>
+        <span className="pic-box-card__code">{displayBox.code}</span>
 
-        <span className="pic-box-card__destination">
-          <MapPin size={12} aria-hidden="true" />
-          Tujuan: {destination?.code ?? destination?.name ?? "-"}
+        <span className={`pic-box-card__destination pic-box-card__destination--${statusName}`}>
+          Tujuan:{" "}
+          <span>
+            <AtSign size={12} aria-hidden="true"  />
+            {destination?.code ?? destination?.name ?? "-"}
+          </span>
         </span>
 
         <p>
