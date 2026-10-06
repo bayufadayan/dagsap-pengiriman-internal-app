@@ -1,14 +1,6 @@
 import "./SearchShipmentModal.css";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleAlert,
-  Inbox,
-  Package,
-  PackageSearch,
-  SearchX,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, PackageSearch, SearchX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
@@ -17,20 +9,9 @@ import { getIncomingShipments, getMyShipments } from "@/features/shipments/api/s
 
 import SearchShipmentForm from "./SearchShipmentForm";
 import SearchShipmentLoadingSkeleton from "./SearchShipmentLoadingSkeleton";
+import SearchShipmentTabs from "./SearchShipmentTabs";
 
 const PAGE_LIMIT = 10;
-const SHIPMENT_TABS = [
-  {
-    id: "mine",
-    label: "Kiriman Saya",
-    icon: Package,
-  },
-  {
-    id: "incoming",
-    label: "Kiriman Masuk",
-    icon: Inbox,
-  },
-];
 
 function createInitialPagination() {
   return {
@@ -163,28 +144,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
       </Modal.Header>
 
       <Modal.Body>
-        <div className="search-shipment-modal__tabs" role="tablist" aria-label="Jenis kiriman">
-          {SHIPMENT_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-
-            return (
-              <button
-                key={tab.id}
-                id={`search-shipment-tab-${tab.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-controls="search-shipment-tabpanel"
-                className={isActive ? "search-shipment-modal__tab--active" : undefined}
-                onClick={() => handleTabChange(tab.id)}
-              >
-                <Icon size={17} aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SearchShipmentTabs activeTab={activeTab} onChange={handleTabChange} />
 
         <div
           id="search-shipment-tabpanel"
@@ -195,136 +155,141 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
           <SearchShipmentForm
             initialQuery={initialQuery}
             placeholder={
-              isIncoming
-                ? "Cari kode shipment atau pengirim"
-                : "Cari kode shipment atau penerima"
+              isIncoming ? "Cari kode shipment atau pengirim" : "Cari kode shipment atau penerima"
             }
             onSearch={handleSearch}
             isLoading={isLoading}
             inputRef={searchInputRef}
           />
 
-        {!submittedQuery && !isLoading && (
-          <div className="search-shipment-modal__state" role="status">
-            <PackageSearch size={23} aria-hidden="true" />
+          {!submittedQuery && !isLoading && (
+            <div className="search-shipment-modal__state" role="status">
+              <PackageSearch size={23} aria-hidden="true" />
 
-            <div>
-              <strong>Cari {activeTabLabel.toLowerCase()}</strong>
-              <span>
-                {isIncoming
-                  ? "Masukkan kode shipment atau nama pengirim yang mengirim kepada Anda."
-                  : "Masukkan kode shipment atau nama penerima kiriman Anda."}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {isLoading && <SearchShipmentLoadingSkeleton />}
-
-        {!isLoading && errorMessage && (
-          <div
-            className="search-shipment-modal__state search-shipment-modal__state--error"
-            role="alert"
-          >
-            <CircleAlert size={23} aria-hidden="true" />
-
-            <div>
-              <strong>Pencarian gagal</strong>
-              <span>{errorMessage}</span>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !errorMessage && submittedQuery && results.length === 0 && (
-          <div className="search-shipment-modal__state" role="status">
-            <SearchX size={23} aria-hidden="true" />
-
-            <div>
-              <strong>{activeTabLabel} tidak ditemukan</strong>
-              <span>
-                Tidak ada {activeTabLabel.toLowerCase()} yang cocok dengan
-                &ldquo;{submittedQuery}&rdquo;.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {!isLoading && !errorMessage && results.length > 0 && (
-          <section
-            className="search-shipment-modal__results"
-            aria-labelledby="search-shipment-results-title"
-          >
-            <div className="search-shipment-modal__result-heading">
               <div>
-                <h3 id="search-shipment-results-title">Hasil {activeTabLabel}</h3>
+                <strong>Cari {activeTabLabel.toLowerCase()}</strong>
+                <span>
+                  {isIncoming
+                    ? "Masukkan kode shipment atau nama pengirim yang mengirim kepada Anda."
+                    : "Masukkan kode shipment atau nama penerima kiriman Anda."}
+                </span>
+              </div>
+            </div>
+          )}
 
-                <p>
-                  Menampilkan hasil untuk <strong>&ldquo;{submittedQuery}&rdquo;</strong>
-                </p>
+          {isLoading && <SearchShipmentLoadingSkeleton />}
+
+          {!isLoading && errorMessage && (
+            <div
+              className="search-shipment-modal__state search-shipment-modal__state--feedback search-shipment-modal__state--error"
+              role="alert"
+            >
+              <CircleAlert size={23} aria-hidden="true" />
+
+              <div>
+                <strong>Pencarian gagal</strong>
+                <span>{errorMessage}</span>
+              </div>
+            </div>
+          )}
+
+          {!isLoading && !errorMessage && submittedQuery && results.length === 0 && (
+            <div
+              className="search-shipment-modal__state search-shipment-modal__state--feedback"
+              role="status"
+            >
+              <SearchX size={28} aria-hidden="true" />
+
+              <div>
+                <strong>
+                  Kata kunci &ldquo;{submittedQuery}&rdquo; tidak ditemukan.
+                </strong>
+                <span>
+                  Tidak ada {activeTabLabel.toLowerCase()} yang cocok dengan &ldquo;{submittedQuery}
+                  &rdquo;.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {!isLoading && !errorMessage && results.length > 0 && (
+            <section
+              className="search-shipment-modal__results"
+              aria-labelledby="search-shipment-results-title"
+            >
+              <div className="search-shipment-modal__result-heading">
+                <div>
+                  <h3 id="search-shipment-results-title">Hasil {activeTabLabel}</h3>
+
+                  <p>
+                    Menampilkan hasil untuk <strong>&ldquo;{submittedQuery}&rdquo;</strong>
+                  </p>
+                </div>
+
+                <span>{pagination.totalData} kiriman</span>
               </div>
 
-              <span>{pagination.totalData} kiriman</span>
-            </div>
+              <div className="search-shipment-modal__list">
+                {results.map((shipment) => (
+                  <div className="search-shipment-modal__result-item" key={shipment.id}>
+                    <MyShipmentCard
+                      shipment={shipment}
+                      direction={isIncoming ? "incoming" : "outgoing"}
+                    />
+                  </div>
+                ))}
+              </div>
 
-            <div className="search-shipment-modal__list">
-              {results.map((shipment) => (
-                <div className="search-shipment-modal__result-item" key={shipment.id}>
-                  <MyShipmentCard
-                    shipment={shipment}
-                    direction={isIncoming ? "incoming" : "outgoing"}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {pagination.totalPage > 1 && (
-              <nav
-                className="search-shipment-modal__pagination"
-                aria-label="Halaman hasil pencarian"
-              >
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(pagination.page - 1)}
-                  disabled={isLoading || pagination.page === 1}
-                  aria-label="Halaman sebelumnya"
+              {pagination.totalPage > 1 && (
+                <nav
+                  className="search-shipment-modal__pagination"
+                  aria-label="Halaman hasil pencarian"
                 >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(pagination.page - 1)}
+                    disabled={isLoading || pagination.page === 1}
+                    aria-label="Halaman sebelumnya"
+                  >
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
 
-                <div className="search-shipment-modal__pages">
-                  {Array.from(
-                    {
-                      length: pagination.totalPage,
-                    },
-                    (_, index) => index + 1,
-                  ).map((page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => handlePageChange(page)}
-                      className={
-                        page === pagination.page ? "search-shipment-modal__page--active" : undefined
-                      }
-                      aria-current={page === pagination.page ? "page" : undefined}
-                      aria-label={`Halaman ${page}`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-                </div>
+                  <div className="search-shipment-modal__pages">
+                    {Array.from(
+                      {
+                        length: pagination.totalPage,
+                      },
+                      (_, index) => index + 1,
+                    ).map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => handlePageChange(page)}
+                        className={
+                          page === pagination.page
+                            ? "search-shipment-modal__page--active"
+                            : undefined
+                        }
+                        aria-current={page === pagination.page ? "page" : undefined}
+                        aria-label={`Halaman ${page}`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => handlePageChange(pagination.page + 1)}
-                  disabled={isLoading || pagination.page === pagination.totalPage}
-                  aria-label="Halaman berikutnya"
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </nav>
-            )}
-          </section>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(pagination.page + 1)}
+                    disabled={isLoading || pagination.page === pagination.totalPage}
+                    aria-label="Halaman berikutnya"
+                  >
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                </nav>
+              )}
+            </section>
+          )}
         </div>
       </Modal.Body>
 

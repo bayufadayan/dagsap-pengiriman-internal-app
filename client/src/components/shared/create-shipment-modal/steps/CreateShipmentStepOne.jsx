@@ -1,3 +1,5 @@
+import "./CreateShipmentStepOne.css";
+
 import { ArrowRight, FileText, Package } from "lucide-react";
 
 import ShipmentCategoryCard from "../ShipmentCategoryCard";

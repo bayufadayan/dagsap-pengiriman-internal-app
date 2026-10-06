@@ -1,3 +1,5 @@
+import "./ShipmentSummary.css";
+
 import { FileText, Package, UserRound } from "lucide-react";
 
 export default function ShipmentSummary({

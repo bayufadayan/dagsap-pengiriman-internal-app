@@ -284,11 +284,13 @@
   border-color: #9fb3c6 !important;
   border-radius: 0.5rem !important;
   background: #fff !important;
+  cursor: pointer;
 }
 
 .create-shipment-modal__search-select .my-search-select__control--is-focused {
   border-color: #1d5f98 !important;
   box-shadow: 0 0 0 2px rgb(29 95 152 / 14%) !important;
+  cursor: text;
 }
 
 .create-shipment-modal__search-select .my-search-select__control--is-disabled {
@@ -302,9 +304,7 @@
   color: #1d5f98;
 }
 
-.create-shipment-modal__search-select
-  .my-search-select__control--is-disabled
-  .create-shipment-modal__search-select-icon {
+.create-shipment-modal__search-select .my-search-select__control--is-disabled .create-shipment-modal__search-select-icon {
   color: #75899b;
 }
 
@@ -387,12 +387,8 @@
   white-space: nowrap;
 }
 
-.create-shipment-modal__search-select
-  .my-search-select__option--is-disabled
-  .create-shipment-modal__search-option-heading strong,
-.create-shipment-modal__search-select
-  .my-search-select__option--is-disabled
-  .create-shipment-modal__search-option small {
+.create-shipment-modal__search-select .my-search-select__option--is-disabled .create-shipment-modal__search-option-heading strong,
+.create-shipment-modal__search-select .my-search-select__option--is-disabled .create-shipment-modal__search-option small {
   color: #75899b;
 }
 

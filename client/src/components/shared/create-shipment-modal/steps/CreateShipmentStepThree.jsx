@@ -1,3 +1,5 @@
+import "./CreateShipmentStepThree.css";
+
 import { ArrowLeft, Check, Edit3, FileText, Package, Plus, Trash2 } from "lucide-react";
 
 import ShipmentItemEditor from "../ShipmentItemEditor";

@@ -1,3 +1,5 @@
+import "./ShipmentItemEditor.css";
+
 import { FileImage, Upload, X } from "lucide-react";
 import { useState } from "react";
 

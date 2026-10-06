@@ -44,59 +44,6 @@
   opacity: 0.75;
 }
 
-.search-shipment-modal__tabs {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #cbdbe9;
-}
-
-.search-shipment-modal__tabs button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.1rem 0.65rem;
-  border: 0;
-  color: #52657b;
-  background: transparent;
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.search-shipment-modal__tabs button::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: transparent;
-  content: "";
-}
-
-.search-shipment-modal__tabs button:hover {
-  color: #17324f;
-}
-
-.search-shipment-modal__tabs .search-shipment-modal__tab--active {
-  color: #175ca9;
-}
-
-.search-shipment-modal__tabs .search-shipment-modal__tab--active::after {
-  background: #175ca9;
-}
-
-.search-shipment-modal__tabs button:focus-visible {
-  border-radius: 0.25rem;
-  outline: 3px solid #1d5f98;
-  outline-offset: 2px;
-}
-
 .search-shipment-modal__state {
   display: flex;
   align-items: flex-start;
@@ -130,6 +77,18 @@
 .search-shipment-modal__state span {
   font-size: 0.8125rem;
   line-height: 1.5;
+}
+
+.search-shipment-modal__state--feedback {
+  align-items: center;
+  justify-content: center;
+  min-height: 10rem;
+  padding: 1.5rem;
+}
+
+.search-shipment-modal__state--feedback>div {
+  gap: 0.3rem;
+  max-width: 31rem;
 }
 
 .search-shipment-modal__results {
@@ -276,13 +235,9 @@
 }
 
 @media (max-width: 36rem) {
-  .search-shipment-modal__tabs {
-    gap: 0;
-  }
-
-  .search-shipment-modal__tabs button {
-    flex: 1;
-    min-width: 0;
+  .search-shipment-modal__state--feedback {
+    min-height: 8.5rem;
+    padding: 1.25rem;
   }
 
   .search-shipment-modal__result-heading {

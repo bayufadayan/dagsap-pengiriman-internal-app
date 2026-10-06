@@ -1,3 +1,5 @@
+import "./ShipmentRoutePicker.css";
+
 import { ArrowRight, Pencil, X } from "lucide-react";
 
 import ShipmentLocationSelect from "./ShipmentLocationSelect";
@@ -14,7 +16,7 @@ export default function ShipmentRoutePicker({
     <div className="create-shipment-modal__route">
       <div className="create-shipment-modal__route-rail" aria-hidden="true">
         <span className="create-shipment-modal__route-origin">
-          <ArrowRight size={13} />
+          <ArrowRight size={18} strokeWidth={2.5}/>
         </span>
 
         <i />

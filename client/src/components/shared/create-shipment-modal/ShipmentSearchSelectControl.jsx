@@ -1,3 +1,5 @@
+import "./ShipmentSearchSelectControl.css";
+
 import { Search } from "lucide-react";
 import { components } from "react-select";
 

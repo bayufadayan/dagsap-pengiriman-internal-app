@@ -1,3 +1,5 @@
+import "./ShipmentSearchField.css";
+
 import { Search } from "lucide-react";
 
 export default function ShipmentSearchField({ value, onChange, placeholder, prefix }) {

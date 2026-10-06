@@ -1,3 +1,5 @@
+import "./CreateShipmentStepTwo.css";
+
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import ShipmentSummary from "../ShipmentSummary";
