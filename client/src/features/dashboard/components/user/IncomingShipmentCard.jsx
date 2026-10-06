@@ -4,10 +4,10 @@ import { Eye, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+import ShipmentConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentConfirmModal";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
-import ShipmentConfirmModal from "../../shipments/components/shipment-detail/ShipmentConfirmModal";
-import { getStatusDetails } from "../helper/userDashboardHelper";
+import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
 import ShipmentItemsPreview from "./ShipmentItemsPreview";
 

@@ -7,7 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import MyButton from "@/components/ui/MyButton";
-import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
+import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
 
 import { getIncomingShipments, getMyShipments } from "../api/shipmentApi";
 import ShipmentListState from "../components/shipment/ShipmentListState";

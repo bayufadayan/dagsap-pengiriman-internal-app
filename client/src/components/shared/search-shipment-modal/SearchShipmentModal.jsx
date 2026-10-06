@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CircleAlert, PackageSearch, SearchX } from "
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
+import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
 import { getIncomingShipments, getMyShipments } from "@/features/shipments/api/shipmentApi";
 
 import SearchShipmentForm from "./SearchShipmentForm";
@@ -201,9 +201,7 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
               <SearchX size={28} aria-hidden="true" />
 
               <div>
-                <strong>
-                  Kata kunci &ldquo;{submittedQuery}&rdquo; tidak ditemukan.
-                </strong>
+                <strong>Kata kunci &ldquo;{submittedQuery}&rdquo; tidak ditemukan.</strong>
                 <span>
                   Tidak ada {activeTabLabel.toLowerCase()} yang cocok dengan &ldquo;{submittedQuery}
                   &rdquo;.

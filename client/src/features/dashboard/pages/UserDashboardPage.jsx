@@ -22,11 +22,11 @@ import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModa
 import MyButton from "@/components/ui/MyButton";
 import MySearchField from "@/components/ui/MySearchField";
 import MyStatsCard from "@/components/ui/MyStatsCard";
-import DashboardLoadingSkeleton from "@/features/dashboard/components/DashboardLoadingSkeleton";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
-import IncomingShipmentCard from "@/features/dashboard/components/IncomingShipmentCard";
-import MyShipmentCard from "@/features/dashboard/components/MyShipmentCard";
-import TrackingShipmentPanel from "@/features/dashboard/components/TrackingShipmentPanel";
+import DashboardLoadingSkeleton from "@/features/dashboard/components/user/DashboardLoadingSkeleton";
+import IncomingShipmentCard from "@/features/dashboard/components/user/IncomingShipmentCard";
+import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
+import TrackingShipmentPanel from "@/features/dashboard/components/user/TrackingShipmentPanel";
 import { confirmShipmentReceipt } from "@/features/shipments/api/shipmentApi";
 
 import { getUserDashboard } from "../api/dashboardApi";
@@ -325,7 +325,7 @@ export default function UserDashboardPage() {
                         className="user-dashboard__incoming-view-all"
                         to="/shipments?tab=incoming"
                       >
-                        Lihat semua <ArrowRight size={14}/>
+                        Lihat semua <ArrowRight size={14} />
                       </Link>
                     </div>
                   </div>

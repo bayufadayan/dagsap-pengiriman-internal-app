@@ -1,0 +1,261 @@
+.pic-driver-monitor {
+  min-width: 0;
+}
+
+/* =========================
+   Summary
+   ========================= */
+
+.pic-driver-monitor__summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  margin-bottom: 0.75rem;
+}
+
+.pic-driver-monitor__summary>div {
+  min-width: 0;
+  padding: 0.7rem;
+
+  border: 1px solid #dbe5ee;
+  border-radius: 0.55rem;
+
+  background: #f8fafc;
+}
+
+.pic-driver-monitor__summary strong,
+.pic-driver-monitor__summary span {
+  display: block;
+}
+
+.pic-driver-monitor__summary strong {
+  color: #17324f;
+
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pic-driver-monitor__summary span {
+  margin-top: 0.15rem;
+
+  color: #607386;
+
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+/* =========================
+   Driver List
+   ========================= */
+
+.pic-driver-monitor__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pic-driver-monitor__item {
+  min-width: 0;
+  padding: 0.75rem;
+
+  border: 1px solid #dbe5ee;
+  border-radius: 0.6rem;
+
+  background: #fff;
+}
+
+/* =========================
+   Driver Identity
+   ========================= */
+
+.pic-driver-monitor__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  min-width: 0;
+}
+
+.pic-driver-monitor__identity>div {
+  min-width: 0;
+}
+
+.pic-driver-monitor__identity strong,
+.pic-driver-monitor__identity span {
+  display: block;
+}
+
+.pic-driver-monitor__identity strong {
+  overflow: hidden;
+
+  color: #17324f;
+
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-driver-monitor__identity span {
+  margin-top: 0.05rem;
+
+  overflow: hidden;
+
+  color: #607386;
+
+  font-size: 0.68rem;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-driver-monitor__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: none;
+
+  width: 2rem;
+  height: 2rem;
+
+  border-radius: 50%;
+
+  color: #175ca9;
+  background: #eaf2fb;
+
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* =========================
+   Driver Status
+   ========================= */
+
+.pic-driver-monitor__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  margin-top: 0.55rem;
+
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.pic-driver-monitor__status svg {
+  flex: none;
+}
+
+.pic-driver-monitor__status--available {
+  color: #177044;
+}
+
+.pic-driver-monitor__status--busy {
+  color: #9a5b15;
+}
+
+/* =========================
+   Active Trip
+   ========================= */
+
+.pic-driver-monitor__trip {
+  margin-top: 0.55rem;
+  padding: 0.55rem;
+
+  border: 1px solid #e2eaf1;
+  border-radius: 0.45rem;
+
+  background: #f6f9fc;
+}
+
+.pic-driver-monitor__trip>div,
+.pic-driver-monitor__trip>span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  min-width: 0;
+}
+
+.pic-driver-monitor__trip svg {
+  flex: none;
+}
+
+.pic-driver-monitor__trip strong {
+  overflow: hidden;
+
+  color: #17324f;
+
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-driver-monitor__trip span {
+  margin-top: 0.25rem;
+
+  overflow: hidden;
+
+  color: #607386;
+
+  font-size: 0.68rem;
+
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================
+   Available State
+   ========================= */
+
+.pic-driver-monitor__available {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  margin-top: 0.55rem;
+  padding: 0.5rem;
+
+  border-radius: 0.45rem;
+
+  color: #607386;
+  background: #f8fafc;
+
+  font-size: 0.68rem;
+}
+
+.pic-driver-monitor__available svg {
+  flex: none;
+
+  color: #177044;
+}
+
+/* =========================
+   Responsive
+   ========================= */
+
+@media (max-width: 68rem) {
+  .pic-driver-monitor__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 48rem) {
+  .pic-driver-monitor__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 22rem) {
+  .pic-driver-monitor__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -14,7 +14,7 @@ import { Link } from "react-router-dom";
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
-import { getStatusDetails } from "../helper/userDashboardHelper";
+import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
 import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
