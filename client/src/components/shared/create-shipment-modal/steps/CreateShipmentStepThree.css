@@ -114,6 +114,35 @@
   background: #fff;
 }
 
+.create-shipment-modal__items-add-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed #9bbbd5;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #f7fafc;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.create-shipment-modal__items-add-more:hover {
+  border-color: #1d5f98;
+  background: #eef6fc;
+}
+
+.create-shipment-modal__items-add-more:focus-visible {
+  outline: 2px solid rgba(29, 95, 152, 0.22);
+  outline-offset: 2px;
+}
+
 .create-shipment-modal__submit-error {
   margin-top: 1rem;
   padding: 0.75rem;

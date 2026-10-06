@@ -76,6 +76,7 @@ export default function ShipmentItemEditor({ item, shipmentCategory, onSave, onC
           <label>
             <span>Nama {isDocument ? "Dokumen" : "Barang"}</span>
             <input
+              autoFocus
               type="text"
               value={name}
               placeholder="Masukkan nama item"

@@ -61,6 +61,31 @@
   font-size: 0.6875rem;
 }
 
+.create-shipment-modal__recipient-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.create-shipment-modal__recipient-field:not(:has(.create-shipment-modal__recipient-salutation)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.create-shipment-modal__recipient-salutation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #cbd8e4;
+  border-radius: 0.5rem;
+  color: #17324f;
+  background: #f1f5f8;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
 .create-shipment-modal__alias {
   display: flex;
   align-items: center;
@@ -73,6 +98,7 @@
 .create-shipment-modal__alias:focus-within {
   border-color: #1d5f98;
   outline: 2px solid rgba(29, 95, 152, 0.12);
+  outline-offset: 1px;
 }
 
 .create-shipment-modal__alias strong {
@@ -93,4 +119,8 @@
   outline: 0;
   font: inherit;
   font-size: 0.875rem;
+}
+
+.create-shipment-modal label.create-shipment-modal__field:has(.create-shipment-modal__alias input:focus-visible) {
+  outline: 0;
 }

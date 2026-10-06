@@ -61,11 +61,19 @@ export default function CreateShipmentStepTwo({ form }) {
       <section className="create-shipment-modal__section">
         <h3>Pilih Penerima</h3>
 
-        <ShipmentUserSelect
-          value={form.recipient}
-          locationId={form.destination?.id}
-          onChange={form.setRecipient}
-        />
+        <div className="create-shipment-modal__recipient-field">
+          {form.recipientPrefix && (
+            <span className="create-shipment-modal__recipient-salutation">
+              {form.recipientPrefix}
+            </span>
+          )}
+
+          <ShipmentUserSelect
+            value={form.recipient}
+            locationId={form.destination?.id}
+            onChange={form.setRecipient}
+          />
+        </div>
 
         <p className="create-shipment-modal__hint">
           Penerima ditampilkan berdasarkan lokasi tujuan yang dipilih.

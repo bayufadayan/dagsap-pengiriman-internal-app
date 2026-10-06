@@ -83,6 +83,17 @@ export default function CreateShipmentStepThree({
           ))}
         </div>
 
+        {form.items.length >= 2 && !form.editingItem && (
+          <button
+            type="button"
+            className="create-shipment-modal__items-add-more"
+            onClick={form.openAddItem}
+          >
+            <Plus size={15} aria-hidden="true" />
+            Tambah {form.isDocument ? "Dokumen" : "Barang"}
+          </button>
+        )}
+
         {form.editingItem && (
           <ShipmentItemEditor
             key={form.editingItem.id}

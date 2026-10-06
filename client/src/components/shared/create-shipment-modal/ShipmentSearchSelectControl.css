@@ -10,7 +10,6 @@
   border-color: #9fb3c6 !important;
   border-radius: 0.5rem !important;
   background: #fff !important;
-  cursor: pointer;
 }
 
 .create-shipment-modal__search-select .my-search-select__control--is-focused {
@@ -87,6 +86,7 @@
   overflow: hidden;
   padding: 0.65rem 0.75rem;
   border-radius: 0.375rem;
+  cursor: pointer !important;
 }
 
 .create-shipment-modal__search-select .my-search-select__option--is-disabled {
@@ -115,7 +115,6 @@
   font-size: 0.75rem;
   font-weight: 800;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

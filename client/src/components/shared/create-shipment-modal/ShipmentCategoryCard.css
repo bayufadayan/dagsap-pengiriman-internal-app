@@ -25,6 +25,11 @@
   opacity: 0;
 }
 
+.create-shipment-modal__category--selected .create-shipment-modal__category-icon {
+  background: #1d5f98;
+  color: #e9f2f9;
+}
+
 .create-shipment-modal__category-icon {
   display: grid;
   place-items: center;

@@ -115,6 +115,16 @@
   font-size: 0.8125rem;
 }
 
+.create-shipment-modal__item-fields label:has(:is(input, textarea):focus-visible) {
+  outline: 0;
+}
+
+.create-shipment-modal__item-fields :is(input, textarea):focus-visible {
+  border-color: #1d5f98;
+  outline: 2px solid rgba(29, 95, 152, 0.12);
+  outline-offset: 1px;
+}
+
 .create-shipment-modal__item-editor-actions {
   display: flex;
   justify-content: flex-end;

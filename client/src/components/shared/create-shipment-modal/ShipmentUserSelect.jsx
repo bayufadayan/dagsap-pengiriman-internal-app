@@ -83,7 +83,7 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
   const selectedOption = value
     ? {
         value: value.id,
-        label: value.employee_id ? `${value.name} (${value.employee_id})` : value.name,
+        label: value.name,
         user: value,
       }
     : null;
