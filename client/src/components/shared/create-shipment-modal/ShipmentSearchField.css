@@ -1,0 +1,36 @@
+.create-shipment-modal__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #cbd8e4;
+  border-radius: 0.5rem;
+  color: #52657b;
+  background: #fff;
+}
+
+.create-shipment-modal__search:focus-within {
+  border-color: #1d5f98;
+  outline: 2px solid rgba(29, 95, 152, 0.12);
+  outline-offset: 1px;
+}
+
+.create-shipment-modal__search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #17324f;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.create-shipment-modal__search-prefix {
+  flex: none;
+  color: #17324f;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}

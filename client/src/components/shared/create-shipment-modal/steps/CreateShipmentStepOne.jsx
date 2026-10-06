@@ -5,7 +5,7 @@ import { ArrowRight, FileText, Package } from "lucide-react";
 import ShipmentCategoryCard from "../ShipmentCategoryCard";
 import ShipmentRoutePicker from "../ShipmentRoutePicker";
 
-export default function CreateShipmentStepOne({ form, onCancel }) {
+export default function CreateShipmentStepOne({ form, onCancel }) { 
   return (
     <>
       <div className="create-shipment-modal__intro">
