@@ -1,3 +1,5 @@
+import { Op } from 'sequelize';
+
 import db from '#database/models/index';
 import { TRIP_STATUS } from '#shared/constants/enum.constants';
 const { DriverTrip } = db;
@@ -100,5 +102,57 @@ export const findCompletedIncomingByLocationId = ({ locationId, operationalDate 
       },
     ],
     order: [['completed_at', 'DESC']],
+  });
+};
+
+export const findActiveTripsByDriverIds = (driverIds) => {
+  if (driverIds.length === 0) {
+    return [];
+  }
+
+  return DriverTrip.findAll({
+    where: {
+      driver_id: {
+        [Op.in]: driverIds,
+      },
+
+      status: {
+        [Op.in]: [TRIP_STATUS.ASSIGNED, TRIP_STATUS.DEPARTED],
+      },
+    },
+
+    attributes: [
+      'id',
+      'code',
+      'driver_id',
+      'status',
+      'departed_at',
+      'arrived_at',
+      'completed_at',
+      'created_at',
+    ],
+
+    include: [
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'box_date', 'status'],
+        required: true,
+      },
+
+      {
+        association: 'fromLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+
+      {
+        association: 'toLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+    ],
+
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
   });
 };

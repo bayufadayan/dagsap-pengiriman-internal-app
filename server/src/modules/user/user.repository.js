@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
+import { ROLE } from '#shared/constants/enum.constants';
 
 const { User } = db;
 
@@ -337,7 +338,16 @@ export const findAllByIds = (ids) => {
 
 export const findProfileById = (id) => {
   return User.findByPk(id, {
-    attributes: ['id', 'name', 'email', 'employee_id', 'phone', 'position', 'role', 'navigation_mode'],
+    attributes: [
+      'id',
+      'name',
+      'email',
+      'employee_id',
+      'phone',
+      'position',
+      'role',
+      'navigation_mode',
+    ],
     include: [
       {
         association: 'defaultLocation',
@@ -348,5 +358,35 @@ export const findProfileById = (id) => {
         attributes: ['role'],
       },
     ],
+  });
+};
+
+export const findActiveDriversByLocationId = (locationId) => {
+  return User.findAll({
+    where: {
+      default_location_id: locationId,
+      is_active: true,
+
+      [Op.or]: [
+        {
+          role: ROLE.DRIVER,
+        },
+        {
+          '$userRoles.role$': ROLE.DRIVER,
+        },
+      ],
+    },
+
+    attributes: ['id', 'name', 'phone', 'position', 'role'],
+
+    include: [
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+        required: false,
+      },
+    ],
+
+    order: [['name', 'ASC']],
   });
 };
