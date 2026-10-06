@@ -27,6 +27,6 @@ export const corsOptions = {
     return callback(new Error(`CORS blocked for origin: ${origin}`));
   },
 
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   credentials: true,
 };
