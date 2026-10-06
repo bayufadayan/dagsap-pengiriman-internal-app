@@ -4,11 +4,34 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #cbdbe9;
   border-radius: 0.625rem;
   color: #17324f;
   background: #fff;
+}
+
+.pic-box-card__open-area {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pic-box-card__open-area:hover {
+  background: #fbfdff;
+}
+
+.pic-box-card__open-area:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: -3px;
 }
 
 .pic-box-card__ribbon {
@@ -96,7 +119,8 @@
   font-family: monospace;
 }
 
-.pic-box-card h3 {
+.pic-box-card__name {
+  display: block;
   max-width: 100%;
   margin: 0 0 1px 0;
   overflow: hidden;
@@ -138,7 +162,8 @@
   align-items: center;
 }
 
-.pic-box-card__content p {
+.pic-box-card__shipment-count {
+  display: block;
   width: 100%;
   margin: 0.75rem 0 0;
   padding-top: 0.65rem;
@@ -148,7 +173,7 @@
   line-height: 1.4;
 }
 
-.pic-box-card__content p strong {
+.pic-box-card__shipment-count strong {
   color: #17324f;
 }
 
@@ -205,11 +230,6 @@
   opacity: 1;
 }
 
-.pic-box-card__actions .pic-box-card__more {
-  width: 2.5rem;
-  padding: 0;
-}
-
 .pic-box-card__driver {
   display: flex;
   align-items: center;
@@ -246,5 +266,9 @@
 
   .pic-box-card__actions button {
     min-height: 2.75rem;
+  }
+
+  .pic-box-card__actions > div {
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
   }
 }

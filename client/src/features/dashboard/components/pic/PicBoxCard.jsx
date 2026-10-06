@@ -3,13 +3,14 @@ import "./PicBoxCard.css";
 import {
   AtSign,
   Box,
-  MoreHorizontal,
   PackageCheck,
   PackagePlus,
   Truck,
 } from "lucide-react";
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
+
+import PicBoxMoreMenu from "./PicBoxMoreMenu";
 
 export default function PicBoxCard({ box, onClick, incoming = false }) {
   const status = incoming
@@ -33,26 +34,37 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
         {status.label}
       </span>
 
-      <div className="pic-box-card__content">
-        <span className="pic-box-card__visual" aria-hidden="true">
-          <Box size={30} />
-        </span>
+      <button
+        type="button"
+        className="pic-box-card__open-area"
+        aria-label={`Lihat isi box ${displayBox.code}`}
+        onClick={() => onClick?.(displayBox)}
+      >
+        <span className="pic-box-card__content">
+          <span className="pic-box-card__visual" aria-hidden="true">
+            <Box size={30} />
+          </span>
 
-        <h3>{displayBox.name || "Box belum diberi nama"}</h3>
-        <span className="pic-box-card__code">{displayBox.code}</span>
+          <span className="pic-box-card__name">
+            {displayBox.name || "Box belum diberi nama"}
+          </span>
+          <span className="pic-box-card__code">{displayBox.code}</span>
 
-        <span className={`pic-box-card__destination pic-box-card__destination--${statusName}`}>
-          Tujuan:{" "}
-          <span>
-            <AtSign size={12} aria-hidden="true"  />
-            {destination?.code ?? destination?.name ?? "-"}
+          <span
+            className={`pic-box-card__destination pic-box-card__destination--${statusName}`}
+          >
+            Tujuan:{" "}
+            <span>
+              <AtSign size={12} aria-hidden="true" />
+              {destination?.code ?? destination?.name ?? "-"}
+            </span>
+          </span>
+
+          <span className="pic-box-card__shipment-count">
+            Isi box <strong>{displayBox.shipment_count ?? 0}</strong> shipment
           </span>
         </span>
-
-        <p>
-          Isi box <strong>{displayBox.shipment_count ?? 0}</strong> shipment
-        </p>
-      </div>
+      </button>
 
       <div className="pic-box-card__actions">
         {!isInTransit && (
@@ -75,14 +87,7 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
             {isInTransit ? "Lihat Isi Box" : "Tambah Kiriman"}
           </button>
 
-          <button
-            type="button"
-            className="pic-box-card__more"
-            aria-label={`Lihat detail box ${displayBox.code}`}
-            onClick={() => onClick?.(displayBox)}
-          >
-            <MoreHorizontal size={16} aria-hidden="true" />
-          </button>
+          <PicBoxMoreMenu box={displayBox} onViewContents={onClick} />
         </div>
       </div>
 
