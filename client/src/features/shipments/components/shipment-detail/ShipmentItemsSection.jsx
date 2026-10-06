@@ -19,7 +19,7 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
       aria-labelledby="shipment-items-title"
     >
       <div className="shipment-items-section__heading">
-        <h2 id="shipment-items-title">Isi pengiriman</h2>
+        <h2 id="shipment-items-title">Daftar {category === "document" ? "dokumen" : "barang"}</h2>
         <span>{countLabel}</span>
       </div>
 
@@ -46,7 +46,15 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                   {item.img_item_url ? (
                     <img src={item.img_item_url} alt="" />
                   ) : (
-                    <ImageOff size={20} aria-hidden="true" />
+                    <>
+                      <ImageOff size={20} aria-hidden="true" />
+                      <small
+                        className="text-sm-center"
+                        style={{ fontSize: "10px", marginTop: "-30px" }}
+                      >
+                        Gambar tidak tersedia
+                      </small>
+                    </>
                   )}
                 </div>
 
