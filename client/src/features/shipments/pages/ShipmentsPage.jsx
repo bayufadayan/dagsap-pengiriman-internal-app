@@ -20,7 +20,7 @@ const PAGE_LIMIT = 12;
 const INCOMING_TAB = "incoming";
 
 export default function ShipmentsPage() {
-  const { openCreateShipmentModal } = useCreateShipmentModal();
+  const { openCreateShipmentModal, shipmentDataVersion } = useCreateShipmentModal();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeTab = searchParams.get("tab") === "incoming" ? "incoming" : "mine";
@@ -49,7 +49,14 @@ export default function ShipmentsPage() {
     };
   }, [searchInput]);
 
-  const requestKey = [activeTab, page, activeStatus, searchKeyword, retryCount].join("|");
+  const requestKey = [
+    activeTab,
+    page,
+    activeStatus,
+    searchKeyword,
+    retryCount,
+    shipmentDataVersion,
+  ].join("|");
 
   useEffect(() => {
     let isCancelled = false;

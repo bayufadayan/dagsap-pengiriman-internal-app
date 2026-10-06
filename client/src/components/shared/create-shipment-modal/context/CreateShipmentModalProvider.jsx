@@ -9,6 +9,7 @@ export default function CreateShipmentModalProvider({ children, onSubmit }) {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [modalOptions, setModalOptions] = useState({});
+  const [shipmentDataVersion, setShipmentDataVersion] = useState(0);
 
   function openCreateShipmentModal(options = {}) {
     setModalOptions(options);
@@ -23,10 +24,11 @@ export default function CreateShipmentModalProvider({ children, onSubmit }) {
   const contextValue = useMemo(
     () => ({
       isCreateShipmentModalOpen: isOpen,
+      shipmentDataVersion,
       openCreateShipmentModal,
       closeCreateShipmentModal,
     }),
-    [isOpen],
+    [isOpen, shipmentDataVersion],
   );
 
   return (
@@ -38,8 +40,10 @@ export default function CreateShipmentModalProvider({ children, onSubmit }) {
           show
           currentUser={modalOptions.currentUser ?? user}
           onClose={closeCreateShipmentModal}
-          onSubmit={(payload) => {
-            onSubmit?.(payload, modalOptions);
+          onSubmit={(shipment) => {
+            setShipmentDataVersion((current) => current + 1);
+            modalOptions.onSubmit?.(shipment);
+            onSubmit?.(shipment, modalOptions);
           }}
         />
       )}

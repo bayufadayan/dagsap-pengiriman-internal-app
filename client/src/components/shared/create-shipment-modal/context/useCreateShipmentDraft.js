@@ -46,6 +46,20 @@ export default function useCreateShipmentDraft(currentUser) {
   const canContinueStepTwo = Boolean(recipient?.id);
   const canSubmit = items.length > 0;
 
+  function resetDraft() {
+    setStep(1);
+    setSelectedOrigin(null);
+    setIsOriginEditable(false);
+    setDestinationState(null);
+    setShipmentCategoryState("document");
+    setRecipientPrefix("");
+    setRecipient(null);
+    setRecipientAlias("");
+    setItems([]);
+    setEditingItem(null);
+    setNotes("");
+  }
+
   function setDestination(value) {
     setDestinationState(value);
 
@@ -174,6 +188,8 @@ export default function useCreateShipmentDraft(currentUser) {
     canContinueStepOne,
     canContinueStepTwo,
     canSubmit,
+
+    resetDraft,
 
     openAddItem,
     openEditItem,

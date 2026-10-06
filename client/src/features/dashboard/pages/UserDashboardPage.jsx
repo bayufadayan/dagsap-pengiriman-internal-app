@@ -42,7 +42,7 @@ export default function UserDashboardPage() {
     canScrollBackward: false,
     canScrollForward: false,
   });
-  const { openCreateShipmentModal } = useCreateShipmentModal();
+  const { openCreateShipmentModal, shipmentDataVersion } = useCreateShipmentModal();
   const myShipments = dashboardData?.my_shipments ?? [];
   const incomingShipments = dashboardData?.incoming_shipments ?? [];
   const trackingPanel = dashboardData?.tracking_panel;
@@ -98,7 +98,7 @@ export default function UserDashboardPage() {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [shipmentDataVersion]);
 
   useEffect(() => {
     const list = incomingListRef.current;

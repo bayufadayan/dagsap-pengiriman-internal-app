@@ -2,11 +2,13 @@ import "./CreateShipmentModal.css";
 
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
 
 import { createShipment } from "@/features/shipments/api/shipmentApi";
 import { uploadShipmentItemImages } from "@/features/uploads/api/uploadApi";
 
 import useCreateShipmentDraft from "./context/useCreateShipmentDraft";
+import CreateShipmentStatusStep from "./steps/CreateShipmentStatusStep";
 import CreateShipmentStepOne from "./steps/CreateShipmentStepOne";
 import CreateShipmentStepThree from "./steps/CreateShipmentStepThree";
 import CreateShipmentStepTwo from "./steps/CreateShipmentStepTwo";
@@ -16,11 +18,13 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function CreateShipmentModal({ show = false, currentUser, onClose, onSubmit }) {
+  const navigate = useNavigate();
   const form = useCreateShipmentDraft(currentUser);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStage, setSubmitStage] = useState("");
   const [submitError, setSubmitError] = useState("");
+  const [createdShipment, setCreatedShipment] = useState(null);
 
   const [uploadedImagesByItemId, setUploadedImagesByItemId] = useState({});
 
@@ -39,6 +43,7 @@ export default function CreateShipmentModal({ show = false, currentUser, onClose
 
     setIsSubmitting(true);
     setSubmitError("");
+    setSubmitStage("preparing");
 
     try {
       const filesToUpload = form.items
@@ -86,12 +91,17 @@ export default function CreateShipmentModal({ show = false, currentUser, onClose
       const payload = form.buildPayload(nextUploadedImages);
       setSubmitStage("creating");
 
-      const shipment = await createShipment(payload);
+      const result = await createShipment(payload);
+      const shipment = result?.shipment ?? result;
+
+      setCreatedShipment(shipment);
       setSubmitStage("success");
 
-      onSubmit?.(shipment);
-
-      onClose();
+      try {
+        onSubmit?.(shipment);
+      } catch (callbackError) {
+        console.error("Refresh after create shipment failed:", callbackError);
+      }
     } catch (error) {
       console.error("Create shipment error:", error);
 
@@ -102,6 +112,30 @@ export default function CreateShipmentModal({ show = false, currentUser, onClose
       setIsSubmitting(false);
     }
   }
+
+  function handleBackToForm() {
+    setSubmitStage("");
+    setSubmitError("");
+  }
+
+  function handleCreateAnother() {
+    form.resetDraft();
+    setUploadedImagesByItemId({});
+    setCreatedShipment(null);
+    setSubmitError("");
+    setSubmitStage("");
+  }
+
+  function handleViewDetail() {
+    if (!createdShipment?.id) {
+      return;
+    }
+
+    onClose();
+    navigate(`/shipments/${createdShipment.id}`);
+  }
+
+  const isStatusView = Boolean(submitStage);
 
   return (
     <Modal
@@ -119,34 +153,51 @@ export default function CreateShipmentModal({ show = false, currentUser, onClose
         <div className="create-shipment-modal__header">
           <div>
             <Modal.Title id="create-shipment-modal-title" as="h2">
-              Buat Pengiriman Baru
+              {isStatusView ? "Status Pengiriman" : "Buat Pengiriman Baru"}
             </Modal.Title>
 
-            <p>Lengkapi data pengiriman dalam tiga langkah.</p>
+            <p>
+              {isStatusView
+                ? "Pantau proses dan lanjutkan setelah pengiriman selesai dibuat."
+                : "Lengkapi data pengiriman dalam tiga langkah."}
+            </p>
           </div>
 
-          <span>{form.step}/3</span>
+          {!isStatusView && <span>{form.step}/3</span>}
         </div>
       </Modal.Header>
 
-      <div className="create-shipment-modal__progress" aria-label={`Langkah ${form.step} dari 3`}>
-        <span
-          style={{
-            width: `${(form.step / 3) * 100}%`,
-          }}
-        />
-      </div>
+      {!isStatusView && (
+        <div className="create-shipment-modal__progress" aria-label={`Langkah ${form.step} dari 3`}>
+          <span
+            style={{
+              width: `${(form.step / 3) * 100}%`,
+            }}
+          />
+        </div>
+      )}
 
       <Modal.Body>
-        {form.step === 1 && <CreateShipmentStepOne form={form} onCancel={handleClose} />}
-        {form.step === 2 && <CreateShipmentStepTwo form={form} />}
-        {form.step === 3 && (
+        {isStatusView ? (
+          <CreateShipmentStatusStep
+            status={submitStage}
+            shipment={createdShipment}
+            errorMessage={submitError}
+            onBack={handleBackToForm}
+            onRetry={handleSubmit}
+            onViewDetail={handleViewDetail}
+            onCreateAnother={handleCreateAnother}
+            onClose={handleClose}
+          />
+        ) : form.step === 1 ? (
+          <CreateShipmentStepOne form={form} onCancel={handleClose} />
+        ) : form.step === 2 ? (
+          <CreateShipmentStepTwo form={form} />
+        ) : (
           <CreateShipmentStepThree
             form={form}
             onSubmit={handleSubmit}
             isSubmitting={isSubmitting}
-            submitStage={submitStage}
-            errorMessage={submitError}
           />
         )}
       </Modal.Body>

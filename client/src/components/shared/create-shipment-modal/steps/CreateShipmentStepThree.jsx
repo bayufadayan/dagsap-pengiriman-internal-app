@@ -9,8 +9,6 @@ export default function CreateShipmentStepThree({
   form,
   onSubmit,
   isSubmitting = false,
-  submitStage = "",
-  errorMessage = "",
 }) {
   function handleSubmit() {
     if (!form.canSubmit || isSubmitting) {
@@ -118,18 +116,6 @@ export default function CreateShipmentStepThree({
         </label>
       </section>
 
-      {errorMessage && (
-        <div className="create-shipment-modal__submit-error" role="alert">
-          {errorMessage}
-        </div>
-      )}
-
-      {isSubmitting && (
-        <div className="create-shipment-modal__submit-status" role="status">
-          {submitStage === "uploading" ? "Mengupload gambar..." : "Membuat pengiriman..."}
-        </div>
-      )}
-
       <div className="create-shipment-modal__actions">
         <button type="button" disabled={isSubmitting} onClick={() => form.setStep(2)}>
           <ArrowLeft size={16} />
@@ -139,11 +125,7 @@ export default function CreateShipmentStepThree({
         <button type="button" disabled={!form.canSubmit || isSubmitting} onClick={handleSubmit}>
           <Check size={16} />
 
-          {submitStage === "uploading"
-            ? "Mengupload..."
-            : submitStage === "creating"
-              ? "Membuat..."
-              : "Buat Pengiriman"}
+          {isSubmitting ? "Mengirim..." : "Buat Pengiriman"}
         </button>
       </div>
     </>

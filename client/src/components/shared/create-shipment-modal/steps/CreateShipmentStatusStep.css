@@ -1,0 +1,196 @@
+.create-shipment-status {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 20rem;
+  padding: 2rem 1rem 1.25rem;
+  text-align: center;
+}
+
+.create-shipment-status__icon {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+}
+
+.create-shipment-status--pending .create-shipment-status__icon {
+  color: #1d5f98;
+  background: #edf5fb;
+}
+
+.create-shipment-status--pending .create-shipment-status__icon svg {
+  animation: create-shipment-status-spin 900ms linear infinite;
+}
+
+.create-shipment-status--success .create-shipment-status__icon {
+  color: #18794e;
+  background: #eaf7f0;
+}
+
+.create-shipment-status--error .create-shipment-status__icon {
+  color: #a02e32;
+  background: #fff0f0;
+}
+
+.create-shipment-status__copy {
+  max-width: 28rem;
+  margin-top: 1rem;
+}
+
+.create-shipment-status__copy h3 {
+  margin: 0;
+  color: #17324f;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.create-shipment-status__copy p {
+  margin: 0.4rem 0 0;
+  color: #52657b;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.create-shipment-status__activity {
+  width: min(100%, 18rem);
+  height: 0.25rem;
+  margin-top: 1.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3ebf2;
+}
+
+.create-shipment-status__activity span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: #1d5f98;
+  animation: create-shipment-status-progress 1.2s ease-in-out infinite;
+}
+
+.create-shipment-status__reference {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: min(100%, 18rem);
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cfe3d8;
+  border-radius: 0.5rem;
+  background: #f4fbf7;
+}
+
+.create-shipment-status__reference span {
+  color: #52657b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.create-shipment-status__reference strong {
+  color: #17324f;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
+}
+
+.create-shipment-status__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  width: min(100%, 30rem);
+  margin-top: 1.5rem;
+}
+
+.create-shipment-status__actions--error {
+  width: min(100%, 23rem);
+}
+
+.create-shipment-status__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.create-shipment-status__button--primary {
+  border-color: #1d5f98;
+  color: #fff;
+  background: #1d5f98;
+}
+
+.create-shipment-status__button--secondary {
+  border-color: #9fb5c8;
+  color: #17324f;
+  background: #fff;
+}
+
+.create-shipment-status__button--quiet {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 2.5rem;
+  color: #52657b;
+  background: transparent;
+}
+
+.create-shipment-status__button:disabled {
+  border-color: #aab5bf;
+  color: #fff;
+  background: #9aa8b5;
+  cursor: not-allowed;
+}
+
+@keyframes create-shipment-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes create-shipment-status-progress {
+  from {
+    transform: translateX(-110%);
+  }
+
+  to {
+    transform: translateX(275%);
+  }
+}
+
+@media (max-width: 40rem) {
+  .create-shipment-status {
+    min-height: 18rem;
+    padding-inline: 0;
+  }
+
+  .create-shipment-status__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-shipment-status__button--quiet {
+    grid-column: auto;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-shipment-status--pending .create-shipment-status__icon svg,
+  .create-shipment-status__activity span {
+    animation: none;
+  }
+
+  .create-shipment-status__activity span {
+    width: 100%;
+  }
+}

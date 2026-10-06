@@ -143,24 +143,6 @@
   outline-offset: 2px;
 }
 
-.create-shipment-modal__submit-error {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: 1px solid #e5b9bb;
-  border-radius: 0.5rem;
-  color: #a02e32;
-  background: #fff5f5;
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.create-shipment-modal__submit-status {
-  margin-top: 1rem;
-  color: #52657b;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 @media (max-width: 40rem) {
   .create-shipment-modal__items-heading {
     align-items: stretch;
