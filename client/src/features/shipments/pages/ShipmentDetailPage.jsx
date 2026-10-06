@@ -2,7 +2,7 @@ import "./ShipmentDetailPage.css";
 
 import { CircleCheck, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import ShipmentRoute from "@/components/shared/tracking/ShipmentRoute";
@@ -18,9 +18,12 @@ import ShipmentDetailErrorState from "../components/shipment-detail/ShipmentDeta
 import ShipmentDetailHighlight from "../components/shipment-detail/ShipmentDetailHighlight";
 import ShipmentDetailLoadingSkeleton from "../components/shipment-detail/ShipmentDetailLoadingSkeleton";
 import ShipmentItemsSection from "../components/shipment-detail/ShipmentItemsSection";
+import ShipmentNote from "../components/shipment-detail/ShipmentNote";
 
 export default function ShipmentDetailPage() {
   const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [requestState, setRequestState] = useState({
@@ -132,10 +135,20 @@ export default function ShipmentDetailPage() {
   const itemCategory = data.items?.category ?? shipment.shipment_category;
   const proofs = data.delivery_proof ?? [];
 
+  function handleBack() {
+    if (location.key !== "default") {
+      navigate(-1);
+      return;
+    }
+
+    navigate(isSender ? "/shipments?tab=mine" : "/shipments?tab=incoming");
+  }
+
   return (
     <div className="shipment-detail-page">
       <PageHeader
         title={shipment.code}
+        onBack={handleBack}
         description={
           <>
             Dibuat pada{" "}
@@ -217,6 +230,7 @@ export default function ShipmentDetailPage() {
         </div>
 
         <aside className="shipment-detail-page__aside" aria-label="Informasi pengiriman">
+          <ShipmentNote note={shipment.notes} />
           <ShipmentItemsSection items={items} total={itemTotal} category={itemCategory} />
           <ShipmentDeliveryProof proofs={proofs} />
         </aside>

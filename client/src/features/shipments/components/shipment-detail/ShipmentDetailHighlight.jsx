@@ -15,6 +15,7 @@ export default function ShipmentDetailHighlight({ shipment, isSender = false }) 
   const description =
     shipment.latest_tracking?.description ?? "Informasi terbaru pengiriman belum tersedia.";
   const recipientName = shipment.recipient?.alias || shipment.recipient?.name || "-";
+  const shipmentNote = shipment.notes?.trim() || "";
 
   return (
     <section
@@ -120,9 +121,17 @@ export default function ShipmentDetailHighlight({ shipment, isSender = false }) 
             </div>
           </dl>
 
-          {shipment.notes && (
+          {shipmentNote ? (
+            <a
+              className="shipment-detail-highlight__summary-note shipment-detail-highlight__summary-note--link"
+              href="#shipment-note"
+              title="Lihat catatan lengkap"
+            >
+              <strong>Catatan:</strong> {shipmentNote}
+            </a>
+          ) : (
             <p className="shipment-detail-highlight__summary-note">
-              <strong>Catatan:</strong> {shipment.notes}
+              <strong>Catatan:</strong> Tidak ada catatan.
             </p>
           )}
         </div>

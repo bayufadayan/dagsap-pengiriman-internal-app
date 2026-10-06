@@ -1,0 +1,45 @@
+.shipment-note {
+  min-width: 0;
+  padding: 1.25rem;
+  scroll-margin-top: 1.5rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.shipment-note:target {
+  border-color: #7aa6ca;
+  box-shadow: 0 0 0 3px rgba(29, 95, 152, 0.12);
+}
+
+.shipment-note:focus {
+  outline: none;
+}
+
+.shipment-note:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
+.shipment-note h2 {
+  margin: 0;
+  color: #17324f;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.shipment-note p {
+  margin: 0.75rem 0 0;
+  color: #52657b;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 40rem) {
+  .shipment-note {
+    padding: 1rem;
+  }
+}
