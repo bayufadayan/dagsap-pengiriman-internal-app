@@ -92,7 +92,7 @@
 @media (max-width: 48rem) {
   .my-stats-card {
     min-height: 4.5rem;
-    padding: 0.75rem 3rem 0.75rem 0.75rem;
+    padding: 0.75rem 2rem 0.75rem 0.75rem;
   }
 
   .my-stats-card__label {

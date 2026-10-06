@@ -29,6 +29,7 @@ import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
 import PicDashboardLoadingSkeleton from "../components/pic/PicDashboardLoadingSkeleton";
 import PicDashboardTabs from "../components/pic/PicDashboardTabs";
 import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel";
+import PicLocationSettingsModal from "../components/pic/PicLocationSettingsModal";
 import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 import {
@@ -45,6 +46,7 @@ export default function PicDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
+  const [isLocationSettingsOpen, setIsLocationSettingsOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [selectedBox, setSelectedBox] = useState(null);
   const requestedTab = searchParams.get("tab");
@@ -101,8 +103,14 @@ export default function PicDashboardPage() {
           <span className="pic-dashboard__header-description">
             <MapPin size={15} aria-hidden="true" />
             <strong>{picManageDummy.location.name}</strong>
-            <button className="pic-dashboard__header-settings-button">
-              <Settings size={14} />
+            <button
+              type="button"
+              className="pic-dashboard__header-settings-button"
+              aria-label="Buka informasi lokasi"
+              aria-haspopup="dialog"
+              onClick={() => setIsLocationSettingsOpen(true)}
+            >
+              <Settings size={14} aria-hidden="true" />
             </button>
           </span>
         }
@@ -365,6 +373,12 @@ export default function PicDashboardPage() {
           boxes={allSearchableBoxes}
           queue={picShipmentQueueDummy}
           onClose={() => setIsSearchOpen(false)}
+        />
+      )}
+      {isLocationSettingsOpen && (
+        <PicLocationSettingsModal
+          location={picManageDummy.location}
+          onClose={() => setIsLocationSettingsOpen(false)}
         />
       )}
       {isTrackingOpen && (

@@ -1,0 +1,111 @@
+.pic-location-settings-modal__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e0e8ef;
+}
+
+.pic-location-settings-modal__heading > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.pic-location-settings-modal__heading > div {
+  min-width: 0;
+}
+
+.pic-location-settings-modal__heading strong {
+  display: block;
+  color: #17324f;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.pic-location-settings-modal__heading p {
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.pic-location-settings-modal__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.pic-location-settings-modal__details > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #dbe5ee;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.pic-location-settings-modal__details dt {
+  color: #52657b;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pic-location-settings-modal__details dd {
+  margin: 0.25rem 0 0;
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pic-location-settings-modal__location-id {
+  grid-column: 1 / -1;
+}
+
+.pic-location-settings-modal .modal-footer {
+  padding: 0.75rem 1.15rem 1rem;
+  border-top: 1px solid #e0e8ef;
+}
+
+.pic-location-settings-modal .modal-footer button {
+  min-width: 6rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #2162bb;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pic-location-settings-modal .modal-footer button:hover {
+  background: #154f9e;
+}
+
+.pic-location-settings-modal .modal-footer button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 30rem) {
+  .pic-location-settings-modal__details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pic-location-settings-modal__location-id {
+    grid-column: auto;
+  }
+
+  .pic-location-settings-modal .modal-footer button {
+    width: 100%;
+  }
+}
