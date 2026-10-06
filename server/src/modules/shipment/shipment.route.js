@@ -15,6 +15,7 @@ import {
   forceConfirmShipmentReceivedController,
   getIncomingShipmentsController,
   getMyShipmentsController,
+  getShipmentBoxQueueController,
   getShipmentDetailController,
   getShipmentDetailForViewController,
   getShipmentTrackingByCodeController,
@@ -44,6 +45,7 @@ router.get(
   validateQuery(getShipmentsQuerySchema),
   getIncomingShipmentsController
 );
+router.get('/box-queue', authorize([ROLE.PIC]), getShipmentBoxQueueController);
 router.post(
   '/',
   authorize([ROLE.USER, ROLE.PIC, ROLE.DRIVER]),

@@ -410,3 +410,116 @@ export const getShipmentTrackingByCodeService = async (shipmentCode) => {
     },
   };
 };
+
+export const getShipmentBoxQueueService = async (userId) => {
+  const user = await userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  const location = await locationRepository.findById(user.default_location_id, {
+    attributes: ['id', 'code', 'name'],
+  });
+
+  if (!location) {
+    throw new AppError('Lokasi akun PIC tidak ditemukan', 404);
+  }
+
+  const shipmentRows = await shipmentRepository.findBoxQueueByLocationId(location.id);
+
+  const readyForBox = [];
+  const readyToReceive = [];
+
+  for (const shipment of shipmentRows) {
+    const mappedShipment = {
+      id: shipment.id,
+      code: shipment.code,
+
+      category: shipment.shipment_category,
+      status: shipment.status,
+
+      sender: {
+        id: shipment.sender_id,
+        name: shipment.sender_name,
+      },
+
+      recipient: {
+        id: shipment.recipient_id,
+        name: shipment.recipient_name,
+        alias: shipment.recipient_alias,
+      },
+
+      origin_location: shipment.originLocation
+        ? {
+            id: shipment.originLocation.id,
+            code: shipment.originLocation.code,
+            name: shipment.originLocation.name,
+          }
+        : null,
+
+      destination_location: shipment.destinationLocation
+        ? {
+            id: shipment.destinationLocation.id,
+            code: shipment.destinationLocation.code,
+            name: shipment.destinationLocation.name,
+          }
+        : null,
+
+      current_location: shipment.currentLocation
+        ? {
+            id: shipment.currentLocation.id,
+            code: shipment.currentLocation.code,
+            name: shipment.currentLocation.name,
+          }
+        : null,
+
+      item_count: shipment.items.length,
+
+      items: shipment.items.map((item) => ({
+        id: item.id,
+        name: item.item_name,
+        quantity: item.quantity,
+        image_url: item.img_item_url,
+      })),
+
+      notes: shipment.notes,
+      created_at: shipment.created_at,
+    };
+
+    const isAtDestination = shipment.destination_location_id === location.id;
+
+    if (isAtDestination && shipment.status === SHIPMENT_STATUS.UNBOXED) {
+      readyToReceive.push(mappedShipment);
+      continue;
+    }
+
+    if (!isAtDestination) {
+      readyForBox.push(mappedShipment);
+    }
+  }
+
+  return {
+    location: {
+      id: location.id,
+      code: location.code,
+      name: location.name,
+    },
+
+    summary: {
+      total: readyForBox.length + readyToReceive.length,
+
+      ready_for_box: readyForBox.length,
+      ready_to_receive: readyToReceive.length,
+    },
+
+    ready_for_box: readyForBox,
+    ready_to_receive: readyToReceive,
+  };
+};
+
+// KODE SUDAH BANYAK (USAHAKAN BUAT FILE BARU, MAX = 700)

@@ -388,3 +388,58 @@ export const forceConfirmShipmentById = (
     }
   );
 };
+
+export const findBoxQueueByLocationId = (locationId) => {
+  return Shipment.findAll({
+    where: {
+      current_location_id: locationId,
+      current_box_id: null,
+      current_driver_trip_id: null,
+
+      status: {
+        [Op.in]: [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.UNBOXED],
+      },
+    },
+
+    attributes: [
+      'id',
+      'code',
+      'sender_id',
+      'sender_name',
+      'recipient_id',
+      'recipient_name',
+      'recipient_alias',
+      'shipment_category',
+      'status',
+      'notes',
+      'destination_location_id',
+      'created_at',
+    ],
+
+    include: [
+      {
+        association: 'originLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'currentLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'items',
+        attributes: ['id', 'position', 'item_name', 'quantity', 'img_item_url'],
+        separate: true,
+        order: [['position', 'ASC']],
+      },
+    ],
+
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

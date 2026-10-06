@@ -10,6 +10,7 @@ import {
   forceConfirmShipmentReceivedService,
   getIncomingShipmentsService,
   getMyShipmentsService,
+  getShipmentBoxQueueService,
   getShipmentDetailByIdService,
   getShipmentDetailForViewByIdService,
   getShipmentOperationModeService,
@@ -119,6 +120,16 @@ export const forceConfirmShipmentReceivedController = asyncHandler(async (req, r
   return res.status(200).json({
     success: true,
     message: 'Pengiriman berhasil dikonfirmasi secara manual',
+    data,
+  });
+});
+
+export const getShipmentBoxQueueController = asyncHandler(async (req, res) => {
+  const data = await getShipmentBoxQueueService(req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Antrean shipment box berhasil diambil',
     data,
   });
 });
