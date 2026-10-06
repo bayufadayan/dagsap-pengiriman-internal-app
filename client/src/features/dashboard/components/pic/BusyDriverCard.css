@@ -170,6 +170,37 @@
   background: #f8fafc;
 }
 
+.busy-driver-card__box-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  align-items: start;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.busy-driver-card__view-box-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  cursor: pointer;
+}
+
+.busy-driver-card__view-box-button:hover {
+  border-color: #5f93bf;
+  background: #edf5fc;
+}
+
+.busy-driver-card__view-box-button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
 .busy-driver-card__trip-detail {
   display: flex;
   align-items: flex-start;

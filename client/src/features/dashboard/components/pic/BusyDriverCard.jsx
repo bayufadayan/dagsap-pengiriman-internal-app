@@ -1,11 +1,11 @@
 import "./BusyDriverCard.css";
 
-import { ArrowRight, Box, ChevronLeft, ChevronRight, ChevronUp, MapPin } from "lucide-react";
+import { ArrowRight, Box, ChevronLeft, ChevronRight, ChevronUp, Eye, MapPin } from "lucide-react";
 import { useState } from "react";
 
 import getInitials from "@/utils/getInitials";
 
-export default function BusyDriverCard({ driver, isExpanded, onToggle }) {
+export default function BusyDriverCard({ driver, isExpanded, onToggle, onViewBox }) {
   const [activeTripIndex, setActiveTripIndex] = useState(0);
   const activeTrip = driver.active_trips[activeTripIndex];
   const hasMultipleTrips = driver.active_trips.length > 1;
@@ -74,13 +74,30 @@ export default function BusyDriverCard({ driver, isExpanded, onToggle }) {
         )}
 
         <div className="busy-driver-card__trip">
-          <div className="busy-driver-card__trip-detail">
-            <Box size={15} aria-hidden="true" />
-            <span>
-              <small>Box yang dibawa</small>
-              <strong>{activeTrip.box?.name || activeTrip.box?.code}</strong>
-              <em>{activeTrip.box?.code}</em>
-            </span>
+          <div className="busy-driver-card__box-detail">
+            <div className="busy-driver-card__trip-detail">
+              <Box size={15} aria-hidden="true" />
+              <span>
+                <small>Box yang dibawa</small>
+                <strong>{activeTrip.box?.name || activeTrip.box?.code}</strong>
+                <em>{activeTrip.box?.code}</em>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="busy-driver-card__view-box-button"
+              aria-label={`Lihat daftar shipment ${activeTrip.box?.name || activeTrip.box?.code}`}
+              aria-haspopup="dialog"
+              onClick={() =>
+                onViewBox({
+                  ...activeTrip.box,
+                  destination_location: activeTrip.to_location,
+                })
+              }
+            >
+              <Eye size={18} aria-hidden="true" />
+            </button>
           </div>
 
           <div className="busy-driver-card__trip-detail">

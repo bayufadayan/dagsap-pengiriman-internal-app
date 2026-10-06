@@ -22,7 +22,7 @@ export default function PicBoxShipmentsModal({ data, onClose }) {
           </div>
           <div>
             <span>Shipment</span>
-            <strong>{data.box.shipment_count}</strong>
+            <strong>{data.shipments.length}</strong>
           </div>
         </div>
 

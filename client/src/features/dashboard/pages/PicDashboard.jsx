@@ -367,7 +367,10 @@ export default function PicDashboardPage() {
                   id="pic-driver-monitoring-title"
                   title={`Monitoring driver (${picManageDummy.location.code}L)`}
                 >
-                  <PicDriverMonitoringPanel data={picDriverMonitoringDummy} />
+                  <PicDriverMonitoringPanel
+                    data={picDriverMonitoringDummy}
+                    onViewBox={handleOpenBox}
+                  />
                 </DashboardSection>
               </aside>
             )}

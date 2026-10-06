@@ -6,7 +6,7 @@ import getInitials from "@/utils/getInitials";
 
 import BusyDriverCard from "./BusyDriverCard";
 
-export default function PicDriverMonitoringPanel({ data }) {
+export default function PicDriverMonitoringPanel({ data, onViewBox }) {
   const busyDrivers = data.drivers.filter((driver) => driver.status === "busy");
   const availableDrivers = data.drivers.filter((driver) => driver.status === "available");
   const [expandedDriverId, setExpandedDriverId] = useState(null);
@@ -25,6 +25,7 @@ export default function PicDriverMonitoringPanel({ data }) {
               key={driver.id}
               driver={driver}
               isExpanded={expandedDriverId === driver.id}
+              onViewBox={onViewBox}
               onToggle={() =>
                 setExpandedDriverId((current) => (current === driver.id ? null : driver.id))
               }
