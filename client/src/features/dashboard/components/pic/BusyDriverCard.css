@@ -41,15 +41,15 @@
   min-width: 0;
 }
 
-.busy-driver-card__identity strong,
-.busy-driver-card__identity span {
+.busy-driver-card__identity > div > strong,
+.busy-driver-card__identity > div > span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.busy-driver-card__identity strong {
+.busy-driver-card__identity > div > strong {
   color: #17324f;
   font-size: 0.875rem;
   font-weight: 700;

@@ -215,10 +215,10 @@
   align-items: center;
   gap: 0.3rem;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
+  padding: 0.4rem 0.75rem;
   overflow: hidden;
-  color: #fff;
-  background: #2162bb;
+  color: #2162bb;
+  background: rgb(227, 238, 255);
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;

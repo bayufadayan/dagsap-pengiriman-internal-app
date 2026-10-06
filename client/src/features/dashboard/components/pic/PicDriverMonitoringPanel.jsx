@@ -1,6 +1,5 @@
 import "./PicDriverMonitoringPanel.css";
 
-import { UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 
 import getInitials from "@/utils/getInitials";
@@ -10,7 +9,7 @@ import BusyDriverCard from "./BusyDriverCard";
 export default function PicDriverMonitoringPanel({ data }) {
   const busyDrivers = data.drivers.filter((driver) => driver.status === "busy");
   const availableDrivers = data.drivers.filter((driver) => driver.status === "available");
-  const [expandedDriverId, setExpandedDriverId] = useState(busyDrivers[0]?.id ?? null);
+  const [expandedDriverId, setExpandedDriverId] = useState(null);
 
   return (
     <div className="pic-driver-monitor">
@@ -42,15 +41,15 @@ export default function PicDriverMonitoringPanel({ data }) {
 
         <div className="pic-driver-monitor__available-list">
           {availableDrivers.map((driver) => (
-            <article key={driver.id} className="pic-driver-monitor__available-card">
+            <article
+              key={driver.id}
+              className="pic-driver-monitor__available-card"
+              title={driver.name}
+            >
               <span className="pic-driver-monitor__avatar" aria-hidden="true">
                 {getInitials(driver.name)}
               </span>
-              <div>
-                <strong>{driver.name}</strong>
-                <span>{driver.position || "Driver"}</span>
-              </div>
-              <UserRoundCheck size={16} aria-label="Tersedia" />
+              <strong>{driver.name.split(/\s+/)[0]}</strong>
             </article>
           ))}
         </div>

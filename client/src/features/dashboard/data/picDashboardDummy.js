@@ -53,6 +53,7 @@ export const picManageDummy = {
           driver: {
             id: "2026-driver000000001",
             name: "Ahmad Fauzan",
+            location: "BTL"
           },
         },
       },
@@ -77,6 +78,7 @@ export const picManageDummy = {
           driver: {
             id: "2026-driver000000002",
             name: "Rizky Pratama",
+            location: "BTL"
           },
         },
       },

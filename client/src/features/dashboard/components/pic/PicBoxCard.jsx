@@ -7,7 +7,6 @@ import {
   PackageCheck,
   PackagePlus,
   Truck,
-  UserRound,
 } from "lucide-react";
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
@@ -89,8 +88,7 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
 
       {driver && isInTransit && (
         <div className="pic-box-card__driver" title={driver.name}>
-          <UserRound size={14} aria-hidden="true" />
-          Driver: <strong>{driver.name}</strong>
+          Driver {driver.location}: <strong>{driver.name} Junior jald ndskjd</strong>
         </div>
       )}
     </article>

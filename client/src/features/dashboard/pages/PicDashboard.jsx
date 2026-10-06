@@ -6,7 +6,6 @@ import {
   Inbox,
   MapPin,
   MapPinned,
-  PackageOpen,
   PackagePlus,
   Route,
   Settings,
@@ -264,8 +263,8 @@ export default function PicDashboardPage() {
                         </div>
                       ) : (
                         <PicBoxEmptyState
-                          title="Belum ada box selesai"
-                          description="Riwayat box yang telah selesai akan tampil di sini."
+                          title="Belum ada box selesai hari ini"
+                          description="Untuk melihat riwayat box hari sebelumnya, silakan kunjungi menu Riwayat Box"
                         />
                       )}
                     </DashboardSection>
@@ -282,7 +281,6 @@ export default function PicDashboardPage() {
                 >
                   <DashboardSection
                     id="pic-incoming-box-title"
-                    icon={PackageOpen}
                     title="Box Masuk"
                     action={
                       <span className="pic-dashboard__section-count">
@@ -358,8 +356,14 @@ export default function PicDashboardPage() {
             </div>
 
             {activeTab !== "plotting" && (
-              <aside className="pic-dashboard__aside" aria-label="Monitoring driver">
-                <DashboardSection id="pic-driver-monitoring-title" title="Monitoring Driver">
+              <aside
+                className="pic-dashboard__aside"
+                aria-label={`Monitoring drivers ${picManageDummy.location.code}`}
+              >
+                <DashboardSection
+                  id="pic-driver-monitoring-title"
+                  title={`Monitoring driver (${picManageDummy.location.code}L)`}
+                >
                   <PicDriverMonitoringPanel data={picDriverMonitoringDummy} />
                 </DashboardSection>
               </aside>
