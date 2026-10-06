@@ -138,3 +138,63 @@ export const countShipmentsByBoxIds = (boxIds, activeOnly = true) => {
     raw: true,
   });
 };
+
+export const findShipmentsByBoxId = (boxId, activeOnly = true) => {
+  const where = {
+    box_id: boxId,
+  };
+
+  if (activeOnly) {
+    where.removed_at = null;
+  }
+
+  return BoxShipment.findAll({
+    where,
+
+    attributes: ['id', 'added_at', 'removed_at'],
+
+    include: [
+      {
+        association: 'shipment',
+        required: true,
+
+        attributes: [
+          'id',
+          'code',
+          'sender_id',
+          'sender_name',
+          'recipient_id',
+          'recipient_name',
+          'recipient_alias',
+          'shipment_category',
+          'status',
+          'notes',
+        ],
+
+        include: [
+          {
+            association: 'originLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+
+          {
+            association: 'destinationLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+
+          {
+            association: 'items',
+            attributes: ['id', 'position', 'item_name', 'quantity', 'img_item_url'],
+            separate: true,
+            order: [['position', 'ASC']],
+          },
+        ],
+      },
+    ],
+
+    order: [
+      ['added_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

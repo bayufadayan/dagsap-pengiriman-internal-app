@@ -129,3 +129,27 @@ export const findManageBoxesByLocationId = ({ locationId, operationalDate }) => 
     order: [['created_at', 'ASC']],
   });
 };
+
+export const findBoxShipmentContextById = (id) => {
+  return Box.findByPk(id, {
+    attributes: ['id', 'code', 'name', 'status', 'location_id', 'destination_location_id'],
+
+    include: [
+      {
+        association: 'location',
+        attributes: ['id', 'code', 'name'],
+      },
+
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+
+      {
+        association: 'driverTrip',
+        attributes: ['id', 'status', 'to_location_id'],
+        required: false,
+      },
+    ],
+  });
+};

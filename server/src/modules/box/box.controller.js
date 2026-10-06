@@ -1,6 +1,6 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
-import { getManageBoxesService } from './box.service.js';
+import { getBoxShipmentsService, getManageBoxesService } from './box.service.js';
 
 export const getManageBoxesController = asyncHandler(async (req, res) => {
   const data = await getManageBoxesService(req.user.id);
@@ -8,6 +8,20 @@ export const getManageBoxesController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Data kelola box berhasil diambil',
+    data,
+  });
+});
+
+export const getBoxShipmentsController = asyncHandler(async (req, res) => {
+  const data = await getBoxShipmentsService(
+    req.validatedParams.id,
+    req.user.id,
+    req.validatedQuery.active_only
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar shipment box berhasil diambil',
     data,
   });
 });

@@ -155,3 +155,118 @@ export const getManageBoxesService = async (userId) => {
     },
   };
 };
+
+export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) => {
+  const user = await userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  const box = await boxRepository.findBoxShipmentContextById(boxId);
+
+  if (!box) {
+    throw new AppError('Box tidak ditemukan', 404);
+  }
+
+  const isLocationBox = box.location_id === user.default_location_id;
+
+  const isIncomingBox = box.driverTrip?.to_location_id === user.default_location_id;
+
+  if (!isLocationBox && !isIncomingBox) {
+    throw new AppError('Anda tidak memiliki akses ke box ini', 403);
+  }
+
+  const boxShipmentRows = await boxShipmentRepository.findShipmentsByBoxId(
+    box.id,
+    activeOnly
+  );
+
+  const shipments = [];
+
+  for (const row of boxShipmentRows) {
+    const shipment = row.shipment;
+
+    shipments.push({
+      id: shipment.id,
+      code: shipment.code,
+
+      category: shipment.shipment_category,
+      status: shipment.status,
+
+      sender: {
+        id: shipment.sender_id,
+        name: shipment.sender_name,
+      },
+
+      recipient: {
+        id: shipment.recipient_id,
+        name: shipment.recipient_name,
+        alias: shipment.recipient_alias,
+      },
+
+      origin_location: shipment.originLocation
+        ? {
+            id: shipment.originLocation.id,
+            code: shipment.originLocation.code,
+            name: shipment.originLocation.name,
+          }
+        : null,
+
+      destination_location: shipment.destinationLocation
+        ? {
+            id: shipment.destinationLocation.id,
+            code: shipment.destinationLocation.code,
+            name: shipment.destinationLocation.name,
+          }
+        : null,
+
+      item_count: shipment.items.length,
+
+      items: shipment.items.map((item) => ({
+        id: item.id,
+        name: item.item_name,
+        quantity: item.quantity,
+        image_url: item.img_item_url,
+      })),
+
+      notes: shipment.notes,
+
+      added_at: row.added_at,
+      removed_at: row.removed_at,
+    });
+  }
+
+  return {
+    box: {
+      id: box.id,
+      code: box.code,
+      name: box.name,
+      status: box.status,
+
+      location: box.location
+        ? {
+            id: box.location.id,
+            code: box.location.code,
+            name: box.location.name,
+          }
+        : null,
+
+      destination_location: box.destinationLocation
+        ? {
+            id: box.destinationLocation.id,
+            code: box.destinationLocation.code,
+            name: box.destinationLocation.name,
+          }
+        : null,
+
+      shipment_count: shipments.length,
+    },
+
+    shipments,
+  };
+};
