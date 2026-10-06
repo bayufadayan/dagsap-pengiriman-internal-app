@@ -1,0 +1,224 @@
+.busy-driver-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.busy-driver-card__toggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 0;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.busy-driver-card__toggle:hover {
+  background: #f8fafc;
+}
+
+.busy-driver-card__toggle:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: -3px;
+}
+
+.busy-driver-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.busy-driver-card__identity > div {
+  min-width: 0;
+}
+
+.busy-driver-card__identity strong,
+.busy-driver-card__identity span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.busy-driver-card__identity strong {
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.busy-driver-card__identity div > span {
+  margin-top: 0.08rem;
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.busy-driver-card__identity .busy-driver-card__route-codes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-top: 0.25rem;
+  overflow: visible;
+  color: #52657b;
+}
+
+.busy-driver-card__route-codes b {
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.25rem;
+  color: #175ca9;
+  background: #eaf2fb;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.busy-driver-card__avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #b9cee1;
+  border-radius: 50%;
+  color: #175ca9;
+  background: #eaf2fb;
+  font-size: 0.75rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.busy-driver-card__indicator {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  color: #75899b;
+}
+
+.busy-driver-card__indicator i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid #e28b1c;
+  border-radius: 50%;
+}
+
+.busy-driver-card__chevron {
+  transition: transform 150ms ease;
+}
+
+.busy-driver-card__toggle[aria-expanded="false"] .busy-driver-card__chevron {
+  transform: rotate(180deg);
+}
+
+.busy-driver-card__content {
+  border-top: 1px solid #e1e9ef;
+}
+
+.busy-driver-card__pagination {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #e1e9ef;
+  background: #fff;
+}
+
+.busy-driver-card__pagination button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid #bfd2e2;
+  border-radius: 0.375rem;
+  color: #175ca9;
+  background: #fff;
+  cursor: pointer;
+}
+
+.busy-driver-card__pagination button:hover {
+  background: #edf5fc;
+}
+
+.busy-driver-card__pagination button:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.busy-driver-card__pagination strong {
+  color: #17324f;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.busy-driver-card__trip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+}
+
+.busy-driver-card__trip-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.busy-driver-card__trip-detail > svg {
+  flex: none;
+  margin-top: 0.1rem;
+  color: #175ca9;
+}
+
+.busy-driver-card__trip-detail > span {
+  min-width: 0;
+}
+
+.busy-driver-card__trip-detail small,
+.busy-driver-card__trip-detail strong,
+.busy-driver-card__trip-detail em {
+  display: block;
+}
+
+.busy-driver-card__trip-detail small {
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.busy-driver-card__trip-detail strong {
+  margin-top: 0.15rem;
+  color: #17324f;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.busy-driver-card__trip-detail strong svg {
+  display: inline;
+  vertical-align: -0.12rem;
+}
+
+.busy-driver-card__trip-detail em {
+  margin-top: 0.1rem;
+  color: #52657b;
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busy-driver-card__chevron {
+    transition: none;
+  }
+}

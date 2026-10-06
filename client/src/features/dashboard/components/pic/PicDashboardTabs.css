@@ -6,7 +6,6 @@
   align-items: flex-end;
   gap: 0.25rem;
   margin-bottom: 1.25rem;
-  padding-top: 0.35rem;
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid #d8e3ed;
@@ -89,7 +88,7 @@
 @media (max-width: 48rem) {
   .pic-dashboard__tabs {
     gap: 0.15rem;
-    margin-bottom: 1rem;
+    margin-block: 1rem;
   }
 
   .pic-dashboard__tab {

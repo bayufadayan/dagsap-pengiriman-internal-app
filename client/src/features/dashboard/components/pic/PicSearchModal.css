@@ -1,0 +1,134 @@
+.pic-search-modal__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+  padding: 1.5rem;
+  color: #607386;
+  text-align: center;
+}
+
+.pic-search-modal__empty > svg {
+  color: #7890a6;
+}
+
+.pic-search-modal__empty strong {
+  margin-top: 0.55rem;
+  color: #17324f;
+  font-size: 0.9rem;
+}
+
+.pic-search-modal__empty span {
+  max-width: 26rem;
+  margin-top: 0.2rem;
+  color: #607386;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.pic-search-modal__results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.pic-search-modal__result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid #dbe5ee;
+  border-radius: 0.55rem;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.pic-search-modal__result:hover {
+  border-color: #8bb3d6;
+  background: #f8fbff;
+}
+
+.pic-search-modal__result:focus-visible {
+  outline: 3px solid #175ca9;
+  outline-offset: 2px;
+}
+
+.pic-search-modal__result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.45rem;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.pic-search-modal__result-copy {
+  min-width: 0;
+}
+
+.pic-search-modal__result-copy strong,
+.pic-search-modal__result-copy small {
+  display: block;
+}
+
+.pic-search-modal__result-copy strong {
+  overflow: hidden;
+  color: #17324f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-search-modal__result-copy small {
+  margin-top: 0.1rem;
+  overflow: hidden;
+  color: #607386;
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-search-modal__result-destination {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 11rem;
+  overflow: hidden;
+  color: #607386;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-search-modal__result-destination svg {
+  flex: none;
+}
+
+@media (max-width: 48rem) {
+  .pic-search-modal__result {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pic-search-modal__result-destination {
+    grid-column: 2;
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+}

@@ -1,26 +1,11 @@
 import "./PicShipmentQueueDrawer.css";
 
-import {
-  ArrowRight,
-  Box,
-  ChevronDown,
-  ChevronUp,
-  MapPin,
-  PackageSearch,
-} from "lucide-react";
+import { ArrowRight, Box, ChevronDown, ChevronUp, MapPin, PackageSearch } from "lucide-react";
 import { useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 
 import MySearchField from "@/components/ui/MySearchField";
-
-function formatQueueDate(value) {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
+import formatCreatedAt from "@/utils/formatCreatedAt";
 
 export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
   const [activeTab, setActiveTab] = useState("ready_for_box");
@@ -166,7 +151,9 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
                       </small>
                     </div>
 
-                    <time dateTime={shipment.created_at}>{formatQueueDate(shipment.created_at)}</time>
+                    <time dateTime={shipment.created_at}>
+                      {formatCreatedAt(shipment.created_at)}
+                    </time>
 
                     <button
                       type="button"

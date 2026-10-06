@@ -3,7 +3,6 @@ import "./PicDashboard.css";
 import {
   Box,
   Boxes,
-  CheckCircle2,
   Inbox,
   MapPin,
   MapPinned,
@@ -15,6 +14,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
@@ -24,10 +24,12 @@ import MyStatsCard from "@/components/ui/MyStatsCard";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 
 import PicBoxCard from "../components/pic/PicBoxCard";
+import PicBoxEmptyState from "../components/pic/PicBoxEmptyState";
+import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
 import PicDashboardLoadingSkeleton from "../components/pic/PicDashboardLoadingSkeleton";
-import { PicBoxShipmentsModal, PicSearchModal } from "../components/pic/PicDashboardModals";
 import PicDashboardTabs from "../components/pic/PicDashboardTabs";
 import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel";
+import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 import {
   picBoxShipmentsDummy,
@@ -36,32 +38,17 @@ import {
   picShipmentQueueDummy,
 } from "../data/picDashboardDummy";
 
-function PicBoxEmptyState({ title, description }) {
-  return (
-    <div className="pic-dashboard__empty" role="status">
-      <span className="pic-dashboard__empty-icon" aria-hidden="true">
-        <Box size={22} />
-      </span>
-
-      <div>
-        <strong>{title}</strong>
-        <span>{description}</span>
-      </div>
-    </div>
-  );
-}
-
-function PicSectionCount({ count }) {
-  return <span className="pic-dashboard__section-count">{count} box</span>;
-}
+const PIC_DASHBOARD_TABS = new Set(["location", "incoming", "plotting"]);
 
 export default function PicDashboardPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("location");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [selectedBox, setSelectedBox] = useState(null);
+  const requestedTab = searchParams.get("tab");
+  const activeTab = PIC_DASHBOARD_TABS.has(requestedTab) ? requestedTab : "location";
 
   const activeBoxes = picManageDummy.boxes.active;
   const pickedUpBoxes = picManageDummy.boxes.picked_up;
@@ -85,6 +72,22 @@ export default function PicDashboardPage() {
 
     return () => window.cancelAnimationFrame(animationFrame);
   }, []);
+
+  useEffect(() => {
+    if (requestedTab === activeTab) {
+      return;
+    }
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("tab", activeTab);
+    setSearchParams(nextParams, { replace: true });
+  }, [activeTab, requestedTab, searchParams, setSearchParams]);
+
+  function handleTabChange(nextTab) {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("tab", nextTab);
+    setSearchParams(nextParams);
+  }
 
   function handleOpenBox(boxItem) {
     setSelectedBox(boxItem);
@@ -117,12 +120,16 @@ export default function PicDashboardPage() {
       />
 
       {isLoading ? (
-        <PicDashboardLoadingSkeleton />
+        <PicDashboardLoadingSkeleton showMonitoring={activeTab !== "plotting"} />
       ) : (
         <>
-          <PicDashboardTabs activeTab={activeTab} onChange={setActiveTab} counts={tabCounts} />
+          <PicDashboardTabs activeTab={activeTab} onChange={handleTabChange} counts={tabCounts} />
 
-          <div className="pic-dashboard__workspace">
+          <div
+            className={`pic-dashboard__workspace${
+              activeTab === "plotting" ? " pic-dashboard__workspace--full" : ""
+            }`}
+          >
             <div className="pic-dashboard__main">
               {activeTab === "location" && (
                 <div
@@ -164,6 +171,16 @@ export default function PicDashboardPage() {
                       aria-haspopup="dialog"
                     />
 
+                    <button
+                      type="button"
+                      className="pic-dashboard__queue-button"
+                      onClick={() => setIsQueueOpen(true)}
+                    >
+                      <Inbox size={16} aria-hidden="true" />
+                      Antrean Shipment
+                      <span>{picShipmentQueueDummy.summary.total}</span>
+                    </button>
+
                     <MyButton
                       color="blue"
                       className="pic-dashboard__create-button"
@@ -179,18 +196,9 @@ export default function PicDashboardPage() {
                       id="pic-active-box-title"
                       title="Box Operasional"
                       action={
-                        <div className="pic-dashboard__section-actions">
-                          <button
-                            type="button"
-                            className="pic-dashboard__queue-button"
-                            onClick={() => setIsQueueOpen(true)}
-                          >
-                            <Inbox size={16} aria-hidden="true" />
-                            Antrean Shipment
-                            <span>{picShipmentQueueDummy.summary.total}</span>
-                          </button>
-                          <PicSectionCount count={activeBoxes.length} />
-                        </div>
+                        <span className="pic-dashboard__section-count">
+                          {activeBoxes.length} box
+                        </span>
                       }
                     >
                       {activeBoxes.length > 0 ? (
@@ -210,7 +218,11 @@ export default function PicDashboardPage() {
                     <DashboardSection
                       id="pic-picked-up-box-title"
                       title="Dalam Perjalanan"
-                      action={<PicSectionCount count={pickedUpBoxes.length} />}
+                      action={
+                        <span className="pic-dashboard__section-count">
+                          {pickedUpBoxes.length} box
+                        </span>
+                      }
                     >
                       {pickedUpBoxes.length > 0 ? (
                         <div className="pic-dashboard__box-grid">
@@ -228,9 +240,12 @@ export default function PicDashboardPage() {
 
                     <DashboardSection
                       id="pic-completed-box-title"
-                      icon={CheckCircle2}
                       title="Box Selesai"
-                      action={<PicSectionCount count={completedBoxes.length} />}
+                      action={
+                        <span className="pic-dashboard__section-count">
+                          {completedBoxes.length} box
+                        </span>
+                      }
                     >
                       {completedBoxes.length > 0 ? (
                         <div className="pic-dashboard__box-grid">
@@ -260,7 +275,11 @@ export default function PicDashboardPage() {
                     id="pic-incoming-box-title"
                     icon={PackageOpen}
                     title="Box Masuk"
-                    action={<PicSectionCount count={incomingBoxes.length} />}
+                    action={
+                      <span className="pic-dashboard__section-count">
+                        {incomingBoxes.length} box
+                      </span>
+                    }
                   >
                     {incomingBoxes.length > 0 ? (
                       <div className="pic-dashboard__box-grid">
@@ -329,11 +348,13 @@ export default function PicDashboardPage() {
               )}
             </div>
 
-            <aside className="pic-dashboard__aside" aria-label="Monitoring driver">
-              <DashboardSection id="pic-driver-monitoring-title" title="Monitoring Driver">
-                <PicDriverMonitoringPanel data={picDriverMonitoringDummy} />
-              </DashboardSection>
-            </aside>
+            {activeTab !== "plotting" && (
+              <aside className="pic-dashboard__aside" aria-label="Monitoring driver">
+                <DashboardSection id="pic-driver-monitoring-title" title="Monitoring Driver">
+                  <PicDriverMonitoringPanel data={picDriverMonitoringDummy} />
+                </DashboardSection>
+              </aside>
+            )}
           </div>
         </>
       )}

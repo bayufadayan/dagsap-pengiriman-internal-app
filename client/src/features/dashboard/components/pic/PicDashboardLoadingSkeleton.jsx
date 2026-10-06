@@ -4,7 +4,7 @@ const stats = [1, 2, 3];
 const boxCards = [1, 2];
 const driverCards = [1, 2];
 
-export default function PicDashboardLoadingSkeleton() {
+export default function PicDashboardLoadingSkeleton({ showMonitoring = true }) {
   return (
     <div className="pic-dashboard-skeleton" role="status" aria-live="polite" aria-busy="true">
       <span className="pic-dashboard-skeleton__message">Memuat dashboard pengelolaan box.</span>
@@ -16,7 +16,11 @@ export default function PicDashboardLoadingSkeleton() {
           <span className="pic-dashboard-skeleton__shape" />
         </div>
 
-        <div className="pic-dashboard-skeleton__workspace">
+        <div
+          className={`pic-dashboard-skeleton__workspace${
+            showMonitoring ? "" : " pic-dashboard-skeleton__workspace--full"
+          }`}
+        >
           <div className="pic-dashboard-skeleton__main">
             <div className="pic-dashboard-skeleton__stats">
               {stats.map((stat) => (
@@ -32,6 +36,7 @@ export default function PicDashboardLoadingSkeleton() {
 
             <div className="pic-dashboard-skeleton__toolbar">
               <span className="pic-dashboard-skeleton__shape" />
+              <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__toolbar-queue" />
               <span className="pic-dashboard-skeleton__shape" />
             </div>
 
@@ -56,23 +61,25 @@ export default function PicDashboardLoadingSkeleton() {
             </section>
           </div>
 
-          <aside className="pic-dashboard-skeleton__section pic-dashboard-skeleton__monitor">
-            <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__section-title" />
-            <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__group-label" />
+          {showMonitoring && (
+            <aside className="pic-dashboard-skeleton__section pic-dashboard-skeleton__monitor">
+              <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__section-title" />
+              <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__group-label" />
 
-            <div className="pic-dashboard-skeleton__driver-list">
-              {driverCards.map((driver) => (
-                <div className="pic-dashboard-skeleton__driver" key={driver}>
-                  <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__driver-avatar" />
-                  <div>
-                    <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__line pic-dashboard-skeleton__line--driver" />
-                    <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__line pic-dashboard-skeleton__line--route" />
+              <div className="pic-dashboard-skeleton__driver-list">
+                {driverCards.map((driver) => (
+                  <div className="pic-dashboard-skeleton__driver" key={driver}>
+                    <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__driver-avatar" />
+                    <div>
+                      <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__line pic-dashboard-skeleton__line--driver" />
+                      <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__line pic-dashboard-skeleton__line--route" />
+                    </div>
+                    <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__driver-state" />
                   </div>
-                  <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__driver-state" />
-                </div>
-              ))}
-            </div>
-          </aside>
+                ))}
+              </div>
+            </aside>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,38 @@
+.pic-box-empty-state {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 7rem;
+  padding: 1rem;
+  border: 1px dashed #c6d5e2;
+  border-radius: 0.625rem;
+  color: #52657b;
+  background: #f8fafc;
+}
+
+.pic-box-empty-state__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  color: var(--pic-blue-strong, #175ca9);
+  background: #eaf2fb;
+}
+
+.pic-box-empty-state strong,
+.pic-box-empty-state div > span {
+  display: block;
+}
+
+.pic-box-empty-state strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.pic-box-empty-state div > span {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}

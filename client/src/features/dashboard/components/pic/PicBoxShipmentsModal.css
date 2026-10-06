@@ -1,0 +1,120 @@
+.pic-box-shipments-modal__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.pic-box-shipments-modal__summary > div {
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid #dbe5ee;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.pic-box-shipments-modal__summary span,
+.pic-box-shipments-modal__summary strong {
+  display: block;
+}
+
+.pic-box-shipments-modal__summary span {
+  color: #607386;
+  font-size: 0.68rem;
+}
+
+.pic-box-shipments-modal__summary strong {
+  margin-top: 0.15rem;
+  overflow: hidden;
+  color: #17324f;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-box-shipments-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.pic-box-shipments-modal__item {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #dbe5ee;
+  border-radius: 0.55rem;
+  background: #fff;
+}
+
+.pic-box-shipments-modal__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.pic-box-shipments-modal__heading > div {
+  min-width: 0;
+}
+
+.pic-box-shipments-modal__heading strong,
+.pic-box-shipments-modal__heading div > span {
+  display: block;
+}
+
+.pic-box-shipments-modal__heading strong {
+  overflow: hidden;
+  color: #17324f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-box-shipments-modal__heading div > span {
+  margin-top: 0.1rem;
+  overflow: hidden;
+  color: #52657b;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-box-shipments-modal__heading > span {
+  flex: none;
+  padding: 0.2rem 0.4rem;
+  border-radius: 999px;
+  color: #175ca9;
+  background: #eaf2fb;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.pic-box-shipments-modal__item > small {
+  display: block;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  color: #607386;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .pic-box-shipments-modal__summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 30rem) {
+  .pic-box-shipments-modal__heading {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .pic-box-shipments-modal__heading > span {
+    align-self: flex-start;
+  }
+}

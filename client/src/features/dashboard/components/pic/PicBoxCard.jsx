@@ -2,23 +2,15 @@ import "./PicBoxCard.css";
 
 import {
   Box,
-  LockKeyhole,
   MapPin,
   MoreHorizontal,
   PackageCheck,
   PackagePlus,
   Truck,
-  Unlock,
   UserRound,
 } from "lucide-react";
 
-const STATUS_CONFIG = {
-  open: { label: "Terbuka", icon: Unlock },
-  locked: { label: "Siap Dijemput", icon: LockKeyhole },
-  assigned: { label: "Driver Ditugaskan", icon: UserRound },
-  picked_up: { label: "Dibawa Driver", icon: Truck },
-  completed: { label: "Selesai", icon: PackageCheck },
-};
+import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
 export default function PicBoxCard({ box, onClick, incoming = false }) {
   const status = incoming
@@ -26,7 +18,7 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
         label: box.trip_state === "arrived" ? "Sudah Tiba" : "Dalam Perjalanan",
         icon: box.trip_state === "arrived" ? PackageCheck : Truck,
       }
-    : (STATUS_CONFIG[box.status] ?? { label: box.status, icon: Box });
+    : (BOX_STATUS_CONFIG[box.status] ?? { label: box.status, icon: Box });
 
   const StatusIcon = status.icon;
   const displayBox = incoming ? box.box : box;
@@ -78,7 +70,7 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
             ) : (
               <PackagePlus size={14} aria-hidden="true" />
             )}
-            {isInTransit ? "Lihat Shipment" : "Tambah Shipment"}
+            {isInTransit ? "Lihat Isi Box" : "Tambah Kiriman"}
           </button>
 
           <button
