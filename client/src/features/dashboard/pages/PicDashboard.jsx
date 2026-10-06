@@ -25,6 +25,7 @@ import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import PicBoxCard from "../components/pic/PicBoxCard";
 import PicBoxEmptyState from "../components/pic/PicBoxEmptyState";
 import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
+import PicCreateBoxModal from "../components/pic/PicCreateBoxModal";
 import PicDashboardLoadingSkeleton from "../components/pic/PicDashboardLoadingSkeleton";
 import PicDashboardTabs from "../components/pic/PicDashboardTabs";
 import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel";
@@ -33,6 +34,7 @@ import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 import {
   picBoxShipmentsDummy,
+  picDestinationLocationsDummy,
   picDriverMonitoringDummy,
   picManageDummy,
   picShipmentQueueDummy,
@@ -46,6 +48,7 @@ export default function PicDashboardPage() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [isLocationSettingsOpen, setIsLocationSettingsOpen] = useState(false);
+  const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [selectedBox, setSelectedBox] = useState(null);
   const requestedTab = searchParams.get("tab");
@@ -181,9 +184,9 @@ export default function PicDashboardPage() {
                     <MyButton
                       color="blue"
                       className="pic-dashboard__create-button"
-                      onClick={() => {}}
+                      onClick={() => setIsCreateBoxOpen(true)}
                     >
-                      <PackagePlus size={18} aria-hidden="true" />
+                      <PackagePlus size={21} strokeWidth={2.25} aria-hidden="true" />
                       Buat Box Baru
                     </MyButton>
                   </section>
@@ -383,6 +386,13 @@ export default function PicDashboardPage() {
         <PicLocationSettingsModal
           location={picManageDummy.location}
           onClose={() => setIsLocationSettingsOpen(false)}
+        />
+      )}
+      {isCreateBoxOpen && (
+        <PicCreateBoxModal
+          locations={picDestinationLocationsDummy}
+          onClose={() => setIsCreateBoxOpen(false)}
+          onSubmit={() => setIsCreateBoxOpen(false)}
         />
       )}
       {isTrackingOpen && (

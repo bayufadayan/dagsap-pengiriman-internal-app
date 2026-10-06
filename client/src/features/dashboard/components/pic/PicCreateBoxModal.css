@@ -1,0 +1,94 @@
+.pic-create-box-modal .modal-content {
+  overflow: visible;
+}
+
+.pic-create-box-modal__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.pic-create-box-modal .my-field__label small {
+  color: #52657b;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pic-create-box-modal .my-field__message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.pic-create-box-modal .my-field__message svg {
+  flex: none;
+  margin-top: 0.1rem;
+  color: #175ca9;
+}
+
+.pic-create-box-modal .modal-footer {
+  gap: 0.55rem;
+  padding: 0.8rem 1.15rem 1rem;
+  border-top: 1px solid #e0e8ef;
+}
+
+.pic-create-box-modal__cancel-button,
+.pic-create-box-modal__submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 7.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pic-create-box-modal__cancel-button {
+  border: 1px solid #7e90a3;
+  color: #36516c;
+  background: #fff;
+}
+
+.pic-create-box-modal__cancel-button:hover {
+  background: #edf3f8;
+}
+
+.pic-create-box-modal__submit-button {
+  border: 1px solid #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.pic-create-box-modal__submit-button:hover:not(:disabled) {
+  border-color: #154f9e;
+  background: #154f9e;
+}
+
+.pic-create-box-modal__submit-button:disabled {
+  border-color: #b7c4d0;
+  color: #52657b;
+  background: #e4ebf1;
+  cursor: not-allowed;
+}
+
+.pic-create-box-modal__cancel-button:focus-visible,
+.pic-create-box-modal__submit-button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 30rem) {
+  .pic-create-box-modal .modal-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pic-create-box-modal__cancel-button,
+  .pic-create-box-modal__submit-button {
+    width: 100%;
+  }
+}

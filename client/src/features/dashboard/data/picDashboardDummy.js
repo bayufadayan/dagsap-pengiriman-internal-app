@@ -159,6 +159,11 @@ export const picManageDummy = {
   },
 };
 
+export const picDestinationLocationsDummy = [
+  ...picManageDummy.boxes.active,
+  ...picManageDummy.boxes.picked_up,
+].map((boxItem) => boxItem.destination_location);
+
 export const picDriverMonitoringDummy = {
   location: picManageDummy.location,
 

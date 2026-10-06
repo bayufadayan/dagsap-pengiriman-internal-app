@@ -142,6 +142,10 @@
   background: #154f9e;
 }
 
+.pic-dashboard__create-button svg {
+  flex: none;
+}
+
 .pic-dashboard__sections {
   display: flex;
   flex-direction: column;
