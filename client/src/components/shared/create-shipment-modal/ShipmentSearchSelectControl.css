@@ -1,3 +1,10 @@
+.create-shipment-modal__search-select,
+.create-shipment-modal__search-select .my-search-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .create-shipment-modal__search-select .my-search-select__control {
   min-height: 2.75rem !important;
   border-color: #9fb3c6 !important;
@@ -31,17 +38,40 @@
   padding: 0.4rem 0.5rem !important;
 }
 
+.create-shipment-modal__search-select .my-search-select__placeholder,
+.create-shipment-modal__search-select .my-search-select__single-value,
+.create-shipment-modal__search-select .my-search-select__input-container {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .create-shipment-modal__search-select .my-search-select__placeholder {
-  font-size: 0.875rem;
+  color: #65788c !important;
+  font-weight: 500;
+}
+
+.create-shipment-modal__search-select .my-search-select__single-value {
+  max-width: 100%;
+  overflow: hidden;
+  color: #17324f !important;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .create-shipment-modal__search-select .my-search-select__menu {
+  width: 100%;
+  max-width: calc(100vw - 2rem);
   margin-top: 0.25rem;
+  overflow: hidden;
   border-color: #cbd8e4;
   border-radius: 0.5rem !important;
 }
 
 .create-shipment-modal__search-select .my-search-select__menu-list {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 0.25rem;
 }
 
@@ -53,6 +83,8 @@
 }
 
 .create-shipment-modal__search-select .my-search-select__option {
+  min-width: 0;
+  overflow: hidden;
   padding: 0.65rem 0.75rem;
   border-radius: 0.375rem;
 }
@@ -104,6 +136,16 @@
   line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.create-shipment-modal__search-select .my-search-select__option--is-selected .create-shipment-modal__search-option-heading strong,
+.create-shipment-modal__search-select .my-search-select__option--is-selected .create-shipment-modal__search-option small {
+  color: #fff;
+}
+
+.create-shipment-modal__search-select .my-search-select__option--is-selected .create-shipment-modal__search-option-heading span {
+  color: #17324f;
+  background: #fff;
 }
 
 .create-shipment-modal__search-select .my-search-select__option--is-disabled .create-shipment-modal__search-option-heading strong,

@@ -7,10 +7,6 @@ import ShipmentSearchSelectControl from "./ShipmentSearchSelectControl";
 
 const MINIMUM_SEARCH_LENGTH = 2;
 
-function getLocationDescription(location) {
-  return [location.code, location.address].filter(Boolean).join(" · ");
-}
-
 export default function ShipmentLocationSelect({
   value,
   onChange,
@@ -23,6 +19,7 @@ export default function ShipmentLocationSelect({
   const [optionsQuery, setOptionsQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearchError, setHasSearchError] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
@@ -84,8 +81,7 @@ export default function ShipmentLocationSelect({
       ? options.map((option) => ({
           ...option,
           isDisabled:
-            disabledLocationId != null &&
-            String(option.location.id) === String(disabledLocationId),
+            disabledLocationId != null && String(option.location.id) === String(disabledLocationId),
         }))
       : [];
 
@@ -99,6 +95,10 @@ export default function ShipmentLocationSelect({
     }
 
     return "Lokasi tidak ditemukan.";
+  }
+
+  function getLocationDescription(location) {
+    return [location.code, location.address].filter(Boolean).join(" · ");
   }
 
   function resetSearch() {
@@ -115,12 +115,17 @@ export default function ShipmentLocationSelect({
       showLabel={false}
       className="create-shipment-modal__search-select"
       value={selectedOption}
+      inputValue={search}
+      controlShouldRenderValue={!isMenuOpen}
       options={visibleOptions}
-      placeholder={placeholder}
+      placeholder={value && isMenuOpen ? "Cari lokasi pengganti..." : placeholder}
       noOptionsText={getNoOptionsMessage()}
       isLoading={isLoading}
       filterOption={null}
       menuPosition="fixed"
+      menuPlacement="auto"
+      menuShouldScrollIntoView={false}
+      maxMenuHeight={192}
       components={{ Control: ShipmentSearchSelectControl, DropdownIndicator: null }}
       loadingMessage={() => "Mencari lokasi..."}
       formatOptionLabel={(option, { context }) => {
@@ -136,7 +141,9 @@ export default function ShipmentLocationSelect({
               {option.isDisabled && <span>{disabledLocationLabel}</span>}
             </div>
 
-            <small>{getLocationDescription(option.location) || "Detail lokasi tidak tersedia"}</small>
+            <small>
+              {getLocationDescription(option.location) || "Detail lokasi tidak tersedia"}
+            </small>
           </div>
         );
       }}
@@ -151,7 +158,14 @@ export default function ShipmentLocationSelect({
         onChange(option?.location ?? null);
         resetSearch();
       }}
-      onMenuClose={resetSearch}
+      onMenuOpen={() => {
+        setIsMenuOpen(true);
+        resetSearch();
+      }}
+      onMenuClose={() => {
+        setIsMenuOpen(false);
+        resetSearch();
+      }}
       isOptionDisabled={(option) => option.isDisabled}
     />
   );

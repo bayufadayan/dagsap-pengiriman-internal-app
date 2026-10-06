@@ -20,6 +20,7 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
   const [optionsLocationId, setOptionsLocationId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearchError, setHasSearchError] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
@@ -120,13 +121,18 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
       showLabel={false}
       className="create-shipment-modal__search-select"
       value={selectedOption}
+      inputValue={search}
+      controlShouldRenderValue={!isMenuOpen}
       options={visibleOptions}
-      placeholder="Cari penerima di lokasi tujuan..."
+      placeholder={value && isMenuOpen ? "Cari penerima pengganti..." : "Cari penerima di lokasi tujuan..."}
       noOptionsText={getNoOptionsMessage()}
       isLoading={isLoading}
       isDisabled={!locationId}
       filterOption={null}
       menuPosition="fixed"
+      menuPlacement="auto"
+      menuShouldScrollIntoView={false}
+      maxMenuHeight={192}
       components={{ Control: ShipmentSearchSelectControl, DropdownIndicator: null }}
       loadingMessage={() => "Mencari penerima..."}
       formatOptionLabel={(option, { context }) => {
@@ -157,7 +163,14 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
         onChange(option?.user ?? null);
         resetSearch();
       }}
-      onMenuClose={resetSearch}
+      onMenuOpen={() => {
+        setIsMenuOpen(true);
+        resetSearch();
+      }}
+      onMenuClose={() => {
+        setIsMenuOpen(false);
+        resetSearch();
+      }}
       isOptionDisabled={(option) => option.isDisabled}
     />
   );
