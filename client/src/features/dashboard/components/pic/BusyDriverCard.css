@@ -242,10 +242,12 @@
 }
 
 .busy-driver-card__trip-detail em {
-  margin-top: 0.1rem;
+  margin-top: -0.1rem;
   color: #52657b;
   font-size: 0.75rem;
   font-style: normal;
+  font-family: monospace;
+  opacity: 0.8;
 }
 
 @media (prefers-reduced-motion: reduce) {

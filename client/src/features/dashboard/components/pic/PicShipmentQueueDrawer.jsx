@@ -1,10 +1,11 @@
 import "./PicShipmentQueueDrawer.css";
 
 import { ArrowRight, Box, ChevronDown, ChevronUp, MapPin, PackageSearch } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 
 import MySearchField from "@/components/ui/MySearchField";
+import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 
 export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
@@ -13,8 +14,16 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
   const [targetBoxId, setTargetBoxId] = useState("");
   const [selectedShipmentIds, setSelectedShipmentIds] = useState([]);
   const [expandedShipmentId, setExpandedShipmentId] = useState(null);
+  const [isBoxSelectHighlighted, setIsBoxSelectHighlighted] = useState(false);
+  const boxSelectRef = useRef(null);
 
   const targetBox = boxes.find((boxItem) => boxItem.id === targetBoxId) ?? null;
+  const boxOptions = boxes.map((boxItem) => ({
+    value: boxItem.id,
+    label: `${boxItem.code} - ${boxItem.name}`,
+  }));
+  const selectedBoxOption =
+    boxOptions.find((boxOption) => boxOption.value === targetBoxId) ?? null;
   const keyword = query.trim().toLowerCase();
   const shipments = queue[activeTab].filter((shipment) =>
     [
@@ -43,8 +52,15 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
     );
   }
 
-  function handleAssign() {
-    if (!targetBox || selectedShipmentIds.length === 0) {
+  function handleFooterAction() {
+    if (!targetBox) {
+      setIsBoxSelectHighlighted(true);
+      boxSelectRef.current?.focus();
+
+      return;
+    }
+
+    if (selectedShipmentIds.length === 0) {
       return;
     }
 
@@ -81,17 +97,24 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
                 : "Pilih box sebelum memproses shipment."}
             </p>
 
-            <label className="pic-shipment-queue-drawer__box-select">
-              <span className="visually-hidden">Pilih box tujuan</span>
-              <select value={targetBoxId} onChange={(event) => setTargetBoxId(event.target.value)}>
-                <option value="">Pilih box</option>
-                {boxes.map((boxItem) => (
-                  <option key={boxItem.id} value={boxItem.id}>
-                    {boxItem.code} • {boxItem.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <MySearchSelectField
+              ref={boxSelectRef}
+              className={`pic-shipment-queue-drawer__box-select${
+                isBoxSelectHighlighted ? " is-highlighted" : ""
+              }`}
+              showLabel={false}
+              label="Pilih box tujuan"
+              options={boxOptions}
+              value={selectedBoxOption}
+              placeholder="Pilih box"
+              noOptionsText="Box tidak ditemukan."
+              openMenuOnFocus
+              onBlur={() => setIsBoxSelectHighlighted(false)}
+              onChange={(option) => {
+                setTargetBoxId(option?.value ?? "");
+                setIsBoxSelectHighlighted(false);
+              }}
+            />
           </div>
         </div>
       </Offcanvas.Header>
@@ -219,8 +242,8 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
         </div>
         <button
           type="button"
-          disabled={!targetBox || selectedShipmentIds.length === 0}
-          onClick={handleAssign}
+          disabled={Boolean(targetBox) && selectedShipmentIds.length === 0}
+          onClick={handleFooterAction}
         >
           {targetBox ? "Masukkan ke Box" : "Pilih Box Tujuan"}
         </button>
