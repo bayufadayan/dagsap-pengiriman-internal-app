@@ -1,3 +1,5 @@
+import { col, fn, Op } from 'sequelize';
+
 import db from '#database/models/index';
 
 const { BoxShipment } = db;
@@ -111,5 +113,28 @@ export const countActiveBoxShipmentsByBoxId = (boxId, transaction) => {
       removed_at: null,
     },
     transaction,
+  });
+};
+
+export const countShipmentsByBoxIds = (boxIds, activeOnly = true) => {
+  if (boxIds.length === 0) {
+    return [];
+  }
+
+  const where = {
+    box_id: {
+      [Op.in]: boxIds,
+    },
+  };
+
+  if (activeOnly) {
+    where.removed_at = null;
+  }
+
+  return BoxShipment.findAll({
+    where,
+    attributes: ['box_id', [fn('COUNT', col('id')), 'shipment_count']],
+    group: ['box_id'],
+    raw: true,
   });
 };

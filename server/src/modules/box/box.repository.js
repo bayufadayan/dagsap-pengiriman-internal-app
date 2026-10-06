@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
-import { BOXES_STATUS } from '#shared/constants/enum.constants';
+import { BOXES_STATUS, TRIP_STATUS } from '#shared/constants/enum.constants';
 
 const { Box } = db;
 
@@ -58,4 +58,74 @@ export const completeBoxById = (id, completedAt, transaction) => {
       transaction,
     }
   );
+};
+
+export const findManageBoxesByLocationId = ({ locationId, operationalDate }) => {
+  return Box.findAll({
+    where: {
+      location_id: locationId,
+      box_date: operationalDate,
+      status: {
+        [Op.in]: [
+          BOXES_STATUS.OPEN,
+          BOXES_STATUS.LOCKED,
+          BOXES_STATUS.ASSIGNED,
+          BOXES_STATUS.PICKED_UP,
+          BOXES_STATUS.COMPLETED,
+        ],
+      },
+    },
+    attributes: [
+      'id',
+      'code',
+      'name',
+      'box_date',
+      'status',
+      'locked_at',
+      'picked_up_at',
+      'completed_at',
+      'created_at',
+      'updated_at',
+    ],
+    include: [
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+        required: false,
+      },
+      {
+        association: 'driverTrip',
+        attributes: [
+          'id',
+          'code',
+          'status',
+          'departed_at',
+          'arrived_at',
+          'completed_at',
+          'created_at',
+        ],
+        required: false,
+        where: {
+          status: {
+            [Op.ne]: TRIP_STATUS.CANCELLED,
+          },
+        },
+        include: [
+          {
+            association: 'driver',
+            attributes: ['id', 'name', 'phone'],
+          },
+          {
+            association: 'fromLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+          {
+            association: 'toLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+        ],
+      },
+    ],
+    order: [['created_at', 'ASC']],
+  });
 };

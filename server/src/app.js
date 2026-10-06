@@ -10,15 +10,13 @@ import { corsOptions } from '#config/cors.config';
 import sequelize from '#config/db.config';
 import logger from '#config/logger.config';
 import authRoutes from '#modules/auth/auth.route';
+import boxRoutes from '#modules/box/box.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
 import locationRoutes from '#modules/location/location.route';
 import shipmentRoutes from '#modules/shipment/shipment.route';
 import uploadRoutes from '#modules/upload/upload.route';
 import userRoutes from '#modules/user/user.route';
-import {
-  errorHandler,
-  notFoundHandler,
-} from '#shared/middlewares/error.middleware';
+import { errorHandler, notFoundHandler } from '#shared/middlewares/error.middleware';
 
 dotenv.config();
 const app = express();
@@ -84,6 +82,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/shipments', shipmentRoutes);
+app.use('/api/boxes', boxRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
