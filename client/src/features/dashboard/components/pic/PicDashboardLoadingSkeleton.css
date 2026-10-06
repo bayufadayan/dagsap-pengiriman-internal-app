@@ -106,7 +106,7 @@
 
 .pic-dashboard-skeleton__toolbar {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) 10.5rem 10.75rem;
+  grid-template-columns: minmax(0, 1fr) 10.75rem;
   gap: 0.625rem;
   margin-bottom: 1rem;
 }
@@ -114,10 +114,6 @@
 .pic-dashboard-skeleton__toolbar span {
   height: 3.125rem;
   border-radius: 0.5rem;
-}
-
-.pic-dashboard-skeleton__toolbar .pic-dashboard-skeleton__toolbar-queue {
-  height: 3.125rem;
 }
 
 .pic-dashboard-skeleton__section {
@@ -296,9 +292,12 @@
     grid-column: 1 / -1;
   }
 
-  .pic-dashboard-skeleton__toolbar,
   .pic-dashboard-skeleton__box-list,
   .pic-dashboard-skeleton__driver-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pic-dashboard-skeleton__toolbar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -311,6 +310,7 @@
   .pic-dashboard-skeleton__stats > :first-child {
     grid-column: auto;
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

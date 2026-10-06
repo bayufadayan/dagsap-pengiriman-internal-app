@@ -36,7 +36,6 @@ export default function PicDashboardLoadingSkeleton({ showMonitoring = true }) {
 
             <div className="pic-dashboard-skeleton__toolbar">
               <span className="pic-dashboard-skeleton__shape" />
-              <span className="pic-dashboard-skeleton__shape pic-dashboard-skeleton__toolbar-queue" />
               <span className="pic-dashboard-skeleton__shape" />
             </div>
 

@@ -96,13 +96,13 @@ export default function PicDashboardPage() {
   return (
     <div className="pic-dashboard">
       <PageHeader
-        title="Kelola Box"
+        title="Dashboard Kelola Box"
         description={
           <span className="pic-dashboard__header-description">
             <MapPin size={15} aria-hidden="true" />
             <strong>{picManageDummy.location.name}</strong>
             <button className="pic-dashboard__header-settings-button">
-              <Settings size={16} />
+              <Settings size={14} />
             </button>
           </span>
         }
@@ -171,16 +171,6 @@ export default function PicDashboardPage() {
                       aria-haspopup="dialog"
                     />
 
-                    <button
-                      type="button"
-                      className="pic-dashboard__queue-button"
-                      onClick={() => setIsQueueOpen(true)}
-                    >
-                      <Inbox size={16} aria-hidden="true" />
-                      Antrean Shipment
-                      <span>{picShipmentQueueDummy.summary.total}</span>
-                    </button>
-
                     <MyButton
                       color="blue"
                       className="pic-dashboard__create-button"
@@ -196,9 +186,20 @@ export default function PicDashboardPage() {
                       id="pic-active-box-title"
                       title="Box Operasional"
                       action={
-                        <span className="pic-dashboard__section-count">
-                          {activeBoxes.length} box
-                        </span>
+                        <>
+                          <button
+                            type="button"
+                            className="pic-dashboard__queue-button"
+                            onClick={() => setIsQueueOpen(true)}
+                          >
+                            <Inbox size={16} aria-hidden="true" />
+                            Antrean Shipment
+                            <span>{picShipmentQueueDummy.summary.total}</span>
+                          </button>
+                          <span className="pic-dashboard__section-count">
+                            {activeBoxes.length} box
+                          </span>
+                        </>
                       }
                     >
                       {activeBoxes.length > 0 ? (
