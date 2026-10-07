@@ -1,4 +1,4 @@
-import "./PicDashboard.css";
+import "./PicDashboardPage.css";
 
 import {
   Box,
@@ -215,34 +215,48 @@ export default function PicDashboardPage() {
   async function handleUpdateLocation(payload) {
     const updatedLocation = await updateLocation(location.id, payload);
 
-    setDashboardData((current) => ({
-      ...current,
-      manage: {
-        ...current.manage,
-        location: {
-          ...current.manage.location,
-          ...updatedLocation,
+    try {
+      const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
+        getPicManageData(),
+        getPicDriverMonitoring(),
+        getPicShipmentQueue(),
+      ]);
+
+      setDashboardData({ manage, driverMonitoring, shipmentQueue });
+    } catch {
+      setDashboardData((current) => ({
+        ...current,
+        manage: {
+          ...current.manage,
+          location: {
+            ...current.manage.location,
+            ...updatedLocation,
+          },
         },
-      },
-      driverMonitoring: {
-        ...current.driverMonitoring,
-        location: {
-          ...current.driverMonitoring.location,
-          id: updatedLocation.id,
-          code: updatedLocation.code,
-          name: updatedLocation.name,
+        driverMonitoring: {
+          ...current.driverMonitoring,
+          location: {
+            ...current.driverMonitoring.location,
+            id: updatedLocation.id,
+            code: updatedLocation.code,
+            name: updatedLocation.name,
+          },
         },
-      },
-      shipmentQueue: {
-        ...current.shipmentQueue,
-        location: {
-          ...current.shipmentQueue.location,
-          id: updatedLocation.id,
-          code: updatedLocation.code,
-          name: updatedLocation.name,
+        shipmentQueue: {
+          ...current.shipmentQueue,
+          location: {
+            ...current.shipmentQueue.location,
+            id: updatedLocation.id,
+            code: updatedLocation.code,
+            name: updatedLocation.name,
+          },
         },
-      },
-    }));
+      }));
+
+      throw new Error(
+        "Lokasi sudah tersimpan, tetapi data dashboard gagal dimuat ulang. Coba muat ulang halaman.",
+      );
+    }
 
     setIsLocationSettingsOpen(false);
   }

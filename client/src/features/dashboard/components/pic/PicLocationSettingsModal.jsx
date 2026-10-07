@@ -92,7 +92,9 @@ export default function PicLocationSettingsModal({ location, onSubmit, onClose }
         phone: values.phone.trim() || null,
       });
     } catch (error) {
-      setSubmitError(error.response?.data?.message ?? "Perubahan lokasi gagal disimpan.");
+      setSubmitError(
+        error.response?.data?.message ?? error.message ?? "Perubahan lokasi gagal disimpan.",
+      );
     } finally {
       setIsSubmitting(false);
     }

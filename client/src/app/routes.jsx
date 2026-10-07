@@ -5,7 +5,7 @@ import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
 import DashboardPlaceholderPage from "@/features/dashboard/pages/DashboardPlaceholder";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
-import PicDashboardPage from "@/features/dashboard/pages/PicDashboard";
+import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ShipmentDetailPage from "@/features/shipments/pages/ShipmentDetailPage";
