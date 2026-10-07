@@ -126,7 +126,10 @@
 }
 
 .pic-box-card__name {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   max-width: 100%;
   margin: 0 0 1px 0;
   overflow: hidden;
@@ -136,7 +139,6 @@
   font-weight: 700;
   line-height: 1.35;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .pic-box-card__destination {

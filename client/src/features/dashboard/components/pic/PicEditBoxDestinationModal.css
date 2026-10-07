@@ -2,36 +2,39 @@
   overflow: visible;
 }
 
-.pic-edit-box-destination-modal .modal-footer {
-  padding: 0.8rem 1.15rem 1rem;
-  border-top: 1px solid #e0e8ef;
+.pic-edit-box-destination-modal__box-context {
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #e0e8ef;
 }
 
-.pic-edit-box-destination-modal__close {
-  min-width: 7.5rem;
-  min-height: 2.75rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid #2162bb;
-  border-radius: 0.5rem;
-  color: #fff;
-  background: #2162bb;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.pic-edit-box-destination-modal__box-context > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #52657b;
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
-.pic-edit-box-destination-modal__close:hover {
-  border-color: #154f9e;
-  background: #154f9e;
+.pic-edit-box-destination-modal__box-context > div {
+  display: flex;
+  flex-direction: column;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  min-width: 0;
 }
 
-.pic-edit-box-destination-modal__close:focus-visible {
-  outline: 3px solid #1d72b8;
-  outline-offset: 2px;
+.pic-edit-box-destination-modal__box-context strong {
+  color: #52657b;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 30rem) {
-  .pic-edit-box-destination-modal__close {
-    width: 100%;
-  }
+.pic-edit-box-destination-modal__box-context code {
+  color: #52657b;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }

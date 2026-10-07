@@ -13,6 +13,9 @@ export default function PicBoxCard({
   openMenuBoxId,
   onMenuToggle,
   onEditDestination,
+  onBoxAction,
+  onAddShipment,
+  canEditDestination = true,
 }) {
   const status = incoming
     ? {
@@ -58,9 +61,11 @@ export default function PicBoxCard({
               className={`pic-box-card__destination pic-box-card__destination--${statusName}`}
               aria-label={`Ubah tujuan box ${displayBox.code}`}
               aria-haspopup="dialog"
-              disabled={statusName !== "open"}
+              disabled={statusName !== "open" || !canEditDestination}
               title={
-                statusName === "open"
+                !canEditDestination
+                  ? "Tujuan tidak digunakan pada metode pickup lokasi ini"
+                  : statusName === "open"
                   ? "Ubah tujuan box"
                   : "Tujuan hanya dapat diubah saat box masih terbuka"
               }
@@ -96,7 +101,7 @@ export default function PicBoxCard({
         )}
 
         <span className="pic-box-card__shipment-count">
-          Isi box <strong>{displayBox.shipment_count ?? 0}</strong> shipment
+          Isi box <strong>{displayBox.shipment_count ?? 0}</strong> kiriman
         </span>
       </div>
 
@@ -111,7 +116,9 @@ export default function PicBoxCard({
           <button
             type="button"
             className="pic-box-card__primary-action"
-            onClick={() => onClick?.(displayBox)}
+            onClick={() =>
+              isInTransit ? onClick?.(displayBox) : onAddShipment?.(displayBox)
+            }
           >
             {isInTransit ? (
               <Box size={14} aria-hidden="true" />
@@ -124,8 +131,10 @@ export default function PicBoxCard({
           <PicBoxMoreMenu
             box={displayBox}
             isOpen={openMenuBoxId === menuBoxId}
+            canEditDestination={canEditDestination}
             onToggle={(nextShow) => onMenuToggle?.(menuBoxId, nextShow)}
             onViewContents={onClick}
+            onAction={onBoxAction}
           />
         </div>
       </div>

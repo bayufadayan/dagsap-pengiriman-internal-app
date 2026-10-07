@@ -11,11 +11,17 @@ import { updateLocation } from "@/features/locations/api/locationApi";
 
 import {
   createPicBox,
+  deletePicBox,
+  emptyPicBox,
   getPicBoxShipments,
   getPicDriverMonitoring,
   getPicManageData,
   getPicShipmentQueue,
+  lockPicBox,
+  unlockPicBox,
+  updatePicBoxDetails,
 } from "../api/picDashboardApi";
+import PicBoxActionConfirmModal from "../components/pic/PicBoxActionConfirmModal";
 import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
 import PicCreateBoxModal from "../components/pic/PicCreateBoxModal";
 import PicDashboardErrorState from "../components/pic/PicDashboardErrorState";
@@ -23,6 +29,7 @@ import PicDashboardLoadingSkeleton from "../components/pic/PicDashboardLoadingSk
 import PicDashboardTabs from "../components/pic/PicDashboardTabs";
 import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel";
 import PicEditBoxDestinationModal from "../components/pic/PicEditBoxDestinationModal";
+import PicEditBoxNameModal from "../components/pic/PicEditBoxNameModal";
 import PicIncomingTab from "../components/pic/PicIncomingTab";
 import PicLocationSettingsModal from "../components/pic/PicLocationSettingsModal";
 import PicLocationTab from "../components/pic/PicLocationTab";
@@ -33,6 +40,16 @@ import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 const PIC_DASHBOARD_TABS = new Set(["location", "incoming", "plotting"]);
 const EMPTY_LIST = [];
 
+async function fetchPicDashboardData(options = {}) {
+  const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
+    getPicManageData(options),
+    getPicDriverMonitoring(options),
+    getPicShipmentQueue(options),
+  ]);
+
+  return { manage, driverMonitoring, shipmentQueue };
+}
+
 export default function PicDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
@@ -41,8 +58,9 @@ export default function PicDashboardPage() {
   const [isLocationSettingsOpen, setIsLocationSettingsOpen] = useState(false);
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
+  const [queueTargetBoxId, setQueueTargetBoxId] = useState("");
   const [selectedBox, setSelectedBox] = useState(null);
-  const [destinationBox, setDestinationBox] = useState(null);
+  const [boxAction, setBoxAction] = useState(null);
   const [openMenuBoxId, setOpenMenuBoxId] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardError, setDashboardError] = useState("");
@@ -84,14 +102,10 @@ export default function PicDashboardPage() {
         setIsLoading(true);
         setDashboardError("");
 
-        const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
-          getPicManageData({ signal: controller.signal }),
-          getPicDriverMonitoring({ signal: controller.signal }),
-          getPicShipmentQueue({ signal: controller.signal }),
-        ]);
+        const data = await fetchPicDashboardData({ signal: controller.signal });
 
         if (!controller.signal.aborted) {
-          setDashboardData({ manage, driverMonitoring, shipmentQueue });
+          setDashboardData(data);
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -187,7 +201,55 @@ export default function PicDashboardPage() {
 
   function handleEditBoxDestination(boxItem) {
     setOpenMenuBoxId(null);
-    setDestinationBox(boxItem);
+    setBoxAction({ type: "destination", box: boxItem });
+  }
+
+  function handleOpenQueue(boxItem) {
+    setOpenMenuBoxId(null);
+    setQueueTargetBoxId(boxItem?.id ?? "");
+    setIsQueueOpen(true);
+  }
+
+  function handleCloseQueue() {
+    setIsQueueOpen(false);
+    setQueueTargetBoxId("");
+  }
+
+  function handleBoxAction(type, boxItem) {
+    setOpenMenuBoxId(null);
+    setBoxAction({ type, box: boxItem });
+  }
+
+  async function refreshDashboardAfterBoxMutation(request) {
+    await request();
+    setBoxAction(null);
+
+    try {
+      const data = await fetchPicDashboardData();
+      setDashboardData(data);
+    } catch {
+      setDashboardRetryCount((current) => current + 1);
+    }
+  }
+
+  async function handleUpdateBoxDetails(boxId, payload) {
+    await refreshDashboardAfterBoxMutation(() => updatePicBoxDetails(boxId, payload));
+  }
+
+  async function handleConfirmBoxAction(action, boxItem) {
+    const actionRequests = {
+      lock: () => lockPicBox(boxItem.id),
+      unlock: () => unlockPicBox(boxItem.id),
+      empty: () => emptyPicBox(boxItem.id),
+      delete: () => deletePicBox(boxItem.id),
+    };
+    const request = actionRequests[action];
+
+    if (!request) {
+      throw new Error("Aksi box tidak dikenali.");
+    }
+
+    await refreshDashboardAfterBoxMutation(request);
   }
 
   async function handleCreateBox(payload) {
@@ -326,8 +388,11 @@ export default function PicDashboardPage() {
                   onOpenBox={handleOpenBox}
                   onOpenSearch={() => setIsSearchOpen(true)}
                   onCreateBox={() => setIsCreateBoxOpen(true)}
-                  onOpenQueue={() => setIsQueueOpen(true)}
+                  onOpenQueue={handleOpenQueue}
                   onEditDestination={handleEditBoxDestination}
+                  onBoxAction={handleBoxAction}
+                  onAddShipment={handleOpenQueue}
+                  canEditDestination={location.pickup_method === "pic_assigned"}
                 />
               )}
 
@@ -384,11 +449,27 @@ export default function PicDashboardPage() {
           onSubmit={handleCreateBox}
         />
       )}
-      {destinationBox && location && (
+      {boxAction?.type === "rename" && (
+        <PicEditBoxNameModal
+          box={boxAction.box}
+          onClose={() => setBoxAction(null)}
+          onSubmit={handleUpdateBoxDetails}
+        />
+      )}
+      {boxAction?.type === "destination" && location && (
         <PicEditBoxDestinationModal
-          box={destinationBox}
+          box={boxAction.box}
           originLocationId={location.id}
-          onClose={() => setDestinationBox(null)}
+          onClose={() => setBoxAction(null)}
+          onSubmit={handleUpdateBoxDetails}
+        />
+      )}
+      {["lock", "unlock", "empty", "delete"].includes(boxAction?.type) && (
+        <PicBoxActionConfirmModal
+          action={boxAction.type}
+          box={boxAction.box}
+          onClose={() => setBoxAction(null)}
+          onConfirm={handleConfirmBoxAction}
         />
       )}
       {isTrackingOpen && (
@@ -398,7 +479,8 @@ export default function PicDashboardPage() {
         <PicShipmentQueueDrawer
           queue={shipmentQueueData}
           boxes={activeBoxes}
-          onClose={() => setIsQueueOpen(false)}
+          initialTargetBoxId={queueTargetBoxId}
+          onClose={handleCloseQueue}
         />
       )}
       {selectedBox && (

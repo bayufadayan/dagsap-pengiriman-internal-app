@@ -21,6 +21,9 @@ export default function PicLocationTab({
   onCreateBox,
   onOpenQueue,
   onEditDestination,
+  onBoxAction,
+  onAddShipment,
+  canEditDestination,
 }) {
   const openBoxCount = activeBoxes.filter((boxItem) => boxItem.status === "open").length;
 
@@ -71,7 +74,11 @@ export default function PicLocationTab({
           title="Box Operasional"
           action={
             <>
-              <button type="button" className="pic-dashboard__queue-button" onClick={onOpenQueue}>
+              <button
+                type="button"
+                className="pic-dashboard__queue-button"
+                onClick={() => onOpenQueue()}
+              >
                 <Inbox size={16} aria-hidden="true" />
                 Antrean Shipment
                 <span>{shipmentQueueTotal}</span>
@@ -90,6 +97,9 @@ export default function PicLocationTab({
                   openMenuBoxId={openMenuBoxId}
                   onMenuToggle={onMenuToggle}
                   onEditDestination={onEditDestination}
+                  onBoxAction={onBoxAction}
+                  onAddShipment={onAddShipment}
+                  canEditDestination={canEditDestination}
                 />
               ))}
             </div>
@@ -120,6 +130,9 @@ export default function PicLocationTab({
                   openMenuBoxId={openMenuBoxId}
                   onMenuToggle={onMenuToggle}
                   onEditDestination={onEditDestination}
+                  onBoxAction={onBoxAction}
+                  onAddShipment={onAddShipment}
+                  canEditDestination={canEditDestination}
                 />
               ))}
             </div>
@@ -146,6 +159,9 @@ export default function PicLocationTab({
                   openMenuBoxId={openMenuBoxId}
                   onMenuToggle={onMenuToggle}
                   onEditDestination={onEditDestination}
+                  onBoxAction={onBoxAction}
+                  onAddShipment={onAddShipment}
+                  canEditDestination={canEditDestination}
                 />
               ))}
             </div>

@@ -9,10 +9,15 @@ import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import formatCreatedAt from "@/utils/formatCreatedAt";
 import truncateWords from "@/utils/truncateWords";
 
-export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
+export default function PicShipmentQueueDrawer({
+  queue,
+  boxes = [],
+  initialTargetBoxId = "",
+  onClose,
+}) {
   const [activeTab, setActiveTab] = useState("ready_for_box");
   const [query, setQuery] = useState("");
-  const [targetBoxId, setTargetBoxId] = useState("");
+  const [targetBoxId, setTargetBoxId] = useState(initialTargetBoxId);
   const [selectedShipmentIds, setSelectedShipmentIds] = useState([]);
   const [expandedShipmentId, setExpandedShipmentId] = useState(null);
   const [isBoxSelectHighlighted, setIsBoxSelectHighlighted] = useState(false);

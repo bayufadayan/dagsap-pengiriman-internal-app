@@ -45,3 +45,46 @@ export async function createPicBox({ name, destinationLocationId }) {
 
   return response.data.data;
 }
+
+export async function updatePicBoxDetails(boxId, { name, destinationLocationId }) {
+  const payload = {};
+
+  if (name !== undefined) {
+    payload.name = name;
+  }
+
+  if (destinationLocationId !== undefined) {
+    payload.destination_location_id = destinationLocationId;
+  }
+
+  const response = await api.patch(
+    `/boxes/${encodeURIComponent(boxId)}/details`,
+    payload,
+  );
+
+  return response.data.data;
+}
+
+export async function lockPicBox(boxId) {
+  const response = await api.patch(`/boxes/${encodeURIComponent(boxId)}/lock`);
+
+  return response.data.data;
+}
+
+export async function unlockPicBox(boxId) {
+  const response = await api.patch(`/boxes/${encodeURIComponent(boxId)}/unlock`);
+
+  return response.data.data;
+}
+
+export async function emptyPicBox(boxId) {
+  const response = await api.delete(`/boxes/${encodeURIComponent(boxId)}/shipments`);
+
+  return response.data.data;
+}
+
+export async function deletePicBox(boxId) {
+  const response = await api.delete(`/boxes/${encodeURIComponent(boxId)}`);
+
+  return response.data.data;
+}

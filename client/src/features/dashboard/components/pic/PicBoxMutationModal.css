@@ -1,0 +1,168 @@
+.pic-box-mutation-modal .modal-footer {
+  gap: 0.55rem;
+  padding: 0.8rem 1.15rem 1rem;
+  border-top: 1px solid #e0e8ef;
+}
+
+.pic-box-mutation-modal__box-code {
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #e0e8ef;
+}
+
+.pic-box-mutation-modal__box-code span,
+.pic-box-mutation-modal__box-code code {
+  display: block;
+}
+
+.pic-box-mutation-modal__box-code span {
+  margin-bottom: 0.25rem;
+  color: #52657b;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.pic-box-mutation-modal__box-code code {
+  color: #36516c;
+  font-family: monospace;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pic-box-mutation-modal__confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.9rem;
+  border: 1px solid #bfd5e8;
+  border-radius: 0.625rem;
+  background: #f5f9fd;
+}
+
+.pic-box-mutation-modal__confirmation--danger {
+  border-color: #e2b7bb;
+  background: #fff7f7;
+}
+
+.pic-box-mutation-modal__icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #e2effb;
+}
+
+.pic-box-mutation-modal__confirmation--danger .pic-box-mutation-modal__icon {
+  color: #9f2430;
+  background: #f9e2e4;
+}
+
+.pic-box-mutation-modal__confirmation p {
+  margin: 0 0 0.65rem;
+  color: #36516c;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.pic-box-mutation-modal__confirmation strong,
+.pic-box-mutation-modal__confirmation span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.pic-box-mutation-modal__confirmation strong {
+  color: #17324f;
+  font-size: 0.9375rem;
+}
+
+.pic-box-mutation-modal__confirmation span {
+  margin-top: 0.1rem;
+  color: #52657b;
+  font-family: monospace;
+  font-size: 0.8125rem;
+}
+
+.pic-box-mutation-modal__error {
+  margin: 0.85rem 0 0;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid #bf3d4b;
+  border-radius: 0.5rem;
+  color: #7d1e28;
+  background: #fff7f7;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.pic-box-mutation-modal__cancel,
+.pic-box-mutation-modal__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 7.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pic-box-mutation-modal__cancel {
+  border: 1px solid #7e90a3;
+  color: #36516c;
+  background: #fff;
+}
+
+.pic-box-mutation-modal__cancel:hover:not(:disabled) {
+  background: #edf3f8;
+}
+
+.pic-box-mutation-modal__submit {
+  border: 1px solid #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.pic-box-mutation-modal__submit:hover:not(:disabled) {
+  border-color: #154f9e;
+  background: #154f9e;
+}
+
+.pic-box-mutation-modal__submit--danger {
+  border-color: #b4232f;
+  background: #b4232f;
+}
+
+.pic-box-mutation-modal__submit--danger:hover:not(:disabled) {
+  border-color: #8f1924;
+  background: #8f1924;
+}
+
+.pic-box-mutation-modal__cancel:disabled,
+.pic-box-mutation-modal__submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.pic-box-mutation-modal__cancel:focus-visible,
+.pic-box-mutation-modal__submit:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 30rem) {
+  .pic-box-mutation-modal .modal-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pic-box-mutation-modal__cancel,
+  .pic-box-mutation-modal__submit {
+    width: 100%;
+  }
+}
