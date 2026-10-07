@@ -51,6 +51,7 @@ export default function PicDashboardPage() {
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [selectedBox, setSelectedBox] = useState(null);
+  const [openMenuBoxId, setOpenMenuBoxId] = useState(null);
   const requestedTab = searchParams.get("tab");
   const activeTab = PIC_DASHBOARD_TABS.has(requestedTab) ? requestedTab : "location";
 
@@ -88,9 +89,20 @@ export default function PicDashboardPage() {
   }, [activeTab, requestedTab, searchParams, setSearchParams]);
 
   function handleTabChange(nextTab) {
+    setOpenMenuBoxId(null);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set("tab", nextTab);
     setSearchParams(nextParams);
+  }
+
+  function handleBoxMenuToggle(boxId, nextShow) {
+    setOpenMenuBoxId((currentBoxId) => {
+      if (nextShow) {
+        return boxId;
+      }
+
+      return currentBoxId === boxId ? null : currentBoxId;
+    });
   }
 
   function handleOpenBox(boxItem) {
@@ -215,7 +227,13 @@ export default function PicDashboardPage() {
                       {activeBoxes.length > 0 ? (
                         <div className="pic-dashboard__box-grid">
                           {activeBoxes.map((boxItem) => (
-                            <PicBoxCard key={boxItem.id} box={boxItem} onClick={handleOpenBox} />
+                            <PicBoxCard
+                              key={boxItem.id}
+                              box={boxItem}
+                              onClick={handleOpenBox}
+                              openMenuBoxId={openMenuBoxId}
+                              onMenuToggle={handleBoxMenuToggle}
+                            />
                           ))}
                         </div>
                       ) : (
@@ -238,7 +256,13 @@ export default function PicDashboardPage() {
                       {pickedUpBoxes.length > 0 ? (
                         <div className="pic-dashboard__box-grid">
                           {pickedUpBoxes.map((boxItem) => (
-                            <PicBoxCard key={boxItem.id} box={boxItem} onClick={handleOpenBox} />
+                            <PicBoxCard
+                              key={boxItem.id}
+                              box={boxItem}
+                              onClick={handleOpenBox}
+                              openMenuBoxId={openMenuBoxId}
+                              onMenuToggle={handleBoxMenuToggle}
+                            />
                           ))}
                         </div>
                       ) : (
@@ -261,7 +285,13 @@ export default function PicDashboardPage() {
                       {completedBoxes.length > 0 ? (
                         <div className="pic-dashboard__box-grid">
                           {completedBoxes.map((boxItem) => (
-                            <PicBoxCard key={boxItem.id} box={boxItem} onClick={handleOpenBox} />
+                            <PicBoxCard
+                              key={boxItem.id}
+                              box={boxItem}
+                              onClick={handleOpenBox}
+                              openMenuBoxId={openMenuBoxId}
+                              onMenuToggle={handleBoxMenuToggle}
+                            />
                           ))}
                         </div>
                       ) : (
@@ -294,7 +324,14 @@ export default function PicDashboardPage() {
                     {incomingBoxes.length > 0 ? (
                       <div className="pic-dashboard__box-grid">
                         {incomingBoxes.map((trip) => (
-                          <PicBoxCard key={trip.id} box={trip} incoming onClick={handleOpenBox} />
+                          <PicBoxCard
+                            key={trip.id}
+                            box={trip}
+                            incoming
+                            onClick={handleOpenBox}
+                            openMenuBoxId={openMenuBoxId}
+                            onMenuToggle={handleBoxMenuToggle}
+                          />
                         ))}
                       </div>
                     ) : (

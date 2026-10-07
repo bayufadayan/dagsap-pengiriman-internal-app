@@ -12,7 +12,13 @@ import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
 import PicBoxMoreMenu from "./PicBoxMoreMenu";
 
-export default function PicBoxCard({ box, onClick, incoming = false }) {
+export default function PicBoxCard({
+  box,
+  onClick,
+  incoming = false,
+  openMenuBoxId,
+  onMenuToggle,
+}) {
   const status = incoming
     ? {
         label: box.trip_state === "arrived" ? "Sudah Tiba" : "Dalam Perjalanan",
@@ -26,6 +32,7 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
   const driver = incoming ? box.driver : box.driver_trip?.driver;
   const statusName = incoming ? box.trip_state : box.status;
   const isInTransit = incoming || box.status === "picked_up" || box.status === "completed";
+  const menuBoxId = displayBox.id ?? displayBox.code;
 
   return (
     <article className="pic-box-card" aria-label={`Box ${displayBox.code}`}>
@@ -87,7 +94,12 @@ export default function PicBoxCard({ box, onClick, incoming = false }) {
             {isInTransit ? "Lihat Isi Box" : "Tambah Kiriman"}
           </button>
 
-          <PicBoxMoreMenu box={displayBox} onViewContents={onClick} />
+          <PicBoxMoreMenu
+            box={displayBox}
+            isOpen={openMenuBoxId === menuBoxId}
+            onToggle={(nextShow) => onMenuToggle?.(menuBoxId, nextShow)}
+            onViewContents={onClick}
+          />
         </div>
       </div>
 

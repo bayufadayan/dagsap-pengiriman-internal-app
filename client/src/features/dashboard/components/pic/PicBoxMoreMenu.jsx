@@ -14,11 +14,13 @@ import {
 } from "lucide-react";
 import { Dropdown } from "react-bootstrap";
 
-export default function PicBoxMoreMenu({ box, onViewContents }) {
+export default function PicBoxMoreMenu({ box, isOpen, onToggle, onViewContents }) {
   return (
     <Dropdown
       align="end"
       className="pic-box-more-menu"
+      show={isOpen}
+      onToggle={onToggle}
       onClick={(event) => event.stopPropagation()}
     >
       <Dropdown.Toggle
@@ -30,81 +32,42 @@ export default function PicBoxMoreMenu({ box, onViewContents }) {
       </Dropdown.Toggle>
 
       <Dropdown.Menu>
-        <Dropdown.Item
-          as="button"
-          type="button"
-          onClick={() => onViewContents?.(box)}
-        >
+        <Dropdown.Item as="button" type="button" onClick={() => onViewContents?.(box)}>
           <ListTree size={17} aria-hidden="true" />
           Lihat Isi Box
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <PencilLine size={17} aria-hidden="true" />
           Ubah Nama Box
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <MapPin size={17} aria-hidden="true" />
           Ubah Tujuan Box
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <QrCode size={17} aria-hidden="true" />
           Lihat QR Code
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <Download size={17} aria-hidden="true" />
           Download QR Code
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <Printer size={17} aria-hidden="true" />
           Print QR Code
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <PackageX size={17} aria-hidden="true" />
           Kosongkan Box
         </Dropdown.Item>
 
-        <Dropdown.Item
-          as="button"
-          type="button"
-          disabled
-          title="Fitur belum tersedia"
-        >
+        <Dropdown.Item as="button" type="button" disabled title="Fitur belum tersedia">
           <LockKeyhole size={17} aria-hidden="true" />
           Kunci Box
         </Dropdown.Item>
