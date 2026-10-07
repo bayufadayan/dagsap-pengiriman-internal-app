@@ -56,9 +56,7 @@ export const getDriverMonitoringService = async (userId) => {
   ]);
 
   const driverIds = driverRows.map((driver) => driver.id);
-
   const activeTripRows = await driverTripRepository.findActiveTripsByDriverIds(driverIds);
-
   const boxIds = [];
 
   for (const trip of activeTripRows) {
@@ -67,15 +65,51 @@ export const getDriverMonitoringService = async (userId) => {
     }
   }
 
-  const shipmentCountRows = await boxShipmentRepository.countShipmentsByBoxIds(
-    boxIds,
-    true
-  );
+  const boxShipmentRows = await boxShipmentRepository.findActiveShipmentsByBoxIds(boxIds);
 
-  const shipmentCountByBoxId = {};
+  const shipmentsByBoxId = {};
 
-  for (const row of shipmentCountRows) {
-    shipmentCountByBoxId[row.box_id] = Number(row.shipment_count);
+  for (const row of boxShipmentRows) {
+    if (!shipmentsByBoxId[row.box_id]) {
+      shipmentsByBoxId[row.box_id] = [];
+    }
+
+    const shipment = row.shipment;
+
+    shipmentsByBoxId[row.box_id].push({
+      id: shipment.id,
+      code: shipment.code,
+      category: shipment.shipment_category,
+      status: shipment.status,
+
+      sender: {
+        id: shipment.sender_id,
+        name: shipment.sender_name,
+      },
+
+      recipient: {
+        id: shipment.recipient_id,
+        name: shipment.recipient_name,
+        alias: shipment.recipient_alias,
+      },
+
+      origin_location: mapLocation(shipment.originLocation),
+
+      destination_location: mapLocation(shipment.destinationLocation),
+
+      item_count: shipment.items.length,
+
+      items: shipment.items.map((item) => ({
+        id: item.id,
+        name: item.item_name,
+        quantity: item.quantity,
+        image_url: item.img_item_url,
+      })),
+
+      notes: shipment.notes,
+      added_at: row.added_at,
+      removed_at: row.removed_at,
+    });
   }
 
   const activeTripsByDriverId = {};
@@ -116,7 +150,8 @@ export const getDriverMonitoringService = async (userId) => {
             name: trip.box.name,
             status: trip.box.status,
             box_date: trip.box.box_date,
-            shipment_count: shipmentCountByBoxId[trip.box.id] ?? 0,
+            shipment_count: shipmentsByBoxId[trip.box.id]?.length ?? 0,
+            shipments: shipmentsByBoxId[trip.box.id] ?? [],
           }
         : null,
 

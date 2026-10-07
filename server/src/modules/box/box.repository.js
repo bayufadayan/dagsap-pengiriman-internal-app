@@ -114,6 +114,12 @@ export const findManageBoxesByLocationId = ({ locationId, operationalDate }) => 
           {
             association: 'driver',
             attributes: ['id', 'name', 'phone'],
+            include: [
+              {
+                association: 'defaultLocation',
+                attributes: ['id', 'name', 'code'],
+              },
+            ],
           },
           {
             association: 'fromLocation',

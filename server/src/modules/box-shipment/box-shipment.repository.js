@@ -198,3 +198,60 @@ export const findShipmentsByBoxId = (boxId, activeOnly = true) => {
     ],
   });
 };
+
+export const findActiveShipmentsByBoxIds = (boxIds) => {
+  if (boxIds.length === 0) return [];
+
+  return BoxShipment.findAll({
+    where: {
+      box_id: {
+        [Op.in]: boxIds,
+      },
+      removed_at: null,
+    },
+
+    attributes: ['box_id', 'added_at', 'removed_at'],
+
+    include: [
+      {
+        association: 'shipment',
+        required: true,
+
+        attributes: [
+          'id',
+          'code',
+          'shipment_category',
+          'status',
+          'sender_id',
+          'sender_name',
+          'recipient_id',
+          'recipient_name',
+          'recipient_alias',
+          'notes',
+        ],
+
+        include: [
+          {
+            association: 'originLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+          {
+            association: 'destinationLocation',
+            attributes: ['id', 'code', 'name'],
+          },
+          {
+            association: 'items',
+            attributes: ['id', 'position', 'item_name', 'quantity', 'img_item_url'],
+            separate: true,
+            order: [['position', 'ASC']],
+          },
+        ],
+      },
+    ],
+
+    order: [
+      ['added_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};
