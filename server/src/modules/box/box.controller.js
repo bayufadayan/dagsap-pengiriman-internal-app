@@ -4,6 +4,7 @@ import {
   createBoxService,
   getBoxShipmentsService,
   getManageBoxesService,
+  updateBoxDetailsService,
 } from './box.service.js';
 
 export const getManageBoxesController = asyncHandler(async (req, res) => {
@@ -36,6 +37,20 @@ export const createBoxController = asyncHandler(async (req, res) => {
   return res.status(201).json({
     success: true,
     message: 'Box berhasil dibuat',
+    data,
+  });
+});
+
+export const updateBoxDetailsController = asyncHandler(async (req, res) => {
+  const data = await updateBoxDetailsService(
+    req.user,
+    req.validatedParams.id,
+    req.validatedBody
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil diperbarui',
     data,
   });
 });

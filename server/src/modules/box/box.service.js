@@ -5,7 +5,7 @@ import { generateStandardBoxData } from '#modules/code-sequence/code-sequence.se
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { BOXES_STATUS, OPERATION_MODE } from '#shared/constants/enum.constants';
+import { BOXES_STATUS, OPERATION_MODE, ROLE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 import { getOperationalDate } from '#shared/utils/operational-date';
 
@@ -370,6 +370,107 @@ export const createBoxService = async (userId, payload) => {
         : null,
       created_at: box.created_at,
       updated_at: box.updated_at,
+    };
+  });
+};
+
+export const updateBoxDetailsService = async (authUser, boxId, payload) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError('Anda tidak memiliki akses untuk mengubah box ini', 403);
+      }
+    }
+
+    let destinationLocation;
+
+    if (payload.destination_location_id !== undefined) {
+      if (box.status !== BOXES_STATUS.OPEN) {
+        throw new AppError('Tujuan hanya dapat diubah saat box masih terbuka', 409);
+      }
+
+      const shipmentCount = await boxShipmentRepository.countActiveBoxShipmentsByBoxId(
+        box.id,
+        transaction
+      );
+
+      if (shipmentCount > 0) {
+        throw new AppError(
+          'Tujuan box tidak dapat diubah karena box sudah memiliki shipment',
+          409
+        );
+      }
+
+      if (payload.destination_location_id) {
+        destinationLocation = await locationRepository.findById(
+          payload.destination_location_id,
+          {
+            transaction,
+          }
+        );
+
+        if (!destinationLocation) {
+          throw new AppError('Lokasi tujuan tidak ditemukan', 404);
+        }
+
+        if (!destinationLocation.is_active) {
+          throw new AppError('Lokasi tujuan tidak aktif', 400);
+        }
+
+        if (box.location_id === destinationLocation.id) {
+          throw new AppError('Lokasi tujuan box tidak boleh sama dengan lokasi asal', 400);
+        }
+      } else {
+        destinationLocation = null;
+      }
+    }
+
+    const [updatedCount] = await boxRepository.updateBoxDetailsById(
+      box.id,
+      {
+        name: payload.name,
+        destinationLocationId:
+          payload.destination_location_id !== undefined
+            ? (destinationLocation?.id ?? null)
+            : undefined,
+      },
+      transaction
+    );
+
+    if (updatedCount !== 1) {
+      throw new AppError('Box gagal diperbarui', 409);
+    }
+
+    const updatedBox = await boxRepository.findBoxDetailsById(box.id, transaction);
+
+    return {
+      id: updatedBox.id,
+      code: updatedBox.code,
+      name: updatedBox.name,
+
+      destination_location: updatedBox.destinationLocation
+        ? {
+            id: updatedBox.destinationLocation.id,
+            code: updatedBox.destinationLocation.code,
+            name: updatedBox.destinationLocation.name,
+          }
+        : null,
+
+      updated_at: updatedBox.updated_at,
     };
   });
 };

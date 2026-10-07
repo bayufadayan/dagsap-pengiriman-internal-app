@@ -24,3 +24,23 @@ export const createBoxBodySchema = z
       .optional(),
   })
   .strict();
+
+export const updateBoxDetailsParamsSchema = z.object({
+  id: z.string().trim().length(21, 'ID box tidak valid'),
+});
+
+export const updateBoxDetailsBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).nullable().optional(),
+
+    destination_location_id: z
+      .string()
+      .trim()
+      .length(21, 'ID lokasi tujuan tidak valid')
+      .nullable()
+      .optional(),
+  })
+  .strict()
+  .refine((data) => data.name !== undefined || data.destination_location_id !== undefined, {
+    message: 'Minimal satu data box harus diubah',
+  });

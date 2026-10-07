@@ -182,3 +182,36 @@ export const createStandardBox = ({
     }
   );
 };
+
+export const updateBoxDetailsById = (id, { name, destinationLocationId }, transaction) => {
+  const updateData = {};
+
+  if (name !== undefined) {
+    updateData.name = name;
+  }
+
+  if (destinationLocationId !== undefined) {
+    updateData.destination_location_id = destinationLocationId;
+  }
+
+  return Box.update(updateData, {
+    where: {
+      id,
+    },
+    transaction,
+  });
+};
+
+export const findBoxDetailsById = (id, transaction) => {
+  return Box.findByPk(id, {
+    attributes: ['id', 'code', 'name', 'destination_location_id', 'updated_at'],
+    include: [
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+        required: false,
+      },
+    ],
+    transaction,
+  });
+};

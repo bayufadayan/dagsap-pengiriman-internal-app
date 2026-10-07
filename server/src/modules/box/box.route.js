@@ -12,11 +12,14 @@ import {
   createBoxController,
   getBoxShipmentsController,
   getManageBoxesController,
+  updateBoxDetailsController,
 } from './box.controller.js';
 import {
   createBoxBodySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
+  updateBoxDetailsBodySchema,
+  updateBoxDetailsParamsSchema,
 } from './box.validation.js';
 
 const router = express.Router();
@@ -36,6 +39,14 @@ router.get(
   validateParams(getBoxShipmentsParamsSchema),
   validateQuery(getBoxShipmentsQuerySchema),
   getBoxShipmentsController
+);
+router.patch(
+  '/:id/details',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(updateBoxDetailsParamsSchema),
+  validateBody(updateBoxDetailsBodySchema),
+  updateBoxDetailsController
 );
 
 export default router;
