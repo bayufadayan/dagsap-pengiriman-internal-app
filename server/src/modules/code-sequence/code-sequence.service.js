@@ -110,6 +110,34 @@ export const generateStandardBoxCode = async (
   );
 };
 
+export const generateStandardBoxData = async (
+  originLocation,
+  transaction,
+  operationalDate = getOperationalDate()
+) => {
+  const [year, month, day] = operationalDate.split('-');
+
+  const sequenceNumber = await getNextCodeNumber({
+    entityType: CODE_SEQUENCE_TYPE.BOX,
+    locationId: originLocation.id,
+    operationalDate,
+    transaction,
+  });
+
+  const number = String(sequenceNumber).padStart(3, '0');
+  const monthName = MONTH_NAMES[Number(month) - 1];
+
+  return {
+    code:
+      `${CODE_PREFIX.BOX}-${year.slice(-2)}${month}${day}-` +
+      `${originLocation.code}-${number}`,
+
+    name: `Box ${number} ${day}-${monthName}-${year}`,
+
+    boxDate: operationalDate,
+  };
+};
+
 export const generateTripCode = async (
   fromLocation,
   toLocation,

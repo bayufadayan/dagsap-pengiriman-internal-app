@@ -1,7 +1,7 @@
 import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
-import { generateStandardBoxCode } from '#modules/code-sequence/code-sequence.service';
+import { generateStandardBoxData } from '#modules/code-sequence/code-sequence.service';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
@@ -314,39 +314,43 @@ export const createBoxService = async (userId, payload) => {
       );
     }
 
-    const destinationLocation = await locationRepository.findById(
-      payload.destination_location_id,
-      {
-        transaction,
+    let destinationLocation = null;
+
+    if (payload.destination_location_id) {
+      destinationLocation = await locationRepository.findById(
+        payload.destination_location_id,
+        {
+          transaction,
+        }
+      );
+
+      if (!destinationLocation) {
+        throw new AppError('Lokasi tujuan tidak ditemukan', 404);
       }
-    );
 
-    if (!destinationLocation) {
-      throw new AppError('Lokasi tujuan tidak ditemukan', 404);
-    }
+      if (!destinationLocation.is_active) {
+        throw new AppError('Lokasi tujuan tidak aktif', 400);
+      }
 
-    if (!destinationLocation.is_active) {
-      throw new AppError('Lokasi tujuan tidak aktif', 400);
-    }
-
-    if (originLocation.id === destinationLocation.id) {
-      throw new AppError('Lokasi tujuan box tidak boleh sama dengan lokasi asal', 400);
+      if (originLocation.id === destinationLocation?.id) {
+        throw new AppError('Lokasi tujuan box tidak boleh sama dengan lokasi asal', 400);
+      }
     }
 
     const operationalDate = getOperationalDate();
 
-    const code = await generateStandardBoxCode(
+    const boxData = await generateStandardBoxData(
       originLocation,
       transaction,
       operationalDate
     );
 
     const box = await boxRepository.createStandardBox({
-      code,
-      name: payload.name,
+      code: boxData.code,
+      name: payload.name ?? boxData.name,
       locationId: originLocation.id,
-      destinationLocationId: destinationLocation.id,
-      boxDate: operationalDate,
+      destinationLocationId: destinationLocation?.id ?? null,
+      boxDate: boxData.boxDate,
       transaction,
     });
 
@@ -357,13 +361,13 @@ export const createBoxService = async (userId, payload) => {
       box_date: box.box_date,
       status: box.status,
       shipment_count: 0,
-
-      destination_location: {
-        id: destinationLocation.id,
-        code: destinationLocation.code,
-        name: destinationLocation.name,
-      },
-
+      destination_location: destinationLocation
+        ? {
+            id: destinationLocation.id,
+            code: destinationLocation.code,
+            name: destinationLocation.name,
+          }
+        : null,
       created_at: box.created_at,
       updated_at: box.updated_at,
     };

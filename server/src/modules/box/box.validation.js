@@ -15,17 +15,12 @@ export const getBoxShipmentsQuerySchema = z.object({
 
 export const createBoxBodySchema = z
   .object({
-    name: z
-      .string({ required_error: 'Nama box wajib diisi' })
-      .trim()
-      .min(1, 'Nama box tidak boleh kosong')
-      .max(120, 'Nama box maksimal 120 karakter'),
-
+    name: z.string().trim().min(1).max(120).nullable().optional(),
     destination_location_id: z
-      .string({ required_error: 'Lokasi tujuan wajib dipilih' })
+      .string()
       .trim()
-      .length(21, 'ID lokasi tujuan tidak valid'),
+      .length(21, 'ID lokasi tujuan tidak valid')
+      .nullable()
+      .optional(),
   })
   .strict();
-
-  
