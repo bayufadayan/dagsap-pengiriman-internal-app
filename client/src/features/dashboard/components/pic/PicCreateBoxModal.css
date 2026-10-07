@@ -26,6 +26,17 @@
   color: #175ca9;
 }
 
+.pic-create-box-modal__submit-error {
+  margin: 1rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid #a63a3a;
+  border-radius: 0.5rem;
+  color: #702020;
+  background: #fff7f7;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
 .pic-create-box-modal .modal-footer {
   gap: 0.55rem;
   padding: 0.8rem 1.15rem 1rem;

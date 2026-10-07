@@ -36,3 +36,12 @@ export async function getPicBoxShipments(boxId, activeOnly = true, options = {})
 
   return mapPicBoxShipmentsData(response.data.data);
 }
+
+export async function createPicBox({ name, destinationLocationId }) {
+  const response = await api.post("/boxes", {
+    name: name || null,
+    destination_location_id: destinationLocationId || null,
+  });
+
+  return response.data.data;
+}

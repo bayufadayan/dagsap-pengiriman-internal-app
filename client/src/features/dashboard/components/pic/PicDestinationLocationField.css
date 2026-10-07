@@ -1,0 +1,17 @@
+.pic-destination-location-field .my-field__label small {
+  color: #52657b;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.pic-destination-location-field .my-field__message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.pic-destination-location-field .my-field__message svg {
+  flex: none;
+  margin-top: 0.1rem;
+  color: #175ca9;
+}

@@ -5,30 +5,48 @@ import { Info, MapPin, PackageCheck } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
-import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import MyTextField from "@/components/ui/MyTextField";
 
-export default function PicCreateBoxModal({ locations, onClose, onSubmit }) {
-  const [name, setName] = useState("");
-  const [destinationLocationId, setDestinationLocationId] = useState("");
-  const locationOptions = locations.map((location) => ({
-    value: location.id,
-    label: `${location.name} (${location.code})`,
-  }));
-  const selectedLocation =
-    locationOptions.find((location) => location.value === destinationLocationId) ?? null;
+import PicDestinationLocationField from "./PicDestinationLocationField";
 
-  function handleSubmit(event) {
+export default function PicCreateBoxModal({
+  originLocationId,
+  pickupMethod,
+  onClose,
+  onSubmit,
+}) {
+  const [name, setName] = useState("");
+  const [destinationLocation, setDestinationLocation] = useState(null);
+  const [destinationError, setDestinationError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const requiresDestination = pickupMethod === "pic_assigned";
+
+  async function handleSubmit(event) {
     event.preventDefault();
 
-    if (!destinationLocationId) {
+    if (isSubmitting) {
       return;
     }
 
-    onSubmit({
-      name: name.trim(),
-      destinationLocationId,
-    });
+    if (requiresDestination && !destinationLocation) {
+      setDestinationError("Tujuan box wajib dipilih.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setSubmitError("");
+
+      await onSubmit({
+        name: name.trim() || null,
+        destinationLocationId: requiresDestination ? destinationLocation.id : null,
+      });
+    } catch (error) {
+      setSubmitError(error.response?.data?.message ?? error.message ?? "Box baru gagal dibuat.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -54,7 +72,10 @@ export default function PicCreateBoxModal({ locations, onClose, onSubmit }) {
                 </>
               }
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                setSubmitError("");
+              }}
               placeholder="Contoh: Box Operasional Pagi"
               maxLength={120}
               helperText={
@@ -65,39 +86,45 @@ export default function PicCreateBoxModal({ locations, onClose, onSubmit }) {
               }
             />
 
-            <MySearchSelectField
-              label="Tujuan box"
-              options={locationOptions}
-              value={selectedLocation}
-              onChange={(option) => setDestinationLocationId(option?.value ?? "")}
-              placeholder="Cari lokasi tujuan"
-              noOptionsText="Lokasi tidak ditemukan."
-              isClearable
-              helperText={
-                <>
-                  <MapPin size={15} aria-hidden="true" />
-                  <span>Tujuan ini digunakan saat box ditugaskan kepada driver.</span>
-                </>
-              }
-            />
+            {requiresDestination && (
+              <PicDestinationLocationField
+                originLocationId={originLocationId}
+                value={destinationLocation}
+                required
+                error={destinationError}
+                onChange={(location) => {
+                  setDestinationLocation(location);
+                  setDestinationError("");
+                  setSubmitError("");
+                }}
+                helperText={
+                  <>
+                    <MapPin size={15} aria-hidden="true" />
+                    <span>Tujuan ini digunakan saat box ditugaskan kepada driver.</span>
+                  </>
+                }
+              />
+            )}
           </div>
+
+          {submitError && (
+            <p className="pic-create-box-modal__submit-error" role="alert">
+              {submitError}
+            </p>
+          )}
         </Modal.Body>
 
         <Modal.Footer>
-          <button
-            type="button"
-            className="pic-create-box-modal__cancel-button"
-            onClick={onClose}
-          >
+          <button type="button" className="pic-create-box-modal__cancel-button" onClick={onClose}>
             Batal
           </button>
           <button
             type="submit"
             className="pic-create-box-modal__submit-button"
-            disabled={!destinationLocationId}
+            disabled={isSubmitting}
           >
             <PackageCheck size={19} aria-hidden="true" />
-            Buat Box
+            {isSubmitting ? "Membuat..." : "Buat Box"}
           </button>
         </Modal.Footer>
       </form>

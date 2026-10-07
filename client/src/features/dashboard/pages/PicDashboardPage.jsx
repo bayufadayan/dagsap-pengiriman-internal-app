@@ -1,45 +1,32 @@
 import "./PicDashboardPage.css";
 
-import {
-  Box,
-  Boxes,
-  History,
-  Inbox,
-  MapPin,
-  MapPinned,
-  PackagePlus,
-  Plus,
-  Route,
-  Settings,
-  Truck,
-  Unlock,
-} from "lucide-react";
+import { MapPin, MapPinned, Settings } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
-import MyButton from "@/components/ui/MyButton";
-import MySearchField from "@/components/ui/MySearchField";
-import MyStatsCard from "@/components/ui/MyStatsCard";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import { updateLocation } from "@/features/locations/api/locationApi";
 
 import {
+  createPicBox,
   getPicBoxShipments,
   getPicDriverMonitoring,
   getPicManageData,
   getPicShipmentQueue,
 } from "../api/picDashboardApi";
-import PicBoxCard from "../components/pic/PicBoxCard";
-import PicBoxEmptyState from "../components/pic/PicBoxEmptyState";
 import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
 import PicCreateBoxModal from "../components/pic/PicCreateBoxModal";
 import PicDashboardErrorState from "../components/pic/PicDashboardErrorState";
 import PicDashboardLoadingSkeleton from "../components/pic/PicDashboardLoadingSkeleton";
 import PicDashboardTabs from "../components/pic/PicDashboardTabs";
 import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel";
+import PicEditBoxDestinationModal from "../components/pic/PicEditBoxDestinationModal";
+import PicIncomingTab from "../components/pic/PicIncomingTab";
 import PicLocationSettingsModal from "../components/pic/PicLocationSettingsModal";
+import PicLocationTab from "../components/pic/PicLocationTab";
+import PicPlottingTab from "../components/pic/PicPlottingTab";
 import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 
@@ -55,6 +42,7 @@ export default function PicDashboardPage() {
   const [isCreateBoxOpen, setIsCreateBoxOpen] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [selectedBox, setSelectedBox] = useState(null);
+  const [destinationBox, setDestinationBox] = useState(null);
   const [openMenuBoxId, setOpenMenuBoxId] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardError, setDashboardError] = useState("");
@@ -76,7 +64,6 @@ export default function PicDashboardPage() {
   const pickedUpBoxes = manageData?.boxes.picked_up ?? EMPTY_LIST;
   const completedBoxes = manageData?.boxes.completed ?? EMPTY_LIST;
   const incomingBoxes = manageData?.incoming.active ?? EMPTY_LIST;
-  const openBoxCount = activeBoxes.filter((boxItem) => boxItem.status === "open").length;
 
   const tabCounts = {
     location: activeBoxes.length + pickedUpBoxes.length,
@@ -88,20 +75,6 @@ export default function PicDashboardPage() {
     () => [...activeBoxes, ...pickedUpBoxes, ...completedBoxes],
     [activeBoxes, completedBoxes, pickedUpBoxes],
   );
-
-  const destinationLocations = useMemo(() => {
-    const locationsById = new Map();
-
-    for (const boxItem of allSearchableBoxes) {
-      const destination = boxItem.destination_location;
-
-      if (destination?.id) {
-        locationsById.set(destination.id, destination);
-      }
-    }
-
-    return [...locationsById.values()];
-  }, [allSearchableBoxes]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -212,6 +185,34 @@ export default function PicDashboardPage() {
     setBoxShipmentsState({ data: null, isLoading: false, errorMessage: "" });
   }
 
+  function handleEditBoxDestination(boxItem) {
+    setOpenMenuBoxId(null);
+    setDestinationBox(boxItem);
+  }
+
+  async function handleCreateBox(payload) {
+    const createdBox = await createPicBox(payload);
+
+    try {
+      const manage = await getPicManageData();
+
+      setDashboardData((current) => ({ ...current, manage }));
+    } catch {
+      setDashboardData((current) => ({
+        ...current,
+        manage: {
+          ...current.manage,
+          boxes: {
+            ...current.manage.boxes,
+            active: [...current.manage.boxes.active, createdBox],
+          },
+        },
+      }));
+    }
+
+    setIsCreateBoxOpen(false);
+  }
+
   async function handleUpdateLocation(payload) {
     const updatedLocation = await updateLocation(location.id, payload);
 
@@ -315,274 +316,32 @@ export default function PicDashboardPage() {
           >
             <div className="pic-dashboard__main">
               {activeTab === "location" && (
-                <div
-                  id="pic-panel-location"
-                  className="pic-dashboard__tab-panel"
-                  role="tabpanel"
-                  aria-labelledby="pic-tab-location"
-                >
-                  <section className="pic-dashboard__stats" aria-label="Ringkasan box lokasi">
-                    <MyStatsCard
-                      label="Box Aktif"
-                      count={activeBoxes.length}
-                      icon={Boxes}
-                      variant="primary"
-                    />
-                    <MyStatsCard
-                      label="Box Terbuka"
-                      count={openBoxCount}
-                      icon={Unlock}
-                      variant="info"
-                    />
-                    <MyStatsCard
-                      label="Dalam Perjalanan"
-                      count={pickedUpBoxes.length}
-                      icon={Truck}
-                      variant="warning"
-                    />
-                  </section>
-
-                  <section className="pic-dashboard__toolbar" aria-label="Filter dan aksi box">
-                    <MySearchField
-                      className="pic-dashboard__search"
-                      label="Cari box atau shipment"
-                      showLabel={false}
-                      placeholder="Cari kode box atau shipment"
-                      value=""
-                      readOnly
-                      onFocus={() => setIsSearchOpen(true)}
-                      aria-haspopup="dialog"
-                    />
-
-                    <MyButton
-                      color="blue"
-                      className="pic-dashboard__create-button"
-                      onClick={() => setIsCreateBoxOpen(true)}
-                    >
-                      <PackagePlus size={21} strokeWidth={2.25} aria-hidden="true" />
-                      Buat Box Baru
-                    </MyButton>
-                  </section>
-
-                  <div className="pic-dashboard__sections">
-                    <DashboardSection
-                      id="pic-active-box-title"
-                      title="Box Operasional"
-                      action={
-                        <>
-                          <button
-                            type="button"
-                            className="pic-dashboard__queue-button"
-                            onClick={() => setIsQueueOpen(true)}
-                          >
-                            <Inbox size={16} aria-hidden="true" />
-                            Antrean Shipment
-                            <span>{shipmentQueueData.summary.total}</span>
-                          </button>
-                          <span className="pic-dashboard__section-count">
-                            {activeBoxes.length} box
-                          </span>
-                        </>
-                      }
-                    >
-                      {activeBoxes.length > 0 ? (
-                        <div className="pic-dashboard__box-grid">
-                          {activeBoxes.map((boxItem) => (
-                            <PicBoxCard
-                              key={boxItem.id}
-                              box={boxItem}
-                              onClick={handleOpenBox}
-                              openMenuBoxId={openMenuBoxId}
-                              onMenuToggle={handleBoxMenuToggle}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <PicBoxEmptyState
-                          title="Tidak ada box operasional"
-                          description="Tidak ada box aktif."
-                        >
-                          <button
-                            className="pic-dashboard__cta"
-                            onClick={() => setIsCreateBoxOpen(true)}
-                          >
-                            <Plus size={14} strokeWidth={3} />
-                            Buat Box Baru
-                          </button>
-                        </PicBoxEmptyState>
-                      )}
-                    </DashboardSection>
-
-                    <DashboardSection
-                      id="pic-picked-up-box-title"
-                      title="Dalam Perjalanan"
-                      action={
-                        <span className="pic-dashboard__section-count">
-                          {pickedUpBoxes.length} box
-                        </span>
-                      }
-                    >
-                      {pickedUpBoxes.length > 0 ? (
-                        <div className="pic-dashboard__box-grid">
-                          {pickedUpBoxes.map((boxItem) => (
-                            <PicBoxCard
-                              key={boxItem.id}
-                              box={boxItem}
-                              onClick={handleOpenBox}
-                              openMenuBoxId={openMenuBoxId}
-                              onMenuToggle={handleBoxMenuToggle}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <PicBoxEmptyState
-                          title="Belum ada box dalam perjalanan"
-                          description="Box yang sudah dibawa driver akan muncul di bagian ini."
-                        />
-                      )}
-                    </DashboardSection>
-
-                    <DashboardSection
-                      id="pic-completed-box-title"
-                      title="Box Selesai"
-                      action={
-                        <span className="pic-dashboard__section-count">
-                          {completedBoxes.length} box
-                        </span>
-                      }
-                    >
-                      {completedBoxes.length > 0 ? (
-                        <div className="pic-dashboard__box-grid">
-                          {completedBoxes.map((boxItem) => (
-                            <PicBoxCard
-                              key={boxItem.id}
-                              box={boxItem}
-                              onClick={handleOpenBox}
-                              openMenuBoxId={openMenuBoxId}
-                              onMenuToggle={handleBoxMenuToggle}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <PicBoxEmptyState
-                          title="Belum ada box selesai hari ini"
-                          description={
-                            "Untuk melihat riwayat box hari sebelumnya, silakan kunjungi menu " +
-                            "Riwayat Box"
-                          }
-                        >
-                          <Link
-                            className="pic-dashboard__cta pic-dashboard__cta--completed"
-                            onClick={() => setIsCreateBoxOpen(true)}
-                            to={"/boxes/history"}
-                          >
-                            <History size={14} strokeWidth={3} />
-                            Riwayat Box
-                          </Link>
-                        </PicBoxEmptyState>
-                      )}
-                    </DashboardSection>
-                  </div>
-                </div>
+                <PicLocationTab
+                  activeBoxes={activeBoxes}
+                  pickedUpBoxes={pickedUpBoxes}
+                  completedBoxes={completedBoxes}
+                  shipmentQueueTotal={shipmentQueueData.summary.total}
+                  openMenuBoxId={openMenuBoxId}
+                  onMenuToggle={handleBoxMenuToggle}
+                  onOpenBox={handleOpenBox}
+                  onOpenSearch={() => setIsSearchOpen(true)}
+                  onCreateBox={() => setIsCreateBoxOpen(true)}
+                  onOpenQueue={() => setIsQueueOpen(true)}
+                  onEditDestination={handleEditBoxDestination}
+                />
               )}
 
               {activeTab === "incoming" && (
-                <div
-                  id="pic-panel-incoming"
-                  className="pic-dashboard__tab-panel"
-                  role="tabpanel"
-                  aria-labelledby="pic-tab-incoming"
-                >
-                  <DashboardSection
-                    id="pic-incoming-box-title"
-                    title="Box Masuk"
-                    action={
-                      <span className="pic-dashboard__section-count">
-                        {incomingBoxes.length} box
-                      </span>
-                    }
-                  >
-                    {incomingBoxes.length > 0 ? (
-                      <div className="pic-dashboard__box-grid">
-                        {incomingBoxes.map((trip) => (
-                          <PicBoxCard
-                            key={trip.id}
-                            box={trip}
-                            incoming
-                            onClick={handleOpenBox}
-                            openMenuBoxId={openMenuBoxId}
-                            onMenuToggle={handleBoxMenuToggle}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <PicBoxEmptyState
-                        title="Belum ada box masuk"
-                        description="Box yang menuju lokasi Anda akan tampil di bagian ini."
-                      />
-                    )}
-                  </DashboardSection>
-                </div>
+                <PicIncomingTab
+                  incomingBoxes={incomingBoxes}
+                  openMenuBoxId={openMenuBoxId}
+                  onMenuToggle={handleBoxMenuToggle}
+                  onOpenBox={handleOpenBox}
+                />
               )}
 
               {activeTab === "plotting" && (
-                <div
-                  id="pic-panel-plotting"
-                  className="pic-dashboard__tab-panel"
-                  role="tabpanel"
-                  aria-labelledby="pic-tab-plotting"
-                >
-                  <DashboardSection id="pic-plotting-title" icon={Route} title="Plotting Driver">
-                    {driverMonitoringData.drivers.length > 0 ? (
-                      <div className="pic-dashboard__plotting">
-                        {driverMonitoringData.drivers.map((driver) => (
-                          <article key={driver.id} className="pic-dashboard__plotting-driver">
-                            <header>
-                              <div>
-                                <strong>{driver.name}</strong>
-                                <span>
-                                  {driver.status === "available"
-                                    ? "Belum memiliki trip aktif"
-                                    : `${driver.active_trip_count} trip aktif`}
-                                </span>
-                              </div>
-                              <span
-                                className={
-                                  "pic-dashboard__driver-status " +
-                                  `pic-dashboard__driver-status--${driver.status}`
-                                }
-                              >
-                                {driver.status === "available" ? "Tersedia" : "Bertugas"}
-                              </span>
-                            </header>
-
-                            {driver.active_trips.length > 0 ? (
-                              driver.active_trips.map((trip) => (
-                                <div key={trip.id} className="pic-dashboard__plotting-box">
-                                  <Box size={17} aria-hidden="true" />
-                                  <div>
-                                    <strong>{trip.box?.code ?? "Box tidak tersedia"}</strong>
-                                    <span>{trip.to_location?.name ?? "Tujuan tidak tersedia"}</span>
-                                  </div>
-                                </div>
-                              ))
-                            ) : (
-                              <button type="button" className="pic-dashboard__plotting-empty">
-                                <PackagePlus size={16} aria-hidden="true" />
-                                Tempatkan Box
-                              </button>
-                            )}
-                          </article>
-                        ))}
-                      </div>
-                    ) : (
-                      <PicBoxEmptyState
-                        title="Belum ada driver aktif"
-                        description="Driver aktif di lokasi Anda akan tampil di bagian ini."
-                      />
-                    )}
-                  </DashboardSection>
-                </div>
+                <PicPlottingTab driverMonitoring={driverMonitoringData} />
               )}
             </div>
 
@@ -619,9 +378,17 @@ export default function PicDashboardPage() {
       )}
       {isCreateBoxOpen && (
         <PicCreateBoxModal
-          locations={destinationLocations}
+          originLocationId={location.id}
+          pickupMethod={location.pickup_method}
           onClose={() => setIsCreateBoxOpen(false)}
-          onSubmit={() => setIsCreateBoxOpen(false)}
+          onSubmit={handleCreateBox}
+        />
+      )}
+      {destinationBox && location && (
+        <PicEditBoxDestinationModal
+          box={destinationBox}
+          originLocationId={location.id}
+          onClose={() => setDestinationBox(null)}
         />
       )}
       {isTrackingOpen && (

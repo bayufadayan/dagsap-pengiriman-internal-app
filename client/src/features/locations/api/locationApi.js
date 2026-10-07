@@ -1,8 +1,10 @@
 import api from "@/lib/api/client";
 
-export async function getLocations(query = "", sortBy = "name", sortOrder = "asc") {
+export async function getLocations(query = "", sortBy = "name", sortOrder = "asc", options = {}) {
   const response = await api.get("/locations", {
+    ...options,
     params: {
+      ...options.params,
       q: query,
       sort_by: sortBy,
       sort_order: sortOrder,

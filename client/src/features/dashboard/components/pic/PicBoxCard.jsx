@@ -1,12 +1,6 @@
 import "./PicBoxCard.css";
 
-import {
-  AtSign,
-  Box,
-  PackageCheck,
-  PackagePlus,
-  Truck,
-} from "lucide-react";
+import { AtSign, Box, EditIcon, PackageCheck, PackagePlus, Truck } from "lucide-react";
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
@@ -18,6 +12,7 @@ export default function PicBoxCard({
   incoming = false,
   openMenuBoxId,
   onMenuToggle,
+  onEditDestination,
 }) {
   const status = incoming
     ? {
@@ -41,37 +36,69 @@ export default function PicBoxCard({
         {status.label}
       </span>
 
-      <button
-        type="button"
-        className="pic-box-card__open-area"
-        aria-label={`Lihat isi box ${displayBox.code}`}
-        onClick={() => onClick?.(displayBox)}
-      >
-        <span className="pic-box-card__content">
+      <div className="pic-box-card__content">
+        <button
+          type="button"
+          className="pic-box-card__open-area"
+          aria-label={`Lihat isi box ${displayBox.code}`}
+          onClick={() => onClick?.(displayBox)}
+        >
           <span className="pic-box-card__visual" aria-hidden="true">
             <Box size={30} />
           </span>
 
-          <span className="pic-box-card__name">
-            {displayBox.name || "Box belum diberi nama"}
-          </span>
+          <span className="pic-box-card__name">{displayBox.name || "Box belum diberi nama"}</span>
           <span className="pic-box-card__code">{displayBox.code}</span>
+        </button>
 
-          <span
-            className={`pic-box-card__destination pic-box-card__destination--${statusName}`}
-          >
-            Tujuan:{" "}
-            <span>
-              <AtSign size={12} aria-hidden="true" />
-              {destination?.code ?? destination?.name ?? "-"}
+        {destination ? (
+          onEditDestination ? (
+            <button
+              type="button"
+              className={`pic-box-card__destination pic-box-card__destination--${statusName}`}
+              aria-label={`Ubah tujuan box ${displayBox.code}`}
+              aria-haspopup="dialog"
+              disabled={statusName !== "open"}
+              title={
+                statusName === "open"
+                  ? "Ubah tujuan box"
+                  : "Tujuan hanya dapat diubah saat box masih terbuka"
+              }
+              onClick={() => onEditDestination(displayBox)}
+            >
+              Tujuan:{" "}
+              <span>
+                <AtSign size={12} aria-hidden="true" />
+                {destination.code ?? destination.name ?? "-"}
+              </span>
+              <EditIcon
+                className="pic-box-card__destination-edit-icon"
+                size={16}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <span className={`pic-box-card__destination pic-box-card__destination--${statusName}`}>
+              Tujuan:{" "}
+              <span>
+                <AtSign size={12} aria-hidden="true" />
+                {destination.code ?? destination.name ?? "-"}
+              </span>
             </span>
+          )
+        ) : (
+          <span
+            className="pic-box-card__destination pic-box-card__destination--placeholder"
+            aria-hidden="true"
+          >
+            Tujuan: -
           </span>
+        )}
 
-          <span className="pic-box-card__shipment-count">
-            Isi box <strong>{displayBox.shipment_count ?? 0}</strong> shipment
-          </span>
+        <span className="pic-box-card__shipment-count">
+          Isi box <strong>{displayBox.shipment_count ?? 0}</strong> shipment
         </span>
-      </button>
+      </div>
 
       <div className="pic-box-card__actions">
         {!isInTransit && (
