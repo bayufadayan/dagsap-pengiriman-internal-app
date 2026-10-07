@@ -156,3 +156,13 @@ export const findActiveTripsByDriverIds = (driverIds) => {
     ],
   });
 };
+
+export const findDriverTripByBoxId = (boxId, transaction) => {
+  return DriverTrip.findOne({
+    where: {
+      box_id: boxId,
+    },
+    attributes: ['id', 'code', 'status'],
+    transaction,
+  });
+};

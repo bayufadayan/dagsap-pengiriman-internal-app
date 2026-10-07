@@ -247,3 +247,13 @@ export const unlockBoxById = (id, transaction) => {
     }
   );
 };
+
+export const deleteBoxById = (id, transaction) => {
+  return Box.destroy({
+    where: {
+      id,
+      status: BOXES_STATUS.OPEN,
+    },
+    transaction,
+  });
+};

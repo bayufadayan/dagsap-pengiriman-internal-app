@@ -9,7 +9,9 @@ import {
 } from '#shared/middlewares/validation.middleware';
 
 import {
+  clearBoxShipmentsController,
   createBoxController,
+  deleteBoxController,
   getBoxShipmentsController,
   getManageBoxesController,
   lockBoxController,
@@ -64,6 +66,20 @@ router.patch(
   authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
   validateParams(boxIdParamsSchema),
   unlockBoxController
+);
+router.delete(
+  '/:id/shipments',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  clearBoxShipmentsController
+);
+router.delete(
+  '/:id',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  deleteBoxController
 );
 
 export default router;

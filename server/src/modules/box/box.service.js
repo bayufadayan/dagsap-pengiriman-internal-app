@@ -5,8 +5,15 @@ import { generateStandardBoxData } from '#modules/code-sequence/code-sequence.se
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
+import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { BOXES_STATUS, OPERATION_MODE, ROLE } from '#shared/constants/enum.constants';
+import {
+  BOXES_STATUS,
+  OPERATION_MODE,
+  ROLE,
+  SHIPMENT_STATUS,
+  SHIPMENT_TRACKING_EVENT,
+} from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 import { getOperationalDate } from '#shared/utils/operational-date';
 
@@ -603,6 +610,195 @@ export const unlockBoxService = async (authUser, boxId) => {
       status: BOXES_STATUS.OPEN,
       locked_at: null,
       shipment_count: shipments.length,
+    };
+  });
+};
+
+export const clearBoxShipmentsService = async (authUser, boxId) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError('Anda tidak memiliki akses untuk mengubah box ini', 403);
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.OPEN) {
+      throw new AppError('Hanya box yang masih terbuka yang dapat dikosongkan', 409);
+    }
+
+    const boxShipments = await boxShipmentRepository.findActiveBoxShipmentsByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (boxShipments.length === 0) {
+      return {
+        id: box.id,
+        code: box.code,
+        removed_count: 0,
+      };
+    }
+
+    for (const boxShipment of boxShipments) {
+      const shipment = await shipmentRepository.findShipmentByIdForUpdate(
+        boxShipment.shipment_id,
+        transaction
+      );
+
+      if (!shipment) {
+        throw new AppError('Data shipment dalam box tidak ditemukan', 409);
+      }
+
+      if (shipment.current_box_id !== box.id) {
+        throw new AppError(`Data shipment ${shipment.code} tidak sesuai dengan box`, 409);
+      }
+
+      if (shipment.status !== SHIPMENT_STATUS.BOXED) {
+        throw new AppError(
+          `Shipment ${shipment.code} tidak dapat dikeluarkan dari box`,
+          409
+        );
+      }
+
+      if (shipment.current_driver_trip_id !== null) {
+        throw new AppError(
+          `Shipment ${shipment.code} sedang terhubung dengan perjalanan aktif`,
+          409
+        );
+      }
+
+      const nextStatus =
+        shipment.current_location_id === shipment.origin_location_id
+          ? SHIPMENT_STATUS.PENDING
+          : SHIPMENT_STATUS.UNBOXED;
+
+      const [updatedShipmentCount] = await shipmentRepository.releaseShipmentFromBox(
+        shipment.id,
+        box.id,
+        nextStatus,
+        transaction
+      );
+
+      if (updatedShipmentCount !== 1) {
+        throw new AppError(`Status shipment ${shipment.code} gagal diperbarui`, 409);
+      }
+
+      await shipmentTrackingRepository.createShipmentTracking(
+        {
+          shipment_id: shipment.id,
+          box_id: box.id,
+          driver_trip_id: null,
+
+          location_id: shipment.current_location_id,
+          from_location_id: null,
+          to_location_id: null,
+
+          actor_id: authUser.id,
+
+          event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
+          shipment_status: nextStatus,
+
+          title: 'Kiriman dikeluarkan dari box',
+          description: `Kiriman dikeluarkan dari box ${box.code}.`,
+
+          metadata: {
+            box_code: box.code,
+          },
+        },
+        transaction
+      );
+
+      const deletedCount = await boxShipmentRepository.deleteBoxShipmentById(
+        boxShipment.id,
+        transaction
+      );
+
+      if (deletedCount !== 1) {
+        throw new AppError(`Data shipment ${shipment.code} gagal dihapus dari box`, 409);
+      }
+    }
+
+    return {
+      id: box.id,
+      code: box.code,
+      removed_count: boxShipments.length,
+    };
+  });
+};
+
+export const deleteBoxService = async (authUser, boxId) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError('Anda tidak memiliki akses untuk menghapus box ini', 403);
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.OPEN) {
+      throw new AppError('Hanya box yang masih terbuka yang dapat dihapus', 409);
+    }
+
+    const shipmentCount = await boxShipmentRepository.countBoxShipmentsByBoxId(
+      box.id,
+      transaction
+    );
+
+    if (shipmentCount > 0) {
+      throw new AppError(
+        `Box masih memiliki ${shipmentCount} shipment. Kosongkan box terlebih dahulu`,
+        409
+      );
+    }
+
+    const driverTrip = await driverTripRepository.findDriverTripByBoxId(
+      box.id,
+      transaction
+    );
+
+    if (driverTrip) {
+      throw new AppError(
+        'Box yang sudah memiliki perjalanan driver tidak dapat dihapus',
+        409
+      );
+    }
+
+    const deletedCount = await boxRepository.deleteBoxById(box.id, transaction);
+
+    if (deletedCount !== 1) {
+      throw new AppError('Box gagal dihapus', 409);
+    }
+
+    return {
+      id: box.id,
+      code: box.code,
     };
   });
 };

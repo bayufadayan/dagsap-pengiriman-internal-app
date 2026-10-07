@@ -1,7 +1,9 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
+  clearBoxShipmentsService,
   createBoxService,
+  deleteBoxService,
   getBoxShipmentsService,
   getManageBoxesService,
   lockBoxService,
@@ -73,6 +75,26 @@ export const unlockBoxController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Box berhasil dibuka kembali',
+    data,
+  });
+});
+
+export const clearBoxShipmentsController = asyncHandler(async (req, res) => {
+  const data = await clearBoxShipmentsService(req.user, req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: data.removed_count > 0 ? 'Box berhasil dikosongkan' : 'Box sudah kosong',
+    data,
+  });
+});
+
+export const deleteBoxController = asyncHandler(async (req, res) => {
+  const data = await deleteBoxService(req.user, req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dihapus',
     data,
   });
 });

@@ -503,3 +503,20 @@ export const markShipmentsBoxed = (shipmentIds, boxId, transaction) => {
     }
   );
 };
+
+export const releaseShipmentFromBox = (shipmentId, boxId, status, transaction) => {
+  return Shipment.update(
+    {
+      current_box_id: null,
+      status,
+    },
+    {
+      where: {
+        id: shipmentId,
+        current_box_id: boxId,
+        status: SHIPMENT_STATUS.BOXED,
+      },
+      transaction,
+    }
+  );
+};

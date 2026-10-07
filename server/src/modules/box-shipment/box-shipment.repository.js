@@ -255,3 +255,33 @@ export const findActiveShipmentsByBoxIds = (boxIds) => {
     ],
   });
 };
+
+export const findActiveBoxShipmentsByBoxIdForUpdate = (boxId, transaction) => {
+  return BoxShipment.findAll({
+    where: {
+      box_id: boxId,
+      removed_at: null,
+    },
+    attributes: ['id', 'shipment_id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const deleteBoxShipmentById = (id, transaction) => {
+  return BoxShipment.destroy({
+    where: {
+      id,
+    },
+    transaction,
+  });
+};
+
+export const countBoxShipmentsByBoxId = (boxId, transaction) => {
+  return BoxShipment.count({
+    where: {
+      box_id: boxId,
+    },
+    transaction,
+  });
+};
