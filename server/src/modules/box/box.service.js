@@ -1,9 +1,11 @@
+import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
+import { generateStandardBoxCode } from '#modules/code-sequence/code-sequence.service';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { BOXES_STATUS } from '#shared/constants/enum.constants';
+import { BOXES_STATUS, OPERATION_MODE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 import { getOperationalDate } from '#shared/utils/operational-date';
 
@@ -279,4 +281,91 @@ export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) =
 
     shipments,
   };
+};
+
+export const createBoxService = async (userId, payload) => {
+  const user = await userRepository.findById(userId);
+
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+
+  if (!user.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const originLocation = await locationRepository.findById(user.default_location_id, {
+      transaction,
+    });
+
+    if (!originLocation) {
+      throw new AppError('Lokasi akun PIC tidak ditemukan', 404);
+    }
+
+    if (!originLocation.is_active) {
+      throw new AppError('Lokasi akun PIC tidak aktif', 400);
+    }
+
+    if (originLocation.operation_mode !== OPERATION_MODE.STANDARD) {
+      throw new AppError(
+        'Box manual hanya dapat dibuat pada lokasi dengan alur standard',
+        400
+      );
+    }
+
+    const destinationLocation = await locationRepository.findById(
+      payload.destination_location_id,
+      {
+        transaction,
+      }
+    );
+
+    if (!destinationLocation) {
+      throw new AppError('Lokasi tujuan tidak ditemukan', 404);
+    }
+
+    if (!destinationLocation.is_active) {
+      throw new AppError('Lokasi tujuan tidak aktif', 400);
+    }
+
+    if (originLocation.id === destinationLocation.id) {
+      throw new AppError('Lokasi tujuan box tidak boleh sama dengan lokasi asal', 400);
+    }
+
+    const operationalDate = getOperationalDate();
+
+    const code = await generateStandardBoxCode(
+      originLocation,
+      transaction,
+      operationalDate
+    );
+
+    const box = await boxRepository.createStandardBox({
+      code,
+      name: payload.name,
+      locationId: originLocation.id,
+      destinationLocationId: destinationLocation.id,
+      boxDate: operationalDate,
+      transaction,
+    });
+
+    return {
+      id: box.id,
+      code: box.code,
+      name: box.name,
+      box_date: box.box_date,
+      status: box.status,
+      shipment_count: 0,
+
+      destination_location: {
+        id: destinationLocation.id,
+        code: destinationLocation.code,
+        name: destinationLocation.name,
+      },
+
+      created_at: box.created_at,
+      updated_at: box.updated_at,
+    };
+  });
 };

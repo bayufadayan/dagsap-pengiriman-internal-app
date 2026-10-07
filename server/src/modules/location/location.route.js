@@ -58,7 +58,7 @@ router.get(
 
 router.patch(
   '/:id',
-  authorize([ROLE.SUPER_ADMIN]),
+  authorize([ROLE.SUPER_ADMIN, ROLE.PIC]),
   validateParams(getLocationByIdParamsSchema),
   validateBody(updateLocationBodySchema),
   updateLocationController

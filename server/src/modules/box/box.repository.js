@@ -159,3 +159,26 @@ export const findBoxShipmentContextById = (id) => {
     ],
   });
 };
+
+export const createStandardBox = ({
+  code,
+  name,
+  locationId,
+  destinationLocationId,
+  boxDate,
+  transaction,
+}) => {
+  return Box.create(
+    {
+      code,
+      name,
+      location_id: locationId,
+      destination_location_id: destinationLocationId,
+      box_date: boxDate,
+      status: BOXES_STATUS.OPEN,
+    },
+    {
+      transaction,
+    }
+  );
+};
