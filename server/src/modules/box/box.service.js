@@ -4,6 +4,7 @@ import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repos
 import { generateStandardBoxData } from '#modules/code-sequence/code-sequence.service';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
+import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as userRepository from '#modules/user/user.repository';
 import { BOXES_STATUS, OPERATION_MODE, ROLE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
@@ -471,6 +472,137 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
         : null,
 
       updated_at: updatedBox.updated_at,
+    };
+  });
+};
+
+export const lockBoxService = async (authUser, boxId) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError('Anda tidak memiliki akses untuk mengubah box ini', 403);
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.OPEN) {
+      throw new AppError('Hanya box yang masih terbuka yang dapat dikunci', 409);
+    }
+
+    const shipments = await shipmentRepository.findBoxedShipmentsByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (shipments.length === 0) {
+      throw new AppError('Box kosong dan belum dapat dikunci', 409);
+    }
+
+    const lockedAt = new Date();
+    const [updatedBoxCount] = await boxRepository.lockBoxById(
+      box.id,
+      lockedAt,
+      transaction
+    );
+
+    if (updatedBoxCount !== 1) {
+      throw new AppError('Box gagal dikunci', 409);
+    }
+
+    const shipmentIds = shipments.map((shipment) => shipment.id);
+    const [updatedShipmentCount] = await shipmentRepository.markShipmentsReadyForPickup(
+      shipmentIds,
+      box.id,
+      transaction
+    );
+
+    if (updatedShipmentCount !== shipments.length) {
+      throw new AppError('Status shipment dalam box gagal diperbarui', 409);
+    }
+
+    return {
+      id: box.id,
+      code: box.code,
+      status: BOXES_STATUS.LOCKED,
+      locked_at: lockedAt,
+      shipment_count: shipments.length,
+    };
+  });
+};
+
+export const unlockBoxService = async (authUser, boxId) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError('Anda tidak memiliki akses untuk mengubah box ini', 403);
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.LOCKED) {
+      throw new AppError('Hanya box yang terkunci yang dapat dibuka kembali', 409);
+    }
+
+    const shipments = await shipmentRepository.findReadyForPickupShipmentsByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (shipments.length === 0) {
+      throw new AppError(
+        'Tidak ada shipment aktif yang dapat dikembalikan ke status boxed',
+        409
+      );
+    }
+
+    const [updatedBoxCount] = await boxRepository.unlockBoxById(box.id, transaction);
+
+    if (updatedBoxCount !== 1) {
+      throw new AppError('Box gagal dibuka kembali', 409);
+    }
+
+    const shipmentIds = shipments.map((shipment) => shipment.id);
+
+    const [updatedShipmentCount] = await shipmentRepository.markShipmentsBoxed(
+      shipmentIds,
+      box.id,
+      transaction
+    );
+
+    if (updatedShipmentCount !== shipments.length) {
+      throw new AppError('Status shipment dalam box gagal diperbarui', 409);
+    }
+
+    return {
+      id: box.id,
+      code: box.code,
+      status: BOXES_STATUS.OPEN,
+      locked_at: null,
+      shipment_count: shipments.length,
     };
   });
 };

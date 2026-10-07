@@ -215,3 +215,35 @@ export const findBoxDetailsById = (id, transaction) => {
     transaction,
   });
 };
+
+export const lockBoxById = (id, lockedAt, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.LOCKED,
+      locked_at: lockedAt,
+    },
+    {
+      where: {
+        id,
+        status: BOXES_STATUS.OPEN,
+      },
+      transaction,
+    }
+  );
+};
+
+export const unlockBoxById = (id, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.OPEN,
+      locked_at: null,
+    },
+    {
+      where: {
+        id,
+        status: BOXES_STATUS.LOCKED,
+      },
+      transaction,
+    }
+  );
+};

@@ -12,9 +12,12 @@ import {
   createBoxController,
   getBoxShipmentsController,
   getManageBoxesController,
+  lockBoxController,
+  unlockBoxController,
   updateBoxDetailsController,
 } from './box.controller.js';
 import {
+  boxIdParamsSchema,
   createBoxBodySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
@@ -47,6 +50,20 @@ router.patch(
   validateParams(updateBoxDetailsParamsSchema),
   validateBody(updateBoxDetailsBodySchema),
   updateBoxDetailsController
+);
+router.patch(
+  '/:id/lock',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  lockBoxController
+);
+router.patch(
+  '/:id/unlock',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  unlockBoxController
 );
 
 export default router;

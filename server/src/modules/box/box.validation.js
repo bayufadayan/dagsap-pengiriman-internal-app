@@ -44,3 +44,10 @@ export const updateBoxDetailsBodySchema = z
   .refine((data) => data.name !== undefined || data.destination_location_id !== undefined, {
     message: 'Minimal satu data box harus diubah',
   });
+
+export const boxIdParamsSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID box tidak valid'),
+});

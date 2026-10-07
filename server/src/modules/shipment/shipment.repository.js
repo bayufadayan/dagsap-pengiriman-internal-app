@@ -443,3 +443,63 @@ export const findBoxQueueByLocationId = (locationId) => {
     ],
   });
 };
+
+export const findBoxedShipmentsByBoxIdForUpdate = (boxId, transaction) => {
+  return Shipment.findAll({
+    where: {
+      current_box_id: boxId,
+      status: SHIPMENT_STATUS.BOXED,
+    },
+    attributes: ['id', 'code', 'current_location_id', 'destination_location_id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const markShipmentsReadyForPickup = (shipmentIds, boxId, transaction) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: boxId,
+        status: SHIPMENT_STATUS.BOXED,
+      },
+      transaction,
+    }
+  );
+};
+
+export const findReadyForPickupShipmentsByBoxIdForUpdate = (boxId, transaction) => {
+  return Shipment.findAll({
+    where: {
+      current_box_id: boxId,
+      status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+    },
+    attributes: ['id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const markShipmentsBoxed = (shipmentIds, boxId, transaction) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.BOXED,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: boxId,
+        status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+      },
+      transaction,
+    }
+  );
+};

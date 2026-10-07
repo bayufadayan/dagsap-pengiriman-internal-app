@@ -4,6 +4,8 @@ import {
   createBoxService,
   getBoxShipmentsService,
   getManageBoxesService,
+  lockBoxService,
+  unlockBoxService,
   updateBoxDetailsService,
 } from './box.service.js';
 
@@ -51,6 +53,26 @@ export const updateBoxDetailsController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Box berhasil diperbarui',
+    data,
+  });
+});
+
+export const lockBoxController = asyncHandler(async (req, res) => {
+  const data = await lockBoxService(req.user, req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dikunci',
+    data,
+  });
+});
+
+export const unlockBoxController = asyncHandler(async (req, res) => {
+  const data = await unlockBoxService(req.user, req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Box berhasil dibuka kembali',
     data,
   });
 });
