@@ -105,7 +105,7 @@ export default function PicBoxCard({
 
       {driver && isInTransit && (
         <div className="pic-box-card__driver" title={driver.name}>
-          Driver {driver.location}: <strong>{driver.name} Junior jald ndskjd</strong>
+          Driver: <strong>{driver.name}</strong>
         </div>
       )}
     </article>

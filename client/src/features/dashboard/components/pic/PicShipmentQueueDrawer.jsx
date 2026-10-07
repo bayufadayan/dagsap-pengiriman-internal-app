@@ -7,6 +7,7 @@ import { Offcanvas } from "react-bootstrap";
 import MySearchField from "@/components/ui/MySearchField";
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import formatCreatedAt from "@/utils/formatCreatedAt";
+import truncateWords from "@/utils/truncateWords";
 
 export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
   const [activeTab, setActiveTab] = useState("ready_for_box");
@@ -177,7 +178,7 @@ export default function PicShipmentQueueDrawer({ queue, boxes = [], onClose }) {
 
                     <div className="pic-shipment-queue-drawer__item-copy">
                       <strong>{shipment.code}</strong>
-                      <span>{shipment.sender.name} <ArrowRight size={14}/> {shipment.recipient.name}</span>
+                      <span>{truncateWords(shipment.sender.name, 2)} <ArrowRight size={14}/> {truncateWords(shipment.recipient.name, 3)}</span>
                       <small className="pic-shipment-queue-drawer__route">
                         <MapPin size={13} aria-hidden="true" />
                         <span>

@@ -38,6 +38,70 @@
   margin-top: 1rem;
 }
 
+.pic-box-shipments-modal__state {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 10rem;
+  padding: 1rem;
+  color: #52657b;
+  text-align: center;
+}
+
+.pic-box-shipments-modal__state > svg {
+  margin-bottom: 0.55rem;
+  color: #175ca9;
+}
+
+.pic-box-shipments-modal__state strong,
+.pic-box-shipments-modal__state span {
+  display: block;
+}
+
+.pic-box-shipments-modal__state strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.pic-box-shipments-modal__state span {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+}
+
+.pic-box-shipments-modal__state--error > svg,
+.pic-box-shipments-modal__state--error strong {
+  color: #8f2929;
+}
+
+.pic-box-shipments-modal__state button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  margin-top: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #5f93bf;
+  border-radius: 0.45rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pic-box-shipments-modal__state button:hover {
+  border-color: #527fa4;
+  background: #edf5fc;
+}
+
+.pic-box-shipments-modal__state button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
 .pic-box-shipments-modal__item {
   min-width: 0;
   padding: 0.75rem;

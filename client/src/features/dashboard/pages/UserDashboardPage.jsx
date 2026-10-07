@@ -29,7 +29,7 @@ import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard"
 import TrackingShipmentPanel from "@/features/dashboard/components/user/TrackingShipmentPanel";
 import { confirmShipmentReceipt } from "@/features/shipments/api/shipmentApi";
 
-import { getUserDashboard } from "../api/dashboardApi";
+import { getUserDashboard } from "../api/userDashboardApi";
 
 export default function UserDashboardPage() {
   const incomingListRef = useRef(null);

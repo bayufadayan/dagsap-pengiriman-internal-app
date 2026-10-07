@@ -1,0 +1,75 @@
+.pic-dashboard-error {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 7rem;
+  padding: 1rem;
+  border: 1px solid #dfb8b8;
+  border-radius: 0.625rem;
+  color: #6f2525;
+  background: #fff7f7;
+}
+
+.pic-dashboard-error__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.5rem;
+  color: #9f2929;
+  background: #fbe3e3;
+}
+
+.pic-dashboard-error__copy strong,
+.pic-dashboard-error__copy span {
+  display: block;
+}
+
+.pic-dashboard-error__copy strong {
+  color: #702020;
+  font-size: 0.9375rem;
+}
+
+.pic-dashboard-error__copy span {
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.pic-dashboard-error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #a63a3a;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #8f2929;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pic-dashboard-error button:hover {
+  background: #742121;
+}
+
+.pic-dashboard-error button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+@media (max-width: 36rem) {
+  .pic-dashboard-error {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pic-dashboard-error button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}

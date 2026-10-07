@@ -68,7 +68,7 @@ export default function PicDashboardTabs({ activeTab, onChange, counts }) {
 
             <span>{tab.label}</span>
 
-            {typeof counts?.[tab.id] === "number" && (
+            {tab.id !== "plotting" && typeof counts?.[tab.id] === "number" && (
               <span className="pic-dashboard__tab-count">{counts[tab.id]}</span>
             )}
           </button>
