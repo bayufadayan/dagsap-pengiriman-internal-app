@@ -28,12 +28,6 @@ export default function PageHeader({
               </button>
             )}
 
-            {onBack && breadcrumbs.length > 0 && (
-              <span className="page-header__navigation-divider" aria-hidden="true">
-                |
-              </span>
-            )}
-
             {breadcrumbs.length > 0 && (
               <nav className="page-header__breadcrumbs" aria-label="Breadcrumb">
                 <ol>

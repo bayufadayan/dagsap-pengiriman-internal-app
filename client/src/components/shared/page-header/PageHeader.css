@@ -13,7 +13,8 @@
 
 .page-header__navigation {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   gap: 0.625rem;
   margin-bottom: 0.625rem;
 }
@@ -31,12 +32,16 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
+  width: fit-content;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px rgba(29, 95, 152, 0.2) solid;
+  margin-bottom: 8px;
 }
 
 .page-header__back:hover {
   color: #164d7c;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  background-color: #e9f5ff;
 }
 
 .page-header__back:focus-visible {

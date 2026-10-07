@@ -23,6 +23,7 @@ import MyButton from "@/components/ui/MyButton";
 import MySearchField from "@/components/ui/MySearchField";
 import MyStatsCard from "@/components/ui/MyStatsCard";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
+import { updateLocation } from "@/features/locations/api/locationApi";
 
 import {
   getPicBoxShipments,
@@ -209,6 +210,41 @@ export default function PicDashboardPage() {
   function handleCloseBoxShipments() {
     setSelectedBox(null);
     setBoxShipmentsState({ data: null, isLoading: false, errorMessage: "" });
+  }
+
+  async function handleUpdateLocation(payload) {
+    const updatedLocation = await updateLocation(location.id, payload);
+
+    setDashboardData((current) => ({
+      ...current,
+      manage: {
+        ...current.manage,
+        location: {
+          ...current.manage.location,
+          ...updatedLocation,
+        },
+      },
+      driverMonitoring: {
+        ...current.driverMonitoring,
+        location: {
+          ...current.driverMonitoring.location,
+          id: updatedLocation.id,
+          code: updatedLocation.code,
+          name: updatedLocation.name,
+        },
+      },
+      shipmentQueue: {
+        ...current.shipmentQueue,
+        location: {
+          ...current.shipmentQueue.location,
+          id: updatedLocation.id,
+          code: updatedLocation.code,
+          name: updatedLocation.name,
+        },
+      },
+    }));
+
+    setIsLocationSettingsOpen(false);
   }
 
   return (
@@ -424,7 +460,7 @@ export default function PicDashboardPage() {
                           <Link
                             className="pic-dashboard__cta pic-dashboard__cta--completed"
                             onClick={() => setIsCreateBoxOpen(true)}
-                            to={'/boxes/history'}
+                            to={"/boxes/history"}
                           >
                             <History size={14} strokeWidth={3} />
                             Riwayat Box
@@ -563,6 +599,7 @@ export default function PicDashboardPage() {
       {isLocationSettingsOpen && location && (
         <PicLocationSettingsModal
           location={location}
+          onSubmit={handleUpdateLocation}
           onClose={() => setIsLocationSettingsOpen(false)}
         />
       )}

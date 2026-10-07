@@ -11,3 +11,9 @@ export async function getLocations(query = "", sortBy = "name", sortOrder = "asc
 
   return response.data.data;
 }
+
+export async function updateLocation(locationId, payload) {
+  const response = await api.patch(`/locations/${encodeURIComponent(locationId)}`, payload);
+
+  return response.data.data;
+}
