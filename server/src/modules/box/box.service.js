@@ -21,7 +21,15 @@ export const getManageBoxesService = async (userId) => {
   }
 
   const location = await locationRepository.findById(user.default_location_id, {
-    attributes: ['id', 'code', 'name', 'operation_mode', 'pickup_method'],
+    attributes: [
+      'id',
+      'code',
+      'name',
+      'operation_mode',
+      'pickup_method',
+      'address',
+      'phone',
+    ],
   });
 
   if (!location) {
@@ -141,6 +149,8 @@ export const getManageBoxesService = async (userId) => {
       name: location.name,
       operation_mode: location.operation_mode,
       pickup_method: location.pickup_method,
+      address: location.address,
+      phone: location.phone,
     },
 
     boxes: {
