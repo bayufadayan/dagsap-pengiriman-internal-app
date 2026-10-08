@@ -1,0 +1,57 @@
+export const DRIVER_DASHBOARD_DUMMY_DATA = {
+  location: {
+    id: "dummy-location-sentul",
+    code: "STL",
+    name: "PABRIK SENTUL",
+  },
+  boxes: [
+    {
+      id: "dummy-assigned-1",
+      code: "BOX-261008-STL-004",
+      name: "Box ke GW Selatan 07",
+      status: "assigned",
+      date: "2026-10-08",
+      origin: { code: "STL", name: "PABRIK SENTUL" },
+      destination: { code: "GW", name: "GRAND WIJAYA" },
+      shipments: [
+        { id: "dummy-shipment-1", code: "261008-STL-011" },
+        { id: "dummy-shipment-2", code: "261008-STL-012" },
+      ],
+    },
+    {
+      id: "dummy-carried-1",
+      code: "BOX-261008-STL-003",
+      name: "Box Balai Karantina",
+      status: "carried",
+      date: "2026-10-08",
+      origin: { code: "STL", name: "PABRIK SENTUL" },
+      destination: { code: "BKS", name: "BALAI KARANTINA SURABAYA" },
+      shipments: [
+        { id: "dummy-shipment-3", code: "261008-STL-013" },
+        { id: "dummy-shipment-4", code: "261008-STL-014" },
+      ],
+    },
+    {
+      id: "dummy-completed-1",
+      code: "BOX-261007-STL-001",
+      name: "Box BTL 08 Oktober",
+      status: "completed",
+      date: "2026-10-08",
+      origin: { code: "STL", name: "PABRIK SENTUL" },
+      destination: { code: "BTL", name: "PABRIK BANTUL" },
+      shipments: [{ id: "dummy-shipment-5", code: "261007-STL-021" }],
+      proofLabel: "Bukti foto simulasi belum dilampirkan.",
+    },
+    {
+      id: "dummy-completed-2",
+      code: "BOX-261006-STL-002",
+      name: "Box Grand Wijaya",
+      status: "completed",
+      date: "2026-10-07",
+      origin: { code: "STL", name: "PABRIK SENTUL" },
+      destination: { code: "GW", name: "GRAND WIJAYA" },
+      shipments: [{ id: "dummy-shipment-6", code: "261006-STL-009" }],
+      proofLabel: "Bukti foto simulasi belum dilampirkan.",
+    },
+  ],
+};

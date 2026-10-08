@@ -323,3 +323,27 @@ export const deleteBoxShipmentsByShipmentIds = (boxId, shipmentIds, transaction)
     transaction,
   });
 };
+
+export const findByBoxIds = (boxIds) => {
+  if (boxIds.length === 0) {
+    return [];
+  }
+
+  return BoxShipment.findAll({
+    where: {
+      box_id: {
+        [Op.in]: boxIds,
+      },
+    },
+
+    attributes: ['id', 'box_id', 'shipment_id', 'added_at'],
+
+    order: [
+      ['box_id', 'ASC'],
+      ['added_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+
+    raw: true,
+  });
+};

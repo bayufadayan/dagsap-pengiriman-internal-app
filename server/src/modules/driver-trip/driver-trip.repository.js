@@ -221,3 +221,155 @@ export const deleteAssignedDriverTripById = (id, transaction) => {
     transaction,
   });
 };
+
+export const findAssignedByDriverUserId = (userId) => {
+  return DriverTrip.findAll({
+    where: {
+      [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+      status: TRIP_STATUS.ASSIGNED,
+    },
+
+    attributes: [
+      'id',
+      'code',
+      'status',
+      'departed_at',
+      'arrived_at',
+      'completed_at',
+      'created_at',
+    ],
+
+    include: [
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'box_date', 'status'],
+        required: true,
+      },
+      {
+        association: 'driver',
+        attributes: ['id', 'name'],
+      },
+      {
+        association: 'kenek',
+        attributes: ['id', 'name'],
+        required: false,
+      },
+      {
+        association: 'fromLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'toLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+    ],
+
+    order: [['created_at', 'ASC']],
+  });
+};
+
+export const findCarryingByDriverUserId = (userId) => {
+  return DriverTrip.findAll({
+    where: {
+      [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+
+      status: TRIP_STATUS.DEPARTED,
+      arrived_at: null,
+    },
+
+    attributes: [
+      'id',
+      'code',
+      'status',
+      'departed_at',
+      'arrived_at',
+      'completed_at',
+      'created_at',
+    ],
+
+    include: [
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'box_date', 'status'],
+        required: true,
+      },
+      {
+        association: 'driver',
+        attributes: ['id', 'name'],
+      },
+      {
+        association: 'kenek',
+        attributes: ['id', 'name'],
+        required: false,
+      },
+      {
+        association: 'fromLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'toLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+    ],
+
+    order: [['departed_at', 'ASC']],
+  });
+};
+
+export const findRecentCompletedByDriverUserId = (userId, limit = 6) => {
+  return DriverTrip.findAll({
+    where: {
+      [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+
+      status: TRIP_STATUS.COMPLETED,
+    },
+
+    attributes: [
+      'id',
+      'code',
+      'status',
+      'departed_at',
+      'arrived_at',
+      'completed_at',
+      'created_at',
+    ],
+
+    include: [
+      {
+        association: 'box',
+        attributes: ['id', 'code', 'name', 'box_date', 'status'],
+        required: true,
+      },
+      {
+        association: 'driver',
+        attributes: ['id', 'name'],
+      },
+      {
+        association: 'kenek',
+        attributes: ['id', 'name'],
+        required: false,
+      },
+      {
+        association: 'fromLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+      {
+        association: 'toLocation',
+        attributes: ['id', 'code', 'name'],
+      },
+    ],
+
+    order: [['completed_at', 'DESC']],
+
+    limit,
+  });
+};
+
+export const countCompletedByDriverUserId = (userId) => {
+  return DriverTrip.count({
+    where: {
+      [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+      status: TRIP_STATUS.COMPLETED,
+    },
+  });
+};

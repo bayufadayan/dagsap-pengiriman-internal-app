@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
+import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
 import DashboardPlaceholderPage from "@/features/dashboard/pages/DashboardPlaceholder";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
@@ -50,6 +51,10 @@ export default function AppRoutes() {
 
           <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
             <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={["courier"]} />}>
+            <Route path="/dashboard/courier" element={<CourierDashboardPage />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>

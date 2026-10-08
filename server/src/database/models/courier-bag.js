@@ -1,22 +1,23 @@
-import { DataTypes, Model } from 'sequelize';
+'use strict';
+import { Model } from 'sequelize';
 
 import { COURIER_BAG_STATUS } from '#shared/constants/enum.constants';
 
-export default class CourierBag extends Model {
-  static associate(models) {
-    CourierBag.belongsTo(models.User, {
-      foreignKey: 'courier_id',
-      as: 'courier',
-    });
+export default (sequelize, DataTypes) => {
+  class CourierBag extends Model {
+    static associate(models) {
+      CourierBag.belongsTo(models.User, {
+        foreignKey: 'courier_id',
+        as: 'courier',
+      });
 
-    CourierBag.belongsTo(models.Shipment, {
-      foreignKey: 'shipment_id',
-      as: 'shipment',
-    });
+      CourierBag.belongsTo(models.Shipment, {
+        foreignKey: 'shipment_id',
+        as: 'shipment',
+      });
+    }
   }
-}
 
-export const initCourierBag = (sequelize) => {
   CourierBag.init(
     {
       id: {

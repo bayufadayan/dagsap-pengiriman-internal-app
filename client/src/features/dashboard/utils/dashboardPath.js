@@ -2,6 +2,7 @@ const dashboardPaths = {
   user: "/dashboard/user",
   pic: "/dashboard/pic",
   driver: "/dashboard/driver",
+  courier: "/dashboard/courier",
   super_admin: "/admin/dashboard",
 };
 

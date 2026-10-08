@@ -1,7 +1,7 @@
 import { getNavigationKey, roleLabels } from "./navigationHelpers";
 import { roleMenus } from "./navigationMenu";
 
-const addonOrder = ["pic", "driver", "user"];
+const addonOrder = ["pic", "driver", "courier", "user"];
 
 export function getV2Navigation(user) {
   const primaryRole = user.primary_role;

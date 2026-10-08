@@ -2,6 +2,7 @@ export const roleLabels = {
   user: "User",
   pic: "PIC",
   driver: "Driver",
+  courier: "Courier",
   super_admin: "Super Admin",
 };
 

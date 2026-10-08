@@ -1,17 +1,17 @@
-import { DataTypes, Model } from 'sequelize';
+import { Model } from 'sequelize';
 
 import { DRIVER_ACCESS } from '#shared/constants/enum.constants';
 
-export default class DriverAccess extends Model {
-  static associate(models) {
-    DriverAccess.belongsTo(models.User, {
-      foreignKey: 'user_id',
-      as: 'user',
-    });
+export default (sequelize, DataTypes) => {
+  class DriverAccess extends Model {
+    static associate(models) {
+      DriverAccess.belongsTo(models.User, {
+        foreignKey: 'user_id',
+        as: 'user',
+      });
+    }
   }
-}
 
-export const initDriverAccess = (sequelize) => {
   DriverAccess.init(
     {
       id: {

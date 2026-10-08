@@ -1,0 +1,38 @@
+.pic-box-card__actions .driver-box-card__primary-action {
+  width: 100%;
+  border-color: #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.pic-box-card__actions .driver-box-card__primary-action:hover {
+  border-color: #154f9e;
+  color: #fff;
+  background: #154f9e;
+}
+
+.pic-box-card__actions > .driver-box-card__action-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pic-box-card__actions > .driver-box-card__action-row--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pic-box-card__actions .driver-box-card__cancel-action {
+  border-color: #d79aa0;
+  color: #912e32;
+  background: #fff8f8;
+}
+
+.pic-box-card__actions .driver-box-card__cancel-action:hover {
+  border-color: #c97f86;
+  color: #7d2429;
+  background: #fff0f0;
+}
+
+@media (max-width: 24rem) {
+  .pic-box-card__actions > .driver-box-card__action-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

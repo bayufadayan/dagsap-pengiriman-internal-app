@@ -72,6 +72,23 @@ export const roleMenus = {
     actions: [],
   },
 
+  courier: {
+    mainMenu: [
+      {
+        label: "Dashboard",
+        path: "/dashboard/courier",
+        icon: LayoutDashboard,
+      },
+      {
+        label: "Riwayat Antar",
+        path: "/preview",
+        icon: Route,
+      },
+    ],
+
+    actions: [],
+  },
+
   super_admin: {
     mainMenu: [
       {

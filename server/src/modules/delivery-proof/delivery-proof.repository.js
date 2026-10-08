@@ -1,4 +1,5 @@
 import db from '#database/models/index';
+import { Op } from 'sequelize';
 
 const { DeliveryProof } = db;
 
@@ -36,4 +37,25 @@ export const createDeliveryProof = (
       transaction,
     }
   );
+};
+
+export const findByShipmentIds = (shipmentIds) => {
+  if (shipmentIds.length === 0) {
+    return [];
+  }
+
+  return DeliveryProof.findAll({
+    where: {
+      shipment_id: {
+        [Op.in]: shipmentIds,
+      },
+    },
+
+    attributes: ['id', 'shipment_id', 'file_url', 'created_at'],
+
+    order: [
+      ['created_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+  });
 };
