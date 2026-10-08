@@ -64,7 +64,7 @@ export const findActiveIncomingByLocationId = (locationId) => {
   });
 };
 
-export const findCompletedIncomingByLocationId = ({ locationId, operationalDate }) => {
+export const findCompletedIncomingByLocationId = ({ locationId }) => {
   return DriverTrip.findAll({
     where: {
       to_location_id: locationId,
@@ -83,9 +83,6 @@ export const findCompletedIncomingByLocationId = ({ locationId, operationalDate 
       {
         association: 'box',
         attributes: ['id', 'code', 'name', 'box_date', 'status'],
-        where: {
-          box_date: operationalDate,
-        },
         required: true,
       },
       {

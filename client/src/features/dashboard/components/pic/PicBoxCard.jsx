@@ -30,6 +30,7 @@ export default function PicBoxCard({
   const driver = incoming ? box.driver : box.driver_trip?.driver;
   const statusName = incoming ? box.trip_state : box.status;
   const isInTransit = incoming || box.status === "picked_up" || box.status === "completed";
+  const canAddShipment = !incoming && statusName === "open";
   const menuBoxId = displayBox.id ?? displayBox.code;
 
   return (
@@ -117,15 +118,15 @@ export default function PicBoxCard({
             type="button"
             className="pic-box-card__primary-action"
             onClick={() =>
-              isInTransit ? onClick?.(displayBox) : onAddShipment?.(displayBox)
+              canAddShipment ? onAddShipment?.(displayBox) : onClick?.(displayBox)
             }
           >
-            {isInTransit ? (
-              <Box size={14} aria-hidden="true" />
-            ) : (
+            {canAddShipment ? (
               <PackagePlus size={14} aria-hidden="true" />
+            ) : (
+              <Box size={14} aria-hidden="true" />
             )}
-            {isInTransit ? "Lihat Isi Box" : "Tambah Kiriman"}
+            {canAddShipment ? "Tambah Kiriman" : "Lihat Isi Box"}
           </button>
 
           <PicBoxMoreMenu

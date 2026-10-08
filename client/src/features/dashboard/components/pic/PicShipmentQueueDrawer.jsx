@@ -14,6 +14,7 @@ export default function PicShipmentQueueDrawer({
   boxes = [],
   initialTargetBoxId = "",
   onClose,
+  onSubmit,
 }) {
   const [activeTab, setActiveTab] = useState("ready_for_box");
   const [query, setQuery] = useState("");
@@ -21,6 +22,8 @@ export default function PicShipmentQueueDrawer({
   const [selectedShipmentIds, setSelectedShipmentIds] = useState([]);
   const [expandedShipmentId, setExpandedShipmentId] = useState(null);
   const [isBoxSelectHighlighted, setIsBoxSelectHighlighted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const boxSelectRef = useRef(null);
 
   const targetBox = boxes.find((boxItem) => boxItem.id === targetBoxId) ?? null;
@@ -48,9 +51,11 @@ export default function PicShipmentQueueDrawer({
     setActiveTab(nextTab);
     setSelectedShipmentIds([]);
     setExpandedShipmentId(null);
+    setSubmitError("");
   }
 
   function handleShipmentToggle(shipmentId) {
+    setSubmitError("");
     setSelectedShipmentIds((current) =>
       current.includes(shipmentId)
         ? current.filter((currentId) => currentId !== shipmentId)
@@ -58,7 +63,7 @@ export default function PicShipmentQueueDrawer({
     );
   }
 
-  function handleFooterAction() {
+  async function handleFooterAction() {
     if (!targetBox) {
       setIsBoxSelectHighlighted(true);
       boxSelectRef.current?.focus();
@@ -70,19 +75,35 @@ export default function PicShipmentQueueDrawer({
       return;
     }
 
-    setSelectedShipmentIds([]);
-    onClose();
+    try {
+      setIsSubmitting(true);
+      setSubmitError("");
+      await onSubmit({ boxId: targetBox.id, shipmentIds: selectedShipmentIds });
+    } catch (error) {
+      setSubmitError(
+        error.response?.data?.message ??
+          error.message ??
+          "Shipment gagal dimasukkan ke box.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <Offcanvas
       show
       placement="end"
-      onHide={onClose}
+      keyboard={!isSubmitting}
+      onHide={() => {
+        if (!isSubmitting) {
+          onClose();
+        }
+      }}
       className="pic-shipment-queue-drawer"
       aria-labelledby="pic-shipment-queue-title"
     >
-      <Offcanvas.Header closeButton closeLabel="Tutup antrean shipment">
+      <Offcanvas.Header closeButton={!isSubmitting} closeLabel="Tutup antrean shipment">
         <div className="pic-shipment-queue-drawer__target">
           <span className="pic-shipment-queue-drawer__target-icon" aria-hidden="true">
             <Box size={20} />
@@ -115,10 +136,12 @@ export default function PicShipmentQueueDrawer({
               placeholder="Pilih box"
               noOptionsText="Box tidak ditemukan."
               openMenuOnFocus
+              isDisabled={isSubmitting}
               onBlur={() => setIsBoxSelectHighlighted(false)}
               onChange={(option) => {
                 setTargetBoxId(option?.value ?? "");
                 setIsBoxSelectHighlighted(false);
+                setSubmitError("");
               }}
             />
           </div>
@@ -132,6 +155,7 @@ export default function PicShipmentQueueDrawer({
             role="tab"
             aria-selected={activeTab === "ready_for_box"}
             className={activeTab === "ready_for_box" ? "is-active" : ""}
+            disabled={isSubmitting}
             onClick={() => handleTabChange("ready_for_box")}
           >
             Siap Dikemas
@@ -143,6 +167,7 @@ export default function PicShipmentQueueDrawer({
             role="tab"
             aria-selected={activeTab === "ready_to_receive"}
             className={activeTab === "ready_to_receive" ? "is-active" : ""}
+            disabled={isSubmitting}
             onClick={() => handleTabChange("ready_to_receive")}
           >
             Siap Diterima
@@ -156,6 +181,7 @@ export default function PicShipmentQueueDrawer({
           label="Cari shipment"
           placeholder="Cari kode, pengirim, penerima, atau tujuan"
           value={query}
+          disabled={isSubmitting}
           onChange={(event) => setQuery(event.target.value)}
         />
 
@@ -176,6 +202,7 @@ export default function PicShipmentQueueDrawer({
                       <input
                         type="checkbox"
                         checked={isSelected}
+                        disabled={isSubmitting}
                         onChange={() => handleShipmentToggle(shipment.id)}
                       />
                       <span className="visually-hidden">Pilih shipment {shipment.code}</span>
@@ -241,6 +268,12 @@ export default function PicShipmentQueueDrawer({
         </div>
       </Offcanvas.Body>
 
+      {submitError && (
+        <p className="pic-shipment-queue-drawer__submit-error" role="alert">
+          {submitError}
+        </p>
+      )}
+
       <footer className="pic-shipment-queue-drawer__footer">
         <div>
           <strong>{selectedShipmentIds.length} shipment dipilih</strong>
@@ -248,10 +281,15 @@ export default function PicShipmentQueueDrawer({
         </div>
         <button
           type="button"
-          disabled={Boolean(targetBox) && selectedShipmentIds.length === 0}
+          disabled={isSubmitting || (Boolean(targetBox) && selectedShipmentIds.length === 0)}
+          aria-busy={isSubmitting}
           onClick={handleFooterAction}
         >
-          {targetBox ? "Masukkan ke Box" : "Pilih Box Tujuan"}
+          {isSubmitting
+            ? "Memasukkan..."
+            : targetBox
+              ? "Masukkan ke Box"
+              : "Pilih Box Tujuan"}
         </button>
       </footer>
     </Offcanvas>

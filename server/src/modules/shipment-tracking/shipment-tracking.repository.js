@@ -80,3 +80,9 @@ export const findAllByShipmentId = (shipmentId) => {
     ],
   });
 };
+
+export const bulkCreateShipmentTracking = (rows, transaction) => {
+  return ShipmentTracking.bulkCreate(rows, {
+    transaction,
+  });
+};

@@ -430,6 +430,16 @@
   font-size: 0.8125rem;
 }
 
+.pic-shipment-queue-drawer__submit-error {
+  margin: 0;
+  padding: 0.7rem 1.125rem;
+  border-top: 1px solid #e2b7bb;
+  color: #7d1e28;
+  background: #fff7f7;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
 .pic-shipment-queue-drawer__footer {
   display: flex;
   align-items: center;
@@ -486,6 +496,7 @@
 @media (max-width: 30rem) {
 
   .pic-shipment-queue-drawer .offcanvas-body,
+  .pic-shipment-queue-drawer__submit-error,
   .pic-shipment-queue-drawer__footer {
     padding-inline: 0.875rem;
   }

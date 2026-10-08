@@ -1,6 +1,7 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
+  addShipmentsToBoxService,
   clearBoxShipmentsService,
   createBoxService,
   deleteBoxService,
@@ -95,6 +96,20 @@ export const deleteBoxController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Box berhasil dihapus',
+    data,
+  });
+});
+
+export const addShipmentsToBoxController = asyncHandler(async (req, res) => {
+  const data = await addShipmentsToBoxService(
+    req.user,
+    req.validatedParams.id,
+    req.validatedBody
+  );
+
+  return res.status(201).json({
+    success: true,
+    message: `${data.added_count} shipment berhasil dimasukkan ke box`,
     data,
   });
 });

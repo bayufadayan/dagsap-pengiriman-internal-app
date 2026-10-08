@@ -103,10 +103,12 @@ export default (sequelize, DataTypes) => {
       created_at: {
         type: DataTypes.DATE(3),
         allowNull: false,
+        defaultValue: DataTypes.NOW,
       },
       updated_at: {
         type: DataTypes.DATE(3),
         allowNull: false,
+        defaultValue: DataTypes.NOW,
       },
     },
     {

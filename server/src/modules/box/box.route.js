@@ -9,6 +9,7 @@ import {
 } from '#shared/middlewares/validation.middleware';
 
 import {
+  addShipmentsToBoxController,
   clearBoxShipmentsController,
   createBoxController,
   deleteBoxController,
@@ -19,6 +20,7 @@ import {
   updateBoxDetailsController,
 } from './box.controller.js';
 import {
+  addShipmentsToBoxBodySchema,
   boxIdParamsSchema,
   createBoxBodySchema,
   getBoxShipmentsParamsSchema,
@@ -80,6 +82,14 @@ router.delete(
   authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
   validateParams(boxIdParamsSchema),
   deleteBoxController
+);
+router.post(
+  '/:id/shipments',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  validateBody(addShipmentsToBoxBodySchema),
+  addShipmentsToBoxController
 );
 
 export default router;

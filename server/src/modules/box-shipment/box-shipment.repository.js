@@ -285,3 +285,10 @@ export const countBoxShipmentsByBoxId = (boxId, transaction) => {
     transaction,
   });
 };
+
+export const bulkCreateBoxShipments = (rows, transaction) => {
+  return BoxShipment.bulkCreate(rows, {
+    validate: true,
+    transaction,
+  });
+};

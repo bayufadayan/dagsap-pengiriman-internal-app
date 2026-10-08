@@ -60,11 +60,10 @@ export const completeBoxById = (id, completedAt, transaction) => {
   );
 };
 
-export const findManageBoxesByLocationId = ({ locationId, operationalDate }) => {
+export const findManageBoxesByLocationId = ({ locationId }) => {
   return Box.findAll({
     where: {
       location_id: locationId,
-      box_date: operationalDate,
       status: {
         [Op.in]: [
           BOXES_STATUS.OPEN,

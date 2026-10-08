@@ -10,6 +10,7 @@ import DashboardSection from "@/features/dashboard/components/DashboardSection";
 import { updateLocation } from "@/features/locations/api/locationApi";
 
 import {
+  addPicBoxShipments,
   createPicBox,
   deletePicBox,
   emptyPicBox,
@@ -82,6 +83,10 @@ export default function PicDashboardPage() {
   const pickedUpBoxes = manageData?.boxes.picked_up ?? EMPTY_LIST;
   const completedBoxes = manageData?.boxes.completed ?? EMPTY_LIST;
   const incomingBoxes = manageData?.incoming.active ?? EMPTY_LIST;
+  const openBoxes = useMemo(
+    () => activeBoxes.filter((boxItem) => boxItem.status === "open"),
+    [activeBoxes],
+  );
 
   const tabCounts = {
     location: activeBoxes.length + pickedUpBoxes.length,
@@ -250,6 +255,18 @@ export default function PicDashboardPage() {
     }
 
     await refreshDashboardAfterBoxMutation(request);
+  }
+
+  async function handleAddShipmentsToBox({ boxId, shipmentIds }) {
+    await addPicBoxShipments(boxId, shipmentIds);
+    handleCloseQueue();
+
+    try {
+      const data = await fetchPicDashboardData();
+      setDashboardData(data);
+    } catch {
+      setDashboardRetryCount((current) => current + 1);
+    }
   }
 
   async function handleCreateBox(payload) {
@@ -478,9 +495,10 @@ export default function PicDashboardPage() {
       {isQueueOpen && (
         <PicShipmentQueueDrawer
           queue={shipmentQueueData}
-          boxes={activeBoxes}
+          boxes={openBoxes}
           initialTargetBoxId={queueTargetBoxId}
           onClose={handleCloseQueue}
+          onSubmit={handleAddShipmentsToBox}
         />
       )}
       {selectedBox && (

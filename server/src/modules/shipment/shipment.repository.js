@@ -520,3 +520,37 @@ export const releaseShipmentFromBox = (shipmentId, boxId, status, transaction) =
     }
   );
 };
+
+export const findShipmentsByIdsForUpdate = (shipmentIds, transaction) => {
+  return Shipment.findAll({
+    where: {
+      id: {
+        [Op.in]: shipmentIds,
+      },
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const assignShipmentsToBox = (shipmentIds, boxId, transaction) => {
+  return Shipment.update(
+    {
+      current_box_id: boxId,
+      status: SHIPMENT_STATUS.BOXED,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: null,
+        current_driver_trip_id: null,
+        status: {
+          [Op.in]: [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.UNBOXED],
+        },
+      },
+      transaction,
+    }
+  );
+};

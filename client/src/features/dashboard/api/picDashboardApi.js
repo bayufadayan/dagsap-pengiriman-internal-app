@@ -88,3 +88,11 @@ export async function deletePicBox(boxId) {
 
   return response.data.data;
 }
+
+export async function addPicBoxShipments(boxId, shipmentIds) {
+  const response = await api.post(`/boxes/${encodeURIComponent(boxId)}/shipments`, {
+    shipment_ids: shipmentIds,
+  });
+
+  return response.data.data;
+}
