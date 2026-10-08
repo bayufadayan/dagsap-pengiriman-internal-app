@@ -37,6 +37,11 @@ export default (sequelize, DataTypes) => {
         as: 'driverTrips',
       });
 
+      User.hasMany(models.DriverTrip, {
+        foreignKey: 'kenek_id',
+        as: 'kenekTrips',
+      });
+
       User.hasMany(models.BoxShipment, {
         foreignKey: 'added_by_id',
         as: 'addedBoxShipments',

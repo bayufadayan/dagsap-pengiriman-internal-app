@@ -10,6 +10,7 @@ import {
 
 import {
   addShipmentsToBoxController,
+  assignDriverToBoxController,
   clearBoxShipmentsController,
   createBoxController,
   deleteBoxController,
@@ -22,6 +23,7 @@ import {
 } from './box.controller.js';
 import {
   addShipmentsToBoxBodySchema,
+  assignDriverToBoxBodySchema,
   boxIdParamsSchema,
   createBoxBodySchema,
   getBoxShipmentsParamsSchema,
@@ -100,6 +102,14 @@ router.delete(
   validateParams(boxIdParamsSchema),
   validateBody(removeShipmentsFromBoxBodySchema),
   removeShipmentsFromBoxController
+);
+router.post(
+  '/:id/driver-assignment',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  validateBody(assignDriverToBoxBodySchema),
+  assignDriverToBoxController
 );
 
 export default router;

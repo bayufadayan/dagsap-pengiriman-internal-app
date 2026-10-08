@@ -81,3 +81,28 @@ export const removeShipmentsFromBoxBodySchema = z
       .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
   })
   .strict();
+
+export const assignDriverToBoxBodySchema = z
+  .object({
+    driver_id: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID driver tidak valid'),
+
+    kenek_id: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID kenek tidak valid')
+      .nullable()
+      .optional(),
+
+    to_location_id: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID lokasi tujuan tidak valid'),
+  })
+  .strict()
+  .refine((data) => !data.kenek_id || data.kenek_id !== data.driver_id, {
+    message: 'Driver dan kenek tidak boleh orang yang sama',
+    path: ['kenek_id'],
+  });

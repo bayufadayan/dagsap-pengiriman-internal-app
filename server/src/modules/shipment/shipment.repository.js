@@ -554,3 +554,18 @@ export const assignShipmentsToBox = (shipmentIds, boxId, transaction) => {
     }
   );
 };
+
+export const findAssignableShipmentsByBoxIdForUpdate = (boxId, transaction) => {
+  return Shipment.findAll({
+    where: {
+      current_box_id: boxId,
+      current_driver_trip_id: null,
+      status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+    },
+
+    attributes: ['id', 'code'],
+
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};

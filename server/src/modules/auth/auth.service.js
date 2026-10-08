@@ -9,11 +9,7 @@ import { AppError } from '#shared/errors/app.error';
 import { verifyRefreshToken } from '#shared/utils/jwt';
 import { sendMail } from '#shared/utils/send-mail';
 
-import {
-  buildAuthSession,
-  buildUserInfo,
-  getUserRolesAndLocation,
-} from './auth.helper.js';
+import { buildAuthSession, buildUserInfo, getUserRolesAndLocation } from './auth.helper.js';
 
 export const loginService = async ({ identifier, password }) => {
   const user = await userRepository.findByIdentifier(identifier);
@@ -143,8 +139,7 @@ export const registerService = async ({
     return createdUser;
   });
 
-  const { roles: savedRoles, location } =
-    await getUserRolesAndLocation(newUser);
+  const { roles: savedRoles, location } = await getUserRolesAndLocation(newUser);
 
   return buildUserInfo(newUser, {
     roles: savedRoles,
@@ -178,11 +173,7 @@ export const switchRoleService = async ({ userId, role }) => {
   return buildAuthSession(userInfo);
 };
 
-export const changePasswordService = async ({
-  userId,
-  oldPassword,
-  newPassword,
-}) => {
+export const changePasswordService = async ({ userId, oldPassword, newPassword }) => {
   const user = await userRepository.findById(userId);
   if (!user) {
     throw new AppError('User tidak ditemukan', 404);
@@ -194,10 +185,7 @@ export const changePasswordService = async ({
   }
 
   const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-  const isUpdateSuccess = await userRepository.updatePassword(
-    userId,
-    hashedNewPassword
-  );
+  const isUpdateSuccess = await userRepository.updatePassword(userId, hashedNewPassword);
 
   return isUpdateSuccess;
 };

@@ -125,7 +125,3 @@ export const deleteLocationService = async (id) => {
 
   return true;
 };
-
-// ==========================================
-// Business Operations / Domain Logic
-// ==========================================

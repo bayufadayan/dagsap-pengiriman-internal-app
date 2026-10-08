@@ -1,16 +1,13 @@
 const allowedOrigins = [
-  'http://localhost:8080',
   'http://localhost:5173',
   'http://172.16.30.73:5173',
   'http://192.168.1.5:5173',
-  'https://vicontiel-uncomprehensive-zora.ngrok-free.dev', //Tunneling Ngrok
-  'https://s4cxvj4g-5173.asse.devtunnels.ms', //Tunneling Dev Tunnels Frontend
-  'https://s4cxvj4g-3000.asse.devtunnels.ms', //Tunneling Dev Tunnels Backend
-  'https://spid-dagsap.vercel.app', // Vercel Deployment
-  'https://spid-staging.vercel.app', // Vercel Deployment (Staging / Testing Domain)
-  'https://spid-dagsap.com', // Hosting
-  'https://staging.spid-dagsap.com', // Hosting (Staging / Testing Domain)
-  'https://sdee.deeportalz.web.id', // Hosting Pak Dani
+  'https://vicontiel-uncomprehensive-zora.ngrok-free.dev',
+  'https://spid-dagsap.vercel.app',
+  'https://spid-staging.vercel.app',
+  'https://spid-dagsap.com',
+  'https://staging.spid-dagsap.com',
+  'https://sdee.deeportalz.web.id',
 ];
 
 /** @type {import('cors').CorsOptions} */

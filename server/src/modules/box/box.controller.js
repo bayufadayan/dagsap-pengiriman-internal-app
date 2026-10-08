@@ -2,6 +2,7 @@ import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
   addShipmentsToBoxService,
+  assignDriverToBoxService,
   clearBoxShipmentsService,
   createBoxService,
   deleteBoxService,
@@ -125,6 +126,20 @@ export const removeShipmentsFromBoxController = asyncHandler(async (req, res) =>
   return res.status(200).json({
     success: true,
     message: `${data.removed_count} shipment berhasil dikeluarkan dari box`,
+    data,
+  });
+});
+
+export const assignDriverToBoxController = asyncHandler(async (req, res) => {
+  const data = await assignDriverToBoxService(
+    req.user,
+    req.validatedParams.id,
+    req.validatedBody
+  );
+
+  return res.status(201).json({
+    success: true,
+    message: 'Driver berhasil ditugaskan ke box',
     data,
   });
 });

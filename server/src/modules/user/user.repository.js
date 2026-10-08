@@ -390,3 +390,25 @@ export const findActiveDriversByLocationId = (locationId) => {
     order: [['name', 'ASC']],
   });
 };
+
+export const findActiveUserWithRolesForUpdate = (id, transaction) => {
+  return User.findOne({
+    where: {
+      id,
+      is_active: true,
+    },
+
+    attributes: ['id', 'name', 'role', 'default_location_id'],
+
+    include: [
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+        required: false,
+      },
+    ],
+
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};

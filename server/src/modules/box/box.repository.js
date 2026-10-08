@@ -256,3 +256,18 @@ export const deleteBoxById = (id, transaction) => {
     transaction,
   });
 };
+
+export const markBoxAssignedById = (id, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.ASSIGNED,
+    },
+    {
+      where: {
+      id,
+        status: BOXES_STATUS.LOCKED,
+      },
+      transaction,
+    }
+  );
+};

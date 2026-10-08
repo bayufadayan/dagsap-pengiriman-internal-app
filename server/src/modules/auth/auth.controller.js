@@ -146,9 +146,7 @@ export const forgotPasswordController = asyncHandler(async (req, res) => {
 });
 
 export const resetPasswordController = asyncHandler(async (req, res) => {
-  const { token, new_password: newPassword } = resetPasswordSchema.parse(
-    req.body
-  );
+  const { token, new_password: newPassword } = resetPasswordSchema.parse(req.body);
 
   await resetPasswordService({ token, newPassword });
 

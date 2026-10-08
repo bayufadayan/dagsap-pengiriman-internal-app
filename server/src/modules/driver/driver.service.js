@@ -3,36 +3,12 @@ import * as driverTripRepository from '#modules/driver-trip/driver-trip.reposito
 import * as locationRepository from '#modules/location/location.repository';
 import * as pickupCancellationRequestRepository from '#modules/pickup-cancellation-request/pickup-cancellation-request.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { TRIP_STATUS } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
-const mapLocation = (location) => {
-  if (!location) {
-    return null;
-  }
-
-  return {
-    id: location.id,
-    code: location.code,
-    name: location.name,
-  };
-};
-
-const getTripState = (trip) => {
-  if (trip.status === TRIP_STATUS.ASSIGNED) {
-    return 'assigned';
-  }
-
-  if (trip.status === TRIP_STATUS.DEPARTED && trip.arrived_at) {
-    return 'arrived';
-  }
-
-  return 'on_the_way';
-};
+import { getTripState, mapLocation } from './driver.helper.js';
 
 export const getDriverMonitoringService = async (userId) => {
   const user = await userRepository.findById(userId);
-
   if (!user) {
     throw new AppError('User tidak ditemukan', 404);
   }

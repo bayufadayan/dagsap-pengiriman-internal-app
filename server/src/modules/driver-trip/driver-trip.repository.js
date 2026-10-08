@@ -163,3 +163,51 @@ export const findDriverTripByBoxId = (boxId, transaction) => {
     transaction,
   });
 };
+
+export const findDriverTripByBoxIdForUpdate = (boxId, transaction) => {
+  return DriverTrip.findOne({
+    where: {
+      box_id: boxId,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const findActiveTripByCrewMemberId = (userId, transaction) => {
+  return DriverTrip.findOne({
+    where: {
+      [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+
+      status: {
+        [Op.in]: [TRIP_STATUS.ASSIGNED, TRIP_STATUS.DEPARTED],
+      },
+    },
+
+    attributes: ['id', 'code', 'status'],
+
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const createAssignedDriverTrip = (data, transaction) => {
+  return DriverTrip.create(
+    {
+      code: data.code,
+
+      driver_id: data.driver_id,
+      kenek_id: data.kenek_id,
+
+      box_id: data.box_id,
+
+      from_location_id: data.from_location_id,
+      to_location_id: data.to_location_id,
+
+      status: TRIP_STATUS.ASSIGNED,
+    },
+    {
+      transaction,
+    }
+  );
+};

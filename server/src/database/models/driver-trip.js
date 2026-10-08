@@ -12,6 +12,11 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'driver_id',
         as: 'driver',
       });
+      
+      DriverTrip.belongsTo(models.User, {
+        foreignKey: 'kenek_id',
+        as: 'kenek',
+      });
 
       DriverTrip.belongsTo(models.Box, {
         foreignKey: 'box_id',
@@ -60,6 +65,11 @@ export default (sequelize, DataTypes) => {
       driver_id: {
         type: DataTypes.STRING(21),
         allowNull: false,
+      },
+      kenek_id: {
+        type: DataTypes.STRING(21),
+        allowNull: true,
+        defaultValue: null,
       },
       box_id: {
         type: DataTypes.STRING(21),
