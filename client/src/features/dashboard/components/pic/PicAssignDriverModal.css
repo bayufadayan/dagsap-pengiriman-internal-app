@@ -1,0 +1,529 @@
+.pic-modal-scroll-lock,
+.pic-modal-scroll-lock body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.pic-assign-driver-modal {
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+}
+
+.pic-assign-driver-modal .modal-dialog {
+  max-width: min(58rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin-block: 1rem;
+}
+
+.pic-assign-driver-modal .modal-content {
+  max-height: calc(100dvh - 2rem);
+}
+
+.pic-assign-driver-modal .modal-header,
+.pic-assign-driver-modal .modal-footer {
+  flex: none;
+}
+
+.pic-select-kenek-modal {
+  z-index: 1070;
+}
+
+.pic-select-kenek-modal__backdrop {
+  z-index: 1060;
+}
+
+.pic-select-kenek-modal .modal-dialog {
+  max-width: min(42rem, calc(100vw - 2rem));
+}
+
+.pic-assign-driver-modal .modal-header {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pic-assign-driver-modal .modal-header .btn-close {
+  grid-column: 3;
+  grid-row: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0.8rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 50%;
+}
+
+.pic-assign-driver-modal .modal-header .btn-close:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.pic-assign-driver-modal__header-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.55rem;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.pic-assign-driver-modal .modal-header p {
+  margin: 0.15rem 0 0;
+  color: #52657b;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.pic-assign-driver-modal .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.pic-assign-driver-modal__box {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border: 1px solid #bfd5e8;
+  border-radius: 0.55rem;
+  background: #f4f8fc;
+}
+
+.pic-assign-driver-modal__box > span {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #e0eefb;
+}
+
+.pic-assign-driver-modal__box strong,
+.pic-assign-driver-modal__box small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-assign-driver-modal__box strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.pic-assign-driver-modal__box small {
+  margin-top: 0.15rem;
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.pic-assign-driver-modal__toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.pic-assign-driver-modal__search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.9rem;
+  padding: 0 0.75rem;
+  border: 1px solid #b9cce0;
+  border-radius: 0.5rem;
+  color: #52657b;
+  background: #fff;
+}
+
+.pic-assign-driver-modal__search:focus-within {
+  border-color: #1d72b8;
+  outline: 2px solid #1d72b8;
+  outline-offset: 1px;
+}
+
+.pic-assign-driver-modal__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #17324f;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.pic-assign-driver-modal__location {
+  display: grid;
+  align-content: center;
+  min-height: 2.9rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #b9cce0;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.pic-assign-driver-modal__location > span {
+  color: #607386;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pic-assign-driver-modal__location select {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #17324f;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pic-assign-driver-modal__location:focus-within {
+  border-color: #1d72b8;
+  outline: 2px solid #1d72b8;
+  outline-offset: 1px;
+}
+
+.pic-assign-driver-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.pic-assign-driver-modal__driver {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 10.25rem;
+  padding: 2rem 0.7rem 0.75rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.55rem;
+  color: #17324f;
+  background: #fff;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pic-assign-driver-modal__driver:hover:not(:disabled) {
+  border-color: #74a6d1;
+  background: #f7fbff;
+}
+
+.pic-assign-driver-modal__driver:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.pic-assign-driver-modal__driver.is-selected {
+  border-color: #1d72b8;
+  background: #edf5fc;
+  box-shadow: inset 0 0 0 1px #1d72b8;
+}
+
+.pic-assign-driver-modal__driver.is-primary-driver {
+  color: #52657b;
+  background: #f4f6f8;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.pic-assign-driver-modal__badges {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  left: 0.45rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.pic-assign-driver-modal__badges > span {
+  padding: 0.22rem 0.45rem;
+  border: 1px solid #cbd5df;
+  border-radius: 999px;
+  color: #52657b;
+  background: #edf1f5;
+  font-size: 0.625rem;
+  font-weight: 800;
+}
+
+.pic-assign-driver-modal__badges > .is-busy {
+  border-color: #e5aa50;
+  color: #7a4200;
+  background: #fff0d4;
+}
+
+.pic-assign-driver-modal__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.55rem;
+  border: 2px solid #bfd5e8;
+  border-radius: 50%;
+  color: #0f4f96;
+  background: #edf5fc;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.pic-assign-driver-modal__driver > strong,
+.pic-assign-driver-modal__employee-id,
+.pic-assign-driver-modal__driver > small {
+  max-width: 100%;
+}
+
+.pic-assign-driver-modal__driver > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  color: #123967;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.pic-assign-driver-modal__employee-id {
+  margin-top: 0.3rem;
+  overflow: hidden;
+  color: #52657b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-assign-driver-modal__driver > small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  color: #52657b;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-assign-driver-modal__driver > small svg {
+  flex: none;
+  color: #175ca9;
+}
+
+.pic-assign-driver-modal__state {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 14rem;
+  color: #52657b;
+  text-align: center;
+}
+
+.pic-assign-driver-modal__state svg {
+  margin-bottom: 0.5rem;
+  color: #175ca9;
+}
+
+.pic-assign-driver-modal__state strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.pic-assign-driver-modal__state span {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.pic-assign-driver-modal__state--error svg,
+.pic-assign-driver-modal__state--error strong {
+  color: #8f2929;
+}
+
+.pic-assign-driver-modal__spinner {
+  animation: pic-assign-driver-modal-spin 0.8s linear infinite;
+}
+
+.pic-assign-driver-modal__submit-error {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #e2b7bb;
+  border-radius: 0.5rem;
+  color: #7d1e28;
+  background: #fff7f7;
+  font-size: 0.8125rem;
+}
+
+.pic-assign-driver-modal .modal-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.55rem;
+  padding: 0.85rem 1.15rem;
+  border-top: 1px solid #dbe5ee;
+}
+
+.pic-assign-driver-modal .modal-footer > button,
+.pic-assign-driver-modal__kenek-action > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pic-assign-driver-modal__secondary {
+  border: 1px solid #9bbbd5;
+  color: #175ca9;
+  background: #fff;
+}
+
+.pic-assign-driver-modal__primary {
+  border: 1px solid #1d5f98;
+  color: #fff;
+  background: #1d5f98;
+}
+
+.pic-assign-driver-modal .modal-footer button:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.pic-assign-driver-modal .modal-footer button:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.pic-assign-driver-modal .modal-footer button:disabled {
+  border-color: #c6d3df;
+  color: #607386;
+  background: #e4eaf0;
+  cursor: not-allowed;
+}
+
+.pic-assign-driver-modal__kenek-action {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.pic-assign-driver-modal__kenek-action > span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: #17324f;
+  font-size: 0.75rem;
+}
+
+.pic-assign-driver-modal__kenek-action strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-assign-driver-modal__kenek-action span button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid #cbdbe9;
+  border-radius: 50%;
+  color: #52657b;
+  background: #fff;
+}
+
+.pic-assign-driver-modal__footer-spacer {
+  min-width: 0;
+}
+
+@keyframes pic-assign-driver-modal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 48rem) {
+  .pic-assign-driver-modal__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pic-assign-driver-modal .modal-footer {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pic-assign-driver-modal__kenek-action,
+  .pic-assign-driver-modal__footer-spacer {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 34rem) {
+  .pic-assign-driver-modal .modal-dialog {
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    margin: 0.5rem auto;
+  }
+
+  .pic-assign-driver-modal .modal-content {
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .pic-assign-driver-modal .modal-header,
+  .pic-assign-driver-modal .modal-body {
+    padding-inline: 0.85rem;
+  }
+
+  .pic-assign-driver-modal__toolbar,
+  .pic-assign-driver-modal__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pic-assign-driver-modal .modal-footer {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0.85rem;
+  }
+
+  .pic-assign-driver-modal__kenek-action,
+  .pic-assign-driver-modal__footer-spacer {
+    grid-column: auto;
+  }
+
+  .pic-assign-driver-modal__kenek-action {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pic-assign-driver-modal .modal-footer > button,
+  .pic-assign-driver-modal__kenek-action > button {
+    width: 100%;
+  }
+}

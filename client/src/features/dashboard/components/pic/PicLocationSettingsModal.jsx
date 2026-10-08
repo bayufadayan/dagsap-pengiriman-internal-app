@@ -139,11 +139,13 @@ export default function PicLocationSettingsModal({ location, onSubmit, onClose }
 
             <MyTextField
               id="pic-location-code"
-              label="Kode lokasi"
+              className="pic-location-settings-modal__readonly-field"
+              label="Kode lokasi (Tidak dapat diubah)"
               value={values.code}
               onChange={handleChange("code")}
               error={fieldErrors.code}
               maxLength={50}
+              readOnly
               required
             />
 
@@ -181,9 +183,9 @@ export default function PicLocationSettingsModal({ location, onSubmit, onClose }
 
             <MyTextField
               id="pic-location-id"
-              label="ID lokasi"
+              label="ID lokasi (Tidak dapat diubah)"
               value={location.id ?? ""}
-              helperText="ID sistem tidak dapat diubah."
+              // helperText="ID sistem tidak dapat diubah."
               className="pic-location-settings-modal__readonly-field"
               readOnly
             />

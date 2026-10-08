@@ -1,7 +1,17 @@
+.pic-box-card-stack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  padding-bottom: 1.65rem;
+}
+
 .pic-box-card {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  flex: 1;
   width: 100%;
   min-width: 0;
   overflow: visible;
@@ -260,24 +270,51 @@ button.pic-box-card__destination:disabled {
 
 .pic-box-card__actions .pic-box-card__assign {
   width: 100%;
-  border-color: #d0d9e1;
-  color: #52657b;
-  background: #edf1f5;
+  background: #175ca9;
+  color: #fff5f5;
+}
+
+.pic-box-card__actions .pic-box-card__assign:hover {
+  background: #10427c !important;
+  color: #fff5f5 !important;
+}
+
+.pic-box-card__actions .pic-box-card__assign--cancel {
+  border-color: #d79aa0;
+  background: #ac3838;
+  color: #fff5f5;
+}
+
+.pic-box-card__actions .pic-box-card__assign--cancel:hover {
+  border-color: #d79aa0 !important;
+  background: #941a1a !important;
+  color: #fff5f5 !important;
 }
 
 .pic-box-card__actions .pic-box-card__assign:disabled {
+  border-color: #d0d9e1;
   color: #75899b;
+  background: #edf1f5;
   cursor: not-allowed;
   opacity: 1;
 }
 
 .pic-box-card__driver {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
   display: flex;
   align-items: center;
   gap: 0.3rem;
+  min-height: 2.15rem;
   min-width: 0;
-  padding: 0.4rem 0.75rem;
+  padding: 0.65rem 0.75rem 0.35rem;
   overflow: hidden;
+  border: 1px solid #cbdbe9;
+  border-top: 0;
+  border-radius: 0 0 0.625rem 0.625rem;
   color: #2162bb;
   background: rgb(227, 238, 255);
   font-size: 0.75rem;

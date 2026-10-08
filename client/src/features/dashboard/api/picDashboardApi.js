@@ -96,6 +96,30 @@ export async function removePicBoxShipments(boxId, shipmentIds) {
   return response.data.data;
 }
 
+export async function assignPicBoxDriver(
+  boxId,
+  { driverId, kenekId = null, toLocationId },
+) {
+  const response = await api.post(
+    "/boxes/" + encodeURIComponent(boxId) + "/driver-assignment",
+    {
+      driver_id: driverId,
+      kenek_id: kenekId,
+      to_location_id: toLocationId,
+    },
+  );
+
+  return response.data.data;
+}
+
+export async function cancelPicBoxDriverAssignment(boxId) {
+  const response = await api.delete(
+    "/boxes/" + encodeURIComponent(boxId) + "/driver-assignment",
+  );
+
+  return response.data.data;
+}
+
 export async function deletePicBox(boxId) {
   const response = await api.delete(`/boxes/${encodeURIComponent(boxId)}`);
 

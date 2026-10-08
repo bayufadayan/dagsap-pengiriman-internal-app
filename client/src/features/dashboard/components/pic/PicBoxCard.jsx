@@ -1,6 +1,15 @@
 import "./PicBoxCard.css";
 
-import { AtSign, Box, EditIcon, PackageCheck, PackagePlus, Truck } from "lucide-react";
+import {
+  AtSign,
+  Box,
+  EditIcon,
+  PackageCheck,
+  PackagePlus,
+  Truck,
+  UserPlus,
+  UserX,
+} from "lucide-react";
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
@@ -15,6 +24,7 @@ export default function PicBoxCard({
   onEditDestination,
   onBoxAction,
   onAddShipment,
+  onAssignDriver,
   canEditDestination = true,
 }) {
   const status = incoming
@@ -31,10 +41,13 @@ export default function PicBoxCard({
   const statusName = incoming ? box.trip_state : box.status;
   const isInTransit = incoming || box.status === "picked_up" || box.status === "completed";
   const canAddShipment = !incoming && statusName === "open";
+  const canAssignDriver = !incoming && statusName === "locked";
+  const canCancelDriverAssignment = !incoming && statusName === "assigned";
   const menuBoxId = displayBox.id ?? displayBox.code;
 
   return (
-    <article className="pic-box-card" aria-label={`Box ${displayBox.code}`}>
+    <div className="pic-box-card-stack">
+      <article className="pic-box-card" aria-label={`Box ${displayBox.code}`}>
       <span className={`pic-box-card__ribbon pic-box-card__ribbon--${statusName}`}>
         <StatusIcon size={12} aria-hidden="true" />
         {status.label}
@@ -108,8 +121,37 @@ export default function PicBoxCard({
 
       <div className="pic-box-card__actions">
         {!isInTransit && (
-          <button type="button" className="pic-box-card__assign" disabled>
-            {driver ? `Driver: ${driver.name}` : "Tugaskan Driver"}
+          <button
+            type="button"
+            className={
+              "pic-box-card__assign" +
+              (canCancelDriverAssignment ? " pic-box-card__assign--cancel" : "")
+            }
+            disabled={!canAssignDriver && !canCancelDriverAssignment}
+            title={
+              canAssignDriver
+                ? "Tugaskan driver ke box"
+                : canCancelDriverAssignment
+                  ? "Batalkan penugasan driver"
+                  : "Kunci box sebelum menugaskan driver"
+            }
+            aria-haspopup={
+              canAssignDriver || canCancelDriverAssignment ? "dialog" : undefined
+            }
+            onClick={() => {
+              if (canAssignDriver) {
+                onAssignDriver?.(displayBox);
+              } else if (canCancelDriverAssignment) {
+                onBoxAction?.("cancel_assignment", displayBox);
+              }
+            }}
+          >
+            {canCancelDriverAssignment ? (
+              <UserX size={14} aria-hidden="true" />
+            ) : (
+              <UserPlus size={14} aria-hidden="true" />
+            )}
+            {canCancelDriverAssignment ? "Batalkan Penugasan" : "Tugaskan Driver"}
           </button>
         )}
 
@@ -140,11 +182,13 @@ export default function PicBoxCard({
         </div>
       </div>
 
-      {driver && isInTransit && (
+      </article>
+
+      {driver && (
         <div className="pic-box-card__driver" title={driver.name}>
           Driver: <strong>{driver.name}</strong>
         </div>
       )}
-    </article>
+    </div>
   );
 }

@@ -23,6 +23,7 @@ export default function PicLocationTab({
   onEditDestination,
   onBoxAction,
   onAddShipment,
+  onAssignDriver,
   canEditDestination,
 }) {
   const openBoxCount = activeBoxes.filter((boxItem) => boxItem.status === "open").length;
@@ -99,6 +100,7 @@ export default function PicLocationTab({
                   onEditDestination={onEditDestination}
                   onBoxAction={onBoxAction}
                   onAddShipment={onAddShipment}
+                  onAssignDriver={onAssignDriver}
                   canEditDestination={canEditDestination}
                 />
               ))}
@@ -132,6 +134,7 @@ export default function PicLocationTab({
                   onEditDestination={onEditDestination}
                   onBoxAction={onBoxAction}
                   onAddShipment={onAddShipment}
+                  onAssignDriver={onAssignDriver}
                   canEditDestination={canEditDestination}
                 />
               ))}
@@ -161,6 +164,7 @@ export default function PicLocationTab({
                   onEditDestination={onEditDestination}
                   onBoxAction={onBoxAction}
                   onAddShipment={onAddShipment}
+                  onAssignDriver={onAssignDriver}
                   canEditDestination={canEditDestination}
                 />
               ))}

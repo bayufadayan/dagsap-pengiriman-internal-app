@@ -1,7 +1,7 @@
 import "./PicModal.css";
 import "./PicBoxMutationModal.css";
 
-import { LockKeyhole, PackageX, Trash2, UnlockKeyhole } from "lucide-react";
+import { LockKeyhole, PackageX, Trash2, UnlockKeyhole, UserX } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
@@ -39,6 +39,15 @@ const ACTION_CONFIG = {
     confirmLabel: "Hapus Box",
     submittingLabel: "Menghapus...",
     icon: Trash2,
+    tone: "danger",
+  },
+  cancel_assignment: {
+    title: "Batalkan Penugasan",
+    description:
+      "Driver dan kenek akan dilepas dari box. Box kembali ke status terkunci dan dapat ditugaskan ulang.",
+    confirmLabel: "Batalkan Penugasan",
+    submittingLabel: "Membatalkan...",
+    icon: UserX,
     tone: "danger",
   },
 };

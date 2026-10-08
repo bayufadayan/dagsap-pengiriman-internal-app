@@ -11,6 +11,8 @@ import { updateLocation } from "@/features/locations/api/locationApi";
 
 import {
   addPicBoxShipments,
+  assignPicBoxDriver,
+  cancelPicBoxDriverAssignment,
   createPicBox,
   deletePicBox,
   emptyPicBox,
@@ -23,6 +25,7 @@ import {
   unlockPicBox,
   updatePicBoxDetails,
 } from "../api/picDashboardApi";
+import PicAssignDriverModal from "../components/pic/PicAssignDriverModal";
 import PicBoxActionConfirmModal from "../components/pic/PicBoxActionConfirmModal";
 import PicBoxShipmentsModal from "../components/pic/PicBoxShipmentsModal";
 import PicCreateBoxModal from "../components/pic/PicCreateBoxModal";
@@ -63,6 +66,7 @@ export default function PicDashboardPage() {
   const [queueTargetBoxId, setQueueTargetBoxId] = useState("");
   const [selectedBox, setSelectedBox] = useState(null);
   const [boxAction, setBoxAction] = useState(null);
+  const [assignmentBox, setAssignmentBox] = useState(null);
   const [openMenuBoxId, setOpenMenuBoxId] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [dashboardError, setDashboardError] = useState("");
@@ -226,6 +230,11 @@ export default function PicDashboardPage() {
     setBoxAction({ type, box: boxItem });
   }
 
+  function handleOpenDriverAssignment(boxItem) {
+    setOpenMenuBoxId(null);
+    setAssignmentBox(boxItem);
+  }
+
   async function refreshDashboardAfterBoxMutation(request) {
     await request();
     setBoxAction(null);
@@ -248,6 +257,7 @@ export default function PicDashboardPage() {
       unlock: () => unlockPicBox(boxItem.id),
       empty: () => emptyPicBox(boxItem.id),
       delete: () => deletePicBox(boxItem.id),
+      cancel_assignment: () => cancelPicBoxDriverAssignment(boxItem.id),
     };
     const request = actionRequests[action];
 
@@ -256,6 +266,22 @@ export default function PicDashboardPage() {
     }
 
     await refreshDashboardAfterBoxMutation(request);
+  }
+
+  async function handleAssignDriver({ boxId, driverId, kenekId, toLocationId }) {
+    await assignPicBoxDriver(boxId, {
+      driverId,
+      kenekId,
+      toLocationId,
+    });
+    setAssignmentBox(null);
+
+    try {
+      const data = await fetchPicDashboardData();
+      setDashboardData(data);
+    } catch {
+      setDashboardRetryCount((current) => current + 1);
+    }
   }
 
   async function handleAddShipmentsToBox({ boxId, shipmentIds }) {
@@ -433,6 +459,7 @@ export default function PicDashboardPage() {
                   onEditDestination={handleEditBoxDestination}
                   onBoxAction={handleBoxAction}
                   onAddShipment={handleOpenQueue}
+                  onAssignDriver={handleOpenDriverAssignment}
                   canEditDestination={location.pickup_method === "pic_assigned"}
                 />
               )}
@@ -505,12 +532,22 @@ export default function PicDashboardPage() {
           onSubmit={handleUpdateBoxDetails}
         />
       )}
-      {["lock", "unlock", "empty", "delete"].includes(boxAction?.type) && (
+      {["lock", "unlock", "empty", "delete", "cancel_assignment"].includes(
+        boxAction?.type,
+      ) && (
         <PicBoxActionConfirmModal
           action={boxAction.type}
           box={boxAction.box}
           onClose={() => setBoxAction(null)}
           onConfirm={handleConfirmBoxAction}
+        />
+      )}
+      {assignmentBox && (
+        <PicAssignDriverModal
+          box={assignmentBox}
+          monitoredDrivers={driverMonitoringData?.drivers ?? EMPTY_LIST}
+          onClose={() => setAssignmentBox(null)}
+          onSubmit={handleAssignDriver}
         />
       )}
       {isTrackingOpen && (
