@@ -141,3 +141,23 @@ export const forwardBoxShipmentsBodySchema = z
       .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID box tujuan tidak valid'),
   })
   .strict();
+
+export const entrustBoxShipmentsBodySchema = z
+  .object({
+    shipment_ids: z
+      .array(
+        z
+          .string()
+          .trim()
+          .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID shipment tidak valid')
+      )
+      .min(1, 'Minimal satu shipment harus dipilih')
+      .max(100, 'Maksimal 100 shipment dalam satu proses')
+      .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
+
+    courier_id: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID kurir tidak valid'),
+  })
+  .strict();

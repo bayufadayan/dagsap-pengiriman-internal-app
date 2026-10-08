@@ -622,3 +622,30 @@ export const forwardShipmentToBox = (
     }
   );
 };
+
+export const entrustShipmentToCourier = (
+  shipmentId,
+  boxId,
+  driverTripId,
+  locationId,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      current_box_id: null,
+      current_driver_trip_id: null,
+      current_location_id: locationId,
+      status: SHIPMENT_STATUS.AT_DESTINATION,
+    },
+    {
+      where: {
+        id: shipmentId,
+        current_box_id: boxId,
+        current_driver_trip_id: driverTripId,
+        current_location_id: locationId,
+        status: SHIPMENT_STATUS.AT_DESTINATION,
+      },
+      transaction,
+    }
+  );
+};

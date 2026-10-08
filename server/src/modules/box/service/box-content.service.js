@@ -1,6 +1,7 @@
 import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
+import * as courierBagRepository from '#modules/courier-bag/courier-bag.repository';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
@@ -849,6 +850,270 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
         id: shipment.id,
         code: shipment.code,
         status: SHIPMENT_STATUS.BOXED,
+      })),
+    };
+  });
+};
+
+export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+
+    if (box.status !== BOXES_STATUS.PICKED_UP) {
+      throw new AppError(
+        'Shipment hanya dapat dititipkan dari box yang sudah dipickup',
+        409
+      );
+    }
+
+    const driverTrip = await driverTripRepository.findDriverTripByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (!driverTrip) {
+      throw new AppError('Perjalanan box tidak ditemukan', 404);
+    }
+
+    if (driverTrip.status !== TRIP_STATUS.DEPARTED) {
+      throw new AppError('Perjalanan box tidak sedang aktif', 409);
+    }
+
+    if (!driverTrip.arrived_at) {
+      throw new AppError('Box belum tiba di lokasi tujuan', 409);
+    }
+
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (user.default_location_id !== driverTrip.to_location_id) {
+        throw new AppError(
+          'Anda hanya dapat menitipkan shipment yang tiba di lokasi Anda',
+          403
+        );
+      }
+    }
+    const courier = await userRepository.findActiveUserWithRolesForUpdate(
+      payload.courier_id,
+      transaction
+    );
+
+    const courierHasDriverRole =
+      courier?.role === ROLE.DRIVER ||
+      courier?.userRoles?.some((item) => item.role === ROLE.DRIVER);
+
+    if (!courier || !courierHasDriverRole) {
+      throw new AppError(
+        'Kurir tidak ditemukan, tidak aktif, atau tidak memiliki role driver',
+        404
+      );
+    }
+
+    if (!courier.default_location_id) {
+      throw new AppError('Kurir belum memiliki lokasi', 409);
+    }
+
+    if (courier.default_location_id !== driverTrip.to_location_id) {
+      throw new AppError(
+        `Kurir ${courier.name} tidak terdaftar di lokasi tujuan shipment`,
+        409
+      );
+    }
+    const boxShipments =
+      await boxShipmentRepository.findActiveBoxShipmentsByShipmentIdsForUpdate(
+        box.id,
+        payload.shipment_ids,
+        transaction
+      );
+
+    if (boxShipments.length !== payload.shipment_ids.length) {
+      throw new AppError('Satu atau lebih shipment tidak ditemukan di dalam box', 409);
+    }
+
+    const shipments = await shipmentRepository.findShipmentsByIdsForUpdate(
+      payload.shipment_ids,
+      transaction
+    );
+
+    if (shipments.length !== payload.shipment_ids.length) {
+      throw new AppError('Satu atau lebih data shipment tidak ditemukan', 409);
+    }
+
+    const activeBagRows = await courierBagRepository.findActiveByShipmentIdsForUpdate(
+      payload.shipment_ids,
+      transaction
+    );
+
+    if (activeBagRows.length > 0) {
+      const activeShipment = shipments.find(
+        (shipment) => shipment.id === activeBagRows[0].shipment_id
+      );
+
+      throw new AppError(
+        `Shipment ${activeShipment?.code ?? activeBagRows[0].shipment_id} sudah dititipkan ke kurir`,
+        409
+      );
+    }
+
+    for (const shipment of shipments) {
+      if (shipment.current_box_id !== box.id) {
+        throw new AppError(
+          `Shipment ${shipment.code} tidak berada di box ${box.code}`,
+          409
+        );
+      }
+
+      if (shipment.current_driver_trip_id !== driverTrip.id) {
+        throw new AppError(
+          `Shipment ${shipment.code} tidak terhubung dengan perjalanan box ini`,
+          409
+        );
+      }
+
+      if (shipment.current_location_id !== driverTrip.to_location_id) {
+        throw new AppError(
+          `Shipment ${shipment.code} belum berada di lokasi kedatangan`,
+          409
+        );
+      }
+
+      if (shipment.current_location_id !== shipment.destination_location_id) {
+        throw new AppError(
+          `Shipment ${shipment.code} masih berada di lokasi transit dan tidak dapat dititipkan ke kurir`,
+          409
+        );
+      }
+
+      if (shipment.status !== SHIPMENT_STATUS.AT_DESTINATION) {
+        throw new AppError(
+          `Shipment ${shipment.code} tidak dapat dititipkan karena status saat ini ${shipment.status}`,
+          409
+        );
+      }
+    }
+
+    const now = new Date();
+    const trackingRows = [];
+
+    for (const shipment of shipments) {
+      const boxShipment = boxShipments.find((item) => item.shipment_id === shipment.id);
+
+      const [removedCount] = await boxShipmentRepository.markBoxShipmentRemoved(
+        boxShipment.id,
+        now,
+        transaction
+      );
+
+      if (removedCount !== 1) {
+        throw new AppError(
+          `Shipment ${shipment.code} gagal dikeluarkan dari box ${box.code}`,
+          409
+        );
+      }
+
+      const [updatedShipmentCount] = await shipmentRepository.entrustShipmentToCourier(
+        shipment.id,
+        box.id,
+        driverTrip.id,
+        driverTrip.to_location_id,
+        transaction
+      );
+
+      if (updatedShipmentCount !== 1) {
+        throw new AppError(`Shipment ${shipment.code} gagal dititipkan ke kurir`, 409);
+      }
+
+      trackingRows.push({
+        shipment_id: shipment.id,
+
+        box_id: box.id,
+        driver_trip_id: driverTrip.id,
+
+        location_id: driverTrip.to_location_id,
+        from_location_id: null,
+        to_location_id: null,
+
+        actor_id: authUser.id,
+
+        event_type: SHIPMENT_TRACKING_EVENT.INTERNAL_COURIER_ASSIGNED,
+
+        shipment_status: SHIPMENT_STATUS.AT_DESTINATION,
+
+        title: 'Kiriman dititipkan ke kurir internal',
+
+        description: `Kiriman dititipkan kepada ${courier.name} untuk diteruskan ke penerima.`,
+
+        metadata: {
+          shipment_code: shipment.code,
+          box_code: box.code,
+
+          courier_id: courier.id,
+          courier_name: courier.name,
+
+          driver_trip_code: driverTrip.code,
+        },
+      });
+    }
+
+    await courierBagRepository.bulkAssignShipmentsToCourier(
+      shipments.map((shipment) => ({
+        courier_id: courier.id,
+        shipment_id: shipment.id,
+      })),
+      transaction
+    );
+
+    await shipmentTrackingRepository.bulkCreateShipmentTracking(trackingRows, transaction);
+    const remainingCount = await boxShipmentRepository.countActiveBoxShipmentsByBoxId(
+      box.id,
+      transaction
+    );
+
+    let boxStatus = box.status;
+
+    if (remainingCount === 0) {
+      const [updatedBoxCount] = await boxRepository.completeBoxById(
+        box.id,
+        now,
+        transaction
+      );
+
+      if (updatedBoxCount !== 1) {
+        throw new AppError(`Box ${box.code} gagal diselesaikan`, 409);
+      }
+
+      boxStatus = BOXES_STATUS.COMPLETED;
+    }
+
+    return {
+      box: {
+        id: box.id,
+        code: box.code,
+        status: boxStatus,
+        remaining_count: remainingCount,
+      },
+
+      courier: {
+        id: courier.id,
+        name: courier.name,
+      },
+
+      entrusted_count: shipments.length,
+
+      shipments: shipments.map((shipment) => ({
+        id: shipment.id,
+        code: shipment.code,
+        status: SHIPMENT_STATUS.AT_DESTINATION,
       })),
     };
   });

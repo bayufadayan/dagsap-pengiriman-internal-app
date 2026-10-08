@@ -7,6 +7,7 @@ import {
   clearBoxShipmentsService,
   createBoxService,
   deleteBoxService,
+  entrustBoxShipmentsService,
   forwardBoxShipmentsService,
   getBoxShipmentsService,
   getManageBoxesService,
@@ -181,6 +182,20 @@ export const forwardBoxShipmentsController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: `${data.forwarded_count} shipment berhasil diteruskan`,
+    data,
+  });
+});
+
+export const entrustBoxShipmentsController = asyncHandler(async (req, res) => {
+  const data = await entrustBoxShipmentsService(
+    req.user,
+    req.validatedParams.id,
+    req.validatedBody
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: `${data.entrusted_count} shipment berhasil dititipkan ke kurir`,
     data,
   });
 });

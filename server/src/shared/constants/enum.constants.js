@@ -107,3 +107,11 @@ export const SHIPMENT_CONFIRM_ERROR = Object.freeze({
 export const DRIVER_ACCESS = Object.freeze({
   EXECUTIVE_DRIVER: 'executive_driver',
 });
+
+export const COURIER_BAG_STATUS = Object.freeze({
+  ASSIGNED: 'assigned',
+  ACCEPTED: 'accepted',
+  DELIVERING: 'delivering',
+  DELIVERED: 'delivered',
+  CANCELLED: 'cancelled',
+});

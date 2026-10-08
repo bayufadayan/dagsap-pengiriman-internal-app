@@ -15,6 +15,7 @@ import {
   clearBoxShipmentsController,
   createBoxController,
   deleteBoxController,
+  entrustBoxShipmentsController,
   forwardBoxShipmentsController,
   getBoxShipmentsController,
   getManageBoxesController,
@@ -29,6 +30,7 @@ import {
   assignDriverToBoxBodySchema,
   boxIdParamsSchema,
   createBoxBodySchema,
+  entrustBoxShipmentsBodySchema,
   forwardBoxShipmentsBodySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
@@ -143,6 +145,14 @@ router.post(
   validateParams(getBoxShipmentsParamsSchema),
   validateBody(forwardBoxShipmentsBodySchema),
   forwardBoxShipmentsController
+);
+router.post(
+  '/:id/shipments/entrust',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(getBoxShipmentsParamsSchema),
+  validateBody(entrustBoxShipmentsBodySchema),
+  entrustBoxShipmentsController
 );
 
 export default router;

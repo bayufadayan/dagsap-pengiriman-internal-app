@@ -1,5 +1,7 @@
 import { DataTypes, Model } from 'sequelize';
 
+import { COURIER_BAG_STATUS } from '#shared/constants/enum.constants';
+
 export default class CourierBag extends Model {
   static associate(models) {
     CourierBag.belongsTo(models.User, {
@@ -34,10 +36,36 @@ export const initCourierBag = (sequelize) => {
         allowNull: false,
       },
 
+      status: {
+        type: DataTypes.ENUM(...Object.values(COURIER_BAG_STATUS)),
+        allowNull: false,
+        defaultValue: COURIER_BAG_STATUS.ASSIGNED,
+      },
+
+      accepted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      delivering_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      delivered_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
       added_at: {
         type: DataTypes.DATE,
         allowNull: false,
         defaultValue: DataTypes.NOW,
+      },
+
+      cancelled_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
       },
 
       removed_at: {
