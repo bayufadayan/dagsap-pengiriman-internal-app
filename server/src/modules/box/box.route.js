@@ -11,13 +11,16 @@ import {
 import {
   addShipmentsToBoxController,
   assignDriverToBoxController,
+  cancelDriverAssignmentController,
   clearBoxShipmentsController,
   createBoxController,
   deleteBoxController,
+  forwardBoxShipmentsController,
   getBoxShipmentsController,
   getManageBoxesController,
   lockBoxController,
   removeShipmentsFromBoxController,
+  unloadBoxShipmentsController,
   unlockBoxController,
   updateBoxDetailsController,
 } from './box.controller.js';
@@ -26,9 +29,11 @@ import {
   assignDriverToBoxBodySchema,
   boxIdParamsSchema,
   createBoxBodySchema,
+  forwardBoxShipmentsBodySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
   removeShipmentsFromBoxBodySchema,
+  unloadBoxShipmentsBodySchema,
   updateBoxDetailsBodySchema,
   updateBoxDetailsParamsSchema,
 } from './box.validation.js';
@@ -42,7 +47,12 @@ router.post(
   validateBody(createBoxBodySchema),
   createBoxController
 );
-router.get('/manage', authenticate, authorize([ROLE.PIC]), getManageBoxesController);
+router.get(
+  '/manage',
+  authenticate,
+  authorize([ROLE.SUPER_ADMIN, ROLE.PIC]),
+  getManageBoxesController
+);
 router.get(
   '/:id/shipments',
   authenticate,
@@ -110,6 +120,29 @@ router.post(
   validateParams(boxIdParamsSchema),
   validateBody(assignDriverToBoxBodySchema),
   assignDriverToBoxController
+);
+router.delete(
+  '/:id/driver-assignment',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  cancelDriverAssignmentController
+);
+router.patch(
+  '/:id/shipments/unload',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(getBoxShipmentsParamsSchema),
+  validateBody(unloadBoxShipmentsBodySchema),
+  unloadBoxShipmentsController
+);
+router.post(
+  '/:id/shipments/forward',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(getBoxShipmentsParamsSchema),
+  validateBody(forwardBoxShipmentsBodySchema),
+  forwardBoxShipmentsController
 );
 
 export default router;

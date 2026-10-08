@@ -211,3 +211,13 @@ export const createAssignedDriverTrip = (data, transaction) => {
     }
   );
 };
+
+export const deleteAssignedDriverTripById = (id, transaction) => {
+  return DriverTrip.destroy({
+    where: {
+      id,
+      status: TRIP_STATUS.ASSIGNED,
+    },
+    transaction,
+  });
+};

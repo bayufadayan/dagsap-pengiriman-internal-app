@@ -1,6 +1,5 @@
 import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
-import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
 import { generateTripCode } from '#modules/code-sequence/code-sequence.service';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
@@ -39,18 +38,6 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
     if (payload.destination_location_id !== undefined) {
       if (box.status !== BOXES_STATUS.OPEN) {
         throw new AppError('Tujuan hanya dapat diubah saat box masih terbuka', 409);
-      }
-
-      const shipmentCount = await boxShipmentRepository.countActiveBoxShipmentsByBoxId(
-        box.id,
-        transaction
-      );
-
-      if (shipmentCount > 0) {
-        throw new AppError(
-          'Tujuan box tidak dapat diubah karena box sudah memiliki shipment',
-          409
-        );
       }
 
       if (payload.destination_location_id) {
@@ -477,3 +464,99 @@ export const assignDriverToBoxService = async (authUser, boxId, payload) => {
     };
   });
 };
+
+export const cancelDriverAssignmentService = async (authUser, boxId) => {
+  return sequelize.transaction(async (transaction) => {
+    const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
+
+    if (!box) {
+      throw new AppError('Box tidak ditemukan', 404);
+    }
+    const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+
+    if (!isSuperAdmin) {
+      const user = await userRepository.findById(authUser.id);
+
+      if (!user?.default_location_id) {
+        throw new AppError('Lokasi akun PIC belum tersedia', 400);
+      }
+
+      if (box.location_id !== user.default_location_id) {
+        throw new AppError(
+          'Anda tidak memiliki akses untuk membatalkan penugasan box ini',
+          403
+        );
+      }
+    }
+
+    if (box.status !== BOXES_STATUS.ASSIGNED) {
+      throw new AppError(
+        'Hanya box yang sudah memiliki penugasan driver yang dapat dibatalkan',
+        409
+      );
+    }
+
+    if (box.picked_up_at) {
+      throw new AppError(
+        'Penugasan tidak dapat dibatalkan karena box sudah di-pickup',
+        409
+      );
+    }
+    const driverTrip = await driverTripRepository.findDriverTripByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (!driverTrip) {
+      throw new AppError('Data penugasan driver tidak ditemukan', 409);
+    }
+
+    if (driverTrip.status !== TRIP_STATUS.ASSIGNED) {
+      throw new AppError(
+        'Penugasan tidak dapat dibatalkan karena perjalanan sudah dimulai',
+        409
+      );
+    }
+    const shipments = await shipmentRepository.findAssignableShipmentsByBoxIdForUpdate(
+      box.id,
+      transaction
+    );
+
+    if (shipments.length === 0) {
+      throw new AppError('Box tidak memiliki shipment yang siap dijemput', 409);
+    }
+    const deletedTripCount = await driverTripRepository.deleteAssignedDriverTripById(
+      driverTrip.id,
+      transaction
+    );
+
+    if (deletedTripCount !== 1) {
+      throw new AppError('Penugasan driver gagal dibatalkan', 409);
+    }
+
+    const [updatedBoxCount] = await boxRepository.markBoxLockedFromAssignedById(
+      box.id,
+      transaction
+    );
+
+    if (updatedBoxCount !== 1) {
+      throw new AppError('Status box gagal dikembalikan menjadi terkunci', 409);
+    }
+
+    return {
+      box: {
+        id: box.id,
+        code: box.code,
+        status: BOXES_STATUS.LOCKED,
+      },
+
+      cancelled_trip: {
+        id: driverTrip.id,
+        code: driverTrip.code,
+      },
+
+      shipment_count: shipments.length,
+    };
+  });
+};
+

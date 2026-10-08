@@ -569,3 +569,56 @@ export const findAssignableShipmentsByBoxIdForUpdate = (boxId, transaction) => {
     lock: transaction.LOCK.UPDATE,
   });
 };
+
+export const unloadShipmentFromBox = (
+  shipmentId,
+  boxId,
+  driverTripId,
+  locationId,
+  status,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      current_box_id: null,
+      current_driver_trip_id: null,
+      current_location_id: locationId,
+      status,
+    },
+    {
+      where: {
+        id: shipmentId,
+        current_box_id: boxId,
+        current_driver_trip_id: driverTripId,
+      },
+      transaction,
+    }
+  );
+};
+
+export const forwardShipmentToBox = (
+  shipmentId,
+  sourceBoxId,
+  sourceDriverTripId,
+  targetBoxId,
+  locationId,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      current_box_id: targetBoxId,
+      current_driver_trip_id: null,
+      current_location_id: locationId,
+      status: SHIPMENT_STATUS.BOXED,
+    },
+    {
+      where: {
+        id: shipmentId,
+        current_box_id: sourceBoxId,
+        current_driver_trip_id: sourceDriverTripId,
+        status: SHIPMENT_STATUS.AT_TRANSIT,
+      },
+      transaction,
+    }
+  );
+};

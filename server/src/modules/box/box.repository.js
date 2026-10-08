@@ -264,8 +264,24 @@ export const markBoxAssignedById = (id, transaction) => {
     },
     {
       where: {
-      id,
+        id,
         status: BOXES_STATUS.LOCKED,
+      },
+      transaction,
+    }
+  );
+};
+
+export const markBoxLockedFromAssignedById = (id, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.LOCKED,
+    },
+    {
+      where: {
+        id,
+        status: BOXES_STATUS.ASSIGNED,
+        picked_up_at: null,
       },
       transaction,
     }

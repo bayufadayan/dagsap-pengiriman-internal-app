@@ -17,6 +17,7 @@ export const PICKUP_METHOD = Object.freeze({
 export const ROLE = Object.freeze({
   USER: 'user',
   DRIVER: 'driver',
+  COURIER: 'courier',
   PIC: 'pic',
   SUPER_ADMIN: 'super_admin',
 });
@@ -101,4 +102,8 @@ export const SHIPMENT_CONFIRM_ERROR = Object.freeze({
   STILL_IN_BOX: 'SHIPMENT_STILL_IN_BOX',
   IN_ACTIVE_TRIP: 'SHIPMENT_IN_ACTIVE_TRIP',
   INTERNAL_COURIER_ACTIVE: 'SHIPMENT_INTERNAL_COURIER_ACTIVE',
+});
+
+export const DRIVER_ACCESS = Object.freeze({
+  EXECUTIVE_DRIVER: 'executive_driver',
 });
