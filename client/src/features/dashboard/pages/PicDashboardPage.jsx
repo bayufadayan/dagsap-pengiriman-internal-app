@@ -19,6 +19,7 @@ import {
   getPicManageData,
   getPicShipmentQueue,
   lockPicBox,
+  removePicBoxShipments,
   unlockPicBox,
   updatePicBoxDetails,
 } from "../api/picDashboardApi";
@@ -292,6 +293,29 @@ export default function PicDashboardPage() {
     setIsCreateBoxOpen(false);
   }
 
+  async function handleRemoveShipmentFromBox({ boxId, shipmentId }) {
+    await removePicBoxShipments(boxId, [shipmentId]);
+
+    setBoxShipmentsState((current) => ({
+      ...current,
+      data: current.data
+        ? {
+            ...current.data,
+            shipments: current.data.shipments.filter(
+              (shipment) => shipment.id !== shipmentId,
+            ),
+          }
+        : current.data,
+    }));
+
+    try {
+      const data = await fetchPicDashboardData();
+      setDashboardData(data);
+    } catch {
+      setDashboardRetryCount((current) => current + 1);
+    }
+  }
+
   async function handleUpdateLocation(payload) {
     const updatedLocation = await updateLocation(location.id, payload);
 
@@ -507,6 +531,7 @@ export default function PicDashboardPage() {
           data={boxShipmentsState.data}
           isLoading={boxShipmentsState.isLoading}
           errorMessage={boxShipmentsState.errorMessage}
+          onRemoveShipment={handleRemoveShipmentFromBox}
           onRetry={() => setBoxShipmentsRetryCount((current) => current + 1)}
           onClose={handleCloseBoxShipments}
         />

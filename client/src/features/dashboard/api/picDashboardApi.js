@@ -83,6 +83,19 @@ export async function emptyPicBox(boxId) {
   return response.data.data;
 }
 
+export async function removePicBoxShipments(boxId, shipmentIds) {
+  const response = await api.delete(
+    "/boxes/" + encodeURIComponent(boxId) + "/shipments/selected",
+    {
+      data: {
+        shipment_ids: shipmentIds,
+      },
+    },
+  );
+
+  return response.data.data;
+}
+
 export async function deletePicBox(boxId) {
   const response = await api.delete(`/boxes/${encodeURIComponent(boxId)}`);
 
