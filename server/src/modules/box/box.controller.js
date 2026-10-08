@@ -8,6 +8,7 @@ import {
   getBoxShipmentsService,
   getManageBoxesService,
   lockBoxService,
+  removeShipmentsFromBoxService,
   unlockBoxService,
   updateBoxDetailsService,
 } from './box.service.js';
@@ -110,6 +111,20 @@ export const addShipmentsToBoxController = asyncHandler(async (req, res) => {
   return res.status(201).json({
     success: true,
     message: `${data.added_count} shipment berhasil dimasukkan ke box`,
+    data,
+  });
+});
+
+export const removeShipmentsFromBoxController = asyncHandler(async (req, res) => {
+  const data = await removeShipmentsFromBoxService(
+    req.user,
+    req.validatedParams.id,
+    req.validatedBody
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: `${data.removed_count} shipment berhasil dikeluarkan dari box`,
     data,
   });
 });

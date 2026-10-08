@@ -292,3 +292,34 @@ export const bulkCreateBoxShipments = (rows, transaction) => {
     transaction,
   });
 };
+
+export const findActiveBoxShipmentsByShipmentIdsForUpdate = (
+  boxId,
+  shipmentIds,
+  transaction
+) => {
+  return BoxShipment.findAll({
+    where: {
+      box_id: boxId,
+      shipment_id: {
+        [Op.in]: shipmentIds,
+      },
+      removed_at: null,
+    },
+    attributes: ['id', 'shipment_id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const deleteBoxShipmentsByShipmentIds = (boxId, shipmentIds, transaction) => {
+  return BoxShipment.destroy({
+    where: {
+      box_id: boxId,
+      shipment_id: {
+        [Op.in]: shipmentIds,
+      },
+    },
+    transaction,
+  });
+};

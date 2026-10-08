@@ -16,6 +16,7 @@ import {
   getBoxShipmentsController,
   getManageBoxesController,
   lockBoxController,
+  removeShipmentsFromBoxController,
   unlockBoxController,
   updateBoxDetailsController,
 } from './box.controller.js';
@@ -25,6 +26,7 @@ import {
   createBoxBodySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
+  removeShipmentsFromBoxBodySchema,
   updateBoxDetailsBodySchema,
   updateBoxDetailsParamsSchema,
 } from './box.validation.js';
@@ -90,6 +92,14 @@ router.post(
   validateParams(boxIdParamsSchema),
   validateBody(addShipmentsToBoxBodySchema),
   addShipmentsToBoxController
+);
+router.delete(
+  '/:id/shipments/selected',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  validateBody(removeShipmentsFromBoxBodySchema),
+  removeShipmentsFromBoxController
 );
 
 export default router;
