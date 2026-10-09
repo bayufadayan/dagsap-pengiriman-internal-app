@@ -14,6 +14,8 @@ export const createLocationService = async ({
   address,
   phone,
   isActive,
+  accessType,
+  transaction,
 }) => {
   let locationCode = code?.trim() ?? '';
 
@@ -23,18 +25,24 @@ export const createLocationService = async ({
     const baseCode = targetWord.toUpperCase().substring(0, 3);
 
     let generatedCode = baseCode;
-    let existingLocation = await locationRepository.findByCode(generatedCode);
+    let existingLocation = await locationRepository.findByCode(generatedCode, {
+      transaction,
+    });
     let counter = 1;
 
     while (existingLocation) {
       generatedCode = `${baseCode}${counter}`;
-      existingLocation = await locationRepository.findByCode(generatedCode);
+      existingLocation = await locationRepository.findByCode(generatedCode, {
+        transaction,
+      });
       counter++;
     }
 
     locationCode = generatedCode;
   } else {
-    const existingLocation = await locationRepository.findByCode(locationCode);
+    const existingLocation = await locationRepository.findByCode(locationCode, {
+      transaction,
+    });
 
     if (existingLocation) {
       throw new AppError('Kode lokasi sudah digunakan', 409);
@@ -50,6 +58,8 @@ export const createLocationService = async ({
     address,
     phone,
     isActive,
+    accessType,
+    transaction,
   });
 
   return newLocation;

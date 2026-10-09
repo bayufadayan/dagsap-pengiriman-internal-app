@@ -365,6 +365,50 @@ export const findShipmentByIdForUpdate = (id, transaction) => {
   });
 };
 
+export const findShipmentByCodeForUpdate = (code, transaction) => {
+  return Shipment.findOne({
+    where: { code },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const takeOverShipmentByExecutive = (
+  {
+    id,
+    destinationLocationId,
+    pickupLocationId,
+    executiveTripId,
+    previousBoxId,
+    previousDriverTripId,
+  },
+  transaction
+) => {
+  return Shipment.update(
+    {
+      destination_location_id: destinationLocationId,
+      current_location_id: pickupLocationId,
+      current_box_id: null,
+      current_driver_trip_id: executiveTripId,
+      status: SHIPMENT_STATUS.ON_THE_WAY,
+    },
+    {
+      where: {
+        id,
+        current_location_id: pickupLocationId,
+        current_box_id: previousBoxId,
+        current_driver_trip_id: previousDriverTripId,
+        status: {
+          [Op.notIn]: [SHIPMENT_STATUS.DELIVERED, SHIPMENT_STATUS.CANCELLED],
+        },
+        confirmed_at: null,
+        completed_at: null,
+      },
+      transaction,
+    }
+  );
+};
+
 export const forceConfirmShipmentById = (
   id,
   destinationLocationId,

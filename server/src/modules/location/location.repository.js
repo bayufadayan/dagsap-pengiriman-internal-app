@@ -13,9 +13,10 @@ export const findById = async (id, options = {}) => {
   return location;
 };
 
-export const findByCode = async (code) => {
+export const findByCode = async (code, options = {}) => {
   const location = await Location.findOne({
     where: { code: code },
+    ...options,
   });
 
   return location;
@@ -30,17 +31,23 @@ export const create = async ({
   address,
   phone,
   isActive,
+  accessType,
+  transaction,
 }) => {
-  const location = Location.create({
-    name: name,
-    code: code,
-    type: type,
-    operation_mode: operationMode,
-    pickup_method: pickupMethod,
-    address: address,
-    phone: phone,
-    is_active: isActive,
-  });
+  const location = Location.create(
+    {
+      name: name,
+      code: code,
+      type: type,
+      access_type: accessType,
+      operation_mode: operationMode,
+      pickup_method: pickupMethod,
+      address: address,
+      phone: phone,
+      is_active: isActive,
+    },
+    { transaction }
+  );
 
   return location;
 };

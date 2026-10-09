@@ -33,3 +33,20 @@ export const bulkAssignShipmentsToCourier = (rows, transaction) => {
     }
   );
 };
+
+export const cancelActiveByShipmentId = (shipmentId, cancelledAt, transaction) => {
+  return CourierBag.update(
+    {
+      status: COURIER_BAG_STATUS.CANCELLED,
+      cancelled_at: cancelledAt,
+      removed_at: cancelledAt,
+    },
+    {
+      where: {
+        shipment_id: shipmentId,
+        removed_at: null,
+      },
+      transaction,
+    }
+  );
+};

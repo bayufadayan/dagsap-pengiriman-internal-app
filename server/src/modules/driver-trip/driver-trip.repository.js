@@ -1,7 +1,7 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
-import { TRIP_STATUS } from '#shared/constants/enum.constants';
+import { DRIVER_TRIP_TYPE, TRIP_STATUS } from '#shared/constants/enum.constants';
 const { DriverTrip } = db;
 
 export const findDriverTripById = (id) => {
@@ -251,6 +251,26 @@ export const createAssignedDriverTrip = (data, transaction) => {
     {
       transaction,
     }
+  );
+};
+
+export const createExecutiveDepartedDriverTrip = (data, transaction) => {
+  return DriverTrip.create(
+    {
+      code: data.code,
+      trip_type: DRIVER_TRIP_TYPE.EXECUTIVE,
+      driver_id: data.driver_id,
+      kenek_id: null,
+      box_id: null,
+      from_location_id: data.from_location_id,
+      to_location_id: data.to_location_id,
+      status: TRIP_STATUS.DEPARTED,
+      departed_at: data.departed_at,
+      arrived_at: null,
+      completed_at: null,
+      notes: data.notes,
+    },
+    { transaction }
   );
 };
 

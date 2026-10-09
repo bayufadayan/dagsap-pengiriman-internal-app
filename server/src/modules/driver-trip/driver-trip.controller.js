@@ -1,6 +1,7 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import { arriveDriverTripService, departDriverTripService } from './driver-trip.service.js';
+import { executivePickupExistingService } from './driver-trip-executive.service.js';
 import {
   createManualPickupService,
   getManualPickupOptionsService,
@@ -50,6 +51,20 @@ export const arriveDriverTripController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Box berhasil sampai di lokasi tujuan',
+    data,
+  });
+});
+
+export const executivePickupExistingController = asyncHandler(async (req, res) => {
+  const data = await executivePickupExistingService({
+    authUser: req.user,
+    payload: req.validatedBody,
+    files: req.files,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'Kiriman berhasil diambil oleh driver executive',
     data,
   });
 });

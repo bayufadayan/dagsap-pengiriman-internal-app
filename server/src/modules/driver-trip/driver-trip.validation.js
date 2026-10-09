@@ -58,3 +58,33 @@ export const arriveDriverTripBodySchema = z
     notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter').nullish(),
   })
   .strict();
+
+export const executivePickupExistingBodySchema = z
+  .object({
+    shipment_code: z
+      .string()
+      .trim()
+      .min(1, 'Kode shipment wajib diisi')
+      .max(80, 'Kode shipment maksimal 80 karakter'),
+    to_location_id: compactIdSchema.optional(),
+    new_location_name: z
+      .string()
+      .trim()
+      .min(1, 'Nama lokasi baru wajib diisi')
+      .max(150, 'Nama lokasi baru maksimal 150 karakter')
+      .optional(),
+    notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter').nullish(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    const destinationCount =
+      Number(Boolean(value.to_location_id)) + Number(Boolean(value.new_location_name));
+
+    if (destinationCount !== 1) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Pilih tepat satu lokasi tujuan',
+        path: ['to_location_id'],
+      });
+    }
+  });

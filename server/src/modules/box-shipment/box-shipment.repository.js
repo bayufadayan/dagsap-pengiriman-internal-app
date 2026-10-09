@@ -91,6 +91,18 @@ export const findActiveBoxShipmentForUpdate = (shipmentId, boxId, transaction) =
   });
 };
 
+export const findActiveByShipmentIdForUpdate = (shipmentId, transaction) => {
+  return BoxShipment.findAll({
+    where: {
+      shipment_id: shipmentId,
+      removed_at: null,
+    },
+    attributes: ['id', 'box_id', 'shipment_id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
 export const markBoxShipmentRemoved = (id, removedAt, transaction) => {
   return BoxShipment.update(
     {

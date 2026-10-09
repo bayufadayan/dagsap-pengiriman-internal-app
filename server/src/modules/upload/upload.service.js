@@ -11,10 +11,7 @@ import {
 } from './upload.constant.js';
 
 const uploadImageToSdee = async (file) => {
-  const originalNameWithoutExtension = file.originalname.replace(
-    /\.[^/.]+$/,
-    ''
-  );
+  const originalNameWithoutExtension = file.originalname.replace(/\.[^/.]+$/, '');
   const sanitizedFileName = originalNameWithoutExtension
     .trim()
     .toLowerCase()
@@ -43,11 +40,7 @@ const uploadImageToSdee = async (file) => {
 
   const responseData = await response.json().catch(() => null);
 
-  if (
-    !response.ok ||
-    responseData?.status !== 'success' ||
-    !responseData?.data?.file
-  ) {
+  if (!response.ok || responseData?.status !== 'success' || !responseData?.data?.file) {
     throw new AppError(
       responseData?.message || `Gagal mengupload file "${file.originalname}"`,
       502
@@ -69,20 +62,13 @@ const uploadImageToSdee = async (file) => {
   };
 };
 
-export const uploadImagesService = async ({
-  files,
-  sourceType,
-  uploadedById,
-}) => {
+export const uploadImagesService = async ({ files, sourceType, uploadedById }) => {
   if (!Array.isArray(files) || files.length === 0) {
     throw new AppError('Minimal upload satu gambar', 400);
   }
 
   if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
-    throw new AppError(
-      'Source type harus berupa shipment_item atau delivery_proof',
-      400
-    );
+    throw new AppError('Source type upload tidak valid', 400);
   }
 
   if (
@@ -124,8 +110,7 @@ export const uploadImagesService = async ({
     deleted_at: null,
   }));
 
-  const savedImages =
-    await imageManagementRepository.bulkCreateImages(imageRows);
+  const savedImages = await imageManagementRepository.bulkCreateImages(imageRows);
 
   const result = {};
 
@@ -177,10 +162,7 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
   }
 
   if (imageIds.length > MAX_DELETE_IMAGES) {
-    throw new AppError(
-      `Maksimal menghapus ${MAX_DELETE_IMAGES} gambar sekaligus`,
-      400
-    );
+    throw new AppError(`Maksimal menghapus ${MAX_DELETE_IMAGES} gambar sekaligus`, 400);
   }
 
   const uniqueImageIds = [];
@@ -196,10 +178,7 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
   }
 
   if (!process.env.SDEE_DELETE_URL) {
-    throw new AppError(
-      'Konfigurasi server penghapusan gambar belum lengkap',
-      500
-    );
+    throw new AppError('Konfigurasi server penghapusan gambar belum lengkap', 500);
   }
 
   const images = await imageManagementRepository.findActiveImagesByIdsAndUserId(
@@ -264,10 +243,7 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
   }
 
   if (deletedImageIds.length > 0) {
-    await imageManagementRepository.markImagesAsDeleted(
-      deletedImageIds,
-      new Date()
-    );
+    await imageManagementRepository.markImagesAsDeleted(deletedImageIds, new Date());
   }
 
   return {

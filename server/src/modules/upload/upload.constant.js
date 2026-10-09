@@ -1,6 +1,7 @@
 export const IMAGE_SOURCE_TYPE = Object.freeze({
   SHIPMENT_ITEM: 'shipment_item',
   DELIVERY_PROOF: 'delivery_proof',
+  EXECUTIVE_PICKUP_PROOF: 'executive_pickup_proof',
 });
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
