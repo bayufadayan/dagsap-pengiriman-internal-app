@@ -365,6 +365,16 @@ export const findShipmentByIdForUpdate = (id, transaction) => {
   });
 };
 
+export const findByCurrentDriverTripIdForUpdate = (driverTripId, transaction) => {
+  return Shipment.findAll({
+    where: {
+      current_driver_trip_id: driverTripId,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
 export const findShipmentByCodeForUpdate = (code, transaction) => {
   return Shipment.findOne({
     where: { code },

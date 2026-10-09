@@ -9,6 +9,7 @@ import {
   arriveDriverTripController,
   createManualPickupController,
   departDriverTripController,
+  executiveDeliverController,
   executivePickupExistingController,
   executivePickupNewController,
   getManualPickupOptionsController,
@@ -18,6 +19,7 @@ import {
   createManualPickupBodySchema,
   departDriverTripBodySchema,
   departDriverTripParamsSchema,
+  executiveDeliverBodySchema,
   executivePickupExistingBodySchema,
   executivePickupNewBodySchema,
 } from './driver-trip.validation.js';
@@ -55,6 +57,16 @@ router.post(
   uploadImagesMiddleware,
   validateBody(executivePickupNewBodySchema),
   executivePickupNewController
+);
+
+router.post(
+  '/:id/executive-deliver',
+  authenticate,
+  authorize([ROLE.DRIVER]),
+  validateParams(departDriverTripParamsSchema),
+  uploadImagesMiddleware,
+  validateBody(executiveDeliverBodySchema),
+  executiveDeliverController
 );
 
 router.post(

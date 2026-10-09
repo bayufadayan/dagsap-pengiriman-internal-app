@@ -61,6 +61,12 @@ export const arriveDriverTripBodySchema = z
   })
   .strict();
 
+export const executiveDeliverBodySchema = z
+  .object({
+    notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter').nullish(),
+  })
+  .strict();
+
 export const executivePickupExistingBodySchema = z
   .object({
     shipment_code: z

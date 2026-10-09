@@ -5,6 +5,7 @@ import {
   generateTripCode,
 } from '#modules/code-sequence/code-sequence.service';
 import * as courierBagRepository from '#modules/courier-bag/courier-bag.repository';
+import * as deliveryProofRepository from '#modules/delivery-proof/delivery-proof.repository';
 import * as driverAccessRepository from '#modules/driver-access/driver-access.repository';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as imageManagementRepository from '#modules/image-management/image-management.repository';
@@ -650,6 +651,240 @@ export const executivePickupNewService = async ({ authUser, payload, files }) =>
       },
       pickup_proof: {
         image_url: uploadedProof.image_url,
+      },
+    };
+  });
+};
+
+export const executiveDeliverService = async ({ authUser, tripId, payload, files }) => {
+  validateProofFiles(files);
+
+  const executiveAccess = await driverAccessRepository.findByUserIdAndAccessKey(
+    authUser.id,
+    DRIVER_ACCESS.EXECUTIVE_DRIVER
+  );
+
+  if (!executiveAccess) {
+    throw new AppError('Anda tidak memiliki akses sebagai driver executive', 403);
+  }
+
+  const tripState = await driverTripRepository.findDriverTripById(tripId);
+
+  if (!tripState) {
+    throw new AppError('Perjalanan tidak ditemukan', 404);
+  }
+
+  if (tripState.driver_id !== authUser.id) {
+    throw new AppError('Perjalanan bukan milik driver ini', 403);
+  }
+
+  if (
+    tripState.trip_type !== DRIVER_TRIP_TYPE.EXECUTIVE ||
+    tripState.status !== TRIP_STATUS.DEPARTED ||
+    tripState.box_id !== null ||
+    tripState.arrived_at !== null ||
+    tripState.completed_at !== null
+  ) {
+    throw new AppError(
+      'Perjalanan executive sudah selesai atau tidak dapat diselesaikan',
+      409
+    );
+  }
+
+  const uploadedImages = await uploadImagesService({
+    files,
+    sourceType: IMAGE_SOURCE_TYPE.DELIVERY_PROOF,
+    uploadedById: authUser.id,
+  });
+  const uploadedProof = uploadedImages.proof;
+
+  if (!uploadedProof) {
+    throw new AppError('Foto bukti gagal disimpan', 502);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const driver = await userRepository.findActiveUserWithRolesForUpdate(
+      authUser.id,
+      transaction
+    );
+    const driverHasRole =
+      driver?.role === ROLE.DRIVER ||
+      driver?.userRoles?.some((item) => item.role === ROLE.DRIVER);
+
+    if (!driver || !driverHasRole) {
+      throw new AppError('Driver tidak ditemukan, tidak aktif, atau tidak valid', 403);
+    }
+
+    const lockedExecutiveAccess = await driverAccessRepository.findByUserIdAndAccessKey(
+      driver.id,
+      DRIVER_ACCESS.EXECUTIVE_DRIVER,
+      transaction
+    );
+
+    if (!lockedExecutiveAccess) {
+      throw new AppError('Anda tidak memiliki akses sebagai driver executive', 403);
+    }
+
+    const trip = await driverTripRepository.findDriverTripByIdForUpdate(
+      tripId,
+      transaction
+    );
+
+    if (!trip) {
+      throw new AppError('Perjalanan tidak ditemukan', 404);
+    }
+
+    if (trip.driver_id !== driver.id) {
+      throw new AppError('Perjalanan bukan milik driver ini', 403);
+    }
+
+    if (
+      trip.trip_type !== DRIVER_TRIP_TYPE.EXECUTIVE ||
+      trip.status !== TRIP_STATUS.DEPARTED ||
+      trip.box_id !== null ||
+      trip.arrived_at !== null ||
+      trip.completed_at !== null
+    ) {
+      throw new AppError(
+        'Perjalanan executive sudah selesai atau tidak dapat diselesaikan',
+        409
+      );
+    }
+
+    const shipments = await shipmentRepository.findByCurrentDriverTripIdForUpdate(
+      trip.id,
+      transaction
+    );
+
+    if (shipments.length !== 1) {
+      throw new AppError(
+        'Perjalanan executive harus memiliki tepat satu shipment aktif',
+        409
+      );
+    }
+
+    const shipment = shipments[0];
+
+    if (
+      shipment.status !== SHIPMENT_STATUS.ON_THE_WAY ||
+      shipment.current_driver_trip_id !== trip.id ||
+      shipment.current_box_id !== null ||
+      shipment.confirmed_at !== null ||
+      shipment.completed_at !== null ||
+      !shipment.destination_location_id ||
+      shipment.destination_location_id !== trip.to_location_id
+    ) {
+      throw new AppError('Data shipment executive tidak konsisten', 409);
+    }
+
+    const destination = await locationRepository.findById(
+      shipment.destination_location_id,
+      {
+        attributes: ['id', 'code', 'name'],
+        transaction,
+      }
+    );
+
+    if (!destination) {
+      throw new AppError('Lokasi tujuan shipment tidak valid', 409);
+    }
+
+    const now = new Date();
+    const deliveryProof = await deliveryProofRepository.createDeliveryProof(
+      {
+        shipmentId: shipment.id,
+        uploadedById: driver.id,
+        fileUrl: uploadedProof.image_url,
+        notes: payload.notes ?? null,
+      },
+      transaction
+    );
+    const attachedImageCount = await imageManagementRepository.attachImageToSource({
+      imageId: uploadedProof.image_management_id,
+      sourceType: IMAGE_SOURCE_TYPE.DELIVERY_PROOF,
+      sourceRowId: deliveryProof.id,
+      userId: driver.id,
+      transaction,
+    });
+
+    if (attachedImageCount !== 1) {
+      throw new AppError('Foto bukti gagal dihubungkan ke pengiriman', 409);
+    }
+
+    const [updatedShipmentCount] = await shipmentRepository.forceConfirmShipmentById(
+      shipment.id,
+      shipment.destination_location_id,
+      now,
+      transaction
+    );
+
+    if (updatedShipmentCount !== 1) {
+      throw new AppError('Shipment executive gagal diselesaikan', 409);
+    }
+
+    const [arrivedTripCount] = await driverTripRepository.markDriverTripArrivedById(
+      trip.id,
+      now,
+      transaction
+    );
+
+    if (arrivedTripCount !== 1) {
+      throw new AppError('Waktu kedatangan perjalanan gagal diperbarui', 409);
+    }
+
+    const [completedTripCount] = await driverTripRepository.completeDriverTripById(
+      trip.id,
+      now,
+      transaction
+    );
+
+    if (completedTripCount !== 1) {
+      throw new AppError('Perjalanan executive gagal diselesaikan', 409);
+    }
+
+    await shipmentTrackingRepository.createShipmentTracking(
+      {
+        shipment_id: shipment.id,
+        box_id: null,
+        driver_trip_id: trip.id,
+        location_id: shipment.destination_location_id,
+        from_location_id: trip.from_location_id,
+        to_location_id: shipment.destination_location_id,
+        actor_id: driver.id,
+        event_type: SHIPMENT_TRACKING_EVENT.DELIVERED,
+        shipment_status: SHIPMENT_STATUS.DELIVERED,
+        title: 'Kiriman telah diantar driver executive',
+        description: `Kiriman telah diserahkan di ${destination.name} oleh ${driver.name}.`,
+        metadata: {
+          executive_delivery: true,
+        },
+      },
+      transaction
+    );
+
+    return {
+      shipment: {
+        id: shipment.id,
+        code: shipment.code,
+        status: SHIPMENT_STATUS.DELIVERED,
+        confirmed_at: now,
+        completed_at: now,
+      },
+      trip: {
+        id: trip.id,
+        code: trip.code,
+        trip_type: DRIVER_TRIP_TYPE.EXECUTIVE,
+        status: TRIP_STATUS.COMPLETED,
+        arrived_at: now,
+        completed_at: now,
+      },
+      destination: {
+        id: destination.id,
+        code: destination.code,
+        name: destination.name,
+      },
+      delivery_proof: {
+        file_url: uploadedProof.image_url,
       },
     };
   });
