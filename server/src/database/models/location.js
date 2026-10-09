@@ -3,6 +3,7 @@
 import { Model } from 'sequelize';
 
 import {
+  LOCATION_ACCESS_TYPE,
   LOCATION_TYPE,
   OPERATION_MODE,
   PICKUP_METHOD,
@@ -70,6 +71,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM(...Object.values(LOCATION_TYPE)),
         allowNull: false,
         defaultValue: LOCATION_TYPE.OFFICE,
+      },
+      access_type: {
+        type: DataTypes.ENUM(...Object.values(LOCATION_ACCESS_TYPE)),
+        allowNull: false,
+        defaultValue: LOCATION_ACCESS_TYPE.STANDARD,
       },
       operation_mode: {
         type: DataTypes.ENUM(...Object.values(OPERATION_MODE)),

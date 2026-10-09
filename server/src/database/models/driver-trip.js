@@ -2,7 +2,7 @@
 
 import { Model } from 'sequelize';
 
-import { TRIP_STATUS } from '#shared/constants/enum.constants';
+import { DRIVER_TRIP_TYPE, TRIP_STATUS } from '#shared/constants/enum.constants';
 import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {
@@ -62,6 +62,11 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         unique: true,
       },
+      trip_type: {
+        type: DataTypes.ENUM(...Object.values(DRIVER_TRIP_TYPE)),
+        allowNull: false,
+        defaultValue: DRIVER_TRIP_TYPE.STANDARD,
+      },
       driver_id: {
         type: DataTypes.STRING(21),
         allowNull: false,
@@ -73,7 +78,7 @@ export default (sequelize, DataTypes) => {
       },
       box_id: {
         type: DataTypes.STRING(21),
-        allowNull: false,
+        allowNull: true,
       },
       from_location_id: {
         type: DataTypes.STRING(21),

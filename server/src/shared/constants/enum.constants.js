@@ -4,6 +4,11 @@ export const LOCATION_TYPE = Object.freeze({
   OTHER: 'other',
 });
 
+export const LOCATION_ACCESS_TYPE = Object.freeze({
+  STANDARD: 'standard',
+  EXECUTIVE: 'executive',
+});
+
 export const OPERATION_MODE = Object.freeze({
   STANDARD: 'standard',
   PIC_LESS: 'pic_less',
@@ -36,6 +41,11 @@ export const TRIP_STATUS = Object.freeze({
   DEPARTED: 'departed',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
+});
+
+export const DRIVER_TRIP_TYPE = Object.freeze({
+  STANDARD: 'standard',
+  EXECUTIVE: 'executive',
 });
 
 export const PICKUP_CANCELLATION_STATUS = Object.freeze({
