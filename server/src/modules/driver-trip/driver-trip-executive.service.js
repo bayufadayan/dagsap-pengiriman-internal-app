@@ -1,6 +1,9 @@
 import sequelize from '#config/db.config';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
-import { generateTripCode } from '#modules/code-sequence/code-sequence.service';
+import {
+  generateShipmentCode,
+  generateTripCode,
+} from '#modules/code-sequence/code-sequence.service';
 import * as courierBagRepository from '#modules/courier-bag/courier-bag.repository';
 import * as driverAccessRepository from '#modules/driver-access/driver-access.repository';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
@@ -347,6 +350,297 @@ export const executivePickupExistingService = async ({ authUser, payload, files 
         id: pickupLocation.id,
         code: pickupLocation.code,
         name: pickupLocation.name,
+      },
+      to_location: {
+        id: destinationLocation.id,
+        code: destinationLocation.code,
+        name: destinationLocation.name,
+        access_type: destinationLocation.access_type,
+      },
+      pickup_proof: {
+        image_url: uploadedProof.image_url,
+      },
+    };
+  });
+};
+
+export const executivePickupNewService = async ({ authUser, payload, files }) => {
+  validateProofFiles(files);
+
+  const newOriginName = payload.new_from_location_name?.trim();
+  const newDestinationName = payload.new_location_name?.trim();
+  const originCount =
+    Number(Boolean(payload.from_location_id)) + Number(Boolean(newOriginName));
+  const destinationCount =
+    Number(Boolean(payload.to_location_id)) + Number(Boolean(newDestinationName));
+
+  if (originCount !== 1) {
+    throw new AppError('Pilih tepat satu lokasi asal', 400);
+  }
+
+  if (destinationCount !== 1) {
+    throw new AppError('Pilih tepat satu lokasi tujuan', 400);
+  }
+
+  if (
+    payload.from_location_id &&
+    payload.to_location_id &&
+    payload.from_location_id === payload.to_location_id
+  ) {
+    throw new AppError('Lokasi asal dan tujuan tidak boleh sama', 400);
+  }
+
+  const executiveAccess = await driverAccessRepository.findByUserIdAndAccessKey(
+    authUser.id,
+    DRIVER_ACCESS.EXECUTIVE_DRIVER
+  );
+
+  if (!executiveAccess) {
+    throw new AppError('Anda tidak memiliki akses sebagai driver executive', 403);
+  }
+
+  if (payload.from_location_id) {
+    const originState = await locationRepository.findById(payload.from_location_id, {
+      attributes: ['id', 'is_active'],
+    });
+
+    if (!originState || !originState.is_active) {
+      throw new AppError('Lokasi asal tidak ditemukan atau tidak aktif', 404);
+    }
+  }
+
+  if (payload.to_location_id) {
+    const destinationState = await locationRepository.findById(payload.to_location_id, {
+      attributes: ['id', 'is_active'],
+    });
+
+    if (!destinationState || !destinationState.is_active) {
+      throw new AppError('Lokasi tujuan tidak ditemukan atau tidak aktif', 404);
+    }
+  }
+
+  const uploadedImages = await uploadImagesService({
+    files,
+    sourceType: IMAGE_SOURCE_TYPE.EXECUTIVE_PICKUP_PROOF,
+    uploadedById: authUser.id,
+  });
+  const uploadedProof = uploadedImages.proof;
+
+  if (!uploadedProof) {
+    throw new AppError('Foto bukti pickup gagal disimpan', 502);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const driver = await userRepository.findActiveUserWithRolesForUpdate(
+      authUser.id,
+      transaction
+    );
+    const driverHasRole =
+      driver?.role === ROLE.DRIVER ||
+      driver?.userRoles?.some((item) => item.role === ROLE.DRIVER);
+
+    if (!driver || !driverHasRole) {
+      throw new AppError('Driver tidak ditemukan, tidak aktif, atau tidak valid', 403);
+    }
+
+    const lockedExecutiveAccess = await driverAccessRepository.findByUserIdAndAccessKey(
+      driver.id,
+      DRIVER_ACCESS.EXECUTIVE_DRIVER,
+      transaction
+    );
+
+    if (!lockedExecutiveAccess) {
+      throw new AppError('Anda tidak memiliki akses sebagai driver executive', 403);
+    }
+
+    let originLocation;
+
+    if (payload.from_location_id) {
+      originLocation = await locationRepository.findById(payload.from_location_id, {
+        attributes: ['id', 'code', 'name', 'access_type', 'is_active'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!originLocation || !originLocation.is_active) {
+        throw new AppError('Lokasi asal tidak ditemukan atau tidak aktif', 404);
+      }
+    } else {
+      originLocation = await createLocationService({
+        name: newOriginName,
+        code: null,
+        type: LOCATION_TYPE.OTHER,
+        accessType: LOCATION_ACCESS_TYPE.EXECUTIVE,
+        operationMode: OPERATION_MODE.STANDARD,
+        pickupMethod: PICKUP_METHOD.DRIVER_SELF_SERVICE,
+        address: null,
+        phone: null,
+        isActive: true,
+        transaction,
+      });
+    }
+
+    let destinationLocation;
+
+    if (payload.to_location_id) {
+      destinationLocation = await locationRepository.findById(payload.to_location_id, {
+        attributes: ['id', 'code', 'name', 'access_type', 'is_active'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (!destinationLocation || !destinationLocation.is_active) {
+        throw new AppError('Lokasi tujuan tidak ditemukan atau tidak aktif', 404);
+      }
+    } else {
+      destinationLocation = await createLocationService({
+        name: newDestinationName,
+        code: null,
+        type: LOCATION_TYPE.OTHER,
+        accessType: LOCATION_ACCESS_TYPE.EXECUTIVE,
+        operationMode: OPERATION_MODE.STANDARD,
+        pickupMethod: PICKUP_METHOD.DRIVER_SELF_SERVICE,
+        address: null,
+        phone: null,
+        isActive: true,
+        transaction,
+      });
+    }
+
+    if (originLocation.id === destinationLocation.id) {
+      throw new AppError('Lokasi asal dan tujuan tidak boleh sama', 400);
+    }
+
+    const shipmentCode = await generateShipmentCode(originLocation, transaction);
+    const shipment = await shipmentRepository.createShipment(
+      {
+        code: shipmentCode,
+        created_by_id: driver.id,
+        shipment_category: payload.shipment_category,
+        sender_id: null,
+        sender_name: payload.sender_name,
+        sender_phone: payload.sender_phone || null,
+        recipient_id: null,
+        recipient_name: payload.recipient_name,
+        recipient_alias: payload.recipient_alias || null,
+        recipient_phone: payload.recipient_phone || null,
+        origin_location_id: originLocation.id,
+        destination_location_id: destinationLocation.id,
+        current_location_id: originLocation.id,
+        status: SHIPMENT_STATUS.PENDING,
+        is_round_trip: false,
+        parent_shipment_id: null,
+        notes: payload.notes || null,
+      },
+      transaction
+    );
+
+    await shipmentTrackingRepository.createShipmentTracking(
+      {
+        shipment_id: shipment.id,
+        box_id: null,
+        driver_trip_id: null,
+        location_id: originLocation.id,
+        from_location_id: null,
+        to_location_id: destinationLocation.id,
+        actor_id: driver.id,
+        event_type: SHIPMENT_TRACKING_EVENT.CREATED,
+        shipment_status: SHIPMENT_STATUS.PENDING,
+        title: 'Kiriman dibuat oleh driver executive',
+        description: `Kiriman dibuat oleh ${driver.name} untuk pengantaran executive.`,
+        metadata: {
+          executive_created: true,
+        },
+      },
+      transaction
+    );
+
+    const now = new Date();
+    const tripCode = await generateTripCode(
+      originLocation,
+      destinationLocation,
+      transaction
+    );
+    const executiveTrip = await driverTripRepository.createExecutiveDepartedDriverTrip(
+      {
+        code: tripCode,
+        driver_id: driver.id,
+        from_location_id: originLocation.id,
+        to_location_id: destinationLocation.id,
+        departed_at: now,
+        notes: payload.notes ?? null,
+      },
+      transaction
+    );
+    const [updatedShipmentCount] =
+      await shipmentRepository.markNewExecutiveShipmentOnTheWay(
+        {
+          id: shipment.id,
+          originLocationId: originLocation.id,
+          destinationLocationId: destinationLocation.id,
+          executiveTripId: executiveTrip.id,
+        },
+        transaction
+      );
+
+    if (updatedShipmentCount !== 1) {
+      throw new AppError('Shipment executive gagal diberangkatkan', 409);
+    }
+
+    await shipmentTrackingRepository.createShipmentTracking(
+      {
+        shipment_id: shipment.id,
+        box_id: null,
+        driver_trip_id: executiveTrip.id,
+        location_id: originLocation.id,
+        from_location_id: originLocation.id,
+        to_location_id: destinationLocation.id,
+        actor_id: driver.id,
+        event_type: SHIPMENT_TRACKING_EVENT.ON_THE_WAY,
+        shipment_status: SHIPMENT_STATUS.ON_THE_WAY,
+        title: 'Kiriman diambil driver executive',
+        description: `Kiriman dibawa oleh ${driver.name} menuju ${destinationLocation.name}.`,
+        metadata: {
+          executive_pickup: true,
+          created_by_executive_driver: true,
+        },
+      },
+      transaction
+    );
+
+    const attachedImageCount = await imageManagementRepository.attachImageToSource({
+      imageId: uploadedProof.image_management_id,
+      sourceType: IMAGE_SOURCE_TYPE.EXECUTIVE_PICKUP_PROOF,
+      sourceRowId: shipment.id,
+      userId: driver.id,
+      transaction,
+    });
+
+    if (attachedImageCount !== 1) {
+      throw new AppError('Foto bukti pickup gagal dihubungkan ke shipment', 409);
+    }
+
+    return {
+      shipment: {
+        id: shipment.id,
+        code: shipment.code,
+        shipment_category: shipment.shipment_category,
+        status: SHIPMENT_STATUS.ON_THE_WAY,
+        sender_name: shipment.sender_name,
+        recipient_name: shipment.recipient_name,
+      },
+      trip: {
+        id: executiveTrip.id,
+        code: executiveTrip.code,
+        trip_type: DRIVER_TRIP_TYPE.EXECUTIVE,
+        status: TRIP_STATUS.DEPARTED,
+        departed_at: now,
+      },
+      from_location: {
+        id: originLocation.id,
+        code: originLocation.code,
+        name: originLocation.name,
+        access_type: originLocation.access_type,
       },
       to_location: {
         id: destinationLocation.id,

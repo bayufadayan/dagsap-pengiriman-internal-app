@@ -409,6 +409,32 @@ export const takeOverShipmentByExecutive = (
   );
 };
 
+export const markNewExecutiveShipmentOnTheWay = (
+  { id, originLocationId, destinationLocationId, executiveTripId },
+  transaction
+) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.ON_THE_WAY,
+      current_location_id: originLocationId,
+      current_box_id: null,
+      current_driver_trip_id: executiveTripId,
+      destination_location_id: destinationLocationId,
+    },
+    {
+      where: {
+        id,
+        status: SHIPMENT_STATUS.PENDING,
+        current_location_id: originLocationId,
+        current_box_id: null,
+        current_driver_trip_id: null,
+        destination_location_id: destinationLocationId,
+      },
+      transaction,
+    }
+  );
+};
+
 export const forceConfirmShipmentById = (
   id,
   destinationLocationId,

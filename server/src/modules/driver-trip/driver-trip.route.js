@@ -10,6 +10,7 @@ import {
   createManualPickupController,
   departDriverTripController,
   executivePickupExistingController,
+  executivePickupNewController,
   getManualPickupOptionsController,
 } from './driver-trip.controller.js';
 import {
@@ -18,6 +19,7 @@ import {
   departDriverTripBodySchema,
   departDriverTripParamsSchema,
   executivePickupExistingBodySchema,
+  executivePickupNewBodySchema,
 } from './driver-trip.validation.js';
 
 const router = express.Router();
@@ -44,6 +46,15 @@ router.post(
   uploadImagesMiddleware,
   validateBody(executivePickupExistingBodySchema),
   executivePickupExistingController
+);
+
+router.post(
+  '/executive/pickup-new',
+  authenticate,
+  authorize([ROLE.DRIVER]),
+  uploadImagesMiddleware,
+  validateBody(executivePickupNewBodySchema),
+  executivePickupNewController
 );
 
 router.post(
