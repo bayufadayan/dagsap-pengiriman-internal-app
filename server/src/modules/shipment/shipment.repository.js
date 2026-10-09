@@ -533,6 +533,45 @@ export const findShipmentsByIdsForUpdate = (shipmentIds, transaction) => {
   });
 };
 
+export const findShipmentsByIds = (shipmentIds) => {
+  return Shipment.findAll({
+    where: {
+      id: {
+        [Op.in]: shipmentIds,
+      },
+    },
+  });
+};
+
+export const markShipmentsArrived = (
+  shipmentIds,
+  boxId,
+  driverTripId,
+  fromLocationId,
+  toLocationId,
+  status,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      current_location_id: toLocationId,
+      status,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: boxId,
+        current_driver_trip_id: driverTripId,
+        current_location_id: fromLocationId,
+        status: SHIPMENT_STATUS.ON_THE_WAY,
+      },
+      transaction,
+    }
+  );
+};
+
 export const markShipmentsOnTheWay = (
   shipmentIds,
   boxId,

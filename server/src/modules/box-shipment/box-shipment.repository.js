@@ -268,6 +268,16 @@ export const findActiveBoxShipmentsByBoxIdForUpdate = (boxId, transaction) => {
   });
 };
 
+export const findActiveBoxShipmentsByBoxId = (boxId) => {
+  return BoxShipment.findAll({
+    where: {
+      box_id: boxId,
+      removed_at: null,
+    },
+    attributes: ['id', 'shipment_id'],
+  });
+};
+
 export const deleteBoxShipmentById = (id, transaction) => {
   return BoxShipment.destroy({
     where: {

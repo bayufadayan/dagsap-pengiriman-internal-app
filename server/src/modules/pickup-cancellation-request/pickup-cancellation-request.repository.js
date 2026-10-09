@@ -3,6 +3,23 @@ import { PICKUP_CANCELLATION_STATUS } from '#shared/constants/enum.constants';
 
 const { PickupCancellationRequest } = db;
 
+export const findPendingByDriverTripId = (driverTripId, transaction) => {
+  const options = {
+    where: {
+      driver_trip_id: driverTripId,
+      status: PICKUP_CANCELLATION_STATUS.PENDING,
+    },
+    attributes: ['id'],
+    transaction,
+  };
+
+  if (transaction) {
+    options.lock = transaction.LOCK.UPDATE;
+  }
+
+  return PickupCancellationRequest.findOne(options);
+};
+
 export const findPendingByOriginLocationId = (locationId) => {
   return PickupCancellationRequest.findAll({
     where: {

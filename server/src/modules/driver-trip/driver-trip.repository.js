@@ -4,6 +4,10 @@ import db from '#database/models/index';
 import { TRIP_STATUS } from '#shared/constants/enum.constants';
 const { DriverTrip } = db;
 
+export const findDriverTripById = (id) => {
+  return DriverTrip.findByPk(id);
+};
+
 export const findDriverTripByIdForUpdate = (id, transaction) => {
   return DriverTrip.findByPk(id, {
     transaction,
@@ -22,6 +26,22 @@ export const markDriverTripDepartedById = (id, departedAt, transaction) => {
         id,
         status: TRIP_STATUS.ASSIGNED,
         departed_at: null,
+      },
+      transaction,
+    }
+  );
+};
+
+export const markDriverTripArrivedById = (id, arrivedAt, transaction) => {
+  return DriverTrip.update(
+    {
+      arrived_at: arrivedAt,
+    },
+    {
+      where: {
+        id,
+        status: TRIP_STATUS.DEPARTED,
+        arrived_at: null,
       },
       transaction,
     }

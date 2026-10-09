@@ -1,14 +1,14 @@
 import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
-import {
-  generatePicLessBoxData,
-  getPicLessBoxCodePrefix,
-} from '#modules/code-sequence/code-sequence.service';
+import * as deliveryProofRepository from '#modules/delivery-proof/delivery-proof.repository';
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
+import * as imageManagementRepository from '#modules/image-management/image-management.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
+import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
+import { uploadImagesService } from '#modules/upload/upload.service';
 import {
   BOX_SHIPMENT_SOURCE,
   BOXES_STATUS,
@@ -20,64 +20,12 @@ import {
 import { AppError } from '#shared/errors/app.error';
 import { getOperationalDate } from '#shared/utils/operational-date';
 
-const validateShipmentForPickup = (shipment, trip, box) => {
-  if (shipment.current_box_id !== box.id) {
-    throw new AppError(`Shipment ${shipment.code} tidak berada di box ini`, 409);
-  }
-
-  if (shipment.current_driver_trip_id !== null) {
-    throw new AppError(`Shipment ${shipment.code} sudah terhubung ke perjalanan`, 409);
-  }
-
-  if (shipment.current_location_id !== trip.from_location_id) {
-    throw new AppError(`Shipment ${shipment.code} tidak berada di lokasi asal`, 409);
-  }
-
-  if (shipment.status !== SHIPMENT_STATUS.READY_FOR_PICKUP) {
-    throw new AppError(
-      `Shipment ${shipment.code} tidak dapat dibawa karena status saat ini ${shipment.status}`,
-      409
-    );
-  }
-};
-
-const findOrCreateReplacementBox = async (
-  originLocation,
-  shipmentCategory,
-  operationalDate,
-  transaction
-) => {
-  const codePrefix = getPicLessBoxCodePrefix(
-    originLocation,
-    shipmentCategory,
-    operationalDate
-  );
-  let replacementBox = await boxRepository.findOpenPicLessBox({
-    locationId: originLocation.id,
-    boxDate: operationalDate,
-    codePrefix,
-    transaction,
-  });
-
-  if (!replacementBox) {
-    const boxData = await generatePicLessBoxData(
-      originLocation,
-      shipmentCategory,
-      transaction,
-      operationalDate
-    );
-
-    replacementBox = await boxRepository.createPicLessBox({
-      code: boxData.code,
-      name: boxData.name,
-      locationId: originLocation.id,
-      boxDate: boxData.boxDate,
-      transaction,
-    });
-  }
-
-  return replacementBox;
-};
+import {
+  findOrCreateReplacementBox,
+  loadAndValidateArrivalContext,
+  validateProofFiles,
+  validateShipmentForPickup,
+} from './driver-trip.helper.js';
 
 export const departDriverTripService = async (authUser, tripId, payload) => {
   return sequelize.transaction(async (transaction) => {
@@ -375,6 +323,169 @@ export const departDriverTripService = async (authUser, tripId, payload) => {
       },
       picked_up_count: pickedUpShipments.length,
       left_behind_count: leftBehindShipments.length,
+    };
+  });
+};
+
+export const arriveDriverTripService = async ({ authUser, tripId, payload, files }) => {
+  validateProofFiles(files);
+
+  await loadAndValidateArrivalContext({
+    authUser,
+    tripId,
+    shipmentIds: payload.shipment_ids,
+  });
+
+  const uploadedImages = await uploadImagesService({
+    files,
+    sourceType: IMAGE_SOURCE_TYPE.DELIVERY_PROOF,
+    uploadedById: authUser.id,
+  });
+  const uploadedProof = uploadedImages.proof;
+
+  if (!uploadedProof) {
+    throw new AppError('Foto bukti gagal disimpan', 502);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const { trip, box, shipments } = await loadAndValidateArrivalContext({
+      authUser,
+      tripId,
+      shipmentIds: payload.shipment_ids,
+      transaction,
+    });
+    const arrivedAt = new Date();
+    const destinationShipments = shipments.filter(
+      (shipment) => shipment.destination_location_id === trip.to_location_id
+    );
+    const transitShipments = shipments.filter(
+      (shipment) => shipment.destination_location_id !== trip.to_location_id
+    );
+
+    if (destinationShipments.length > 0) {
+      const [updatedCount] = await shipmentRepository.markShipmentsArrived(
+        destinationShipments.map((shipment) => shipment.id),
+        box.id,
+        trip.id,
+        trip.from_location_id,
+        trip.to_location_id,
+        SHIPMENT_STATUS.AT_DESTINATION,
+        transaction
+      );
+
+      if (updatedCount !== destinationShipments.length) {
+        throw new AppError('Shipment tujuan akhir gagal diperbarui', 409);
+      }
+    }
+
+    if (transitShipments.length > 0) {
+      const [updatedCount] = await shipmentRepository.markShipmentsArrived(
+        transitShipments.map((shipment) => shipment.id),
+        box.id,
+        trip.id,
+        trip.from_location_id,
+        trip.to_location_id,
+        SHIPMENT_STATUS.AT_TRANSIT,
+        transaction
+      );
+
+      if (updatedCount !== transitShipments.length) {
+        throw new AppError('Shipment transit gagal diperbarui', 409);
+      }
+    }
+
+    const destinationShipmentIds = new Set(
+      destinationShipments.map((shipment) => shipment.id)
+    );
+
+    await shipmentTrackingRepository.bulkCreateShipmentTracking(
+      shipments.map((shipment) => {
+        const isFinalDestination = destinationShipmentIds.has(shipment.id);
+        const status = isFinalDestination
+          ? SHIPMENT_STATUS.AT_DESTINATION
+          : SHIPMENT_STATUS.AT_TRANSIT;
+
+        return {
+          shipment_id: shipment.id,
+          box_id: box.id,
+          driver_trip_id: trip.id,
+          location_id: trip.to_location_id,
+          from_location_id: trip.from_location_id,
+          to_location_id: trip.to_location_id,
+          actor_id: authUser.id,
+          event_type: isFinalDestination
+            ? SHIPMENT_TRACKING_EVENT.AT_DESTINATION
+            : SHIPMENT_TRACKING_EVENT.AT_TRANSIT,
+          shipment_status: status,
+          title: isFinalDestination
+            ? 'Kiriman tiba di lokasi tujuan'
+            : 'Kiriman tiba di lokasi transit',
+          description: isFinalDestination
+            ? 'Kiriman telah tiba di lokasi tujuan.'
+            : 'Kiriman telah tiba di lokasi transit untuk proses berikutnya.',
+          metadata: {
+            shipment_code: shipment.code,
+            box_code: box.code,
+            driver_trip_code: trip.code,
+          },
+        };
+      }),
+      transaction
+    );
+
+    let firstDeliveryProof = null;
+
+    for (const shipment of shipments) {
+      const deliveryProof = await deliveryProofRepository.createDeliveryProof(
+        {
+          shipmentId: shipment.id,
+          uploadedById: authUser.id,
+          fileUrl: uploadedProof.image_url,
+          notes: payload.notes ?? null,
+        },
+        transaction
+      );
+
+      if (!firstDeliveryProof) {
+        firstDeliveryProof = deliveryProof;
+      }
+    }
+
+    const attachedImageCount = await imageManagementRepository.attachImageToSource({
+      imageId: uploadedProof.image_management_id,
+      sourceType: IMAGE_SOURCE_TYPE.DELIVERY_PROOF,
+      sourceRowId: firstDeliveryProof.id,
+      userId: authUser.id,
+      transaction,
+    });
+
+    if (attachedImageCount !== 1) {
+      throw new AppError('Foto bukti gagal dihubungkan ke pengiriman', 409);
+    }
+
+    const [updatedTripCount] = await driverTripRepository.markDriverTripArrivedById(
+      trip.id,
+      arrivedAt,
+      transaction
+    );
+
+    if (updatedTripCount !== 1) {
+      throw new AppError('Waktu kedatangan perjalanan gagal diperbarui', 409);
+    }
+
+    return {
+      trip: {
+        id: trip.id,
+        code: trip.code,
+        status: TRIP_STATUS.DEPARTED,
+        arrived_at: arrivedAt,
+      },
+      box: {
+        id: box.id,
+        code: box.code,
+        status: BOXES_STATUS.PICKED_UP,
+      },
+      arrived_count: shipments.length,
     };
   });
 };

@@ -5,7 +5,11 @@ import * as pickupCancellationRequestRepository from '#modules/pickup-cancellati
 import * as userRepository from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
-import { getTripState, mapLocation } from './driver.helper.js';
+import {
+  mapBoxShipment,
+  mapMonitoringTrip,
+  mapPickupCancellationRequest,
+} from './driver.helper.js';
 
 export const getDriverMonitoringService = async (userId) => {
   const user = await userRepository.findById(userId);
@@ -50,42 +54,7 @@ export const getDriverMonitoringService = async (userId) => {
       shipmentsByBoxId[row.box_id] = [];
     }
 
-    const shipment = row.shipment;
-
-    shipmentsByBoxId[row.box_id].push({
-      id: shipment.id,
-      code: shipment.code,
-      category: shipment.shipment_category,
-      status: shipment.status,
-
-      sender: {
-        id: shipment.sender_id,
-        name: shipment.sender_name,
-      },
-
-      recipient: {
-        id: shipment.recipient_id,
-        name: shipment.recipient_name,
-        alias: shipment.recipient_alias,
-      },
-
-      origin_location: mapLocation(shipment.originLocation),
-
-      destination_location: mapLocation(shipment.destinationLocation),
-
-      item_count: shipment.items.length,
-
-      items: shipment.items.map((item) => ({
-        id: item.id,
-        name: item.item_name,
-        quantity: item.quantity,
-        image_url: item.img_item_url,
-      })),
-
-      notes: shipment.notes,
-      added_at: row.added_at,
-      removed_at: row.removed_at,
-    });
+    shipmentsByBoxId[row.box_id].push(mapBoxShipment(row));
   }
 
   const activeTripsByDriverId = {};
@@ -99,7 +68,8 @@ export const getDriverMonitoringService = async (userId) => {
   let arrivedTripCount = 0;
 
   for (const trip of activeTripRows) {
-    const tripState = getTripState(trip);
+    const mappedTrip = mapMonitoringTrip(trip, shipmentsByBoxId);
+    const tripState = mappedTrip.trip_state;
 
     if (tripState === 'assigned') {
       assignedTripCount++;
@@ -112,34 +82,6 @@ export const getDriverMonitoringService = async (userId) => {
     if (tripState === 'arrived') {
       arrivedTripCount++;
     }
-
-    const mappedTrip = {
-      id: trip.id,
-      code: trip.code,
-      status: trip.status,
-      trip_state: tripState,
-
-      box: trip.box
-        ? {
-            id: trip.box.id,
-            code: trip.box.code,
-            name: trip.box.name,
-            status: trip.box.status,
-            box_date: trip.box.box_date,
-            shipment_count: shipmentsByBoxId[trip.box.id]?.length ?? 0,
-            shipments: shipmentsByBoxId[trip.box.id] ?? [],
-          }
-        : null,
-
-      from_location: mapLocation(trip.fromLocation),
-
-      to_location: mapLocation(trip.toLocation),
-
-      departed_at: trip.departed_at,
-      arrived_at: trip.arrived_at,
-      completed_at: trip.completed_at,
-      created_at: trip.created_at,
-    };
 
     if (!activeTripsByDriverId[trip.driver_id]) {
       activeTripsByDriverId[trip.driver_id] = [];
@@ -180,38 +122,7 @@ export const getDriverMonitoringService = async (userId) => {
   const pickupCancellationRequests = [];
 
   for (const request of cancellationRequestRows) {
-    const destinationLocation =
-      request.driverTrip?.toLocation ?? request.box?.destinationLocation ?? null;
-
-    pickupCancellationRequests.push({
-      id: request.id,
-      status: request.status,
-      reason: request.reason,
-      requested_at: request.requested_at,
-
-      driver: request.driver
-        ? {
-            id: request.driver.id,
-            name: request.driver.name,
-          }
-        : null,
-
-      trip: {
-        id: request.driverTrip?.id ?? null,
-        code: request.driverTrip?.code ?? request.trip_code,
-        status: request.driverTrip?.status ?? null,
-      },
-
-      box: request.box
-        ? {
-            id: request.box.id,
-            code: request.box.code,
-            name: request.box.name,
-          }
-        : null,
-
-      destination_location: mapLocation(destinationLocation),
-    });
+    pickupCancellationRequests.push(mapPickupCancellationRequest(request));
   }
 
   return {
