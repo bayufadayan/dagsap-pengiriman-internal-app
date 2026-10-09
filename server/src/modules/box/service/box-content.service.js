@@ -908,13 +908,13 @@ export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
       transaction
     );
 
-    const courierHasDriverRole =
-      courier?.role === ROLE.DRIVER ||
-      courier?.userRoles?.some((item) => item.role === ROLE.DRIVER);
+    const courierHasRole =
+      courier?.role === ROLE.COURIER ||
+      courier?.userRoles?.some((item) => item.role === ROLE.COURIER);
 
-    if (!courier || !courierHasDriverRole) {
+    if (!courier || !courierHasRole) {
       throw new AppError(
-        'Kurir tidak ditemukan, tidak aktif, atau tidak memiliki role driver',
+        'Kurir tidak ditemukan, tidak aktif, atau tidak memiliki role kurir',
         404
       );
     }

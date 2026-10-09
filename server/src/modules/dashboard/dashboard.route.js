@@ -4,6 +4,7 @@ import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 
 import {
+  getCourierDashboardController,
   getDriverDashboardController,
   getUserDashboardController,
 } from './dashboard.controller.js';
@@ -17,5 +18,6 @@ router.get(
   authorize([ROLE.SUPER_ADMIN, ROLE.DRIVER]),
   getDriverDashboardController
 );
+router.get('/courier', authorize([ROLE.COURIER]), getCourierDashboardController);
 
 export default router;

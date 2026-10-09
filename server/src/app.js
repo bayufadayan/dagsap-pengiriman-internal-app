@@ -11,6 +11,7 @@ import sequelize from '#config/db.config';
 import logger from '#config/logger.config';
 import authRoutes from '#modules/auth/auth.route';
 import boxRoutes from '#modules/box/box.route';
+import courierRoutes from '#modules/courier/courier.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
 import driverRoutes from '#modules/driver/driver.route';
 import driverTripRoutes from '#modules/driver-trip/driver-trip.route';
@@ -87,6 +88,7 @@ app.use('/api/shipments', shipmentRoutes);
 app.use('/api/boxes', boxRoutes);
 app.use('/api/driver-trips', driverTripRoutes);
 app.use('/api/drivers', driverRoutes);
+app.use('/api/courier', courierRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

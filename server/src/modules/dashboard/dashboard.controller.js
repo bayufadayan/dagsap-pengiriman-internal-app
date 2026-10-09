@@ -1,6 +1,10 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
-import { getDriverDashboardService, getUserDashboardService } from './dashboard.service.js';
+import {
+  getCourierDashboardService,
+  getDriverDashboardService,
+  getUserDashboardService,
+} from './dashboard.service.js';
 
 export const getUserDashboardController = asyncHandler(async (req, res) => {
   const data = await getUserDashboardService(req.user.id);
@@ -18,6 +22,16 @@ export const getDriverDashboardController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Dashboard driver berhasil diambil',
+    data,
+  });
+});
+
+export const getCourierDashboardController = asyncHandler(async (req, res) => {
+  const data = await getCourierDashboardService(req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Dashboard courier berhasil diambil',
     data,
   });
 });

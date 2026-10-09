@@ -469,6 +469,43 @@ export const forceConfirmShipmentById = (
   );
 };
 
+export const findCourierManualTakeOptions = (locationId) => {
+  return Shipment.findAll({
+    where: {
+      status: SHIPMENT_STATUS.AT_DESTINATION,
+      current_location_id: locationId,
+      destination_location_id: locationId,
+      current_box_id: null,
+      current_driver_trip_id: null,
+      confirmed_at: null,
+      completed_at: null,
+    },
+    attributes: [
+      'id',
+      'code',
+      'shipment_category',
+      'sender_id',
+      'sender_name',
+      'recipient_id',
+      'recipient_name',
+      'recipient_alias',
+      'current_location_id',
+      'destination_location_id',
+      'status',
+      'created_at',
+    ],
+    include: [
+      {
+        association: 'items',
+        attributes: ['id', 'position', 'item_name', 'quantity'],
+        separate: true,
+        order: [['position', 'ASC']],
+      },
+    ],
+    order: [['created_at', 'ASC']],
+  });
+};
+
 export const findBoxQueueByLocationId = (locationId) => {
   return Shipment.findAll({
     where: {
