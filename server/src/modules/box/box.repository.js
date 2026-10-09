@@ -38,6 +38,37 @@ export const createPicLessBox = ({ code, name, locationId, boxDate, transaction 
   );
 };
 
+export const findManualPickupBoxesByLocationId = ({ locationId, boxDate, status }) => {
+  return Box.findAll({
+    where: {
+      location_id: locationId,
+      box_date: boxDate,
+      status,
+      picked_up_at: null,
+      '$driverTrip.id$': {
+        [Op.is]: null,
+      },
+    },
+    attributes: ['id', 'code', 'name', 'status', 'destination_location_id'],
+    include: [
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+        required: false,
+      },
+      {
+        association: 'driverTrip',
+        attributes: [],
+        required: false,
+      },
+    ],
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};
+
 export const findBoxByIdForUpdate = (id, transaction) => {
   return Box.findByPk(id, {
     transaction,

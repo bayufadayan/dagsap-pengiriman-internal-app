@@ -212,7 +212,7 @@ export const findDriverTripByBoxIdForUpdate = (boxId, transaction) => {
 };
 
 export const findActiveTripByCrewMemberId = (userId, transaction) => {
-  return DriverTrip.findOne({
+  const options = {
     where: {
       [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
 
@@ -224,8 +224,13 @@ export const findActiveTripByCrewMemberId = (userId, transaction) => {
     attributes: ['id', 'code', 'status'],
 
     transaction,
-    lock: transaction.LOCK.UPDATE,
-  });
+  };
+
+  if (transaction) {
+    options.lock = transaction.LOCK.UPDATE;
+  }
+
+  return DriverTrip.findOne(options);
 };
 
 export const createAssignedDriverTrip = (data, transaction) => {

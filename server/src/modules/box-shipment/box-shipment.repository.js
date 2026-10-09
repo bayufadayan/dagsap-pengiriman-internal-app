@@ -256,6 +256,34 @@ export const findActiveShipmentsByBoxIds = (boxIds) => {
   });
 };
 
+export const findManualPickupShipmentStatesByBoxIds = (boxIds) => {
+  if (boxIds.length === 0) {
+    return [];
+  }
+
+  return BoxShipment.findAll({
+    where: {
+      box_id: {
+        [Op.in]: boxIds,
+      },
+      removed_at: null,
+    },
+    attributes: ['box_id', 'shipment_id'],
+    include: [
+      {
+        association: 'shipment',
+        attributes: ['id', 'code', 'status', 'current_box_id'],
+        required: true,
+      },
+    ],
+    order: [
+      ['box_id', 'ASC'],
+      ['added_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};
+
 export const findActiveBoxShipmentsByBoxIdForUpdate = (boxId, transaction) => {
   return BoxShipment.findAll({
     where: {

@@ -480,7 +480,7 @@ export const findReadyForPickupShipmentsByBoxIdForUpdate = (boxId, transaction) 
       current_box_id: boxId,
       status: SHIPMENT_STATUS.READY_FOR_PICKUP,
     },
-    attributes: ['id'],
+    attributes: ['id', 'code'],
     transaction,
     lock: transaction.LOCK.UPDATE,
   });

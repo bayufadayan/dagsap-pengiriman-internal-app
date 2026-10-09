@@ -181,3 +181,19 @@ export const findAllByIds = (ids) => {
     },
   });
 };
+
+export const findActiveExceptId = (id) => {
+  return Location.findAll({
+    where: {
+      id: {
+        [Op.ne]: id,
+      },
+      is_active: true,
+    },
+    attributes: ['id', 'code', 'name'],
+    order: [
+      ['name', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

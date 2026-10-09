@@ -9,6 +9,13 @@ export const departDriverTripParamsSchema = z.object({
   id: compactIdSchema,
 });
 
+export const createManualPickupBodySchema = z
+  .object({
+    box_id: compactIdSchema,
+    to_location_id: compactIdSchema,
+  })
+  .strict();
+
 export const departDriverTripBodySchema = z
   .object({
     shipment_ids: z

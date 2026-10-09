@@ -1,6 +1,29 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import { arriveDriverTripService, departDriverTripService } from './driver-trip.service.js';
+import {
+  createManualPickupService,
+  getManualPickupOptionsService,
+} from './driver-trip-manual-pickup.service.js';
+
+export const getManualPickupOptionsController = asyncHandler(async (req, res) => {
+  const data = await getManualPickupOptionsService(req.user);
+
+  return res.status(200).json({
+    success: true,
+    data,
+  });
+});
+
+export const createManualPickupController = asyncHandler(async (req, res) => {
+  const data = await createManualPickupService(req.user, req.validatedBody);
+
+  return res.status(201).json({
+    success: true,
+    message: 'Pickup manual berhasil dibuat',
+    data,
+  });
+});
 
 export const departDriverTripController = asyncHandler(async (req, res) => {
   const data = await departDriverTripService(

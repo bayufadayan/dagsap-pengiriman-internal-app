@@ -7,15 +7,33 @@ import { validateBody, validateParams } from '#shared/middlewares/validation.mid
 
 import {
   arriveDriverTripController,
+  createManualPickupController,
   departDriverTripController,
+  getManualPickupOptionsController,
 } from './driver-trip.controller.js';
 import {
   arriveDriverTripBodySchema,
+  createManualPickupBodySchema,
   departDriverTripBodySchema,
   departDriverTripParamsSchema,
 } from './driver-trip.validation.js';
 
 const router = express.Router();
+
+router.get(
+  '/manual-pickup/options',
+  authenticate,
+  authorize([ROLE.DRIVER]),
+  getManualPickupOptionsController
+);
+
+router.post(
+  '/manual-pickup',
+  authenticate,
+  authorize([ROLE.DRIVER]),
+  validateBody(createManualPickupBodySchema),
+  createManualPickupController
+);
 
 router.post(
   '/:id/depart',
