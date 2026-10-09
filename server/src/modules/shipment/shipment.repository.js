@@ -533,6 +533,87 @@ export const findShipmentsByIdsForUpdate = (shipmentIds, transaction) => {
   });
 };
 
+export const markShipmentsOnTheWay = (
+  shipmentIds,
+  boxId,
+  driverTripId,
+  locationId,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.ON_THE_WAY,
+      current_box_id: boxId,
+      current_driver_trip_id: driverTripId,
+      current_location_id: locationId,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: boxId,
+        current_driver_trip_id: null,
+        current_location_id: locationId,
+        status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+      },
+      transaction,
+    }
+  );
+};
+
+export const releaseShipmentsAtOrigin = (shipmentIds, boxId, locationId, transaction) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.PENDING,
+      current_box_id: null,
+      current_driver_trip_id: null,
+      current_location_id: locationId,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: boxId,
+        current_driver_trip_id: null,
+        current_location_id: locationId,
+        status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+      },
+      transaction,
+    }
+  );
+};
+
+export const moveShipmentsToReplacementBox = (
+  shipmentIds,
+  sourceBoxId,
+  replacementBoxId,
+  locationId,
+  transaction
+) => {
+  return Shipment.update(
+    {
+      status: SHIPMENT_STATUS.BOXED,
+      current_box_id: replacementBoxId,
+      current_driver_trip_id: null,
+      current_location_id: locationId,
+    },
+    {
+      where: {
+        id: {
+          [Op.in]: shipmentIds,
+        },
+        current_box_id: sourceBoxId,
+        current_driver_trip_id: null,
+        current_location_id: locationId,
+        status: SHIPMENT_STATUS.READY_FOR_PICKUP,
+      },
+      transaction,
+    }
+  );
+};
+
 export const assignShipmentsToBox = (shipmentIds, boxId, transaction) => {
   return Shipment.update(
     {

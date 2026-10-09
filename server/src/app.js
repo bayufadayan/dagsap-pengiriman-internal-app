@@ -13,6 +13,7 @@ import authRoutes from '#modules/auth/auth.route';
 import boxRoutes from '#modules/box/box.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
 import driverRoutes from '#modules/driver/driver.route';
+import driverTripRoutes from '#modules/driver-trip/driver-trip.route';
 import locationRoutes from '#modules/location/location.route';
 import shipmentRoutes from '#modules/shipment/shipment.route';
 import uploadRoutes from '#modules/upload/upload.route';
@@ -84,6 +85,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/shipments', shipmentRoutes);
 app.use('/api/boxes', boxRoutes);
+app.use('/api/driver-trips', driverTripRoutes);
 app.use('/api/drivers', driverRoutes);
 
 app.use(notFoundHandler);

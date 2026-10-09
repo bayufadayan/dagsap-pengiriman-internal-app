@@ -11,6 +11,23 @@ export const findDriverTripByIdForUpdate = (id, transaction) => {
   });
 };
 
+export const markDriverTripDepartedById = (id, departedAt, transaction) => {
+  return DriverTrip.update(
+    {
+      status: TRIP_STATUS.DEPARTED,
+      departed_at: departedAt,
+    },
+    {
+      where: {
+        id,
+        status: TRIP_STATUS.ASSIGNED,
+        departed_at: null,
+      },
+      transaction,
+    }
+  );
+};
+
 export const completeDriverTripById = (id, completedAt, transaction) => {
   return DriverTrip.update(
     {

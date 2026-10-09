@@ -287,3 +287,20 @@ export const markBoxLockedFromAssignedById = (id, transaction) => {
     }
   );
 };
+
+export const markBoxPickedUpById = (id, pickedUpAt, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.PICKED_UP,
+      picked_up_at: pickedUpAt,
+    },
+    {
+      where: {
+        id,
+        status: BOXES_STATUS.ASSIGNED,
+        picked_up_at: null,
+      },
+      transaction,
+    }
+  );
+};

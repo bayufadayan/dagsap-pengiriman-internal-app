@@ -12,7 +12,7 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'driver_id',
         as: 'driver',
       });
-      
+
       DriverTrip.belongsTo(models.User, {
         foreignKey: 'kenek_id',
         as: 'kenek',
@@ -86,7 +86,7 @@ export default (sequelize, DataTypes) => {
       status: {
         type: DataTypes.ENUM(...Object.values(TRIP_STATUS)),
         allowNull: false,
-        defaultValue: TRIP_STATUS.PREPARING,
+        defaultValue: TRIP_STATUS.ASSIGNED,
       },
       departed_at: {
         type: DataTypes.DATE,
