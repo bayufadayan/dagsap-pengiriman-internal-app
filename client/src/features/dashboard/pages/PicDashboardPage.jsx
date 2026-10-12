@@ -16,7 +16,6 @@ import {
   createPicBox,
   deletePicBox,
   emptyPicBox,
-  fetchPicDashboardData,
   getPicBoxShipments,
   getPicDriverMonitoring,
   getPicManageData,
@@ -42,6 +41,7 @@ import PicLocationTab from "../components/pic/PicLocationTab";
 import PicPlottingTab from "../components/pic/PicPlottingTab";
 import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
+import { fetchPicDashboardData } from "../service/picDashboardService";
 
 const PIC_DASHBOARD_TABS = new Set(["location", "incoming", "plotting"]);
 

@@ -119,13 +119,3 @@ export async function addPicBoxShipments(boxId, shipmentIds) {
 
   return response.data.data;
 }
-
-export async function fetchPicDashboardData(options = {}) {
-  const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
-    getPicManageData(options),
-    getPicDriverMonitoring(options),
-    getPicShipmentQueue(options),
-  ]);
-
-  return { manage, driverMonitoring, shipmentQueue };
-}
