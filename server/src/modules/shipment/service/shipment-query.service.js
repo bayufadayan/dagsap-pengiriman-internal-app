@@ -211,10 +211,10 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     return {
       id: item.id,
       position: item.position,
-      item_name: item.item_name,
+      name: item.item_name,
       quantity: item.quantity,
       description: item.description,
-      img_item_url: item.img_item_url,
+      image_url: item.img_item_url,
     };
   });
 
