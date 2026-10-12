@@ -86,7 +86,6 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
       id: updatedBox.id,
       code: updatedBox.code,
       name: updatedBox.name,
-
       destination_location: updatedBox.destinationLocation
         ? {
             id: updatedBox.destinationLocation.id,
@@ -94,7 +93,6 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
             name: updatedBox.destinationLocation.name,
           }
         : null,
-
       updated_at: updatedBox.updated_at,
     };
   });
@@ -428,38 +426,32 @@ export const assignDriverToBoxService = async (authUser, boxId, payload) => {
         id: driverTrip.id,
         code: driverTrip.code,
         status: TRIP_STATUS.ASSIGNED,
-
         driver: {
           id: driver.id,
           name: driver.name,
         },
-
         kenek: kenek
           ? {
               id: kenek.id,
               name: kenek.name,
             }
           : null,
-
         from_location: {
           id: originLocation.id,
           code: originLocation.code,
           name: originLocation.name,
         },
-
         to_location: {
           id: destinationLocation.id,
           code: destinationLocation.code,
           name: destinationLocation.name,
         },
       },
-
       box: {
         id: box.id,
         code: box.code,
         status: BOXES_STATUS.ASSIGNED,
       },
-
       shipment_count: shipments.length,
     };
   });
@@ -468,12 +460,10 @@ export const assignDriverToBoxService = async (authUser, boxId, payload) => {
 export const cancelDriverAssignmentService = async (authUser, boxId) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
-
     if (!box) {
       throw new AppError('Box tidak ditemukan', 404);
     }
     const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
-
     if (!isSuperAdmin) {
       const user = await userRepository.findById(authUser.id);
 
@@ -549,12 +539,10 @@ export const cancelDriverAssignmentService = async (authUser, boxId) => {
         code: box.code,
         status: BOXES_STATUS.LOCKED,
       },
-
       cancelled_trip: {
         id: driverTrip.id,
         code: driverTrip.code,
       },
-
       shipment_count: shipments.length,
     };
   });

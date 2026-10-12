@@ -1,15 +1,3 @@
-// base service (CRUD):
-// - create new location ✅
-// - get location ✅
-// - get by id ✅
-// - update by id ✅
-// - delete by id ✅
-
-// another service:
-// - get currentPIC location
-// - get Location Flow Type By Id
-// - get Shipment Unboxed By LocationId ==> Pindah ke Shipment
-
 import express from 'express';
 
 import { ROLE } from '#shared/constants/enum.constants';

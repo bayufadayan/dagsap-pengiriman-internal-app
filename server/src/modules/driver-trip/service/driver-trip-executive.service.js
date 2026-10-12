@@ -30,7 +30,7 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
-import { validateProofFiles } from './driver-trip.helper.js';
+import { validateProofFiles } from '../driver-trip.helper.js';
 
 export const executivePickupExistingService = async ({ authUser, payload, files }) => {
   validateProofFiles(files);

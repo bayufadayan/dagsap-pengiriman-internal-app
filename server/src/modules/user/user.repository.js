@@ -5,8 +5,6 @@ import { ROLE } from '#shared/constants/enum.constants';
 
 const { User } = db;
 
-// FOR AUTH
-
 export const findByIdentifier = async (identifier) => {
   const user = await User.findOne({
     where: {

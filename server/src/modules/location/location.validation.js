@@ -7,7 +7,6 @@ import {
 } from '#shared/constants/enum.constants';
 import { booleanQuerySchema } from '#shared/utils/validation-helper';
 
-// MAIN SCHEMA
 export const createLocationBodySchema = z.object({
   name: z
     .string({ required_error: 'Nama lokasi wajib diisi' })
@@ -85,17 +84,11 @@ export const updateLocationBodySchema = z
   .object({
     name: z.string().trim().min(1).max(150).optional(),
     code: z.string().trim().min(1).max(50).optional(),
-
     type: z.enum(Object.values(LOCATION_TYPE)).optional(),
-
     operation_mode: z.enum(Object.values(OPERATION_MODE)).optional(),
-
     pickup_method: z.enum(Object.values(PICKUP_METHOD)).optional(),
-
     address: z.string().trim().nullable().optional(),
-
     phone: z.string().trim().max(30).nullable().optional(),
-
     is_active: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {

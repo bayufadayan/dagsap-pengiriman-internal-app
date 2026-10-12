@@ -21,34 +21,29 @@ import {
 const router = express.Router();
 
 router.use(authenticate);
-
 router.get(
   '/manual-take/options',
   authorize([ROLE.COURIER]),
   getCourierManualTakeOptionsController
 );
-
 router.post(
   '/manual-take',
   authorize([ROLE.COURIER]),
   validateBody(manualTakeCourierShipmentsBodySchema),
   manualTakeCourierShipmentsController
 );
-
 router.post(
   '/shipments/:id/accept',
   authorize([ROLE.COURIER]),
   validateParams(courierShipmentParamsSchema),
   acceptCourierShipmentController
 );
-
 router.post(
   '/shipments/:id/start-delivery',
   authorize([ROLE.COURIER]),
   validateParams(courierShipmentParamsSchema),
   startCourierShipmentDeliveryController
 );
-
 router.post(
   '/shipments/:id/deliver',
   authorize([ROLE.COURIER]),

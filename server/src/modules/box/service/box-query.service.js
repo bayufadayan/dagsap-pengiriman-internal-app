@@ -142,13 +142,11 @@ export const getManageBoxesService = async (userId) => {
       address: location.address,
       phone: location.phone,
     },
-
     boxes: {
       active: activeBoxes,
       picked_up: pickedUpBoxes,
       completed: completedBoxes,
     },
-
     incoming: {
       active: activeIncoming,
       completed: completedIncoming,

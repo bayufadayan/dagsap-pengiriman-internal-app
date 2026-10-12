@@ -2,7 +2,6 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://172.16.30.73:5173',
   'http://192.168.1.5:5173',
-  'https://vicontiel-uncomprehensive-zora.ngrok-free.dev',
   'https://spid-dagsap.vercel.app',
   'https://spid-staging.vercel.app',
   'https://spid-dagsap.com',

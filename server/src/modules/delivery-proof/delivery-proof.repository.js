@@ -1,5 +1,6 @@
-import db from '#database/models/index';
 import { Op } from 'sequelize';
+
+import db from '#database/models/index';
 
 const { DeliveryProof } = db;
 
@@ -50,9 +51,7 @@ export const findByShipmentIds = (shipmentIds) => {
         [Op.in]: shipmentIds,
       },
     },
-
     attributes: ['id', 'shipment_id', 'file_url', 'created_at'],
-
     order: [
       ['created_at', 'DESC'],
       ['id', 'DESC'],

@@ -94,9 +94,7 @@ export const getDriverDashboardService = async (userId) => {
   const [activeCountRows, completedCountRows, completedBoxShipmentRows] = await Promise.all(
     [
       boxShipmentRepository.countShipmentsByBoxIds(activeBoxIds, true),
-
       boxShipmentRepository.countShipmentsByBoxIds(completedBoxIds, false),
-
       boxShipmentRepository.findByBoxIds(completedBoxIds),
     ]
   );
@@ -167,16 +165,13 @@ export const getDriverDashboardService = async (userId) => {
         arrived_at: trip.arrived_at,
         completed_at: trip.completed_at,
       },
-
       box,
-
       driver: trip.driver
         ? {
             id: trip.driver.id,
             name: trip.driver.name,
           }
         : null,
-
       kenek: trip.kenek
         ? {
             id: trip.kenek.id,

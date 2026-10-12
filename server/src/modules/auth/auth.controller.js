@@ -88,7 +88,7 @@ export const registerController = asyncHandler(async (req, res) => {
 
   return res.status(201).json({
     success: true,
-    message: 'User baru berhasil dibuat',
+    message: 'Pengguna baru berhasil dibuat',
     data: newUser,
   });
 });

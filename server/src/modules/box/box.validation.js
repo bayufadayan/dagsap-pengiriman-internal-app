@@ -2,6 +2,12 @@ import z from 'zod';
 
 import { booleanQuerySchema } from '#shared/utils/validation-helper';
 
+// --------- QUERY SCHEMA ---------
+export const getBoxShipmentsQuerySchema = z.object({
+  active_only: booleanQuerySchema.optional().default(true),
+});
+
+// --------- PARAMS SCHEMA ---------
 export const getBoxShipmentsParamsSchema = z.object({
   id: z
     .string()
@@ -9,10 +15,18 @@ export const getBoxShipmentsParamsSchema = z.object({
     .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID box tidak valid'),
 });
 
-export const getBoxShipmentsQuerySchema = z.object({
-  active_only: booleanQuerySchema.optional().default(true),
+export const updateBoxDetailsParamsSchema = z.object({
+  id: z.string().trim().length(21, 'ID box tidak valid'),
 });
 
+export const boxIdParamsSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID box tidak valid'),
+});
+
+// --------- BODY SCHEMA ---------
 export const createBoxBodySchema = z
   .object({
     name: z.string().trim().min(1).max(120).nullable().optional(),
@@ -25,14 +39,9 @@ export const createBoxBodySchema = z
   })
   .strict();
 
-export const updateBoxDetailsParamsSchema = z.object({
-  id: z.string().trim().length(21, 'ID box tidak valid'),
-});
-
 export const updateBoxDetailsBodySchema = z
   .object({
     name: z.string().trim().min(1).max(120).nullable().optional(),
-
     destination_location_id: z
       .string()
       .trim()
@@ -41,16 +50,17 @@ export const updateBoxDetailsBodySchema = z
       .optional(),
   })
   .strict()
-  .refine((data) => data.name !== undefined || data.destination_location_id !== undefined, {
-    message: 'Minimal satu data box harus diubah',
-  });
+  .refine(
+    (data) => {
+      const hasName = data.name !== undefined;
+      const hasDestination = data.destination_location_id !== undefined;
 
-export const boxIdParamsSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID box tidak valid'),
-});
+      return hasName || hasDestination;
+    },
+    {
+      message: 'Minimal satu data box harus diubah',
+    }
+  );
 
 export const addShipmentsToBoxBodySchema = z
   .object({
@@ -63,7 +73,17 @@ export const addShipmentsToBoxBodySchema = z
       )
       .min(1, 'Minimal satu shipment harus dipilih')
       .max(100, 'Maksimal 100 shipment dalam satu proses')
-      .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
+      .refine(
+        (ids) => {
+          const uniqueIds = new Set(ids);
+          const hasNoDuplicates = uniqueIds.size === ids.length;
+
+          return hasNoDuplicates;
+        },
+        {
+          message: 'Shipment tidak boleh duplikat',
+        }
+      ),
   })
   .strict();
 
@@ -78,7 +98,17 @@ export const removeShipmentsFromBoxBodySchema = z
       )
       .min(1, 'Minimal satu shipment harus dipilih')
       .max(100, 'Maksimal 100 shipment dalam satu proses')
-      .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
+      .refine(
+        (ids) => {
+          const uniqueIds = new Set(ids);
+          const hasNoDuplicates = uniqueIds.size === ids.length;
+
+          return hasNoDuplicates;
+        },
+        {
+          message: 'Shipment tidak boleh duplikat',
+        }
+      ),
   })
   .strict();
 
@@ -88,14 +118,12 @@ export const assignDriverToBoxBodySchema = z
       .string()
       .trim()
       .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID driver tidak valid'),
-
     kenek_id: z
       .string()
       .trim()
       .regex(/^\d{4}-[0-9a-f]{16}$/, 'ID kenek tidak valid')
       .nullable()
       .optional(),
-
     to_location_id: z
       .string()
       .trim()
@@ -118,7 +146,17 @@ export const unloadBoxShipmentsBodySchema = z
       )
       .min(1, 'Minimal satu shipment harus dipilih')
       .max(100, 'Maksimal 100 shipment dalam satu proses')
-      .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
+      .refine(
+        (ids) => {
+          const uniqueIds = new Set(ids);
+          const hasNoDuplicates = uniqueIds.size === ids.length;
+
+          return hasNoDuplicates;
+        },
+        {
+          message: 'Shipment tidak boleh duplikat',
+        }
+      ),
   })
   .strict();
 
@@ -133,7 +171,17 @@ export const forwardBoxShipmentsBodySchema = z
       )
       .min(1, 'Minimal satu shipment harus dipilih')
       .max(100, 'Maksimal 100 shipment dalam satu proses')
-      .refine((ids) => new Set(ids).size === ids.length, 'Shipment tidak boleh duplikat'),
+      .refine(
+        (ids) => {
+          const uniqueIds = new Set(ids);
+          const hasNoDuplicates = uniqueIds.size === ids.length;
+
+          return hasNoDuplicates;
+        },
+        {
+          message: 'Shipment tidak boleh duplikat',
+        }
+      ),
 
     target_box_id: z
       .string()

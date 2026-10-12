@@ -1,7 +1,3 @@
-// ==========================================
-// Base Service (CRUD)
-// ==========================================
-
 import * as locationRepository from '#modules/location/location.repository';
 import { AppError } from '#shared/errors/app.error';
 
