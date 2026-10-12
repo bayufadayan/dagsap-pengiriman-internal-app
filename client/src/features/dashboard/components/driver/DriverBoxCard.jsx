@@ -5,7 +5,7 @@ import { AtSign, Box, Camera, ListChecks, MapPin, PackageX, Truck } from "lucide
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
-export default function DriverBoxCard({ box, onViewShipments, onViewProof }) {
+export default function DriverBoxCard({ box, onViewShipments, onViewProof, onPickup }) {
   const status = BOX_STATUS_CONFIG[box.status] ?? {
     label: box.status || "Status tidak diketahui",
     icon: Box,
@@ -55,8 +55,7 @@ export default function DriverBoxCard({ box, onViewShipments, onViewProof }) {
             <button
               type="button"
               className="driver-box-card__primary-action"
-              disabled
-              title="Aksi tersedia setelah integrasi endpoint berikutnya"
+              onClick={() => onPickup(box)}
             >
               <Truck size={14} aria-hidden="true" />
               Pickup Sekarang

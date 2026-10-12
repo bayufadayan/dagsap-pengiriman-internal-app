@@ -1,0 +1,133 @@
+.driver-pickup-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+}
+
+.driver-pickup-scan__info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: #175ca9;
+}
+
+.driver-pickup-scan__info > svg {
+  flex: none;
+}
+
+.driver-pickup-scan__info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.driver-pickup-scan__info strong {
+  font-size: 0.86rem;
+}
+
+.driver-pickup-scan__info span {
+  color: #52657b;
+  font-size: 0.78rem;
+}
+
+.driver-pickup-scan__camera {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 17rem;
+  max-height: 22rem;
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background: #142c43;
+}
+
+.driver-pickup-scan__camera video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 17rem;
+  max-height: 22rem;
+  object-fit: cover;
+}
+
+.driver-pickup-scan__target {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(54%, 13rem);
+  aspect-ratio: 1;
+  border: 3px solid rgba(255,255,255,0.85);
+  border-radius: 0.6rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 15%);
+}
+
+.driver-pickup-scan__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1.2rem;
+  color: #fff;
+  background: #142c43;
+  text-align: center;
+  font-size: 0.81rem;
+}
+
+.driver-pickup-scan__overlay .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.driver-pickup-scan__result {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.driver-pickup-scan__result--success {
+  color: #146443;
+  background: #eaf7ee;
+}
+
+.driver-pickup-scan__result--error {
+  color: #933039;
+  background: #fff0f0;
+}
+
+.driver-pickup-scan__result--info {
+  color: #175ca9;
+  background: #edf5fc;
+}
+
+.driver-pickup-scan__counter {
+  margin: 0;
+  color: #175ca9;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.driver-pickup-scan > small {
+  color: #52657b;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 35rem) {
+  .driver-pickup-scan__camera, .driver-pickup-scan__camera video {
+    min-height: 14rem;
+  }
+
+}

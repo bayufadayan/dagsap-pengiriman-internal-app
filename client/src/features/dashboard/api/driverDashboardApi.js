@@ -19,3 +19,23 @@ export async function getDriverBoxShipments(boxId, activeOnly = true, options = 
 
   return response.data.data;
 }
+
+export async function getManualPickupOptions(options = {}) {
+  const response = await api.get("/driver-trips/manual-pickup/options", options);
+
+  return response.data.data;
+}
+
+export async function createManualPickup(payload) {
+  const response = await api.post("/driver-trips/manual-pickup", payload);
+
+  return response.data.data;
+}
+
+export async function departDriverTrip(tripId, shipmentIds) {
+  const response = await api.post(`/driver-trips/${encodeURIComponent(tripId)}/depart`, {
+    shipment_ids: shipmentIds,
+  });
+
+  return response.data.data;
+}

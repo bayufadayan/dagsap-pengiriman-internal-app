@@ -204,3 +204,14 @@ export const findActiveExceptId = (id) => {
     ],
   });
 };
+
+export const findActiveForManualPickup = () => {
+  return Location.findAll({
+    where: { is_active: true },
+    attributes: ['id', 'code', 'name', 'operation_mode', 'pickup_method'],
+    order: [
+      ['name', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};

@@ -5,6 +5,7 @@ export default function DriverDashboardToolbar({
   dateFilter,
   onQueryChange,
   onDateFilterChange,
+  onManualPickup,
 }) {
   return (
     <section className="driver-dashboard__toolbar" aria-label="Filter dan aksi box">
@@ -36,8 +37,7 @@ export default function DriverDashboardToolbar({
       <button
         type="button"
         className="driver-dashboard__manual-pickup"
-        disabled
-        title="Aksi tersedia setelah integrasi endpoint berikutnya"
+        onClick={onManualPickup}
       >
         <PackageSearch size={18} aria-hidden="true" />
         Pickup Manual

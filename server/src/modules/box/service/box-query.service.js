@@ -3,7 +3,7 @@ import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repos
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { BOXES_STATUS } from '#shared/constants/enum.constants';
+import { BOXES_STATUS, OPERATION_MODE, ROLE } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 import { mapBox, mapIncoming } from '../box.helper.js';
@@ -160,10 +160,6 @@ export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) =
     throw new AppError('User tidak ditemukan', 404);
   }
 
-  if (!user.default_location_id) {
-    throw new AppError('Lokasi akun PIC belum tersedia', 400);
-  }
-
   const box = await boxRepository.findBoxShipmentContextById(boxId);
   if (!box) {
     throw new AppError('Box tidak ditemukan', 404);
@@ -171,7 +167,28 @@ export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) =
 
   const isLocationBox = box.location_id === user.default_location_id;
   const isIncomingBox = box.driverTrip?.to_location_id === user.default_location_id;
-  if (!isLocationBox && !isIncomingBox) {
+  let canAccess = isLocationBox || isIncomingBox;
+
+  if (!canAccess) {
+    const account = await userRepository.findActiveUserWithRolesById(userId);
+    const isDriver =
+      account?.role === ROLE.DRIVER ||
+      account?.userRoles?.some((item) => item.role === ROLE.DRIVER);
+    const isMyTrip =
+      box.driverTrip?.driver_id === userId || box.driverTrip?.kenek_id === userId;
+    const isEligibleManualBox =
+      !box.driverTrip &&
+      !box.picked_up_at &&
+      box.location?.is_active &&
+      ((box.location.operation_mode === OPERATION_MODE.STANDARD &&
+        box.status === BOXES_STATUS.LOCKED) ||
+        (box.location.operation_mode === OPERATION_MODE.PIC_LESS &&
+          box.status === BOXES_STATUS.OPEN));
+
+    canAccess = isDriver && (isMyTrip || isEligibleManualBox);
+  }
+
+  if (!canAccess) {
     throw new AppError('Anda tidak memiliki akses ke box ini', 403);
   }
 

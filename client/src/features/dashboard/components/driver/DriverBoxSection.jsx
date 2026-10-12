@@ -10,6 +10,7 @@ export default function DriverBoxSection({
   hasFilters = false,
   onViewShipments,
   onViewProof,
+  onPickup,
 }) {
   return (
     <section className="driver-box-section" aria-labelledby={id}>
@@ -34,6 +35,7 @@ export default function DriverBoxSection({
               box={box}
               onViewShipments={onViewShipments}
               onViewProof={onViewProof}
+              onPickup={onPickup}
             />
           ))}
         </div>

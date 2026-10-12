@@ -9,7 +9,6 @@ import * as userRepository from '#modules/user/user.repository';
 import {
   BOXES_STATUS,
   OPERATION_MODE,
-  PICKUP_METHOD,
   ROLE,
   SHIPMENT_STATUS,
   TRIP_STATUS,
@@ -24,51 +23,21 @@ export const getManualPickupOptionsService = async (authUser) => {
     throw new AppError('Akun driver tidak ditemukan atau tidak aktif', 404);
   }
 
-  if (!driver.default_location_id) {
-    throw new AppError('Driver belum memiliki lokasi', 409);
-  }
-
-  const originLocation = await locationRepository.findById(driver.default_location_id, {
-    attributes: ['id', 'code', 'name', 'operation_mode', 'pickup_method', 'is_active'],
+  const locationRows = await locationRepository.findActiveForManualPickup();
+  const standardLocationIds = locationRows
+    .filter((location) => location.operation_mode === OPERATION_MODE.STANDARD)
+    .map((location) => location.id);
+  const picLessLocationIds = locationRows
+    .filter((location) => location.operation_mode === OPERATION_MODE.PIC_LESS)
+    .map((location) => location.id);
+  const boxRows = await boxRepository.findManualPickupBoxesByLocations({
+    standardLocationIds,
+    picLessLocationIds,
   });
-
-  if (!originLocation || !originLocation.is_active) {
-    throw new AppError('Lokasi driver tidak ditemukan atau tidak aktif', 409);
-  }
-
-  if (originLocation.pickup_method !== PICKUP_METHOD.DRIVER_SELF_SERVICE) {
-    throw new AppError(
-      'Lokasi ini tidak menggunakan metode pickup mandiri oleh driver',
-      409
-    );
-  }
-
-  const activeTrip = await driverTripRepository.findActiveTripByCrewMemberId(driver.id);
-
-  if (activeTrip) {
-    throw new AppError('Driver sedang bertugas pada perjalanan lain', 409);
-  }
-
-  const expectedBoxStatus =
-    originLocation.operation_mode === OPERATION_MODE.STANDARD
-      ? BOXES_STATUS.LOCKED
-      : BOXES_STATUS.OPEN;
-  const expectedShipmentStatus =
-    originLocation.operation_mode === OPERATION_MODE.STANDARD
-      ? SHIPMENT_STATUS.READY_FOR_PICKUP
-      : SHIPMENT_STATUS.BOXED;
-  const operationalDate = getOperationalDate();
-  const [boxRows, destinationRows] = await Promise.all([
-    boxRepository.findManualPickupBoxesByLocationId({
-      locationId: originLocation.id,
-      boxDate: operationalDate,
-      status: expectedBoxStatus,
-    }),
-    locationRepository.findActiveExceptId(originLocation.id),
-  ]);
   const shipmentRows = await boxShipmentRepository.findManualPickupShipmentStatesByBoxIds(
     boxRows.map((box) => box.id)
   );
+  const locationById = new Map(locationRows.map((location) => [location.id, location]));
   const shipmentRowsByBoxId = new Map();
 
   for (const row of shipmentRows) {
@@ -84,6 +53,11 @@ export const getManualPickupOptionsService = async (authUser) => {
   const boxes = [];
 
   for (const box of boxRows) {
+    const location = locationById.get(box.location_id);
+    const expectedShipmentStatus =
+      location.operation_mode === OPERATION_MODE.STANDARD
+        ? SHIPMENT_STATUS.READY_FOR_PICKUP
+        : SHIPMENT_STATUS.BOXED;
     const rows = shipmentRowsByBoxId.get(box.id) ?? [];
     const hasInvalidShipment = rows.some(
       (row) =>
@@ -101,6 +75,11 @@ export const getManualPickupOptionsService = async (authUser) => {
       name: box.name,
       status: box.status,
       shipment_count: rows.length,
+      location: {
+        id: location.id,
+        code: location.code,
+        name: location.name,
+      },
       destination_location: box.destinationLocation
         ? {
             id: box.destinationLocation.id,
@@ -111,16 +90,30 @@ export const getManualPickupOptionsService = async (authUser) => {
     });
   }
 
+  const locations = locationRows.map((location) => ({
+    id: location.id,
+    code: location.code,
+    name: location.name,
+    operation_mode: location.operation_mode,
+    pickup_method: location.pickup_method,
+  }));
+  const defaultLocation = locationRows.find(
+    (location) => location.id === driver.default_location_id
+  );
+
   return {
-    origin_location: {
-      id: originLocation.id,
-      code: originLocation.code,
-      name: originLocation.name,
-      operation_mode: originLocation.operation_mode,
-      pickup_method: originLocation.pickup_method,
-    },
+    origin_location: defaultLocation
+      ? {
+          id: defaultLocation.id,
+          code: defaultLocation.code,
+          name: defaultLocation.name,
+          operation_mode: defaultLocation.operation_mode,
+          pickup_method: defaultLocation.pickup_method,
+        }
+      : null,
+    locations,
     boxes,
-    destinations: destinationRows.map((location) => ({
+    destinations: locations.map((location) => ({
       id: location.id,
       code: location.code,
       name: location.name,
@@ -145,36 +138,6 @@ export const createManualPickupService = async (authUser, payload) => {
       );
     }
 
-    if (!driver.default_location_id) {
-      throw new AppError('Driver belum memiliki lokasi', 409);
-    }
-
-    const originLocation = await locationRepository.findById(driver.default_location_id, {
-      attributes: ['id', 'code', 'name', 'operation_mode', 'pickup_method', 'is_active'],
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-
-    if (!originLocation || !originLocation.is_active) {
-      throw new AppError('Lokasi driver tidak ditemukan atau tidak aktif', 409);
-    }
-
-    if (originLocation.pickup_method !== PICKUP_METHOD.DRIVER_SELF_SERVICE) {
-      throw new AppError(
-        'Lokasi ini tidak menggunakan metode pickup mandiri oleh driver',
-        409
-      );
-    }
-
-    const activeTrip = await driverTripRepository.findActiveTripByCrewMemberId(
-      driver.id,
-      transaction
-    );
-
-    if (activeTrip) {
-      throw new AppError('Driver sedang bertugas pada perjalanan lain', 409);
-    }
-
     const operationalDate = getOperationalDate();
     const box = await boxRepository.findBoxByIdForUpdate(payload.box_id, transaction);
 
@@ -182,12 +145,14 @@ export const createManualPickupService = async (authUser, payload) => {
       throw new AppError('Box tidak ditemukan', 404);
     }
 
-    if (box.location_id !== originLocation.id) {
-      throw new AppError('Box tidak berasal dari lokasi driver', 409);
-    }
+    const originLocation = await locationRepository.findById(box.location_id, {
+      attributes: ['id', 'code', 'name', 'operation_mode', 'pickup_method', 'is_active'],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
 
-    if (box.box_date !== operationalDate) {
-      throw new AppError('Box bukan untuk tanggal operasional hari ini', 409);
+    if (!originLocation || !originLocation.is_active) {
+      throw new AppError('Lokasi asal box tidak ditemukan atau tidak aktif', 409);
     }
 
     if (box.picked_up_at) {

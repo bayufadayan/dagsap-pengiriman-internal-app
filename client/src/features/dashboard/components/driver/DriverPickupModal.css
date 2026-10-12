@@ -1,0 +1,641 @@
+.driver-pickup-modal {
+  color: #17324f;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+}
+
+.driver-pickup-modal .modal-dialog {
+  max-width: 55rem;
+}
+
+.driver-pickup-modal .modal-content {
+  border: 1px solid #d5dfe9;
+  border-radius: 0.75rem;
+  box-shadow: 0 18px 48px rgb(23 50 79 / 12%);
+}
+
+.driver-pickup-modal .modal-header {
+  padding: 0.95rem 1.15rem;
+  border-bottom: 1px solid #dbe5ef;
+  background: #fff;
+}
+
+.driver-pickup-modal .modal-title {
+  color: #123967;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.driver-pickup-modal .modal-header p {
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.8125rem;
+}
+
+.driver-pickup-modal .modal-body {
+  padding: 1rem 1.15rem;
+  background: #fff;
+}
+
+.driver-pickup-modal .modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.15rem;
+  border-top: 1px solid #dbe5ef;
+  background: #fff;
+}
+
+.driver-pickup-modal .modal-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.driver-pickup-modal button {
+  font: inherit;
+}
+
+.driver-pickup-modal button:focus-visible, .driver-pickup-modal select:focus-visible, .driver-pickup-modal input:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.driver-pickup-modal__filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 0.85rem;
+  padding: 0.85rem;
+  border: 1px solid #dbe5ef;
+  border-radius: 0.55rem;
+  background: #f8fafc;
+}
+
+.driver-pickup-modal__filters .my-field__label {
+  margin-bottom: 0.35rem;
+  color: #17324f;
+  font-size: 0.775rem;
+  font-weight: 700;
+}
+
+.driver-pickup-modal__filters .my-search-select__control {
+  min-height: 2.65rem !important;
+  border-color: #b2c8df !important;
+  background: #fff !important;
+}
+
+.driver-pickup-modal__filters .my-search-select__value-container {
+  padding-block: 0.25rem !important;
+}
+
+.driver-pickup-modal__filters > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #52657b;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.driver-pickup-modal__box-section {
+  margin-top: 1rem;
+}
+
+.driver-pickup-modal__list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.driver-pickup-modal__list-heading h3 {
+  margin: 0;
+  color: #123967;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.driver-pickup-modal__list-heading span {
+  display: block;
+  margin-top: 0.15rem;
+  color: #52657b;
+  font-size: 0.775rem;
+}
+
+.driver-pickup-modal__tools {
+  display: flex;
+  gap: 0.55rem;
+  margin: 0.65rem 0 0.75rem;
+}
+
+.driver-pickup-modal__search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 2.55rem;
+  padding: 0 0.65rem;
+  border: 1px solid #b6ccdf;
+  border-radius: 0.45rem;
+  color: #52657b;
+}
+
+.driver-pickup-modal__search .form-control {
+  min-width: 0;
+  border: 0;
+  padding: 0.3rem 0;
+  background: transparent;
+  box-shadow: none;
+  color: #17324f;
+  font-size: 0.8125rem;
+}
+
+.driver-pickup-modal__tools .form-select {
+  width: auto;
+  min-width: 10rem;
+  color: #17324f;
+  font-size: 0.8rem;
+}
+
+.driver-pickup-modal__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.driver-pickup-modal__box {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.7rem;
+  border: 1px solid #cad9e7;
+  border-radius: 0.55rem;
+  background: #f9fcff;
+}
+
+.driver-pickup-modal__box-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 0.45rem;
+  color: #2162bb;
+  background: #e6f0fa;
+}
+
+.driver-pickup-modal__box-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.driver-pickup-modal__box-content strong {
+  color: #17324f;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.driver-pickup-modal__box-content > span {
+  color: #52657b;
+  font-size: 0.77rem;
+}
+
+.driver-pickup-modal__box-content small, .driver-pickup-modal__box-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #52657b;
+  font-size: 0.76rem;
+}
+
+.driver-pickup-modal__box-content .driver-pickup-modal__box-count {
+  color: #175ca9;
+  font-weight: 700;
+}
+
+.driver-pickup-modal__box .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: none;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.driver-pickup-modal__state {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 11rem;
+  padding: 1.4rem;
+  color: #52657b;
+  text-align: center;
+}
+
+.driver-pickup-modal__state > svg {
+  color: #1d5f98;
+}
+
+.driver-pickup-modal__state strong {
+  color: #17324f;
+  font-size: 0.92rem;
+}
+
+.driver-pickup-modal__state span {
+  font-size: 0.8125rem;
+}
+
+.driver-pickup-modal__state--hint {
+  min-height: 8.5rem;
+  border: 1px solid #e0e7ef;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.driver-pickup-modal__state--error > svg {
+  color: #a22b35;
+}
+
+.driver-pickup-modal__state .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.driver-pickup-modal__context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #dbe5ef;
+  border-radius: 0.45rem;
+  color: #17324f;
+  background: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.driver-pickup-modal__context span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.driver-pickup-modal__summary {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+
+.driver-pickup-modal__summary > div {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #cedce9;
+  border-radius: 0.45rem;
+  background: #fbfcfe;
+}
+
+.driver-pickup-modal__summary small {
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.driver-pickup-modal__summary strong {
+  color: #175ca9;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.driver-pickup-modal__mode-switch {
+  display: flex;
+  border-bottom: 1px solid #d6e3ef;
+}
+
+.driver-pickup-modal__mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-height: 2.6rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: #52657b;
+  background: #fff;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.driver-pickup-modal__mode-switch button.is-active {
+  border-color: #2162bb;
+  color: #175ca9;
+}
+
+.driver-pickup-modal__check-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.2rem 0 0.65rem;
+  color: #52657b;
+  font-size: 0.78rem;
+}
+
+.driver-pickup-modal__check-actions > div {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.driver-pickup-modal__check-actions button {
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  color: #175ca9;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.driver-pickup-modal__check-actions button:disabled {
+  color: #94a6b7;
+  cursor: not-allowed;
+}
+
+.driver-pickup-modal__shipment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.driver-pickup-shipment {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  border: 1px solid #cedde9;
+  border-radius: 0.55rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.driver-pickup-shipment--checked {
+  border-color: #85b2dd;
+  background: #f1f7fd;
+}
+
+.driver-pickup-shipment > input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.18rem;
+  accent-color: #2162bb;
+  cursor: pointer;
+}
+
+.driver-pickup-shipment__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.driver-pickup-shipment__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.driver-pickup-shipment__top strong {
+  font-size: 0.9rem;
+  color: #123967;
+  overflow-wrap: anywhere;
+}
+
+.driver-pickup-shipment__top > small {
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.3rem;
+  color: #175ca9;
+  background: #e4effb;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.driver-pickup-shipment__people {
+  display: flex;
+  gap: 0.85rem;
+}
+
+.driver-pickup-shipment__people > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.driver-pickup-shipment__people small {
+  color: #637992;
+  font-size: 0.72rem;
+}
+
+.driver-pickup-shipment__people strong {
+  color: #17324f;
+  font-size: 0.81rem;
+  overflow-wrap: anywhere;
+}
+
+.driver-pickup-shipment__route {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid #d9e6f0;
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.driver-pickup-shipment__route svg {
+  flex: none;
+}
+
+.driver-pickup-modal__review {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.2rem 1rem;
+  text-align: center;
+}
+
+.driver-pickup-modal__review > svg {
+  color: #1d5f98;
+}
+
+.driver-pickup-modal__review h3 {
+  margin: 0;
+  color: #17324f;
+  font-size: 1.07rem;
+  font-weight: 800;
+}
+
+.driver-pickup-modal__review p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #52657b;
+}
+
+.driver-pickup-modal__review .driver-pickup-modal__warning {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem;
+  border: 1px solid #e7d7a5;
+  border-radius: 0.45rem;
+  color: #7c5a18;
+  background: #fffbef;
+  text-align: left;
+}
+
+.driver-pickup-modal__warning svg {
+  flex: none;
+}
+
+.driver-pickup-modal__submit-error, .driver-pickup-modal__notice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.8rem 0 0;
+  padding: 0.65rem 0.7rem;
+  border-radius: 0.45rem;
+  font-size: 0.8rem;
+}
+
+.driver-pickup-modal__submit-error {
+  border: 1px solid #e5b5b9;
+  color: #8d2831;
+  background: #fff6f7;
+}
+
+.driver-pickup-modal__notice {
+  border: 1px solid #b6cddf;
+  color: #175ca9;
+  background: #f0f6fc;
+}
+
+.driver-pickup-modal__spinner {
+  animation: driver-pickup-spinner 1s linear infinite;
+}
+
+@keyframes driver-pickup-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+@media (max-width: 48rem) {
+  .driver-pickup-modal .modal-dialog {
+    max-width: calc(100vw - 1rem);
+    margin: 0.5rem auto;
+  }
+
+  .driver-pickup-modal .modal-content {
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .driver-pickup-modal .modal-header, .driver-pickup-modal .modal-footer {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .driver-pickup-modal .modal-body {
+    padding: 0.85rem;
+  }
+
+  .driver-pickup-modal__filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.75rem;
+  }
+
+  .driver-pickup-modal__filters > p {
+    grid-column: auto;
+  }
+
+  .driver-pickup-modal__box {
+    flex-wrap: wrap;
+  }
+
+  .driver-pickup-modal__box .btn {
+    width: 100%;
+  }
+
+  .driver-pickup-modal__summary {
+    gap: 0.35rem;
+  }
+
+  .driver-pickup-modal__summary > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    padding: 0.5rem;
+  }
+
+  .driver-pickup-modal__tools {
+    flex-wrap: wrap;
+  }
+
+  .driver-pickup-modal__tools .form-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .driver-pickup-modal__search {
+    flex: 1 0 100%;
+  }
+
+  .driver-pickup-shipment__people {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .driver-pickup-shipment__route {
+    align-items: flex-start;
+  }
+
+  .driver-pickup-modal__check-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .driver-pickup-modal .modal-footer > .btn {
+    flex: 1;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-pickup-modal__spinner {
+    animation: none;
+  }
+
+}

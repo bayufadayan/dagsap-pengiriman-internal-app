@@ -10,6 +10,8 @@ import DriverBoxDetailsModal from "@/features/dashboard/components/driver/Driver
 import DriverBoxSection from "@/features/dashboard/components/driver/DriverBoxSection";
 import DriverDashboardToolbar from "@/features/dashboard/components/driver/DriverDashboardToolbar";
 import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
+import DriverManualPickupModal from "@/features/dashboard/components/driver/DriverManualPickupModal";
+import DriverPickupVerifyModal from "@/features/dashboard/components/driver/DriverPickupVerifyModal";
 
 import { getDriverDashboard } from "../api/driverDashboardApi";
 
@@ -22,6 +24,7 @@ export default function DriverDashboardPage() {
   const [dateFilter, setDateFilter] = useState("all");
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [details, setDetails] = useState(null);
+  const [pickupFlow, setPickupFlow] = useState(null);
 
   const now = new Date();
   const today = [
@@ -100,9 +103,15 @@ export default function DriverDashboardPage() {
     setDetails({ box: boxItem, mode: "proof" });
   }
 
+  function handlePickupSuccess() {
+    setPickupFlow(null);
+    setRetryCount((current) => current + 1);
+  }
+
   const sectionProps = {
     onViewShipments: handleViewShipments,
     onViewProof: handleViewProof,
+    onPickup: (boxItem) => setPickupFlow({ type: "assigned", stage: "verify", box: boxItem }),
   };
 
   return (
@@ -153,6 +162,7 @@ export default function DriverDashboardPage() {
             dateFilter={dateFilter}
             onQueryChange={setQuery}
             onDateFilterChange={setDateFilter}
+            onManualPickup={() => setPickupFlow({ type: "manual", stage: "choose" })}
           />
 
           <div className="driver-dashboard__sections">
@@ -188,6 +198,36 @@ export default function DriverDashboardPage() {
             />
           </div>
         </>
+      )}
+
+      {pickupFlow?.type === "manual" && pickupFlow.stage === "choose" && (
+        <DriverManualPickupModal
+          initialBox={pickupFlow.box ?? null}
+          initialDestination={pickupFlow.destination ?? null}
+          onContinue={(box, destination) =>
+            setPickupFlow({ type: "manual", stage: "verify", box, destination })
+          }
+          onClose={() => setPickupFlow(null)}
+        />
+      )}
+
+      {pickupFlow?.stage === "verify" && (
+        <DriverPickupVerifyModal
+          box={pickupFlow.box}
+          type={pickupFlow.type}
+          destination={pickupFlow.destination ?? null}
+          onBack={
+            pickupFlow.type === "manual"
+              ? () => setPickupFlow((current) => ({ ...current, stage: "choose" }))
+              : null
+          }
+          onClose={() => {
+            setPickupFlow(null);
+            setRetryCount((current) => current + 1);
+          }}
+          onTripCreated={() => setRetryCount((current) => current + 1)}
+          onSuccess={handlePickupSuccess}
+        />
       )}
 
       {details && (

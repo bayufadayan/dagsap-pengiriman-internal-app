@@ -69,6 +69,50 @@ export const findManualPickupBoxesByLocationId = ({ locationId, boxDate, status 
   });
 };
 
+export const findManualPickupBoxesByLocations = ({ standardLocationIds, picLessLocationIds }) => {
+  const locationFilters = [];
+
+  if (standardLocationIds.length > 0) {
+    locationFilters.push({
+      location_id: { [Op.in]: standardLocationIds },
+      status: BOXES_STATUS.LOCKED,
+    });
+  }
+
+  if (picLessLocationIds.length > 0) {
+    locationFilters.push({
+      location_id: { [Op.in]: picLessLocationIds },
+      status: BOXES_STATUS.OPEN,
+    });
+  }
+
+  if (locationFilters.length === 0) {
+    return [];
+  }
+
+  return Box.findAll({
+    where: {
+      picked_up_at: null,
+      [Op.or]: locationFilters,
+      '$driverTrip.id$': { [Op.is]: null },
+    },
+    attributes: ['id', 'code', 'name', 'status', 'location_id', 'destination_location_id'],
+    include: [
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+        required: false,
+      },
+      {
+        association: 'driverTrip',
+        attributes: [],
+        required: false,
+      },
+    ],
+    order: [['created_at', 'ASC'], ['id', 'ASC']],
+  });
+};
+
 export const findBoxByIdForUpdate = (id, transaction) => {
   return Box.findByPk(id, {
     transaction,
@@ -168,12 +212,15 @@ export const findManageBoxesByLocationId = ({ locationId }) => {
 
 export const findBoxShipmentContextById = (id) => {
   return Box.findByPk(id, {
-    attributes: ['id', 'code', 'name', 'status', 'location_id', 'destination_location_id'],
+    attributes: [
+      'id', 'code', 'name', 'status', 'location_id', 'destination_location_id',
+      'box_date', 'picked_up_at',
+    ],
 
     include: [
       {
         association: 'location',
-        attributes: ['id', 'code', 'name'],
+        attributes: ['id', 'code', 'name', 'operation_mode', 'is_active'],
       },
 
       {
@@ -183,7 +230,7 @@ export const findBoxShipmentContextById = (id) => {
 
       {
         association: 'driverTrip',
-        attributes: ['id', 'status', 'to_location_id'],
+        attributes: ['id', 'status', 'to_location_id', 'driver_id', 'kenek_id'],
         required: false,
       },
     ],
