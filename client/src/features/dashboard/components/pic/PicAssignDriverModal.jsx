@@ -90,7 +90,7 @@ export default function PicAssignDriverModal({ box, monitoredDrivers = [], onClo
         const data = await getUsers({
           query: trimmedQuery,
           locationId: locationId || undefined,
-          role: "driver",
+          hasRole: "driver",
           options: {
             signal: controller.signal,
             params: {

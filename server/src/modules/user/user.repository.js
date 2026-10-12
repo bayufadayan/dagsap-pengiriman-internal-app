@@ -1,9 +1,9 @@
-import { Op } from 'sequelize';
+import { literal, Op } from 'sequelize';
 
 import db from '#database/models/index';
 import { ROLE } from '#shared/constants/enum.constants';
 
-const { User } = db;
+const { User, sequelize } = db;
 
 export const findByIdentifier = async (identifier) => {
   const user = await User.findOne({
@@ -118,6 +118,8 @@ export const findAndCount = async ({
   name,
   email,
   role,
+  has_role,
+  exclude,
   phone,
   position,
   default_location_id,
@@ -159,6 +161,27 @@ export const findAndCount = async ({
 
   if (role) {
     where.role = role;
+  }
+
+  if (has_role) {
+    where[Op.and] = [
+      {
+        [Op.or]: [
+          { role: has_role },
+          {
+            id: {
+              [Op.in]: literal(
+                `(SELECT user_id FROM user_roles WHERE role = ${sequelize.escape(has_role)})`
+              ),
+            },
+          },
+        ],
+      },
+    ];
+  }
+
+  if (exclude) {
+    where.id = { [Op.ne]: exclude };
   }
 
   if (phone) {

@@ -1,13 +1,22 @@
 import api from "@/lib/api/client";
 
-export async function getUsers({ query = "", locationId, role = "", options = {} }) {
+export async function getUsers({
+  query = "",
+  locationId,
+  role = "",
+  hasRole,
+  exclude,
+  options = {},
+}) {
   const response = await api.get("/users", {
     ...options,
     params: {
       ...options.params,
       q: query,
       default_location_id: locationId,
-      role: role,
+      role: role || undefined,
+      has_role: hasRole || undefined,
+      exclude: exclude || undefined,
       is_active: true,
       limit: options.params?.limit ?? 20,
       sort_by: "name",

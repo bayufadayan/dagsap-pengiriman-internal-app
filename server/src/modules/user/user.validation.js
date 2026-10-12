@@ -12,6 +12,8 @@ export const getUsersQuerySchema = z.object({
   name: z.string().trim().max(150).optional(),
   email: z.string().trim().max(150).optional(),
   role: z.enum(Object.values(ROLE)).optional(),
+  has_role: z.enum(Object.values(ROLE)).optional(),
+  exclude: z.string().trim().length(21, 'ID user yang dikecualikan tidak valid').optional(),
   phone: z.string().trim().max(30).optional(),
   position: z.string().trim().max(100).optional(),
   default_location_id: z.string().trim().length(21).optional(),
@@ -20,7 +22,7 @@ export const getUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 
-sort_by: z
+  sort_by: z
     .enum([
       'employee_id',
       'name',
@@ -50,12 +52,7 @@ export const updateUserBodySchema = z
 
     name: z.string().trim().min(3).max(150).optional(),
 
-    email: z
-      .string()
-      .trim()
-      .email('Format email tidak valid')
-      .nullable()
-      .optional(),
+    email: z.string().trim().email('Format email tidak valid').nullable().optional(),
 
     role: z.enum(Object.values(ROLE)).optional(),
 

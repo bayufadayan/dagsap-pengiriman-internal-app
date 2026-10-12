@@ -83,7 +83,7 @@ export default function PicSelectKenekModal({
         const data = await getUsers({
           query: trimmedQuery,
           locationId: locationId || undefined,
-          role: "driver",
+          hasRole: "driver",
           options: {
             signal: controller.signal,
             params: {
