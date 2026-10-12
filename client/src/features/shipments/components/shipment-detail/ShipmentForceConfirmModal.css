@@ -1,0 +1,200 @@
+.shipment-force-confirm-modal .modal-dialog {
+  max-width: 30rem;
+}
+
+.shipment-force-confirm-modal .modal-title {
+  color: #17324f;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.shipment-force-confirm-modal .modal-body {
+  color: #344b63;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.shipment-force-confirm-modal__description {
+  margin: 0;
+}
+
+.shipment-force-confirm-modal__notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid #ead4a7;
+  border-radius: 0.45rem;
+  color: #765014;
+  background: #fff8eb;
+  font-size: 0.78rem;
+}
+
+.shipment-force-confirm-modal__notice svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.shipment-force-confirm-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.shipment-force-confirm-modal__label {
+  color: #17324f;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.shipment-force-confirm-modal__label > span {
+  color: #912e32;
+}
+
+.shipment-force-confirm-modal__file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.shipment-force-confirm-modal__file-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.45rem;
+  color: #175ca9;
+  background: #f7fbff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.shipment-force-confirm-modal__file-actions button:hover:not(:disabled) {
+  border-color: #175ca9;
+  background: #edf5fc;
+}
+
+.shipment-force-confirm-modal__hidden-input {
+  display: none;
+}
+
+.shipment-force-confirm-modal__preview {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.55rem;
+  border: 1px solid #cbd8e4;
+  border-radius: 0.45rem;
+  background: #f7fafc;
+}
+
+.shipment-force-confirm-modal__preview img {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  border-radius: 0.3rem;
+  object-fit: cover;
+}
+
+.shipment-force-confirm-modal__preview span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shipment-force-confirm-modal__preview button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  color: #912e32;
+  background: #fff1f2;
+}
+
+.shipment-force-confirm-modal textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: 0.65rem 0.75rem;
+  resize: vertical;
+  border: 1px solid #cbd8e4;
+  border-radius: 0.45rem;
+  color: #17324f;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.shipment-force-confirm-modal :is(button, textarea):focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
+.shipment-force-confirm-modal :is(button, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.shipment-force-confirm-modal__error {
+  margin: 0.75rem 0 0;
+  color: #912e32;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.shipment-force-confirm-modal .modal-footer {
+  gap: 0.5rem;
+}
+
+.shipment-force-confirm-modal .modal-footer button {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.shipment-force-confirm-modal__back {
+  border: 1px solid #9bbbd5;
+  color: #17324f;
+  background: #fff;
+}
+
+.shipment-force-confirm-modal__confirm {
+  border: 1px solid #177245;
+  color: #fff;
+  background: #177245;
+}
+
+.shipment-force-confirm-modal__confirm:hover:not(:disabled) {
+  background: #115d37;
+}
+
+@media (max-width: 40rem) {
+  .shipment-force-confirm-modal .modal-dialog {
+    max-width: none;
+  }
+
+  .shipment-force-confirm-modal__file-actions button {
+    flex: 1;
+  }
+
+  .shipment-force-confirm-modal .modal-footer button {
+    flex: 1;
+  }
+}

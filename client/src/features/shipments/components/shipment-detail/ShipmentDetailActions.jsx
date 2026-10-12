@@ -6,20 +6,34 @@ import { useState } from "react";
 import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
 import ShipmentCancelModal from "./ShipmentCancelModal";
 import ShipmentConfirmModal from "./ShipmentConfirmModal";
+import ShipmentForceConfirmModal from "./ShipmentForceConfirmModal";
 import ShipmentQrModal from "./ShipmentQrModal";
 
 export default function ShipmentDetailActions({
   shipment,
   items = [],
   isSender = false,
+  isRecipient = false,
   onCancel,
   onConfirm,
+  onForceConfirm,
+  onSuccess,
 }) {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isForceConfirmOpen, setIsForceConfirmOpen] = useState(false);
+  const [forceConfirmNotes, setForceConfirmNotes] = useState("");
   const [pdfAction, setPdfAction] = useState(null);
   const isPdfBusy = pdfAction !== null;
+  const canUpdateShipment =
+    !shipment.confirmed_at && !["delivered", "completed", "cancelled"].includes(shipment.status);
+
+  function handleOpenForceConfirm(notes) {
+    setForceConfirmNotes(notes);
+    setIsConfirmOpen(false);
+    setIsForceConfirmOpen(true);
+  }
 
   async function handlePdfAction(action) {
     if (isPdfBusy) {
@@ -104,7 +118,7 @@ export default function ShipmentDetailActions({
             Buka QR Code
           </button>
 
-          {isSender ? (
+          {isSender && canUpdateShipment ? (
             <button
               className="shipment-detail-actions__cancel"
               type="button"
@@ -113,16 +127,16 @@ export default function ShipmentDetailActions({
               <CircleX size={18} aria-hidden="true" />
               Batalkan Pengiriman
             </button>
-          ) : (
+          ) : isRecipient && canUpdateShipment ? (
             <button
               className="shipment-detail-actions__confirm"
               type="button"
               onClick={() => setIsConfirmOpen(true)}
             >
               <CircleCheck size={18} aria-hidden="true" />
-              Konfirmasi Pesanan
+              Konfirmasi Penerimaan
             </button>
-          )}
+          ) : null}
         </div>
       </section>
 
@@ -131,6 +145,7 @@ export default function ShipmentDetailActions({
         shipmentCode={shipment.code}
         onClose={() => setIsCancelOpen(false)}
         onConfirm={onCancel}
+        onSuccess={onSuccess}
       />
 
       <ShipmentConfirmModal
@@ -138,7 +153,19 @@ export default function ShipmentDetailActions({
         shipmentCode={shipment.code}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={onConfirm}
+        onForceConfirm={handleOpenForceConfirm}
+        onSuccess={onSuccess}
       />
+
+      {isForceConfirmOpen && (
+        <ShipmentForceConfirmModal
+          shipmentCode={shipment.code}
+          initialNotes={forceConfirmNotes}
+          onClose={() => setIsForceConfirmOpen(false)}
+          onConfirm={onForceConfirm}
+          onSuccess={onSuccess}
+        />
+      )}
 
       <ShipmentQrModal
         show={isQrOpen}

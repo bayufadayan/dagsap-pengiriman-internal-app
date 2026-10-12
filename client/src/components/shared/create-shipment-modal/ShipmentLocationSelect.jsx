@@ -91,7 +91,7 @@ export default function ShipmentLocationSelect({
     }
 
     if (search.trim().length < MINIMUM_SEARCH_LENGTH) {
-      return "Ketik nama atau kode untuk mencari.";
+      return "Ketik minimal 2 karakter untuk mencari lokasi.";
     }
 
     return "Lokasi tidak ditemukan.";

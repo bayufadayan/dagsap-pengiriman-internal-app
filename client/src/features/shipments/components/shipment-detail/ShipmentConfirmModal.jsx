@@ -3,21 +3,25 @@ import "./ShipmentConfirmModal.css";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
-const DEFAULT_NOTES = "Dokumen / barang sudah diterima lengkap.";
+import useToast from "@/components/ui/toast/useToast";
 
 export default function ShipmentConfirmModal({
   show = false,
   shipmentCode,
   onClose,
   onConfirm,
+  onForceConfirm,
   onSuccess,
 }) {
-  const [notes, setNotes] = useState(DEFAULT_NOTES);
+  const { showToast } = useToast();
+  const [notes, setNotes] = useState("Dokumen / barang sudah diterima lengkap.");
+  const [forceConfirmAllowed, setForceConfirmAllowed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   function closeModal() {
-    setNotes(DEFAULT_NOTES);
+    setNotes("Dokumen / barang sudah diterima lengkap.");
+    setForceConfirmAllowed(false);
     setErrorMessage("");
     onClose?.();
   }
@@ -37,20 +41,25 @@ export default function ShipmentConfirmModal({
 
     setIsSubmitting(true);
     setErrorMessage("");
+    setForceConfirmAllowed(false);
 
     try {
       await onConfirm?.({
         notes: notes.trim(),
       });
     } catch (error) {
-      setErrorMessage(
-        error.response?.data?.message ?? "Penerimaan gagal dikonfirmasi. Silakan coba lagi.",
-      );
+      const message =
+        error.response?.data?.message ?? "Penerimaan gagal dikonfirmasi. Silakan coba lagi.";
+
+      setErrorMessage(message);
+      setForceConfirmAllowed(error.response?.data?.data?.force_confirm_allowed === true);
+      showToast({ message, variant: "error" });
       setIsSubmitting(false);
       return;
     }
 
     setIsSubmitting(false);
+    showToast({ message: "Penerimaan pengiriman berhasil dikonfirmasi.", variant: "success" });
     closeModal();
     onSuccess?.();
   }
@@ -92,6 +101,22 @@ export default function ShipmentConfirmModal({
             <p className="shipment-confirm-modal__error" role="alert">
               {errorMessage}
             </p>
+          )}
+
+          {forceConfirmAllowed && onForceConfirm && (
+            <div className="shipment-confirm-modal__force-option">
+              <p>
+                Kiriman sudah diterima, tetapi status pengirimannya belum sesuai? Anda dapat
+                mengonfirmasi dengan menyertakan bukti foto.
+              </p>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => onForceConfirm(notes.trim())}
+              >
+                Konfirmasi dengan bukti foto
+              </button>
+            </div>
           )}
         </Modal.Body>
 

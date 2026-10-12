@@ -110,3 +110,15 @@
     width: 100%;
   }
 }
+
+.shipment-cancel-modal__error {
+  margin: 0.75rem 0 0;
+  color: #912e32;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.shipment-cancel-modal .modal-footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}

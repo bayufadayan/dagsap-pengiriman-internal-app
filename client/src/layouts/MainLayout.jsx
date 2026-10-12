@@ -6,6 +6,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import BottomNav from "@/components/shared/navigation/BottomNav";
 import Sidebar from "@/components/shared/navigation/Sidebar";
+import ToastProvider from "@/components/ui/toast/ToastProvider";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { getFinalNavigation } from "@/utils/navigation/getFinalNavigation";
 import { getActiveNavigationItem, getNavigationKey } from "@/utils/navigation/navigationHelpers";
@@ -85,40 +86,42 @@ export default function MainLayout({ children }) {
   };
 
   return (
-    <div className={`main-layout${isCollapsed ? " main-layout--collapsed" : ""}`}>
-      <a className="main-layout__skip-link" href="#main-content">
-        Lewati ke konten
-      </a>
+    <ToastProvider>
+      <div className={`main-layout${isCollapsed ? " main-layout--collapsed" : ""}`}>
+        <a className="main-layout__skip-link" href="#main-content">
+          Lewati ke konten
+        </a>
 
-      <Sidebar
-        navigation={navigation}
-        activeKey={activeKey}
-        isCollapsed={isCollapsed}
-        onToggle={() => setIsCollapsed(!isCollapsed)}
-        user={showsAccountPanel ? user : null}
-        availableRoles={availableRoles}
-        onRoleChange={handleRoleChange}
-        onActionClick={handleActionClick}
-        navigationModeProps={navigationModeProps}
-        showNavigationModeSwitch={hasMultipleRoles}
-      />
+        <Sidebar
+          navigation={navigation}
+          activeKey={activeKey}
+          isCollapsed={isCollapsed}
+          onToggle={() => setIsCollapsed(!isCollapsed)}
+          user={showsAccountPanel ? user : null}
+          availableRoles={availableRoles}
+          onRoleChange={handleRoleChange}
+          onActionClick={handleActionClick}
+          navigationModeProps={navigationModeProps}
+          showNavigationModeSwitch={hasMultipleRoles}
+        />
 
-      <div className="main-layout__workspace">
-        <main id="main-content" className="main-layout__content">
-          {children ?? <Outlet />}
-        </main>
+        <div className="main-layout__workspace">
+          <main id="main-content" className="main-layout__content">
+            {children ?? <Outlet />}
+          </main>
+        </div>
+
+        <BottomNav
+          navigation={navigation}
+          activeKey={activeKey}
+          user={showsAccountPanel ? user : null}
+          availableRoles={availableRoles}
+          onRoleChange={handleRoleChange}
+          onActionClick={handleActionClick}
+          navigationModeProps={navigationModeProps}
+          showNavigationModeSwitch={hasMultipleRoles}
+        />
       </div>
-
-      <BottomNav
-        navigation={navigation}
-        activeKey={activeKey}
-        user={showsAccountPanel ? user : null}
-        availableRoles={availableRoles}
-        onRoleChange={handleRoleChange}
-        onActionClick={handleActionClick}
-        navigationModeProps={navigationModeProps}
-        showNavigationModeSwitch={hasMultipleRoles}
-      />
-    </div>
+    </ToastProvider>
   );
 }

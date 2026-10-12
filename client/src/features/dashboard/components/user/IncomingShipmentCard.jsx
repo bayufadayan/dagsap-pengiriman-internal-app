@@ -5,13 +5,19 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import ShipmentConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentConfirmModal";
+import ShipmentForceConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentForceConfirmModal";
 import formatDateTime from "@/utils/formatDateTime";
 
 import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
 import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
-export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onReceiptConfirmed }) {
+export default function IncomingShipmentCard({
+  shipment,
+  onConfirmReceipt,
+  onForceConfirmReceipt,
+  onReceiptConfirmed,
+}) {
   const navigate = useNavigate();
   const items = shipment.items ?? [];
   const status = getStatusDetails(shipment.status);
@@ -20,6 +26,8 @@ export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onRec
   const truncatedFirstItem = firstItem.length > 18 ? `${firstItem.slice(0, 18)}...` : firstItem;
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isForceConfirmOpen, setIsForceConfirmOpen] = useState(false);
+  const [forceConfirmNotes, setForceConfirmNotes] = useState("");
   const [hasConfirmed, setHasConfirmed] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;
   const canConfirmReceipt = shipment.can_confirm_receipt && !hasConfirmed;
@@ -49,8 +57,19 @@ export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onRec
   }
 
   async function handleConfirmReceipt(payload) {
-    await onConfirmReceipt?.(shipment.id, payload);
+    await onConfirmReceipt(shipment.id, payload);
     setHasConfirmed(true);
+  }
+
+  async function handleForceConfirmReceipt(payload) {
+    await onForceConfirmReceipt(shipment.id, payload);
+    setHasConfirmed(true);
+  }
+
+  function handleOpenForceConfirm(notes) {
+    setForceConfirmNotes(notes);
+    setIsConfirmOpen(false);
+    setIsForceConfirmOpen(true);
   }
 
   return (
@@ -152,8 +171,19 @@ export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onRec
         shipmentCode={shipment.code}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleConfirmReceipt}
+        onForceConfirm={handleOpenForceConfirm}
         onSuccess={() => onReceiptConfirmed?.(shipment.id)}
       />
+
+      {isForceConfirmOpen && (
+        <ShipmentForceConfirmModal
+          shipmentCode={shipment.code}
+          initialNotes={forceConfirmNotes}
+          onClose={() => setIsForceConfirmOpen(false)}
+          onConfirm={handleForceConfirmReceipt}
+          onSuccess={() => onReceiptConfirmed?.(shipment.id)}
+        />
+      )}
     </>
   );
 }

@@ -33,3 +33,15 @@ export async function confirmShipmentReceipt(id, payload = {}) {
 
   return response.data.data;
 }
+
+export async function forceConfirmShipmentReceipt(id, payload) {
+  const response = await api.post(`/shipments/${encodeURIComponent(id)}/force-confirm`, payload);
+
+  return response.data.data;
+}
+
+export async function cancelShipment(id, payload) {
+  const response = await api.post(`/shipments/${encodeURIComponent(id)}/cancel`, payload);
+
+  return response.data.data;
+}

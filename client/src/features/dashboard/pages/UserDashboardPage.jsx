@@ -28,6 +28,7 @@ import IncomingShipmentCard from "@/features/dashboard/components/user/IncomingS
 import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
 import TrackingShipmentPanel from "@/features/dashboard/components/user/TrackingShipmentPanel";
 import { confirmShipmentReceipt } from "@/features/shipments/api/shipmentApi";
+import { forceConfirmShipmentWithProof } from "@/features/shipments/service/shipmentReceiptService";
 
 import { getUserDashboard } from "../api/userDashboardApi";
 
@@ -145,6 +146,10 @@ export default function UserDashboardPage() {
 
   async function handleConfirmReceipt(shipmentId, payload) {
     await confirmShipmentReceipt(shipmentId, payload);
+  }
+
+  async function handleForceConfirmReceipt(shipmentId, payload) {
+    return forceConfirmShipmentWithProof(shipmentId, payload);
   }
 
   async function handleReceiptConfirmed() {
@@ -314,6 +319,7 @@ export default function UserDashboardPage() {
                           <IncomingShipmentCard
                             shipment={shipment}
                             onConfirmReceipt={handleConfirmReceipt}
+                            onForceConfirmReceipt={handleForceConfirmReceipt}
                             onReceiptConfirmed={handleReceiptConfirmed}
                           />
                         </li>

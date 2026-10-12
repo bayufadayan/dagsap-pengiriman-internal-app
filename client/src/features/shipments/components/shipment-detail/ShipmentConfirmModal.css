@@ -114,3 +114,32 @@
     width: 100%;
   }
 }
+
+.shipment-confirm-modal__force-option {
+  margin-top: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid #ead4a7;
+  border-radius: 0.5rem;
+  background: #fff8eb;
+}
+
+.shipment-confirm-modal__force-option p {
+  margin: 0 0 0.6rem;
+  color: #765014;
+  font-size: 0.8rem;
+}
+
+.shipment-confirm-modal__force-option button {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #9b6a21;
+  border-radius: 0.45rem;
+  color: #765014;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.shipment-confirm-modal__force-option button:hover:not(:disabled) {
+  background: #fff1d8;
+}

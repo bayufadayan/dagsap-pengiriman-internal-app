@@ -1,0 +1,101 @@
+.global-toast-container {
+  position: fixed !important;
+  z-index: 1100;
+  top: max(1rem, env(safe-area-inset-top)) !important;
+  right: max(1rem, env(safe-area-inset-right)) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  width: min(21rem, calc(100vw - 7rem));
+  pointer-events: none;
+}
+
+.global-toast {
+  --global-toast-color: #175ca9;
+  --global-toast-background: #edf5fc;
+  --global-toast-border: #bfd5e8;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--global-toast-border);
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(23 50 79 / 12%);
+  pointer-events: auto;
+}
+
+.global-toast--success {
+  --global-toast-color: #17643d;
+  --global-toast-background: #edf8f0;
+  --global-toast-border: #b6d9c1;
+}
+
+.global-toast--error {
+  --global-toast-color: #912e32;
+  --global-toast-background: #fff1f2;
+  --global-toast-border: #e5bfc2;
+}
+
+.global-toast--warning {
+  --global-toast-color: #815511;
+  --global-toast-background: #fff7e7;
+  --global-toast-border: #ead4a7;
+}
+
+.global-toast .toast-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--global-toast-border);
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: var(--global-toast-color);
+  background: var(--global-toast-background);
+}
+
+.global-toast .toast-header>svg {
+  flex: none;
+}
+
+.global-toast .toast-header strong {
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.global-toast .toast-header .btn-close {
+  flex: none;
+  margin: 0 0 0 0.5rem;
+  padding: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  background-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.global-toast .toast-header .btn-close:hover {
+  opacity: 1;
+}
+
+.global-toast .toast-header .btn-close:focus-visible {
+  outline: 2px solid var(--global-toast-color);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+
+.global-toast .toast-body {
+  padding: 0.8rem;
+  color: #17324f;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .global-toast-container {
+    top: max(1rem, env(safe-area-inset-top)) !important;
+    right: max(0.75rem, env(safe-area-inset-right)) !important;
+    left: max(0.75rem, env(safe-area-inset-left)) !important;
+    width: auto;
+  }
+}

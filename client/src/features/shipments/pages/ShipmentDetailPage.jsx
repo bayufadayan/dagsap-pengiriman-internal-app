@@ -11,7 +11,7 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import copyToClipboard from "@/utils/copyClipboard";
 import formatDateTime from "@/utils/formatDateTime";
 
-import { getShipmentDetailById } from "../api/shipmentApi";
+import { cancelShipment, confirmShipmentReceipt, getShipmentDetailById } from "../api/shipmentApi";
 import ShipmentDeliveryProof from "../components/shipment-detail/ShipmentDeliveryProof";
 import ShipmentDetailActions from "../components/shipment-detail/ShipmentDetailActions";
 import ShipmentDetailErrorState from "../components/shipment-detail/ShipmentDetailErrorState";
@@ -19,6 +19,7 @@ import ShipmentDetailHighlight from "../components/shipment-detail/ShipmentDetai
 import ShipmentDetailLoadingSkeleton from "../components/shipment-detail/ShipmentDetailLoadingSkeleton";
 import ShipmentItemsSection from "../components/shipment-detail/ShipmentItemsSection";
 import ShipmentNote from "../components/shipment-detail/ShipmentNote";
+import { forceConfirmShipmentWithProof } from "../service/shipmentReceiptService";
 
 export default function ShipmentDetailPage() {
   const { id } = useParams();
@@ -102,6 +103,22 @@ export default function ShipmentDetailPage() {
     }
   }
 
+  async function handleConfirmReceipt(payload) {
+    return confirmShipmentReceipt(id, payload);
+  }
+
+  async function handleForceConfirmReceipt(payload) {
+    return forceConfirmShipmentWithProof(id, payload);
+  }
+
+  async function handleCancelShipment(payload) {
+    return cancelShipment(id, payload);
+  }
+
+  function handleMutationSuccess() {
+    setRetryCount((current) => current + 1);
+  }
+
   function handleRetry() {
     setRequestState({
       id: null,
@@ -127,6 +144,7 @@ export default function ShipmentDetailPage() {
 
   const shipment = data.shipment;
   const isSender = shipment.sender?.id === user?.id;
+  const isRecipient = shipment.recipient?.id === user?.id;
   const route = data.route ?? [];
 
   const tracking = [...(data.tracking ?? [])].reverse();
@@ -216,7 +234,16 @@ export default function ShipmentDetailPage() {
         <ShipmentDetailHighlight shipment={shipment} isSender={isSender} />
       </div>
 
-      <ShipmentDetailActions shipment={shipment} items={items} isSender={isSender} />
+      <ShipmentDetailActions
+        shipment={shipment}
+        items={items}
+        isSender={isSender}
+        isRecipient={isRecipient}
+        onCancel={handleCancelShipment}
+        onConfirm={handleConfirmReceipt}
+        onForceConfirm={handleForceConfirmReceipt}
+        onSuccess={handleMutationSuccess}
+      />
 
       <div className="shipment-detail-page__body">
         <div className="shipment-detail-page__content">
