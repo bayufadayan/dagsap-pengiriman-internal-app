@@ -14,36 +14,12 @@ import {
 import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import { getRoleLabel } from "@/lib/constants/mappingLabels";
+import getInitials from "@/utils/getInitials";
 
 import { getMyProfile } from "../api/profileApi";
 import ProfileDetailItem from "../components/ProfileDetailItem";
 import ProfileLoadingSkeleton from "../components/ProfileLoadingSkeleton";
-
-function getInitials(name) {
-  if (!name) {
-    return "--";
-  }
-
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
-
-function getRoleLabel(role) {
-  const labels = {
-    user: "User",
-    pic: "PIC",
-    driver: "Driver",
-    courier: "Kurir",
-    super_admin: "Super Admin",
-  };
-
-  return labels[role] ?? role ?? "-";
-}
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);

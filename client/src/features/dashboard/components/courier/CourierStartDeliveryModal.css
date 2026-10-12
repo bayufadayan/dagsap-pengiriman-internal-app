@@ -1,0 +1,148 @@
+.courier-modal__recipient {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid #bfd5e8;
+  border-radius: 0.55rem;
+  background: #edf5fc;
+}
+
+.courier-modal__recipient > span {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  color: #175ca9;
+  background: #fff;
+}
+
+.courier-modal__recipient strong,
+.courier-modal__recipient div > span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.courier-modal__recipient strong {
+  color: #17324f;
+  font-size: 0.9rem;
+}
+
+.courier-modal__recipient div > span {
+  margin-top: 0.15rem;
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+.courier-modal__select-all,
+.courier-modal__shipment {
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.courier-modal__select-all {
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.65rem;
+  min-height: 3.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.courier-modal__select-all input,
+.courier-modal__shipment input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #2162bb;
+}
+
+.courier-modal__select-all strong,
+.courier-modal__select-all small {
+  display: block;
+}
+
+.courier-modal__select-all strong {
+  color: #17324f;
+  font-size: 0.82rem;
+}
+
+.courier-modal__select-all small {
+  margin-top: 0.1rem;
+  color: #52657b;
+  font-size: 0.72rem;
+}
+
+.courier-modal__shipment-list {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.courier-modal__shipment {
+  grid-template-columns: 1.25rem 2.4rem minmax(0, 1fr);
+  gap: 0.65rem;
+  min-height: 4.25rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.courier-modal__shipment--selected {
+  border-color: #2162bb;
+  background: #f3f8fe;
+}
+
+.courier-modal__shipment-icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.45rem;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.courier-modal__shipment-copy {
+  min-width: 0;
+}
+
+.courier-modal__shipment-copy strong,
+.courier-modal__shipment-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courier-modal__shipment-copy strong {
+  color: #17324f;
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+
+.courier-modal__shipment-copy small {
+  margin-top: 0.2rem;
+  color: #52657b;
+  font-size: 0.72rem;
+}
+
+.courier-modal__selection-summary {
+  margin-right: auto;
+  color: #52657b;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .courier-modal__selection-summary {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+}

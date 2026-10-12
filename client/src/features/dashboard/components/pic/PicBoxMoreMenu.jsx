@@ -15,19 +15,7 @@ import {
 } from "lucide-react";
 import { Dropdown } from "react-bootstrap";
 
-const MENU_POPPER_CONFIG = {
-  strategy: "absolute",
-  modifiers: [
-    {
-      name: "offset",
-      options: { offset: [0, 6] },
-    },
-    {
-      name: "preventOverflow",
-      options: { boundary: "viewport", padding: 8 },
-    },
-  ],
-};
+import { MENU_POPPER_CONFIG } from "@/lib/constants/mappingLabels";
 
 export default function PicBoxMoreMenu({
   box,

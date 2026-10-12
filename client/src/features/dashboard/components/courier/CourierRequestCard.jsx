@@ -1,3 +1,5 @@
+import "./CourierRequestCard.css";
+
 import { ClipboardCheck, MapPin, Package, UserRound } from "lucide-react";
 
 export default function CourierRequestCard({ group, onOpen }) {

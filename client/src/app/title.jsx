@@ -5,16 +5,16 @@ const pageTitles = {
   // Public
   "/login": "Masuk",
   "/about": "Tentang SPID",
+  "/forbidden": "Akses Ditolak",
 
   // General
-  "/dashboard": "Dashboard",
-  "/forbidden": "Akses Ditolak",
   "/shipments": "Daftar Pengiriman",
   "/shipments/:id": "Detail Pengiriman",
   "/profile": "Profil Saya",
   "/profile/me": "Profil Saya",
-
+  
   // Dashboard
+  "/dashboard": "Dashboard",
   "/dashboard/user": "Dashboard",
   "/dashboard/pic": "Dashboard",
   "/dashboard/driver": "Dashboard",

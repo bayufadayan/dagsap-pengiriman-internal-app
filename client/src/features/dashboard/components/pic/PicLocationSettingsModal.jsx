@@ -7,16 +7,7 @@ import { Modal } from "react-bootstrap";
 
 import MySelectField from "@/components/ui/MySelectField";
 import MyTextField from "@/components/ui/MyTextField";
-
-const OPERATION_MODE_OPTIONS = [
-  { value: "standard", label: "Standar" },
-  { value: "pic_less", label: "Tanpa PIC" },
-];
-
-const PICKUP_METHOD_OPTIONS = [
-  { value: "pic_assigned", label: "Ditugaskan oleh PIC" },
-  { value: "driver_self_service", label: "Diambil mandiri oleh driver" },
-];
+import { OPERATION_MODE_OPTIONS, PICKUP_METHOD_OPTIONS } from "@/lib/constants/mappingLabels";
 
 export default function PicLocationSettingsModal({ location, onSubmit, onClose }) {
   const [values, setValues] = useState(() => ({

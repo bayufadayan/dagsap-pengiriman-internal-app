@@ -1,4 +1,5 @@
-import "./CourierModals.css";
+import "./CourierDeliveryProofModal.css";
+import "./CourierModalBase.css";
 
 import { Camera, FileCheck2, Info, PackageCheck } from "lucide-react";
 import { useMemo, useState } from "react";

@@ -1,18 +1,11 @@
 import "./TrackingShipmentPanel.css";
 
-import {
-  ArrowRight,
-  AtSign,
-  CircleCheck,
-  Clock3,
-  MapPin,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, AtSign, CircleCheck, Clock3, MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 
 import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
@@ -240,7 +233,7 @@ export default function TrackingShipmentPanel({ trackingPanel }) {
                         <div className="tracking-shipment-panel__timeline-heading">
                           <strong>{event.title}</strong>
                           <time dateTime={event.occurred_at}>
-                            {formatCreatedAt(event.occurred_at)}
+                            {formatDateTime(event.occurred_at)}
                           </time>
                         </div>
                         <p>{event.description}</p>

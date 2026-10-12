@@ -1,61 +1,15 @@
 import "./PicModal.css";
 import "./PicBoxMutationModal.css";
 
-import { LockKeyhole, PackageX, Trash2, UnlockKeyhole, UserX } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
-const ACTION_CONFIG = {
-  lock: {
-    title: "Kunci Box",
-    description:
-      "Setelah dikunci, isi dan detail box tidak dapat diubah sampai box dibuka kembali.",
-    confirmLabel: "Kunci Box",
-    submittingLabel: "Mengunci...",
-    icon: LockKeyhole,
-    tone: "primary",
-  },
-  unlock: {
-    title: "Buka Kunci Box",
-    description: "Box akan dibuka kembali sehingga isi dan detailnya dapat diperbarui.",
-    confirmLabel: "Buka Kunci",
-    submittingLabel: "Membuka...",
-    icon: UnlockKeyhole,
-    tone: "primary",
-  },
-  empty: {
-    title: "Kosongkan Box",
-    description:
-      "Semua shipment akan dikeluarkan dari box dan dikembalikan ke antrean. Tindakan ini tidak menghapus shipment.",
-    confirmLabel: "Kosongkan Box",
-    submittingLabel: "Mengosongkan...",
-    icon: PackageX,
-    tone: "danger",
-  },
-  delete: {
-    title: "Hapus Box",
-    description:
-      "Box akan dihapus permanen. Pastikan box sudah kosong sebelum melanjutkan.",
-    confirmLabel: "Hapus Box",
-    submittingLabel: "Menghapus...",
-    icon: Trash2,
-    tone: "danger",
-  },
-  cancel_assignment: {
-    title: "Batalkan Penugasan",
-    description:
-      "Driver dan kenek akan dilepas dari box. Box kembali ke status terkunci dan dapat ditugaskan ulang.",
-    confirmLabel: "Batalkan Penugasan",
-    submittingLabel: "Membatalkan...",
-    icon: UserX,
-    tone: "danger",
-  },
-};
+import { PIC_ACTION_CONFIG } from "@/lib/constants/mappingLabels";
 
 export default function PicBoxActionConfirmModal({ action, box, onClose, onConfirm }) {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const config = ACTION_CONFIG[action];
+  const config = PIC_ACTION_CONFIG[action];
 
   if (!config) {
     return null;
@@ -73,9 +27,7 @@ export default function PicBoxActionConfirmModal({ action, box, onClose, onConfi
       setSubmitError("");
       await onConfirm(action, box);
     } catch (error) {
-      setSubmitError(
-        error.response?.data?.message ?? error.message ?? "Aksi box gagal dilakukan.",
-      );
+      setSubmitError(error.response?.data?.message ?? error.message ?? "Aksi box gagal dilakukan.");
     } finally {
       setIsSubmitting(false);
     }

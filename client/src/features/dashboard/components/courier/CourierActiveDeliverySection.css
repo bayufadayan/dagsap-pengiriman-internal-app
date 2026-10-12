@@ -1,0 +1,111 @@
+.courier-active-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.courier-active-row {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.75fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.55rem;
+  background: #f7fbff;
+}
+
+.courier-active-row__recipient {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.courier-active-row__recipient > span {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
+.courier-active-row h3 {
+  margin: 0;
+  overflow: hidden;
+  color: #17324f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.courier-active-row__recipient p {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.72rem;
+}
+
+.courier-active-row__shipments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.courier-active-row__shipments span {
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #bfd5e8;
+  border-radius: 0.35rem;
+  color: #365c83;
+  background: #fff;
+  font-family: monospace;
+  font-size: 0.7rem;
+}
+
+.courier-active-row > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #2162bb;
+  border-radius: 0.45rem;
+  color: #fff;
+  background: #2162bb;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.courier-active-row > button:hover {
+  background: #154f9e;
+}
+
+@media (max-width: 64rem) {
+  .courier-active-row {
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1fr);
+  }
+
+  .courier-active-row > button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48rem) {
+  .courier-active-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .courier-active-row > button {
+    grid-column: auto;
+  }
+}

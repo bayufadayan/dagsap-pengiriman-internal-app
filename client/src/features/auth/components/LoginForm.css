@@ -56,15 +56,13 @@
 }
 
 .login-form__save-help {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 2.75rem;
-  width: 2.75rem;
-  min-height: 2.75rem;
-  margin-left: -0.375rem;
+  width: fit-content;
   border-radius: 0.375rem;
   color: var(--auth-primary);
+  margin-left: 0.25rem;
 }
 
 .login-form__save-help:hover,

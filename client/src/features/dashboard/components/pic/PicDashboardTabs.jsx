@@ -1,24 +1,6 @@
 import "./PicDashboardTabs.css";
 
-import { Boxes, PackageOpen, Route } from "lucide-react";
-
-const TABS = [
-  {
-    id: "location",
-    label: "Box Lokasi",
-    icon: Boxes,
-  },
-  {
-    id: "incoming",
-    label: "Box Masuk",
-    icon: PackageOpen,
-  },
-  {
-    id: "plotting",
-    label: "Plotting Driver",
-    icon: Route,
-  },
-];
+import { PIC_TABS as TABS } from "@/lib/constants/mappingLabels";
 
 export default function PicDashboardTabs({ activeTab, onChange, counts }) {
   function handleKeyDown(event, currentIndex) {

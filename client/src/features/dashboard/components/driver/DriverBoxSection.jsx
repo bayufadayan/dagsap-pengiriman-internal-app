@@ -25,9 +25,7 @@ export default function DriverBoxSection({
             <p>{description}</p>
           </div>
         </div>
-        <strong className="driver-box-section__count">
-          {boxes.length} box
-        </strong>
+        <strong className="driver-box-section__count">{boxes.length} box</strong>
       </header>
 
       {boxes.length > 0 ? (

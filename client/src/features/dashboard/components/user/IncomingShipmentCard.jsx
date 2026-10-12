@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import ShipmentConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentConfirmModal";
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 
 import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
@@ -76,7 +76,7 @@ export default function IncomingShipmentCard({ shipment, onConfirmReceipt, onRec
             <h3>{shipment.code}</h3>
             <time dateTime={shipment.created_at}>
               {" "}
-              Dibuat pada {formatCreatedAt(shipment.created_at)}
+              Dibuat pada {formatDateTime(shipment.created_at)}
             </time>
           </div>
         </header>

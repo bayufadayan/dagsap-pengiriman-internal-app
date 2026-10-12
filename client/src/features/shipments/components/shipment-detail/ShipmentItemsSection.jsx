@@ -3,7 +3,7 @@ import "./ShipmentItemsSection.css";
 import { Download, Eye, ImageOff, Package } from "lucide-react";
 import { useState } from "react";
 
-import handleDownload from "@/utils/download";
+import downloadFile from "@/utils/downloadFile";
 
 export default function ShipmentItemsSection({ items = [], total = items.length, category }) {
   const ITEM_LIST_LIMIT = 10;
@@ -81,7 +81,7 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                         className="shipment-items-section__item-download"
                         type="button"
                         onClick={() =>
-                          handleDownload(item.img_item_url, `${item.item_name || "item"}.jpg`)
+                          downloadFile(item.img_item_url, `${item.item_name || "item"}.jpg`)
                         }
                       >
                         <Download size={14} aria-hidden="true" />

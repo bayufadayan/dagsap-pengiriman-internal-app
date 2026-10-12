@@ -9,7 +9,7 @@ import ShipmentRoute from "@/components/shared/tracking/ShipmentRoute";
 import ShipmentTracking from "@/components/shared/tracking/ShipmentTracking";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import copyToClipboard from "@/utils/copyClipboard";
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 
 import { getShipmentDetailById } from "../api/shipmentApi";
 import ShipmentDeliveryProof from "../components/shipment-detail/ShipmentDeliveryProof";
@@ -153,7 +153,7 @@ export default function ShipmentDetailPage() {
           <>
             Dibuat pada{" "}
             <time dateTime={shipment.created_at}>
-              {formatCreatedAt(shipment.created_at, { detail: true })}
+              {formatDateTime(shipment.created_at, { detail: true })}
             </time>
           </>
         }

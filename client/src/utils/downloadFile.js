@@ -1,4 +1,4 @@
-export default async function handleDownload(url, fileName) {
+export default async function downloadFile(url, fileName) {
   try {
     const response = await fetch(url);
 

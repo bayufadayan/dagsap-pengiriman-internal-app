@@ -1,3 +1,5 @@
+import "./CourierStatsRow.css";
+
 import { CheckCircle2, ClipboardList, Route } from "lucide-react";
 
 import MyStatsCard from "@/components/ui/MyStatsCard";

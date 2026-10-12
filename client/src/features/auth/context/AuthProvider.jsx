@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
-import api, { setAccessToken } from "@/lib/api/client";
+import { updateUserNavigationMode } from "@/features/users/api/userApi";
+import { setAccessToken } from "@/lib/api/client";
 
+import { login, logout, refreshSession } from "../api/authApi";
 import { AuthContext } from "./AuthContext";
 
 export function AuthProvider({ children }) {
@@ -13,18 +15,14 @@ export function AuthProvider({ children }) {
 
     async function loadSession() {
       try {
-        const response = await api.post("/auth/refresh");
+        const response = await refreshSession();
 
-        if (isCancelled) {
-          return;
-        }
+        if (isCancelled) return;
 
-        setAccessToken(response.data.data.access_token);
-        setUser(response.data.data.user);
+        setAccessToken(response.access_token);
+        setUser(response.user);
       } catch {
-        if (isCancelled) {
-          return;
-        }
+        if (isCancelled) return;
 
         setAccessToken(null);
         setUser(null);
@@ -42,13 +40,8 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  async function login(identifier, password) {
-    const response = await api.post("/auth/login", {
-      identifier: identifier,
-      password: password,
-    });
-
-    const session = response.data.data;
+  async function signIn(identifier, password) {
+    const session = await login(identifier, password);
 
     setAccessToken(session.access_token);
     setUser(session.user);
@@ -56,20 +49,27 @@ export function AuthProvider({ children }) {
     return session.user;
   }
 
-  async function logout() {
-    await api.post("/auth/logout");
+  async function signOut() {
+    await logout();
 
     setAccessToken(null);
     setUser(null);
   }
 
   async function updateNavigationMode(navigationMode) {
-    const response = await api.patch("/users/me/navigation-mode", {
-      navigation_mode: navigationMode,
-    });
-    const savedMode = response.data.data.navigation_mode;
+    const response = await updateUserNavigationMode(navigationMode);
+    const savedMode = response.navigation_mode;
 
-    setUser((currentUser) => (currentUser ? { ...currentUser, navigation_mode: savedMode } : null));
+    setUser((currentUser) => {
+      if (!currentUser) {
+        return null;
+      }
+
+      return {
+        ...currentUser,
+        navigation_mode: savedMode,
+      };
+    });
 
     return savedMode;
   }
@@ -78,8 +78,8 @@ export function AuthProvider({ children }) {
     user,
     setUser,
     isBootstrapping,
-    login,
-    logout,
+    signIn,
+    signOut,
     updateNavigationMode,
   };
 

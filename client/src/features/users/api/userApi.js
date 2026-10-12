@@ -17,3 +17,11 @@ export async function getUsers({ query = "", locationId, role = "", options = {}
 
   return response.data.data;
 }
+
+export async function updateUserNavigationMode(navigationMode) {
+  const response = await api.patch("/users/me/navigation-mode", {
+    navigation_mode: navigationMode,
+  });
+
+  return response.data.data;
+}

@@ -10,12 +10,8 @@ import { RESOURCE_LINKS } from "@/lib/constants/resourceLinks";
 
 import { useAuth } from "../context/AuthContext";
 
-const saveLoginGuide = RESOURCE_LINKS.find(
-  (resource) => resource.label === "Cara menyimpan informasi login di Browser",
-);
-
 export default function LoginForm() {
-  const { login } = useAuth();
+  const { signIn } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [saveCredentials, setSaveCredentials] = useState(true);
   const {
@@ -38,7 +34,7 @@ export default function LoginForm() {
     const identifier = data.identifier.trim();
 
     try {
-      await login(identifier, data.password);
+      await signIn(identifier, data.password);
 
       if (
         saveCredentials &&
@@ -142,16 +138,14 @@ export default function LoginForm() {
           <span>Simpan data login di browser</span>
         </label>
 
-        {saveLoginGuide && (
-          <a
-            className="login-form__save-help"
-            href={saveLoginGuide.url}
-            aria-label={saveLoginGuide.label}
-            title={saveLoginGuide.label}
-          >
-            <CircleHelp size={17} aria-hidden="true" />
-          </a>
-        )}
+        <a
+          className="login-form__save-help"
+          href={RESOURCE_LINKS.BROWSER_LOGIN_GUIDE.url}
+          aria-label={RESOURCE_LINKS.BROWSER_LOGIN_GUIDE.label}
+          title={RESOURCE_LINKS.BROWSER_LOGIN_GUIDE.label}
+        >
+          <CircleHelp size={17} aria-hidden="true" />
+        </a>
       </div>
 
       <MyButton className="login-form__submit" type="submit" disabled={isSubmitting}>

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
 export default function LogoutButton({ collapsed = false, danger = false }) {
-  const { logout } = useAuth();
+  const { signOut } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -16,7 +16,7 @@ export default function LogoutButton({ collapsed = false, danger = false }) {
     setErrorMessage("");
 
     try {
-      await logout();
+      await signOut();
     } catch {
       setErrorMessage("Tidak bisa keluar. Silakan coba lagi.");
     } finally {

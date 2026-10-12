@@ -6,7 +6,7 @@ import { Offcanvas } from "react-bootstrap";
 
 import MySearchField from "@/components/ui/MySearchField";
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 import truncateWords from "@/utils/truncateWords";
 
 export default function PicShipmentQueueDrawer({
@@ -31,8 +31,7 @@ export default function PicShipmentQueueDrawer({
     value: boxItem.id,
     label: `${boxItem.code} - ${boxItem.name}`,
   }));
-  const selectedBoxOption =
-    boxOptions.find((boxOption) => boxOption.value === targetBoxId) ?? null;
+  const selectedBoxOption = boxOptions.find((boxOption) => boxOption.value === targetBoxId) ?? null;
   const keyword = query.trim().toLowerCase();
   const shipments = queue[activeTab].filter((shipment) =>
     [
@@ -81,9 +80,7 @@ export default function PicShipmentQueueDrawer({
       await onSubmit({ boxId: targetBox.id, shipmentIds: selectedShipmentIds });
     } catch (error) {
       setSubmitError(
-        error.response?.data?.message ??
-          error.message ??
-          "Shipment gagal dimasukkan ke box.",
+        error.response?.data?.message ?? error.message ?? "Shipment gagal dimasukkan ke box.",
       );
     } finally {
       setIsSubmitting(false);
@@ -210,7 +207,10 @@ export default function PicShipmentQueueDrawer({
 
                     <div className="pic-shipment-queue-drawer__item-copy">
                       <strong>{shipment.code}</strong>
-                      <span>{truncateWords(shipment.sender.name, 2)} <ArrowRight size={14}/> {truncateWords(shipment.recipient.name, 3)}</span>
+                      <span>
+                        {truncateWords(shipment.sender.name, 2)} <ArrowRight size={14} />{" "}
+                        {truncateWords(shipment.recipient.name, 3)}
+                      </span>
                       <small className="pic-shipment-queue-drawer__route">
                         <MapPin size={13} aria-hidden="true" />
                         <span>
@@ -222,7 +222,7 @@ export default function PicShipmentQueueDrawer({
                     </div>
 
                     <time dateTime={shipment.created_at}>
-                      {formatCreatedAt(shipment.created_at)}
+                      {formatDateTime(shipment.created_at)}
                     </time>
 
                     <button
@@ -285,11 +285,7 @@ export default function PicShipmentQueueDrawer({
           aria-busy={isSubmitting}
           onClick={handleFooterAction}
         >
-          {isSubmitting
-            ? "Memasukkan..."
-            : targetBox
-              ? "Masukkan ke Box"
-              : "Pilih Box Tujuan"}
+          {isSubmitting ? "Memasukkan..." : targetBox ? "Masukkan ke Box" : "Pilih Box Tujuan"}
         </button>
       </footer>
     </Offcanvas>

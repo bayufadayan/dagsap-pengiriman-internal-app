@@ -1,6 +1,6 @@
 import "./ShipmentTracking.css";
 
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 
 export default function ShipmentTracking({
   events = [],
@@ -10,7 +10,9 @@ export default function ShipmentTracking({
   headingAs: Heading = "h2",
   eventHeadingAs: EventHeading = "h3",
 }) {
-  const entries = nextStep ? [{ ...nextStep, id: "next-step", status: "suggestion" }, ...events] : events;
+  const entries = nextStep
+    ? [{ ...nextStep, id: "next-step", status: "suggestion" }, ...events]
+    : events;
   const latestEventIndex = entries.findIndex((event) => event.status !== "suggestion");
 
   return (
@@ -27,7 +29,8 @@ export default function ShipmentTracking({
               event.status === "latest" || (!event.status && index === latestEventIndex);
             const itemStatus = isSuggestion ? "suggested" : isLatest ? "latest" : "past";
             const dateTime = event.created_at ?? event.dateTime;
-            const timeLabel = event.time ?? (event.created_at ? formatCreatedAt(event.created_at) : "");
+            const timeLabel =
+              event.time ?? (event.created_at ? formatDateTime(event.created_at) : "");
 
             return (
               <li

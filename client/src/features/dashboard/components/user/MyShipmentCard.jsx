@@ -4,7 +4,7 @@ import { AtSign } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import formatCreatedAt from "@/utils/formatCreatedAt";
+import formatDateTime from "@/utils/formatDateTime";
 
 import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
@@ -86,7 +86,7 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
         </div>
 
         <div className="my-shipment-card__meta">
-          <time dateTime={shipment.created_at}>{formatCreatedAt(shipment.created_at)}</time>
+          <time dateTime={shipment.created_at}>{formatDateTime(shipment.created_at)}</time>
 
           {items.length > 0 && (
             <button

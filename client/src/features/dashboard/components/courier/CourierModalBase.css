@@ -1,0 +1,129 @@
+.courier-modal .modal-dialog {
+  max-height: calc(100dvh - 2rem);
+}
+
+.courier-modal .modal-content {
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  border: 1px solid #b9cce0;
+  border-radius: 0.75rem;
+}
+
+.courier-modal .modal-header {
+  align-items: flex-start;
+  padding: 1rem 1.15rem;
+  border-bottom-color: #dbe5ee;
+}
+
+.courier-modal .modal-title {
+  color: #17324f;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.courier-modal .modal-header p {
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.8rem;
+}
+
+.courier-modal .btn-close {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.45rem -0.45rem 0 0;
+  padding: 0;
+  border: 1px solid #cbdbe9;
+  border-radius: 50%;
+  background-size: 0.8rem;
+}
+
+.courier-modal .modal-body {
+  padding: 1rem 1.15rem;
+  overflow-y: auto;
+  background: #fbfcfe;
+}
+
+.courier-modal .modal-footer {
+  gap: 0.5rem;
+  padding: 0.8rem 1.15rem;
+  border-top-color: #dbe5ee;
+  background: #fff;
+}
+
+.courier-modal :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.courier-modal__primary,
+.courier-modal__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.courier-modal__primary {
+  border: 1px solid #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.courier-modal__primary:hover:not(:disabled) {
+  background: #154f9e;
+}
+
+.courier-modal__primary:disabled {
+  border-color: #d0d9e1;
+  color: #75899b;
+  background: #edf1f5;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.courier-modal__secondary {
+  border: 1px solid #9bbbd5;
+  color: #175ca9;
+  background: #fff;
+}
+
+.courier-modal__secondary:hover {
+  background: #edf5fc;
+}
+
+@media (max-width: 48rem) {
+  .courier-modal .modal-dialog {
+    min-height: 100dvh;
+    margin: 0;
+  }
+
+  .courier-modal .modal-content {
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .courier-modal .modal-footer {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 30rem) {
+  .courier-modal .modal-footer {
+    flex-direction: column;
+  }
+
+  .courier-modal__primary,
+  .courier-modal__secondary {
+    width: 100%;
+  }
+}

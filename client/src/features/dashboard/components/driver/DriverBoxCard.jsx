@@ -1,35 +1,9 @@
 import "../pic/PicBoxCard.css";
 import "./DriverBoxCard.css";
 
-import {
-  AtSign,
-  Box,
-  Camera,
-  CheckCircle2,
-  ListChecks,
-  MapPin,
-  PackageCheck,
-  PackageX,
-  Truck,
-} from "lucide-react";
+import { AtSign, Box, Camera, ListChecks, MapPin, PackageX, Truck } from "lucide-react";
 
-const STATUS_CONFIG = {
-  assigned: {
-    label: "Siap dijemput",
-    icon: PackageCheck,
-    tone: "locked",
-  },
-  carried: {
-    label: "Dibawa driver",
-    icon: Truck,
-    tone: "picked_up",
-  },
-  completed: {
-    label: "Selesai",
-    icon: CheckCircle2,
-    tone: "completed",
-  },
-};
+import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
 export default function DriverBoxCard({
   box,
@@ -39,17 +13,15 @@ export default function DriverBoxCard({
   onViewShipments,
   onViewProof,
 }) {
-  const status = STATUS_CONFIG[box.status] ?? STATUS_CONFIG.assigned;
+  const status = BOX_STATUS_CONFIG[box.status] ?? BOX_STATUS_CONFIG.assigned;
   const StatusIcon = status.icon;
 
-  const hasSecondaryAction = box.status === "carried" || box.status === "completed";
+  const hasSecondaryAction = box.status === "completed";
 
   return (
     <div className="pic-box-card-stack">
       <article className="pic-box-card" aria-label={box.name + ", " + status.label}>
-        <span
-          className={"pic-box-card__ribbon pic-box-card__ribbon--" + status.tone}
-        >
+        <span className={"pic-box-card__ribbon pic-box-card__ribbon--" + status.tone}>
           <StatusIcon size={12} aria-hidden="true" />
           {status.label}
         </span>
@@ -68,11 +40,7 @@ export default function DriverBoxCard({
             <span className="pic-box-card__code">{box.code}</span>
           </button>
 
-          <span
-            className={
-              "pic-box-card__destination pic-box-card__destination--" + status.tone
-            }
-          >
+          <span className={"pic-box-card__destination pic-box-card__destination--" + status.tone}>
             Tujuan:
             <span>
               <AtSign size={12} aria-hidden="true" />
@@ -111,7 +79,7 @@ export default function DriverBoxCard({
           <div
             className={
               "driver-box-card__action-row" +
-              (hasSecondaryAction ? "" : " driver-box-card__action-row--single")
+              (hasSecondaryAction ? "" : " driver-box-card__action-row--single bg-info")
             }
           >
             <button type="button" onClick={() => onViewShipments(box)}>
