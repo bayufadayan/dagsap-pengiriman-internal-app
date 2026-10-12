@@ -5,10 +5,19 @@ import { useState } from "react";
 
 import { useAuth } from "@/features/auth/context/AuthContext";
 
+import LogoutConfirmModal from "./LogoutConfirmModal";
+
 export default function LogoutButton({ collapsed = false, danger = false }) {
   const { signOut } = useAuth();
+  const [showConfirm, setShowConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  function handleClose() {
+    if (isSubmitting) return;
+    setShowConfirm(false);
+    setErrorMessage("");
+  }
 
   async function handleLogout() {
     if (isSubmitting) return;
@@ -17,6 +26,7 @@ export default function LogoutButton({ collapsed = false, danger = false }) {
 
     try {
       await signOut();
+      setShowConfirm(false);
     } catch {
       setErrorMessage("Tidak bisa keluar. Silakan coba lagi.");
     } finally {
@@ -31,7 +41,7 @@ export default function LogoutButton({ collapsed = false, danger = false }) {
       <button
         className={`logout-button${collapsed ? " logout-button--collapsed" : ""}${danger ? " logout-button--danger" : ""}`}
         type="button"
-        onClick={handleLogout}
+        onClick={() => setShowConfirm(true)}
         disabled={isSubmitting}
         aria-busy={isSubmitting}
         aria-label={label}
@@ -40,11 +50,14 @@ export default function LogoutButton({ collapsed = false, danger = false }) {
         <LogOut size={18} aria-hidden="true" />
         <span>{label}</span>
       </button>
-      {errorMessage && (
-        <p className="logout-control__error" role="alert">
-          {errorMessage}
-        </p>
-      )}
+
+      <LogoutConfirmModal
+        show={showConfirm}
+        isSubmitting={isSubmitting}
+        errorMessage={errorMessage}
+        onClose={handleClose}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

@@ -1,0 +1,65 @@
+.logout-confirm-modal .modal-dialog {
+  max-width: min(25rem, calc(100vw - 2rem));
+  margin-inline: auto;
+}
+
+.logout-confirm-modal .modal-content {
+  border: 1px solid #cbdbe9;
+  border-radius: 0.625rem;
+}
+
+.logout-confirm-modal .modal-header {
+  padding: 0.9rem 1rem;
+  border-bottom-color: #dbe5ee;
+}
+
+.logout-confirm-modal .modal-title {
+  color: #17324f;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.logout-confirm-modal .modal-body {
+  padding: 1rem;
+}
+
+.logout-confirm-modal__description {
+  margin: 0;
+  color: #52657b;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.logout-confirm-modal__error {
+  margin: 0.85rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.logout-confirm-modal .modal-footer {
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top-color: #dbe5ee;
+}
+
+.logout-confirm-modal .modal-footer .btn {
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.logout-confirm-modal :is(.btn-close, .btn):focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+@media (max-width: 25rem) {
+  .logout-confirm-modal .modal-footer .btn {
+    flex: 1;
+  }
+}
