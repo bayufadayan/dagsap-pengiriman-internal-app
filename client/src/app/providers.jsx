@@ -7,6 +7,7 @@ import CreateShipmentModalProvider from "@/components/shared/create-shipment-mod
 import { AuthProvider } from "@/features/auth/context/AuthProvider";
 
 import ServerErrorPage from "./pages/ServerErrorPage";
+import PageTitle from "./title";
 
 const agGridModules = [AllCommunityModule];
 
@@ -17,6 +18,7 @@ export default function AppProviders({ children }) {
 
   return (
     <BrowserRouter>
+      <PageTitle />
       <ErrorBoundary FallbackComponent={ServerErrorPage} onReset={handleReset}>
         <AuthProvider>
           <CreateShipmentModalProvider>

@@ -1,4 +1,3 @@
-// Global CSS Import
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./index.css";
 
