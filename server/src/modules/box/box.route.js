@@ -58,7 +58,7 @@ router.get(
 router.get(
   '/:id/shipments',
   authenticate,
-  authorize([ROLE.PIC]),
+  authorize([ROLE.PIC, ROLE.DRIVER, ROLE.SUPER_ADMIN]),
   validateParams(getBoxShipmentsParamsSchema),
   validateQuery(getBoxShipmentsQuerySchema),
   getBoxShipmentsController
