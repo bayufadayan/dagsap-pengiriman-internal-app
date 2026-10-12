@@ -1,6 +1,6 @@
 import { ListChecks, MapPin, Truck } from "lucide-react";
 
-export default function DriverActiveTrip({ box, onViewShipments, onComplete }) {
+export default function DriverActiveTrip({ box, onViewShipments }) {
   if (!box) {
     return null;
   }
@@ -15,7 +15,7 @@ export default function DriverActiveTrip({ box, onViewShipments, onComplete }) {
           <span className="driver-active-trip__eyebrow">Sedang dibawa</span>
           <h2 id="driver-active-trip-title">{box.name}</h2>
           <p>
-            {box.code} · {box.shipments.length} kiriman
+            {box.code} · {box.shipment_count} kiriman
           </p>
         </div>
       </div>
@@ -28,7 +28,8 @@ export default function DriverActiveTrip({ box, onViewShipments, onComplete }) {
         <button
           type="button"
           className="driver-active-trip__complete"
-          onClick={() => onComplete(box)}
+          disabled
+          title="Aksi tersedia setelah integrasi endpoint berikutnya"
         >
           <MapPin size={17} aria-hidden="true" />
           Tandai selesai
@@ -36,8 +37,8 @@ export default function DriverActiveTrip({ box, onViewShipments, onComplete }) {
       </div>
 
       <p className="driver-active-trip__route">
-        Dari <strong>{box.origin.name}</strong> ke{" "}
-        <strong>{box.destination.name}</strong>
+        Dari <strong>{box.location?.name ?? "-"}</strong> ke{" "}
+        <strong>{box.destination_location?.name ?? "-"}</strong>
       </p>
     </section>
   );

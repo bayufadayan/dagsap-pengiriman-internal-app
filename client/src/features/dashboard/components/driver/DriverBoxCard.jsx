@@ -5,18 +5,15 @@ import { AtSign, Box, Camera, ListChecks, MapPin, PackageX, Truck } from "lucide
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
 
-export default function DriverBoxCard({
-  box,
-  onPickup,
-  onComplete,
-  onCancel,
-  onViewShipments,
-  onViewProof,
-}) {
-  const status = BOX_STATUS_CONFIG[box.status] ?? BOX_STATUS_CONFIG.assigned;
+export default function DriverBoxCard({ box, onViewShipments, onViewProof }) {
+  const status = BOX_STATUS_CONFIG[box.status] ?? {
+    label: box.status || "Status tidak diketahui",
+    icon: Box,
+    tone: "locked",
+  };
   const StatusIcon = status.icon;
-
-  const hasSecondaryAction = box.status === "completed";
+  const hasSecondaryAction =
+    box.dashboard_status === "carrying" || box.dashboard_status === "completed";
 
   return (
     <div className="pic-box-card-stack">
@@ -44,32 +41,34 @@ export default function DriverBoxCard({
             Tujuan:
             <span>
               <AtSign size={12} aria-hidden="true" />
-              {box.destination.code}
+              {box.destination_location?.code ?? "-"}
             </span>
           </span>
 
           <span className="pic-box-card__shipment-count">
-            Isi box <strong>{box.shipments.length}</strong> kiriman
+            Isi box <strong>{box.shipment_count}</strong> kiriman
           </span>
         </div>
 
         <div className="pic-box-card__actions">
-          {box.status === "assigned" && (
+          {box.dashboard_status === "assigned" && (
             <button
               type="button"
               className="driver-box-card__primary-action"
-              onClick={() => onPickup(box)}
+              disabled
+              title="Aksi tersedia setelah integrasi endpoint berikutnya"
             >
               <Truck size={14} aria-hidden="true" />
               Pickup Sekarang
             </button>
           )}
 
-          {box.status === "carried" && (
+          {box.dashboard_status === "carrying" && (
             <button
               type="button"
               className="driver-box-card__primary-action"
-              onClick={() => onComplete(box)}
+              disabled
+              title="Aksi tersedia setelah integrasi endpoint berikutnya"
             >
               <MapPin size={14} aria-hidden="true" />
               Tandai Selesai
@@ -87,18 +86,19 @@ export default function DriverBoxCard({
               Lihat Shipment
             </button>
 
-            {box.status === "carried" && (
+            {box.dashboard_status === "carrying" && (
               <button
                 type="button"
                 className="driver-box-card__cancel-action"
-                onClick={() => onCancel(box)}
+                disabled
+                title="Aksi tersedia setelah integrasi endpoint berikutnya"
               >
                 <PackageX size={14} aria-hidden="true" />
                 Ajukan Pembatalan
               </button>
             )}
 
-            {box.status === "completed" && (
+            {box.dashboard_status === "completed" && (
               <button type="button" onClick={() => onViewProof(box)}>
                 <Camera size={14} aria-hidden="true" />
                 Lihat Bukti Foto

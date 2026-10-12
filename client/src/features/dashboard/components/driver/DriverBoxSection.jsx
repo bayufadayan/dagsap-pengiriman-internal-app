@@ -7,9 +7,7 @@ export default function DriverBoxSection({
   description,
   boxes,
   emptyMessage,
-  onPickup,
-  onComplete,
-  onCancel,
+  hasFilters = false,
   onViewShipments,
   onViewProof,
 }) {
@@ -34,9 +32,6 @@ export default function DriverBoxSection({
             <DriverBoxCard
               key={box.id}
               box={box}
-              onPickup={onPickup}
-              onComplete={onComplete}
-              onCancel={onCancel}
               onViewShipments={onViewShipments}
               onViewProof={onViewProof}
             />
@@ -46,7 +41,7 @@ export default function DriverBoxSection({
         <div className="driver-box-section__empty" role="status">
           <Icon size={24} aria-hidden="true" />
           <strong>Belum ada box pada bagian ini</strong>
-          <span>{emptyMessage}</span>
+          <span>{hasFilters ? "Tidak ada box yang cocok dengan filter Anda." : emptyMessage}</span>
         </div>
       )}
     </section>

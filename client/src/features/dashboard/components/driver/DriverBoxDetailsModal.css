@@ -127,6 +127,69 @@
   font-size: 0.8125rem;
 }
 
+.driver-box-details-modal__proof p {
+  margin: 0 0 0.65rem;
+  color: #52657b;
+  font-size: 0.8125rem;
+}
+
+.driver-box-details-modal__proof a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.driver-box-details-modal__proof img {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  object-fit: contain;
+}
+
+.driver-box-details-modal__empty--error > svg {
+  color: #912e32;
+}
+
+.driver-box-details-modal__empty button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #175ca9;
+  border-radius: 0.45rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@keyframes driver-box-details-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.driver-box-details-modal__spinner {
+  animation: driver-box-details-spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-box-details-modal__spinner {
+    animation: none;
+  }
+}
+
 .driver-box-details-modal .modal-footer button {
   min-width: 5rem;
   min-height: 2.75rem;

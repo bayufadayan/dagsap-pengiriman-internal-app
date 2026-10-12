@@ -1,7 +1,7 @@
 import "./DriverDashboard.css";
 
-import { Box, CheckCircle2, MapPin, PackageSearch, Truck, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Box, CheckCircle2, CircleAlert, LoaderCircle, PackageSearch, RefreshCw, Truck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
@@ -10,86 +10,87 @@ import DriverBoxDetailsModal from "@/features/dashboard/components/driver/Driver
 import DriverBoxSection from "@/features/dashboard/components/driver/DriverBoxSection";
 import DriverDashboardToolbar from "@/features/dashboard/components/driver/DriverDashboardToolbar";
 import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
-import { DRIVER_DASHBOARD_DUMMY_DATA } from "@/features/dashboard/helper/driverDashboardDummy";
 
-const TODAY = "2026-10-08";
+import { getDriverDashboard } from "../api/driverDashboardApi";
 
 export default function DriverDashboardPage() {
-  const [boxes, setBoxes] = useState(DRIVER_DASHBOARD_DUMMY_DATA.boxes);
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState("");
   const [dateFilter, setDateFilter] = useState("all");
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [details, setDetails] = useState(null);
-  const [notice, setNotice] = useState("");
+
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+  const assignedBoxes = dashboardData?.assigned_boxes ?? [];
+  const carryingBoxes = dashboardData?.carrying_boxes ?? [];
+  const completedBoxes = dashboardData?.recent_completed_boxes ?? [];
+  const counts = dashboardData?.counts;
+  const activeTrip = carryingBoxes[0] ?? null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDashboard() {
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+        const data = await getDriverDashboard({ signal: controller.signal });
+
+        if (!controller.signal.aborted) {
+          setDashboardData(data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setErrorMessage(
+            error.response?.data?.message ?? "Dashboard driver gagal dimuat. Silakan coba lagi.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadDashboard();
+
+    return () => controller.abort();
+  }, [retryCount]);
 
   const visibleBoxes = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
+    const boxes = [
+      ...(dashboardData?.assigned_boxes ?? []),
+      ...(dashboardData?.carrying_boxes ?? []),
+      ...(dashboardData?.recent_completed_boxes ?? []),
+    ];
 
     return boxes.filter((boxItem) => {
       const matchesQuery =
         !normalizedQuery ||
-        boxItem.code.toLowerCase().includes(normalizedQuery) ||
-        boxItem.name.toLowerCase().includes(normalizedQuery) ||
-        boxItem.destination.name.toLowerCase().includes(normalizedQuery);
+        (boxItem.code ?? "").toLowerCase().includes(normalizedQuery) ||
+        (boxItem.name ?? "").toLowerCase().includes(normalizedQuery) ||
+        (boxItem.destination_location?.name ?? "").toLowerCase().includes(normalizedQuery);
       const matchesDate =
         dateFilter === "all" ||
-        (dateFilter === "today" && boxItem.date === TODAY) ||
-        (dateFilter === "previous" && boxItem.date < TODAY);
+        (dateFilter === "today" && boxItem.box_date === today) ||
+        (dateFilter === "previous" && boxItem.box_date < today);
 
       return matchesQuery && matchesDate;
     });
-  }, [boxes, dateFilter, query]);
+  }, [dashboardData, dateFilter, query, today]);
 
-  const assignedBoxes = visibleBoxes.filter((boxItem) => boxItem.status === "assigned");
-  const carriedBoxes = visibleBoxes.filter((boxItem) => boxItem.status === "carried");
-  const completedBoxes = visibleBoxes.filter((boxItem) => boxItem.status === "completed");
-  const activeTrip = boxes.find((boxItem) => boxItem.status === "carried") ?? null;
-  const todayBoxes = boxes.filter((boxItem) => boxItem.date === TODAY);
-  const todayCompleted = todayBoxes.filter(
-    (boxItem) => boxItem.status === "completed",
-  ).length;
-
-  function updateBoxStatus(boxItem, status, message) {
-    setBoxes((current) =>
-      current.map((item) => (item.id === boxItem.id ? { ...item, status } : item)),
-    );
-    setNotice(message);
-  }
-
-  function handlePickup(boxItem) {
-    updateBoxStatus(
-      boxItem,
-      "carried",
-      boxItem.name + " dipindahkan ke bagian Box Dibawa pada data simulasi.",
-    );
-  }
-
-  function handleComplete(boxItem) {
-    updateBoxStatus(
-      boxItem,
-      "completed",
-      boxItem.name + " ditandai selesai pada data simulasi.",
-    );
-  }
-
-  function handleCancel(boxItem) {
-    updateBoxStatus(
-      boxItem,
-      "assigned",
-      "Pembatalan simulasi diproses. " + boxItem.name + " kembali ke Box Ditugaskan.",
-    );
-  }
-
-  function handleManualPickup() {
-    const nextBox = boxes.find((boxItem) => boxItem.status === "assigned");
-
-    if (!nextBox) {
-      setNotice("Tidak ada box simulasi yang siap dipickup.");
-      return;
-    }
-
-    handlePickup(nextBox);
-  }
+  const visibleAssignedBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "assigned");
+  const visibleCarryingBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "carrying");
+  const visibleCompletedBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "completed");
 
   function handleViewShipments(boxItem) {
     setDetails({ box: boxItem, mode: "shipments" });
@@ -100,9 +101,6 @@ export default function DriverDashboardPage() {
   }
 
   const sectionProps = {
-    onPickup: handlePickup,
-    onComplete: handleComplete,
-    onCancel: handleCancel,
     onViewShipments: handleViewShipments,
     onViewProof: handleViewProof,
   };
@@ -111,15 +109,7 @@ export default function DriverDashboardPage() {
     <div className="driver-dashboard">
       <PageHeader
         title="Dashboard Driver"
-        description={
-          <span className="driver-dashboard__header-description">
-            <span>
-              <MapPin size={15} aria-hidden="true" />
-              {DRIVER_DASHBOARD_DUMMY_DATA.location.name}
-            </span>
-            <span className="driver-dashboard__simulation-label">Data simulasi</span>
-          </span>
-        }
+        description="Pantau box yang ditugaskan, sedang dibawa, dan sudah selesai."
         action={
           <button
             type="button"
@@ -132,64 +122,73 @@ export default function DriverDashboardPage() {
         }
       />
 
-      <DriverStatsRow
-        todayTotal={todayBoxes.length}
-        carriedTotal={boxes.filter((boxItem) => boxItem.status === "carried").length}
-        completedTotal={todayCompleted}
-      />
-
-      <DriverActiveTrip
-        box={activeTrip}
-        onViewShipments={handleViewShipments}
-        onComplete={handleComplete}
-      />
-
-      <DriverDashboardToolbar
-        query={query}
-        dateFilter={dateFilter}
-        onQueryChange={setQuery}
-        onDateFilterChange={setDateFilter}
-        onManualPickup={handleManualPickup}
-      />
-
-      {notice && (
-        <div className="driver-dashboard__notice" role="status" aria-live="polite">
-          <span>{notice}</span>
-          <button type="button" aria-label="Tutup pemberitahuan" onClick={() => setNotice("")}>
-            <X size={16} aria-hidden="true" />
+      {isLoading ? (
+        <div className="driver-dashboard__data-state" role="status" aria-live="polite">
+          <LoaderCircle className="driver-dashboard__spinner" size={24} aria-hidden="true" />
+          <strong>Memuat dashboard driver</strong>
+          <span>Data penugasan dan perjalanan box sedang diambil.</span>
+        </div>
+      ) : errorMessage ? (
+        <div className="driver-dashboard__data-state driver-dashboard__data-state--error" role="alert">
+          <CircleAlert size={24} aria-hidden="true" />
+          <strong>Dashboard driver tidak dapat dimuat</strong>
+          <span>{errorMessage}</span>
+          <button type="button" onClick={() => setRetryCount((current) => current + 1)}>
+            <RefreshCw size={16} aria-hidden="true" />
+            Coba lagi
           </button>
         </div>
-      )}
+      ) : (
+        <>
+          <DriverStatsRow
+            assignedTotal={counts?.assigned ?? 0}
+            carryingTotal={counts?.carrying ?? 0}
+            completedTotal={counts?.completed_total ?? 0}
+          />
 
-      <div className="driver-dashboard__sections">
-        <DriverBoxSection
-          {...sectionProps}
-          id="driver-assigned-title"
-          icon={Box}
-          title="Box Ditugaskan"
-          description="Box dari PIC yang siap kamu pickup."
-          boxes={assignedBoxes}
-          emptyMessage="Box baru dari PIC akan muncul di sini."
-        />
-        <DriverBoxSection
-          {...sectionProps}
-          id="driver-carried-title"
-          icon={Truck}
-          title="Box Dibawa"
-          description="Box yang sedang dalam perjalanan atau sudah sampai tujuan."
-          boxes={carriedBoxes}
-          emptyMessage="Box yang sudah dipickup akan muncul di sini."
-        />
-        <DriverBoxSection
-          {...sectionProps}
-          id="driver-completed-title"
-          icon={CheckCircle2}
-          title="Box Selesai"
-          description="Box dengan trip yang sudah selesai diproses."
-          boxes={completedBoxes}
-          emptyMessage="Box yang sudah selesai akan muncul di sini."
-        />
-      </div>
+          <DriverActiveTrip box={activeTrip} onViewShipments={handleViewShipments} />
+
+          <DriverDashboardToolbar
+            query={query}
+            dateFilter={dateFilter}
+            onQueryChange={setQuery}
+            onDateFilterChange={setDateFilter}
+          />
+
+          <div className="driver-dashboard__sections">
+            <DriverBoxSection
+              {...sectionProps}
+              id="driver-assigned-title"
+              icon={Box}
+              title="Box Ditugaskan"
+              description="Box dari PIC yang siap kamu pickup."
+              boxes={visibleAssignedBoxes}
+              emptyMessage="Box baru dari PIC akan muncul di sini."
+              hasFilters={Boolean(query.trim()) || dateFilter !== "all"}
+            />
+            <DriverBoxSection
+              {...sectionProps}
+              id="driver-carrying-title"
+              icon={Truck}
+              title="Box Dibawa"
+              description="Box yang sedang dalam perjalanan atau sudah sampai tujuan."
+              boxes={visibleCarryingBoxes}
+              emptyMessage="Box yang sudah dipickup akan muncul di sini."
+              hasFilters={Boolean(query.trim()) || dateFilter !== "all"}
+            />
+            <DriverBoxSection
+              {...sectionProps}
+              id="driver-completed-title"
+              icon={CheckCircle2}
+              title="Box Selesai"
+              description="Hingga 6 box terakhir dengan trip yang sudah selesai."
+              boxes={visibleCompletedBoxes}
+              emptyMessage="Box yang sudah selesai akan muncul di sini."
+              hasFilters={Boolean(query.trim()) || dateFilter !== "all"}
+            />
+          </div>
+        </>
+      )}
 
       {details && (
         <DriverBoxDetailsModal
