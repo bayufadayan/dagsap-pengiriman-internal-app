@@ -79,7 +79,7 @@ export default function DriverBoxCard({
           <div
             className={
               "driver-box-card__action-row" +
-              (hasSecondaryAction ? "" : " driver-box-card__action-row--single bg-info")
+              (hasSecondaryAction ? "" : " driver-box-card__action-row--single")
             }
           >
             <button type="button" onClick={() => onViewShipments(box)}>

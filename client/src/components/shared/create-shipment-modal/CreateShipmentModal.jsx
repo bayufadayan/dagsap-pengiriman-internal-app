@@ -13,10 +13,6 @@ import CreateShipmentStepOne from "./steps/CreateShipmentStepOne";
 import CreateShipmentStepThree from "./steps/CreateShipmentStepThree";
 import CreateShipmentStepTwo from "./steps/CreateShipmentStepTwo";
 
-function getErrorMessage(error, fallback) {
-  return error.response?.data?.message ?? error.message ?? fallback;
-}
-
 export default function CreateShipmentModal({ show = false, currentUser, onClose, onSubmit }) {
   const navigate = useNavigate();
   const form = useCreateShipmentDraft(currentUser);
@@ -105,7 +101,9 @@ export default function CreateShipmentModal({ show = false, currentUser, onClose
     } catch (error) {
       console.error("Create shipment error:", error);
 
-      setSubmitError(getErrorMessage(error, "Pengiriman gagal dibuat. Silakan coba lagi."));
+      setSubmitError(
+        error.response?.data?.message ?? "Pengiriman gagal dibuat. Silakan coba lagi.",
+      );
 
       setSubmitStage("error");
     } finally {

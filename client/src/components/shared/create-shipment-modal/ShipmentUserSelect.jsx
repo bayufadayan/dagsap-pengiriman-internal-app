@@ -3,14 +3,9 @@ import { useEffect, useState } from "react";
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { getUsers } from "@/features/users/api/userApi";
+import { MINIMUM_SEARCH_LENGTH } from "@/lib/constants/mappingLabels";
 
 import ShipmentSearchSelectControl from "./ShipmentSearchSelectControl";
-
-const MINIMUM_SEARCH_LENGTH = 2;
-
-function getUserDescription(user) {
-  return [user.employee_id, user.position, user.email].filter(Boolean).join(" · ");
-}
 
 export default function ShipmentUserSelect({ value, locationId, onChange }) {
   const { user: currentUser } = useAuth();
@@ -124,7 +119,9 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
       inputValue={search}
       controlShouldRenderValue={!isMenuOpen}
       options={visibleOptions}
-      placeholder={value && isMenuOpen ? "Cari penerima pengganti..." : "Cari penerima di lokasi tujuan..."}
+      placeholder={
+        value && isMenuOpen ? "Cari penerima pengganti..." : "Cari penerima di lokasi tujuan..."
+      }
       noOptionsText={getNoOptionsMessage()}
       isLoading={isLoading}
       isDisabled={!locationId}
@@ -148,7 +145,11 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
               {option.isDisabled && <span>Anda</span>}
             </div>
 
-            <small>{getUserDescription(option.user) || "Detail penerima tidak tersedia"}</small>
+            <small>
+              {[option.user.employee_id, option.user.position, option.user.email]
+                .filter(Boolean)
+                .join(" · ") || "Detail penerima tidak tersedia"}
+            </small>
           </div>
         );
       }}

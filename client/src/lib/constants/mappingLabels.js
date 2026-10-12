@@ -140,3 +140,24 @@ export function getRoleLabel(role) {
 
   return labels[role] ?? role ?? "-";
 }
+
+export const MINIMUM_SEARCH_LENGTH = 2;
+export const PAGE_LIMIT = 10;
+
+export const variantClasses = {
+  incoming: {
+    root: "incoming-shipment-card__media",
+    image: "incoming-shipment-card__thumbnail",
+    icon: "incoming-shipment-card__category-icon",
+  },
+  myShipment: {
+    root: "my-shipment-card__media",
+    image: "my-shipment-card__thumbnail",
+    icon: "my-shipment-card__icon",
+  },
+  tracking: {
+    root: "tracking-shipment-panel__shipment-media",
+    image: "tracking-shipment-panel__shipment-thumbnail",
+    icon: "tracking-shipment-panel__shipment-icon",
+  },
+};

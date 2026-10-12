@@ -16,6 +16,7 @@ import {
   createPicBox,
   deletePicBox,
   emptyPicBox,
+  fetchPicDashboardData,
   getPicBoxShipments,
   getPicDriverMonitoring,
   getPicManageData,
@@ -43,17 +44,6 @@ import PicSearchModal from "../components/pic/PicSearchModal";
 import PicShipmentQueueDrawer from "../components/pic/PicShipmentQueueDrawer";
 
 const PIC_DASHBOARD_TABS = new Set(["location", "incoming", "plotting"]);
-const EMPTY_LIST = [];
-
-async function fetchPicDashboardData(options = {}) {
-  const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
-    getPicManageData(options),
-    getPicDriverMonitoring(options),
-    getPicShipmentQueue(options),
-  ]);
-
-  return { manage, driverMonitoring, shipmentQueue };
-}
 
 export default function PicDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -84,24 +74,24 @@ export default function PicDashboardPage() {
   const driverMonitoringData = dashboardData?.driverMonitoring;
   const shipmentQueueData = dashboardData?.shipmentQueue;
   const location = manageData?.location;
-  const activeBoxes = manageData?.boxes.active ?? EMPTY_LIST;
-  const pickedUpBoxes = manageData?.boxes.picked_up ?? EMPTY_LIST;
-  const completedBoxes = manageData?.boxes.completed ?? EMPTY_LIST;
-  const incomingBoxes = manageData?.incoming.active ?? EMPTY_LIST;
+  const activeBoxes = manageData?.boxes.active;
+  const pickedUpBoxes = manageData?.boxes.picked_up;
+  const completedBoxes = manageData?.boxes.completed;
+  const incomingBoxes = manageData?.incoming.active;
   const openBoxes = useMemo(
-    () => activeBoxes.filter((boxItem) => boxItem.status === "open"),
+    () => activeBoxes?.filter((boxItem) => boxItem.status === "open") ?? [],
     [activeBoxes],
   );
 
   const tabCounts = {
-    location: activeBoxes.length + pickedUpBoxes.length,
-    incoming: incomingBoxes.length,
-    plotting: driverMonitoringData?.summary.active_trips.total ?? 0,
+    location: (activeBoxes?.length ?? 0) + (pickedUpBoxes?.length ?? 0),
+    incoming: incomingBoxes?.length ?? 0,
+    plotting: driverMonitoringData?.summary?.active_trips?.total ?? 0,
   };
 
   const allSearchableBoxes = useMemo(
-    () => [...activeBoxes, ...pickedUpBoxes, ...completedBoxes],
-    [activeBoxes, completedBoxes, pickedUpBoxes],
+    () => [...(activeBoxes ?? []), ...(pickedUpBoxes ?? []), ...(completedBoxes ?? [])],
+    [activeBoxes, pickedUpBoxes, completedBoxes],
   );
 
   useEffect(() => {
@@ -327,9 +317,7 @@ export default function PicDashboardPage() {
       data: current.data
         ? {
             ...current.data,
-            shipments: current.data.shipments.filter(
-              (shipment) => shipment.id !== shipmentId,
-            ),
+            shipments: current.data.shipments.filter((shipment) => shipment.id !== shipmentId),
           }
         : current.data,
     }));
@@ -532,9 +520,7 @@ export default function PicDashboardPage() {
           onSubmit={handleUpdateBoxDetails}
         />
       )}
-      {["lock", "unlock", "empty", "delete", "cancel_assignment"].includes(
-        boxAction?.type,
-      ) && (
+      {["lock", "unlock", "empty", "delete", "cancel_assignment"].includes(boxAction?.type) && (
         <PicBoxActionConfirmModal
           action={boxAction.type}
           box={boxAction.box}
@@ -545,7 +531,7 @@ export default function PicDashboardPage() {
       {assignmentBox && (
         <PicAssignDriverModal
           box={assignmentBox}
-          monitoredDrivers={driverMonitoringData?.drivers ?? EMPTY_LIST}
+          monitoredDrivers={driverMonitoringData?.drivers ?? []}
           onClose={() => setAssignmentBox(null)}
           onSubmit={handleAssignDriver}
         />

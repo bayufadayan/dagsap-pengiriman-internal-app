@@ -4,14 +4,6 @@ import { ArrowLeft, FileText, ImageOff, Package, X } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
-function getItemName(item) {
-  return item?.name ?? item?.item_name ?? "Item tanpa nama";
-}
-
-function getItemImage(item) {
-  return item?.image_url ?? item?.img_item_url ?? null;
-}
-
 export default function ShipmentItemsModal({ items = [], onClose }) {
   const [selectedItem, setSelectedItem] = useState(null);
 
@@ -62,8 +54,8 @@ export default function ShipmentItemsModal({ items = [], onClose }) {
             <div className="shipment-items-modal__list-panel">
               <ul className="shipment-items-modal__list" aria-label="Daftar item pengiriman">
                 {items.map((item, index) => {
-                  const name = getItemName(item);
-                  const image = getItemImage(item);
+                  const name = item?.name ?? "Item tanpa nama";
+                  const image = item?.image_url ?? null;
                   const itemKey = item.id ?? `${name}-${index}`;
                   const isSelected = selectedItem === item;
 
@@ -126,10 +118,10 @@ export default function ShipmentItemsModal({ items = [], onClose }) {
                   </div>
 
                   <div className="shipment-items-modal__image">
-                    {getItemImage(selectedItem) ? (
+                    {selectedItem?.image_url ? (
                       <img
-                        src={getItemImage(selectedItem)}
-                        alt={`Foto ${getItemName(selectedItem)}`}
+                        src={selectedItem?.image_url}
+                        alt={`Foto ${selectedItem?.name ?? "Item tanpa nama"}`}
                       />
                     ) : (
                       <div className="shipment-items-modal__image-empty">
@@ -147,7 +139,7 @@ export default function ShipmentItemsModal({ items = [], onClose }) {
 
                       <div>
                         <span>Nama item</span>
-                        <h3>{getItemName(selectedItem)}</h3>
+                        <h3>{selectedItem?.name ?? "Item tanpa nama"}</h3>
                       </div>
                     </div>
 

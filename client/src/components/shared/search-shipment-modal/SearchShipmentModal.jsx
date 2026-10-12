@@ -6,21 +6,11 @@ import { Modal } from "react-bootstrap";
 
 import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
 import { getIncomingShipments, getMyShipments } from "@/features/shipments/api/shipmentApi";
+import { PAGE_LIMIT } from "@/lib/constants/mappingLabels";
 
 import SearchShipmentForm from "./SearchShipmentForm";
 import SearchShipmentLoadingSkeleton from "./SearchShipmentLoadingSkeleton";
 import SearchShipmentTabs from "./SearchShipmentTabs";
-
-const PAGE_LIMIT = 10;
-
-function createInitialPagination() {
-  return {
-    page: 1,
-    limit: PAGE_LIMIT,
-    totalData: 0,
-    totalPage: 0,
-  };
-}
 
 export default function SearchShipmentModal({ initialQuery = "", onClose }) {
   const searchInputRef = useRef(null);
@@ -30,7 +20,12 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
   const [results, setResults] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [pagination, setPagination] = useState(createInitialPagination);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_LIMIT,
+    totalData: 0,
+    totalPage: 0,
+  });
   const isIncoming = activeTab === "incoming";
   const activeTabLabel = isIncoming ? "Kiriman Masuk" : "Kiriman Saya";
 
@@ -104,7 +99,12 @@ export default function SearchShipmentModal({ initialQuery = "", onClose }) {
     setActiveTab(nextTab);
     setResults([]);
     setErrorMessage("");
-    setPagination(createInitialPagination());
+    setPagination({
+      page: 1,
+      limit: PAGE_LIMIT,
+      totalData: 0,
+      totalPage: 0,
+    });
 
     if (submittedQuery) {
       loadShipments(submittedQuery, 1, nextTab);

@@ -1,26 +1,6 @@
 import { FileText, Package } from "lucide-react";
 
-const variantClasses = {
-  incoming: {
-    root: "incoming-shipment-card__media",
-    image: "incoming-shipment-card__thumbnail",
-    icon: "incoming-shipment-card__category-icon",
-  },
-  myShipment: {
-    root: "my-shipment-card__media",
-    image: "my-shipment-card__thumbnail",
-    icon: "my-shipment-card__icon",
-  },
-  tracking: {
-    root: "tracking-shipment-panel__shipment-media",
-    image: "tracking-shipment-panel__shipment-thumbnail",
-    icon: "tracking-shipment-panel__shipment-icon",
-  },
-};
-
-function getItemImage(item) {
-  return item?.image_url ?? item?.img_item_url ?? null;
-}
+import { variantClasses } from "@/lib/constants/mappingLabels";
 
 export default function ShipmentItemsPreview({
   items = [],
@@ -30,7 +10,7 @@ export default function ShipmentItemsPreview({
   onClick,
 }) {
   const classes = variantClasses[variant];
-  const firstItemImage = getItemImage(items[0]);
+  const firstItemImage = items[0]?.image_url ?? null;
   const hasMultipleItems = items.length > 1;
   const CategoryIcon = category === "document" ? FileText : Package;
   const iconSize = firstItemImage

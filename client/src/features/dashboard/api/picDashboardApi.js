@@ -57,10 +57,7 @@ export async function updatePicBoxDetails(boxId, { name, destinationLocationId }
     payload.destination_location_id = destinationLocationId;
   }
 
-  const response = await api.patch(
-    `/boxes/${encodeURIComponent(boxId)}/details`,
-    payload,
-  );
+  const response = await api.patch(`/boxes/${encodeURIComponent(boxId)}/details`, payload);
 
   return response.data.data;
 }
@@ -84,38 +81,27 @@ export async function emptyPicBox(boxId) {
 }
 
 export async function removePicBoxShipments(boxId, shipmentIds) {
-  const response = await api.delete(
-    "/boxes/" + encodeURIComponent(boxId) + "/shipments/selected",
-    {
-      data: {
-        shipment_ids: shipmentIds,
-      },
+  const response = await api.delete("/boxes/" + encodeURIComponent(boxId) + "/shipments/selected", {
+    data: {
+      shipment_ids: shipmentIds,
     },
-  );
+  });
 
   return response.data.data;
 }
 
-export async function assignPicBoxDriver(
-  boxId,
-  { driverId, kenekId = null, toLocationId },
-) {
-  const response = await api.post(
-    "/boxes/" + encodeURIComponent(boxId) + "/driver-assignment",
-    {
-      driver_id: driverId,
-      kenek_id: kenekId,
-      to_location_id: toLocationId,
-    },
-  );
+export async function assignPicBoxDriver(boxId, { driverId, kenekId = null, toLocationId }) {
+  const response = await api.post("/boxes/" + encodeURIComponent(boxId) + "/driver-assignment", {
+    driver_id: driverId,
+    kenek_id: kenekId,
+    to_location_id: toLocationId,
+  });
 
   return response.data.data;
 }
 
 export async function cancelPicBoxDriverAssignment(boxId) {
-  const response = await api.delete(
-    "/boxes/" + encodeURIComponent(boxId) + "/driver-assignment",
-  );
+  const response = await api.delete("/boxes/" + encodeURIComponent(boxId) + "/driver-assignment");
 
   return response.data.data;
 }
@@ -132,4 +118,14 @@ export async function addPicBoxShipments(boxId, shipmentIds) {
   });
 
   return response.data.data;
+}
+
+export async function fetchPicDashboardData(options = {}) {
+  const [manage, driverMonitoring, shipmentQueue] = await Promise.all([
+    getPicManageData(options),
+    getPicDriverMonitoring(options),
+    getPicShipmentQueue(options),
+  ]);
+
+  return { manage, driverMonitoring, shipmentQueue };
 }
