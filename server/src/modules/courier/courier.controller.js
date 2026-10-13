@@ -4,9 +4,20 @@ import {
   acceptCourierShipmentService,
   deliverCourierShipmentService,
   getCourierManualTakeOptionsService,
+  getCourierOptionsService,
   manualTakeCourierShipmentsService,
   startCourierShipmentDeliveryService,
 } from './courier.service.js';
+
+export const getCourierOptionsController = asyncHandler(async (req, res) => {
+  const data = await getCourierOptionsService(req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar kurir berhasil diambil',
+    data,
+  });
+});
 
 export const acceptCourierShipmentController = asyncHandler(async (req, res) => {
   const data = await acceptCourierShipmentService(req.user.id, req.validatedParams.id);

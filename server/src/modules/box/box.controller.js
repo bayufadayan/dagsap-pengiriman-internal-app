@@ -9,6 +9,7 @@ import {
   deleteBoxService,
   entrustBoxShipmentsService,
   forwardBoxShipmentsService,
+  getForwardBoxOptionsService,
   getBoxShipmentsService,
   getManageBoxesService,
   lockBoxService,
@@ -24,6 +25,16 @@ export const getManageBoxesController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Data kelola box berhasil diambil',
+    data,
+  });
+});
+
+export const getForwardBoxOptionsController = asyncHandler(async (req, res) => {
+  const data = await getForwardBoxOptionsService(req.user, req.validatedParams.id);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar box tujuan berhasil diambil',
     data,
   });
 });

@@ -210,6 +210,28 @@ export const findManageBoxesByLocationId = ({ locationId }) => {
   });
 };
 
+export const findOpenForwardTargetBoxes = (locationId, sourceBoxId) => {
+  return Box.findAll({
+    where: {
+      location_id: locationId,
+      status: BOXES_STATUS.OPEN,
+      id: { [Op.ne]: sourceBoxId },
+    },
+    attributes: ['id', 'code', 'name', 'status', 'destination_location_id'],
+    include: [
+      {
+        association: 'destinationLocation',
+        attributes: ['id', 'code', 'name'],
+        required: false,
+      },
+    ],
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};
+
 export const findBoxShipmentContextById = (id) => {
   return Box.findByPk(id, {
     attributes: [
@@ -230,7 +252,7 @@ export const findBoxShipmentContextById = (id) => {
 
       {
         association: 'driverTrip',
-        attributes: ['id', 'status', 'to_location_id', 'driver_id', 'kenek_id'],
+        attributes: ['id', 'status', 'to_location_id', 'driver_id', 'kenek_id', 'arrived_at'],
         required: false,
       },
     ],

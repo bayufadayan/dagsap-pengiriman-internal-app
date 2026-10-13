@@ -17,6 +17,7 @@ import {
   deleteBoxController,
   entrustBoxShipmentsController,
   forwardBoxShipmentsController,
+  getForwardBoxOptionsController,
   getBoxShipmentsController,
   getManageBoxesController,
   lockBoxController,
@@ -54,6 +55,13 @@ router.get(
   authenticate,
   authorize([ROLE.SUPER_ADMIN, ROLE.PIC]),
   getManageBoxesController
+);
+router.get(
+  '/:id/forward-options',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  validateParams(boxIdParamsSchema),
+  getForwardBoxOptionsController
 );
 router.get(
   '/:id/shipments',

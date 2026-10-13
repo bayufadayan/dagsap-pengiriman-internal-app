@@ -9,6 +9,7 @@ import {
   acceptCourierShipmentController,
   deliverCourierShipmentController,
   getCourierManualTakeOptionsController,
+  getCourierOptionsController,
   manualTakeCourierShipmentsController,
   startCourierShipmentDeliveryController,
 } from './courier.controller.js';
@@ -21,6 +22,12 @@ import {
 const router = express.Router();
 
 router.use(authenticate);
+router.get(
+  '/options',
+  authenticate,
+  authorize([ROLE.PIC, ROLE.SUPER_ADMIN]),
+  getCourierOptionsController
+);
 router.get(
   '/manual-take/options',
   authorize([ROLE.COURIER]),

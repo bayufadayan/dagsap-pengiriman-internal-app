@@ -510,3 +510,27 @@ export const manualTakeCourierShipmentsService = async (courierId, payload) => {
     };
   });
 };
+
+export const getCourierOptionsService = async (userId) => {
+  const user = await userRepository.findById(userId);
+  if (!user) {
+    throw new AppError('User tidak ditemukan', 404);
+  }
+  if (!user.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  const couriers = await userRepository.findActiveCouriersByLocationId(
+    user.default_location_id
+  );
+
+  return {
+    location_id: user.default_location_id,
+    total: couriers.length,
+    couriers: couriers.map((courier) => ({
+      id: courier.id,
+      name: courier.name,
+      phone: courier.phone,
+    })),
+  };
+};

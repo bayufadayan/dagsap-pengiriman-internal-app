@@ -3,7 +3,12 @@ import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repos
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
-import { BOXES_STATUS, OPERATION_MODE, ROLE } from '#shared/constants/enum.constants';
+import {
+  BOXES_STATUS,
+  OPERATION_MODE,
+  ROLE,
+  TRIP_STATUS,
+} from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 import { mapBox, mapIncoming } from '../box.helper.js';
@@ -265,5 +270,65 @@ export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) =
     },
 
     shipments,
+  };
+};
+
+export const getForwardBoxOptionsService = async (authUser, sourceBoxId) => {
+  const user = await userRepository.findById(authUser.id);
+  if (!user?.default_location_id) {
+    throw new AppError('Lokasi akun PIC belum tersedia', 400);
+  }
+
+  const sourceBox = await boxRepository.findBoxShipmentContextById(sourceBoxId);
+  if (!sourceBox) {
+    throw new AppError('Box asal tidak ditemukan', 404);
+  }
+
+  if (sourceBox.status !== BOXES_STATUS.PICKED_UP) {
+    throw new AppError('Shipment hanya dapat diteruskan dari box yang sudah dipickup', 409);
+  }
+
+  const sourceTrip = sourceBox.driverTrip;
+  if (!sourceTrip) {
+    throw new AppError('Perjalanan box asal tidak ditemukan', 404);
+  }
+
+  if (sourceTrip.status !== TRIP_STATUS.DEPARTED) {
+    throw new AppError('Perjalanan box asal tidak sedang aktif', 409);
+  }
+
+  if (!sourceTrip.arrived_at) {
+    throw new AppError('Box asal belum tiba di lokasi tujuan', 409);
+  }
+
+  if (!sourceTrip.to_location_id) {
+    throw new AppError('Lokasi kedatangan perjalanan tidak tersedia', 409);
+  }
+
+  if (sourceTrip.to_location_id !== user.default_location_id) {
+    throw new AppError('Box asal tidak tiba di lokasi akun PIC', 403);
+  }
+
+  const boxes = await boxRepository.findOpenForwardTargetBoxes(
+    user.default_location_id,
+    sourceBox.id
+  );
+
+  return {
+    location_id: user.default_location_id,
+    total: boxes.length,
+    boxes: boxes.map((box) => ({
+      id: box.id,
+      code: box.code,
+      name: box.name,
+      status: box.status,
+      destination_location: box.destinationLocation
+        ? {
+            id: box.destinationLocation.id,
+            code: box.destinationLocation.code,
+            name: box.destinationLocation.name,
+          }
+        : null,
+    })),
   };
 };

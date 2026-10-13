@@ -412,6 +412,28 @@ export const findActiveDriversByLocationId = (locationId) => {
   });
 };
 
+export const findActiveCouriersByLocationId = (locationId) => {
+  return User.findAll({
+    where: {
+      default_location_id: locationId,
+      is_active: true,
+      [Op.or]: [
+        { role: ROLE.COURIER },
+        { '$userRoles.role$': ROLE.COURIER },
+      ],
+    },
+    attributes: ['id', 'name', 'phone'],
+    include: [
+      {
+        association: 'userRoles',
+        attributes: ['role'],
+        required: false,
+      },
+    ],
+    order: [['name', 'ASC']],
+  });
+};
+
 export const findActiveUserWithRolesForUpdate = (id, transaction) => {
   return User.findOne({
     where: {
