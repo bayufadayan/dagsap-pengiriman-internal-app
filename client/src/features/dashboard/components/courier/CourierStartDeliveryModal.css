@@ -146,3 +146,39 @@
     width: 100%;
   }
 }
+
+
+.courier-modal__action-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.courier-modal__action-tabs button {
+  min-height: 2.75rem;
+  padding: 0.55rem;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.courier-modal__action-tabs button.is-active {
+  border-color: #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.courier-modal__action-tabs button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 30rem) {
+  .courier-modal__action-tabs {
+    grid-template-columns: 1fr;
+  }
+}

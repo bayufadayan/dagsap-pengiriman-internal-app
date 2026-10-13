@@ -309,3 +309,41 @@
     transition: none !important;
   }
 }
+
+
+.courier-dashboard__request-tools {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  margin-bottom: 0.8rem;
+}
+
+.courier-dashboard__request-tools .courier-dashboard__search {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.courier-dashboard__manual-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.8rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #2162bb;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #2162bb;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.courier-dashboard__manual-button:hover {
+  background: #154f9e;
+}
+
+@media (max-width: 30rem) {
+  .courier-dashboard__request-tools {
+    flex-direction: column;
+  }
+}

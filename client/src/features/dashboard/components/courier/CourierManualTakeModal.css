@@ -1,0 +1,22 @@
+.courier-manual__search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #9bbbd5;
+  border-radius: 0.5rem;
+  color: #41618a;
+  background: #fff;
+}
+
+.courier-manual__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  outline: 0;
+}

@@ -2,7 +2,7 @@ import "./CourierRequestCard.css";
 
 import { ClipboardCheck, MapPin, Package, UserRound } from "lucide-react";
 
-export default function CourierRequestCard({ group }) {
+export default function CourierRequestCard({ group, onSelect }) {
   const firstTwoShipments = group.shipments.slice(0, 2);
   const remainingTotal = group.shipments.length - firstTwoShipments.length;
   const assignedCount = group.shipments.filter((shipment) => shipment.bagStatus === "assigned").length;
@@ -48,7 +48,7 @@ export default function CourierRequestCard({ group }) {
         <span>
           <strong>{group.shipments.length}</strong> shipment
         </span>
-        <button type="button" disabled title="Aksi kurir tersedia pada tahap berikutnya">
+        <button type="button" onClick={() => onSelect(group)}>
           <ClipboardCheck size={16} aria-hidden="true" />
           Periksa & pilih
         </button>
