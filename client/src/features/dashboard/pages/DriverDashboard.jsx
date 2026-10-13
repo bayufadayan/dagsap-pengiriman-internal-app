@@ -17,6 +17,7 @@ import DriverActiveTrip from "@/features/dashboard/components/driver/DriverActiv
 import DriverBoxDetailsModal from "@/features/dashboard/components/driver/DriverBoxDetailsModal";
 import DriverBoxSection from "@/features/dashboard/components/driver/DriverBoxSection";
 import DriverDashboardToolbar from "@/features/dashboard/components/driver/DriverDashboardToolbar";
+import DriverDeliveryModal from "@/features/dashboard/components/driver/DriverDeliveryModal";
 import DriverManualPickupModal from "@/features/dashboard/components/driver/DriverManualPickupModal";
 import DriverPickupVerifyModal from "@/features/dashboard/components/driver/DriverPickupVerifyModal";
 import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
@@ -33,6 +34,8 @@ export default function DriverDashboardPage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [details, setDetails] = useState(null);
   const [pickupFlow, setPickupFlow] = useState(null);
+  const [deliveryBox, setDeliveryBox] = useState(null);
+  const [deliveryNotice, setDeliveryNotice] = useState("");
 
   const now = new Date();
   const today = [
@@ -119,10 +122,17 @@ export default function DriverDashboardPage() {
     setRetryCount((current) => current + 1);
   }
 
+  function handleDeliverySuccess() {
+    setDeliveryBox(null);
+    setDeliveryNotice("Kedatangan box berhasil dicatat. Box menunggu proses bongkar di lokasi tujuan.");
+    setRetryCount((current) => current + 1);
+  }
+
   const sectionProps = {
     onViewShipments: handleViewShipments,
     onViewProof: handleViewProof,
     onPickup: (boxItem) => setPickupFlow({ type: "assigned", stage: "verify", box: boxItem }),
+    onComplete: setDeliveryBox,
   };
 
   return (
@@ -141,6 +151,18 @@ export default function DriverDashboardPage() {
           </button>
         }
       />
+
+      {deliveryNotice && (
+        <div className="alert alert-success d-flex align-items-center justify-content-between gap-2" role="status">
+          <span>{deliveryNotice}</span>
+          <button
+            type="button"
+            className="btn-close"
+            aria-label="Tutup pemberitahuan"
+            onClick={() => setDeliveryNotice("")}
+          />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="driver-dashboard__data-state" role="status" aria-live="polite">
@@ -169,7 +191,11 @@ export default function DriverDashboardPage() {
             completedTotal={counts?.completed_total ?? 0}
           />
 
-          <DriverActiveTrip boxes={carryingBoxes} onViewShipments={handleViewShipments} />
+          <DriverActiveTrip
+            boxes={carryingBoxes}
+            onViewShipments={handleViewShipments}
+            onComplete={setDeliveryBox}
+          />
 
           <DriverDashboardToolbar
             query={query}
@@ -241,6 +267,14 @@ export default function DriverDashboardPage() {
           }}
           onTripCreated={() => setRetryCount((current) => current + 1)}
           onSuccess={handlePickupSuccess}
+        />
+      )}
+
+      {deliveryBox && (
+        <DriverDeliveryModal
+          box={deliveryBox}
+          onClose={() => setDeliveryBox(null)}
+          onSuccess={handleDeliverySuccess}
         />
       )}
 

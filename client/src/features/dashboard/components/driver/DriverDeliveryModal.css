@@ -1,0 +1,205 @@
+.driver-delivery-modal .modal-dialog {
+  max-width: 32rem;
+}
+
+.driver-delivery-modal .modal-header p {
+  margin: 0.2rem 0 0;
+  color: #66788c;
+  font-size: 0.8rem;
+}
+
+.driver-delivery-modal .modal-title {
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.driver-delivery-modal__description {
+  margin-bottom: 0.65rem;
+  color: #52657b;
+}
+
+.driver-delivery-modal__destination {
+  margin-bottom: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.driver-delivery-modal__empty,
+.driver-delivery-modal__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 12rem;
+  border: 1px dashed #b9cce0;
+  border-radius: 0.7rem;
+  background: #f5f8fc;
+  text-align: center;
+}
+
+.driver-delivery-modal__empty {
+  padding: 1.2rem;
+  color: #5e7893;
+}
+
+.driver-delivery-modal__empty strong {
+  color: #253e59;
+}
+
+.driver-delivery-modal__empty span {
+  max-width: 15rem;
+  font-size: 0.8rem;
+}
+
+.driver-delivery-modal__preview {
+  overflow: hidden;
+  border-style: solid;
+}
+
+.driver-delivery-modal__preview img {
+  width: 100%;
+  max-height: 17rem;
+  object-fit: contain;
+}
+
+.driver-delivery-modal__preview span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  color: #176647;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.driver-delivery-modal__input-actions,
+.driver-delivery-modal__camera-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.driver-delivery-modal__input-actions > button {
+  flex: 1;
+}
+
+.driver-delivery-modal__input-actions .dropdown {
+  flex: none;
+}
+
+.driver-delivery-modal__more {
+  min-width: 2.65rem;
+  height: 100%;
+}
+
+.driver-delivery-modal :is(.btn, .dropdown-item) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.driver-delivery-modal__camera video {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  border-radius: 0.6rem;
+  background: #111;
+  object-fit: contain;
+}
+
+.driver-delivery-modal__camera-actions {
+  justify-content: space-between;
+}
+
+.driver-delivery-modal__info {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  color: #536981;
+  font-size: 0.8rem;
+}
+
+.driver-delivery-modal__error,
+.driver-delivery-modal__load-error {
+  margin: 0.8rem 0 0;
+  padding: 0.7rem;
+  border: 1px solid #efb6b6;
+  border-radius: 0.45rem;
+  color: #9a3030;
+  background: #fff4f4;
+  font-size: 0.82rem;
+}
+
+.driver-delivery-modal__load-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.driver-delivery-modal__confirmation {
+  text-align: center;
+}
+
+.driver-delivery-modal__confirmation > svg {
+  color: #1c7d65;
+}
+
+.driver-delivery-modal__confirmation h3 {
+  margin: 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.driver-delivery-modal__confirmation p {
+  margin-bottom: 0.75rem;
+  color: #52657b;
+  font-size: 0.9rem;
+}
+
+.driver-delivery-modal__confirmation-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px solid #dce7f2;
+  border-radius: 0.6rem;
+  text-align: left;
+}
+
+.driver-delivery-modal__confirmation-details > span {
+  font-size: 0.82rem;
+  color: #546b80;
+}
+
+.driver-delivery-modal__confirmation-details img {
+  width: 100%;
+  max-height: 6rem;
+  border-radius: 0.4rem;
+  object-fit: cover;
+}
+
+.driver-delivery-modal__confirmation .driver-delivery-modal__info {
+  text-align: left;
+}
+
+.driver-delivery-modal__spinner {
+  animation: driver-delivery-spin 1s linear infinite;
+}
+
+@keyframes driver-delivery-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 25rem) {
+  .driver-delivery-modal__input-actions {
+    flex-wrap: wrap;
+  }
+  .driver-delivery-modal__input-actions > button {
+    flex: 1 1 42%;
+  }
+}

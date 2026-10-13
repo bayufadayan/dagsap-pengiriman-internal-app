@@ -39,3 +39,9 @@ export async function departDriverTrip(tripId, shipmentIds) {
 
   return response.data.data;
 }
+
+export async function arriveDriverTrip(tripId, payload) {
+  const response = await api.post(`/driver-trips/${encodeURIComponent(tripId)}/arrive`, payload);
+
+  return response.data.data;
+}

@@ -1,6 +1,6 @@
 import { ListChecks, MapPin, Truck } from "lucide-react";
 
-export default function DriverActiveTrip({ boxes = [], onViewShipments }) {
+export default function DriverActiveTrip({ boxes = [], onViewShipments, onComplete }) {
   if (boxes.length === 0) {
     return null;
   }
@@ -59,12 +59,12 @@ export default function DriverActiveTrip({ boxes = [], onViewShipments }) {
                 <button
                   type="button"
                   className="driver-active-trip__complete"
-                  disabled
-                  aria-label={`Tandai selesai ${box.name}, belum tersedia`}
-                  title="Aksi tersedia setelah integrasi endpoint berikutnya"
+                  onClick={() => onComplete(box)}
+                  disabled={!box.trip?.id || Boolean(box.trip?.arrived_at)}
+                  aria-label={box.trip?.arrived_at ? `${box.name} sudah tiba` : `Tandai selesai ${box.name}`}
                 >
                   <MapPin size={17} aria-hidden="true" />
-                  Tandai selesai
+                  {box.trip?.arrived_at ? "Sudah tiba" : "Tandai selesai"}
                 </button>
               </div>
             </article>
