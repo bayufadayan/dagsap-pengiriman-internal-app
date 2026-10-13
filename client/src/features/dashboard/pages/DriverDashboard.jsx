@@ -1,6 +1,14 @@
 import "./DriverDashboard.css";
 
-import { Box, CheckCircle2, CircleAlert, LoaderCircle, PackageSearch, RefreshCw, Truck } from "lucide-react";
+import {
+  Box,
+  CheckCircle2,
+  CircleAlert,
+  LoaderCircle,
+  PackageSearch,
+  RefreshCw,
+  Truck,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -9,9 +17,9 @@ import DriverActiveTrip from "@/features/dashboard/components/driver/DriverActiv
 import DriverBoxDetailsModal from "@/features/dashboard/components/driver/DriverBoxDetailsModal";
 import DriverBoxSection from "@/features/dashboard/components/driver/DriverBoxSection";
 import DriverDashboardToolbar from "@/features/dashboard/components/driver/DriverDashboardToolbar";
-import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
 import DriverManualPickupModal from "@/features/dashboard/components/driver/DriverManualPickupModal";
 import DriverPickupVerifyModal from "@/features/dashboard/components/driver/DriverPickupVerifyModal";
+import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
 
 import { getDriverDashboard } from "../api/driverDashboardApi";
 
@@ -32,11 +40,8 @@ export default function DriverDashboardPage() {
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
-  const assignedBoxes = dashboardData?.assigned_boxes ?? [];
   const carryingBoxes = dashboardData?.carrying_boxes ?? [];
-  const completedBoxes = dashboardData?.recent_completed_boxes ?? [];
   const counts = dashboardData?.counts;
-  const activeTrip = carryingBoxes[0] ?? null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,9 +96,15 @@ export default function DriverDashboardPage() {
     });
   }, [dashboardData, dateFilter, query, today]);
 
-  const visibleAssignedBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "assigned");
-  const visibleCarryingBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "carrying");
-  const visibleCompletedBoxes = visibleBoxes.filter((boxItem) => boxItem.dashboard_status === "completed");
+  const visibleAssignedBoxes = visibleBoxes.filter(
+    (boxItem) => boxItem.dashboard_status === "assigned",
+  );
+  const visibleCarryingBoxes = visibleBoxes.filter(
+    (boxItem) => boxItem.dashboard_status === "carrying",
+  );
+  const visibleCompletedBoxes = visibleBoxes.filter(
+    (boxItem) => boxItem.dashboard_status === "completed",
+  );
 
   function handleViewShipments(boxItem) {
     setDetails({ box: boxItem, mode: "shipments" });
@@ -138,7 +149,10 @@ export default function DriverDashboardPage() {
           <span>Data penugasan dan perjalanan box sedang diambil.</span>
         </div>
       ) : errorMessage ? (
-        <div className="driver-dashboard__data-state driver-dashboard__data-state--error" role="alert">
+        <div
+          className="driver-dashboard__data-state driver-dashboard__data-state--error"
+          role="alert"
+        >
           <CircleAlert size={24} aria-hidden="true" />
           <strong>Dashboard driver tidak dapat dimuat</strong>
           <span>{errorMessage}</span>
@@ -155,7 +169,7 @@ export default function DriverDashboardPage() {
             completedTotal={counts?.completed_total ?? 0}
           />
 
-          <DriverActiveTrip box={activeTrip} onViewShipments={handleViewShipments} />
+          <DriverActiveTrip boxes={carryingBoxes} onViewShipments={handleViewShipments} />
 
           <DriverDashboardToolbar
             query={query}

@@ -65,12 +65,51 @@
   margin-bottom: 1rem;
 }
 
-.driver-active-trip {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.85rem 1rem;
+.driver-active-trips {
   margin-bottom: 1rem;
-  padding: 1rem 1.15rem 0;
+}
+
+.driver-active-trips__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.65rem;
+}
+
+.driver-active-trips__header h2 {
+  margin: 0;
+  color: #123967;
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.driver-active-trips__header p {
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.78rem;
+}
+
+.driver-active-trips__header > strong {
+  flex: none;
+  color: #174c8f;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.driver-active-trips__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.driver-active-trip {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid #174c8f;
   border-radius: 0.7rem;
@@ -84,6 +123,11 @@
   grid-template-columns: 3rem minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.15rem;
+}
+
+.driver-active-trip__identity {
   min-width: 0;
 }
 
@@ -106,56 +150,69 @@
   text-transform: uppercase;
 }
 
-.driver-active-trip h2 {
+.driver-active-trip h3 {
   margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
   color: #fff;
   font-family: "Figtree", "Segoe UI", sans-serif;
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   font-weight: 800;
   line-height: 1.25;
 }
 
 .driver-active-trip__summary p {
   margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
   color: #e1edfb;
   font-size: 0.8rem;
 }
 
 .driver-active-trip__actions {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
+  margin-top: auto;
+  padding: 0.85rem 1.15rem 1rem;
 }
 
-.driver-active-trip__actions button {
+.driver-active-trip__view-button {
   padding: 0.5rem 0.85rem;
   border: 1px solid #8fb9e2;
   color: #fff;
   background: transparent;
 }
 
-.driver-active-trip__actions .driver-active-trip__complete {
-  border-color: #fff;
+.driver-active-trip__view-button:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.driver-active-trip__complete {
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #fff;
   color: #174c8f;
   background: #fff;
 }
 
-.driver-active-trip__actions button:hover:not(:disabled) {
-  background: rgb(255 255 255 / 12%);
-}
-
-.driver-active-trip__actions .driver-active-trip__complete:hover:not(:disabled) {
-  background: #edf5fc;
-}
-
 .driver-active-trip__route {
-  grid-column: 1 / -1;
-  width: calc(100% + 2.3rem);
-  margin: 0 -1.15rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
   padding: 0.65rem 1.15rem;
   color: #e6f0fb;
   background: #174c8f;
   font-size: 0.78rem;
+}
+
+.driver-active-trip__route svg {
+  flex: none;
+  margin-top: 0.05rem;
+}
+
+.driver-active-trip__route span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .driver-active-trip__route strong {
@@ -414,22 +471,6 @@
     grid-column: 1 / -1;
   }
 
-  .driver-active-trip {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: 0.85rem;
-  }
-
-  .driver-active-trip__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .driver-active-trip__route {
-    width: calc(100% + 1.7rem);
-    margin-inline: -0.85rem;
-    padding-inline: 0.85rem;
-  }
-
   .driver-box-section__grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -495,6 +536,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .driver-active-trips__header {
+    align-items: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

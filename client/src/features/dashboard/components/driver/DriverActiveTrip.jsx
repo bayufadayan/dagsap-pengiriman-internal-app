@@ -1,45 +1,76 @@
 import { ListChecks, MapPin, Truck } from "lucide-react";
 
-export default function DriverActiveTrip({ box, onViewShipments }) {
-  if (!box) {
+export default function DriverActiveTrip({ boxes = [], onViewShipments }) {
+  if (boxes.length === 0) {
     return null;
   }
 
   return (
-    <section className="driver-active-trip" aria-labelledby="driver-active-trip-title">
-      <div className="driver-active-trip__summary">
-        <span className="driver-active-trip__icon" aria-hidden="true">
-          <Truck size={28} />
-        </span>
+    <section className="driver-active-trips" aria-labelledby="driver-active-trips-title">
+      <header className="driver-active-trips__header">
         <div>
-          <span className="driver-active-trip__eyebrow">Sedang dibawa</span>
-          <h2 id="driver-active-trip-title">{box.name}</h2>
-          <p>
-            {box.code} · {box.shipment_count} kiriman
-          </p>
+          <h2 id="driver-active-trips-title">Trip aktif</h2>
+          <p>Box yang sedang Anda bawa ke lokasi tujuan.</p>
         </div>
-      </div>
+        <strong>{boxes.length} trip aktif</strong>
+      </header>
 
-      <div className="driver-active-trip__actions">
-        <button type="button" onClick={() => onViewShipments(box)}>
-          <ListChecks size={17} aria-hidden="true" />
-          Lihat daftar kiriman
-        </button>
-        <button
-          type="button"
-          className="driver-active-trip__complete"
-          disabled
-          title="Aksi tersedia setelah integrasi endpoint berikutnya"
-        >
-          <MapPin size={17} aria-hidden="true" />
-          Tandai selesai
-        </button>
-      </div>
+      <div className="driver-active-trips__grid">
+        {boxes.map((box, index) => {
+          const tripKey = box.trip?.id ?? box.id ?? index;
+          const tripTitleId = `driver-active-trip-${tripKey}`;
 
-      <p className="driver-active-trip__route">
-        Dari <strong>{box.location?.name ?? "-"}</strong> ke{" "}
-        <strong>{box.destination_location?.name ?? "-"}</strong>
-      </p>
+          return (
+            <article key={tripKey} className="driver-active-trip" aria-labelledby={tripTitleId}>
+              <div className="driver-active-trip__summary">
+                <span className="driver-active-trip__icon" aria-hidden="true">
+                  <Truck size={26} />
+                </span>
+                <div className="driver-active-trip__identity">
+                  <span className="driver-active-trip__eyebrow">
+                    {boxes.length > 1 ? `Trip ${index + 1} dari ${boxes.length}` : "Sedang dibawa"}
+                  </span>
+                  <h3 id={tripTitleId}>{box.name}</h3>
+                  <p>
+                    {box.code} <span aria-hidden="true">·</span> {box.shipment_count} kiriman
+                  </p>
+                </div>
+              </div>
+
+              <p className="driver-active-trip__route">
+                <MapPin size={16} aria-hidden="true" />
+                <span>
+                  Dari <strong>{box.location?.name ?? "-"}</strong> ke{" "}
+                  <strong>{box.destination_location?.name ?? "-"}</strong>
+                </span>
+              </p>
+
+              <div className="driver-active-trip__actions">
+                <button
+                  type="button"
+                  className="driver-active-trip__view-button"
+                  aria-haspopup="dialog"
+                  aria-label={`Lihat daftar kiriman ${box.name}`}
+                  onClick={() => onViewShipments(box)}
+                >
+                  <ListChecks size={17} aria-hidden="true" />
+                  Lihat daftar kiriman
+                </button>
+                <button
+                  type="button"
+                  className="driver-active-trip__complete"
+                  disabled
+                  aria-label={`Tandai selesai ${box.name}, belum tersedia`}
+                  title="Aksi tersedia setelah integrasi endpoint berikutnya"
+                >
+                  <MapPin size={17} aria-hidden="true" />
+                  Tandai selesai
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
