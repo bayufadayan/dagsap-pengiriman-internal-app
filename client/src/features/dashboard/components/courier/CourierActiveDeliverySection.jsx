@@ -4,7 +4,7 @@ import { Camera, MapPin, PackageCheck, UserRound } from "lucide-react";
 
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
 
-export default function CourierActiveDeliverySection({ groups, onAddProof }) {
+export default function CourierActiveDeliverySection({ groups }) {
   return (
     <DashboardSection
       id="courier-active-delivery-title"
@@ -39,7 +39,7 @@ export default function CourierActiveDeliverySection({ groups, onAddProof }) {
                 ))}
               </div>
 
-              <button type="button" onClick={() => onAddProof(group)}>
+              <button type="button" disabled title="Bukti pengantaran tersedia pada tahap berikutnya">
                 <Camera size={16} aria-hidden="true" />
                 Catat bukti penerima
               </button>

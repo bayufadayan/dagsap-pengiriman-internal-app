@@ -8,7 +8,7 @@ export default function CourierStatsRow({ assignedTotal, deliveringTotal, delive
   return (
     <section className="courier-dashboard__stats" aria-label="Ringkasan pengantaran courier">
       <MyStatsCard
-        label="Menunggu Diantar"
+        label="Menunggu Pengantaran"
         count={assignedTotal}
         icon={ClipboardList}
         variant="primary"

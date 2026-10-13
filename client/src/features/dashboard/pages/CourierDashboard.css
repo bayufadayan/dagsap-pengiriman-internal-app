@@ -120,6 +120,12 @@
   font-size: 0.875rem;
 }
 
+.courier-dashboard__status-summary {
+  margin: -0.4rem 0 0.9rem;
+  color: #52657b;
+  font-size: 0.78rem;
+}
+
 .courier-request-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -169,6 +175,16 @@
 }
 
 .courier-completed-list strong,
+.courier-completed-list a {
+  display: inline-block;
+  margin-top: 0.3rem;
+  color: #175ca9;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .courier-completed-list small {
   display: block;
   overflow: hidden;

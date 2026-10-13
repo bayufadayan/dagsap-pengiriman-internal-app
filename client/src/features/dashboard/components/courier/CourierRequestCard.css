@@ -25,6 +25,16 @@
   font-weight: 700;
 }
 
+.courier-request-card__status--accepted {
+  color: #165c43;
+  background: #e1f4e8;
+}
+
+.courier-request-card__status--mixed {
+  color: #175ca9;
+  background: #eaf2fb;
+}
+
 .courier-request-card__recipient {
   display: grid;
   grid-template-columns: 2.55rem minmax(0, 1fr);
@@ -101,6 +111,19 @@
   list-style: none;
 }
 
+.courier-request-card__codes li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+}
+
+.courier-request-card__codes small {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  font-size: 0.7rem;
+  color: #52657b;
+}
+
 .courier-request-card__footer {
   display: flex;
   align-items: center;
@@ -137,7 +160,12 @@
   cursor: pointer;
 }
 
-.courier-request-card__footer button:hover {
+.courier-request-card__footer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.courier-request-card__footer button:hover:not(:disabled) {
   background: #154f9e;
 }
 

@@ -1,134 +1,83 @@
 import "./CourierDashboard.css";
 
-import {
-  CheckCircle2,
-  ClipboardList,
-  MapPin,
-  PackageCheck,
-  PackageSearch,
-  Search,
-  X,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+import { CheckCircle2, ClipboardList, MapPin, PackageCheck, PackageSearch, Search } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
 import CourierActiveDeliverySection from "@/features/dashboard/components/courier/CourierActiveDeliverySection";
-import CourierDeliveryProofModal from "@/features/dashboard/components/courier/CourierDeliveryProofModal";
 import CourierRequestCard from "@/features/dashboard/components/courier/CourierRequestCard";
-import CourierStartDeliveryModal from "@/features/dashboard/components/courier/CourierStartDeliveryModal";
 import CourierStatsRow from "@/features/dashboard/components/courier/CourierStatsRow";
 import DashboardSection from "@/features/dashboard/components/DashboardSection";
-import { COURIER_DASHBOARD_DUMMY_DATA } from "@/features/dashboard/helper/courierDashboardDummy";
 import { groupCourierShipmentsByRecipient } from "@/features/dashboard/helper/courierDashboardHelper";
 
+import { getCourierDashboard } from "../api/courierDashboardApi";
+
 export default function CourierDashboardPage() {
-  const [dashboardState, setDashboardState] = useState({
-    isLoading: false,
-    errorMessage: "",
-    shipments: COURIER_DASHBOARD_DUMMY_DATA.shipments,
-  });
+  const [dashboardData, setDashboardData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState("");
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [proofGroup, setProofGroup] = useState(null);
-  const [notice, setNotice] = useState("");
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
 
-  function loadSimulationData() {
-    try {
-      setDashboardState({
-        isLoading: false,
-        errorMessage: "",
-        shipments: COURIER_DASHBOARD_DUMMY_DATA.shipments,
-      });
-    } catch {
-      setDashboardState({
-        isLoading: false,
-        errorMessage: "Data dashboard courier gagal disiapkan.",
-        shipments: [],
-      });
-    }
-  }
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const assignedShipments = dashboardState.shipments.filter(
-    (shipment) => shipment.bagStatus === "assigned",
+    async function loadDashboard() {
+      try {
+        setIsLoading(true);
+        setErrorMessage("");
+        const data = await getCourierDashboard({ signal: controller.signal });
+
+        if (!controller.signal.aborted) {
+          setDashboardData(data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setErrorMessage(
+            error.response?.data?.message ?? "Dashboard kurir gagal dimuat. Silakan coba lagi.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadDashboard();
+
+    return () => controller.abort();
+  }, [retryCount]);
+
+  const shipments = dashboardData?.shipments ?? [];
+  const counts = dashboardData?.counts;
+  const pendingShipments = shipments.filter(
+    (shipment) => shipment.bagStatus === "assigned" || shipment.bagStatus === "accepted",
   );
-  const deliveringShipments = dashboardState.shipments.filter(
+  const deliveringShipments = shipments.filter(
     (shipment) => shipment.bagStatus === "delivering",
   );
-  const deliveredShipments = dashboardState.shipments.filter(
+  const deliveredShipments = shipments.filter(
     (shipment) => shipment.bagStatus === "delivered",
   );
-
-  const filteredAssignedShipments = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-
-    if (!normalizedQuery) {
-      return assignedShipments;
-    }
-
-    return assignedShipments.filter((shipment) =>
-      [
-        shipment.code,
-        shipment.sender.name,
-        shipment.recipient?.name,
-        shipment.destinationLocation?.name,
-      ]
-        .filter(Boolean)
-        .some((value) => value.toLowerCase().includes(normalizedQuery)),
-    );
-  }, [assignedShipments, query]);
-
-  const requestGroups = groupCourierShipmentsByRecipient(filteredAssignedShipments);
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredPendingShipments = normalizedQuery
+    ? pendingShipments.filter((shipment) =>
+        [
+          shipment.code,
+          shipment.sender?.name,
+          shipment.recipient?.name,
+          shipment.recipient?.alias,
+          shipment.destinationLocation?.name,
+        ]
+          .filter(Boolean)
+          .some((value) => value.toLowerCase().includes(normalizedQuery)),
+      )
+    : pendingShipments;
+  const requestGroups = groupCourierShipmentsByRecipient(filteredPendingShipments);
   const activeGroups = groupCourierShipmentsByRecipient(deliveringShipments);
-
-  function handleStartDelivery(shipmentIds) {
-    const selectedIdSet = new Set(shipmentIds);
-
-    setDashboardState((current) => ({
-      ...current,
-      shipments: current.shipments.map((shipment) =>
-        selectedIdSet.has(shipment.id)
-          ? {
-              ...shipment,
-              bagStatus: "delivering",
-              deliveringAt: new Date().toISOString(),
-            }
-          : shipment,
-      ),
-    }));
-    setSelectedRequest(null);
-    setNotice(
-      shipmentIds.length +
-        " shipment mulai diantar. Data ini hanya berubah pada simulasi dashboard.",
-    );
-  }
-
-  function handleCompleteDelivery({ shipmentIds, proofFileName, notes, proofMode }) {
-    const selectedIdSet = new Set(shipmentIds);
-
-    setDashboardState((current) => ({
-      ...current,
-      shipments: current.shipments.map((shipment) =>
-        selectedIdSet.has(shipment.id)
-          ? {
-              ...shipment,
-              bagStatus: "delivered",
-              deliveredAt: new Date().toISOString(),
-              proofFileName,
-              proofNotes: notes,
-              proofMode,
-            }
-          : shipment,
-      ),
-    }));
-    setProofGroup(null);
-    setNotice(
-      shipmentIds.length +
-        " shipment ditandai selesai dengan bukti " +
-        (proofMode === "group" ? "bersama." : "individual."),
-    );
-  }
 
   return (
     <div className="courier-dashboard">
@@ -138,9 +87,8 @@ export default function CourierDashboardPage() {
           <span className="courier-dashboard__header-description">
             <span>
               <MapPin size={15} aria-hidden="true" />
-              {COURIER_DASHBOARD_DUMMY_DATA.location.name}
+              {dashboardData?.location?.name ?? "Lokasi kurir"}
             </span>
-            <span className="courier-dashboard__simulation-label">Data simulasi</span>
           </span>
         }
         action={
@@ -156,51 +104,35 @@ export default function CourierDashboardPage() {
         }
       />
 
-      {dashboardState.isLoading ? (
+      {isLoading ? (
         <div className="courier-dashboard__state" role="status">
           <ClipboardList size={25} aria-hidden="true" />
           <div>
-            <strong>Menyiapkan permintaan pengantaran</strong>
-            <span>Shipment titipan courier sedang disusun berdasarkan penerima.</span>
+            <strong>Memuat dashboard kurir</strong>
+            <span>Memeriksa kiriman yang ditugaskan dan sedang diantar.</span>
           </div>
         </div>
-      ) : dashboardState.errorMessage ? (
+      ) : errorMessage ? (
         <div className="courier-dashboard__state courier-dashboard__state--error" role="alert">
           <ClipboardList size={25} aria-hidden="true" />
           <div>
-            <strong>Dashboard courier tidak dapat dimuat</strong>
-            <span>{dashboardState.errorMessage}</span>
+            <strong>Dashboard kurir tidak dapat dimuat</strong>
+            <span>{errorMessage}</span>
           </div>
-          <button type="button" onClick={loadSimulationData}>
+          <button type="button" onClick={() => setRetryCount((current) => current + 1)}>
             Coba lagi
           </button>
         </div>
       ) : (
         <>
           <CourierStatsRow
-            assignedTotal={assignedShipments.length}
-            deliveringTotal={deliveringShipments.length}
-            deliveredTotal={deliveredShipments.length}
+            assignedTotal={(counts?.assigned ?? 0) + (counts?.accepted ?? 0)}
+            deliveringTotal={counts?.delivering ?? 0}
+            deliveredTotal={counts?.delivered_today ?? 0}
           />
 
-          {notice && (
-            <div className="courier-dashboard__notice" role="status" aria-live="polite">
-              <span>{notice}</span>
-              <button
-                type="button"
-                aria-label="Tutup pemberitahuan"
-                onClick={() => setNotice("")}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
           <div className="courier-dashboard__sections">
-            <CourierActiveDeliverySection
-              groups={activeGroups}
-              onAddProof={setProofGroup}
-            />
+            <CourierActiveDeliverySection groups={activeGroups} />
 
             <DashboardSection
               id="courier-request-title"
@@ -208,7 +140,7 @@ export default function CourierDashboardPage() {
               title="Permintaan Pengantaran"
               action={
                 <span className="courier-dashboard__section-count">
-                  {assignedShipments.length} shipment
+                  {pendingShipments.length} shipment
                 </span>
               }
             >
@@ -222,15 +154,14 @@ export default function CourierDashboardPage() {
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
+              <p className="courier-dashboard__status-summary">
+                {counts?.assigned ?? 0} belum diterima · {counts?.accepted ?? 0} siap diantar
+              </p>
 
               {requestGroups.length > 0 ? (
                 <div className="courier-request-grid">
                   {requestGroups.map((group) => (
-                    <CourierRequestCard
-                      key={group.key}
-                      group={group}
-                      onOpen={setSelectedRequest}
-                    />
+                    <CourierRequestCard key={group.key} group={group} />
                   ))}
                 </div>
               ) : (
@@ -269,10 +200,19 @@ export default function CourierDashboardPage() {
                       </span>
                       <div>
                         <strong>{shipment.code}</strong>
-                        <small>
-                          {shipment.recipient?.name ?? "Penerima tanpa akun"} ·{" "}
-                          {shipment.proofFileName ?? "Bukti belum tercatat"}
-                        </small>
+                        <small>{shipment.recipient?.name ?? "Penerima tanpa akun"}</small>
+                        {shipment.deliveryProofUrl ? (
+                          <a
+                            href={shipment.deliveryProofUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Lihat bukti penerimaan ${shipment.code}`}
+                          >
+                            Lihat foto bukti
+                          </a>
+                        ) : (
+                          <small>Bukti foto belum tersedia</small>
+                        )}
                       </div>
                     </article>
                   ))}
@@ -287,22 +227,6 @@ export default function CourierDashboardPage() {
             </DashboardSection>
           </div>
         </>
-      )}
-
-      {selectedRequest && (
-        <CourierStartDeliveryModal
-          group={selectedRequest}
-          onClose={() => setSelectedRequest(null)}
-          onStart={handleStartDelivery}
-        />
-      )}
-
-      {proofGroup && (
-        <CourierDeliveryProofModal
-          group={proofGroup}
-          onClose={() => setProofGroup(null)}
-          onSubmit={handleCompleteDelivery}
-        />
       )}
 
       {isTrackingOpen && (
