@@ -27,6 +27,11 @@ import DriverPickupVerifyModal from "@/features/dashboard/components/driver/Driv
 import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
 
 import { getDriverDashboard } from "../api/driverDashboardApi";
+import {
+  getStoredExecutiveTrips,
+  mapExecutivePickupTrip,
+  saveExecutiveTrips,
+} from "../helper/driverExecutiveStorage";
 
 export default function DriverDashboardPage() {
   const { user } = useAuth();
@@ -44,6 +49,8 @@ export default function DriverDashboardPage() {
   const [deliveryBox, setDeliveryBox] = useState(null);
   const [deliveryNotice, setDeliveryNotice] = useState("");
   const [executiveModal, setExecutiveModal] = useState(null);
+  const [executiveTrip, setExecutiveTrip] = useState(null);
+  const [executiveTrips, setExecutiveTrips] = useState([]);
 
   const now = new Date();
   const today = [
@@ -51,6 +58,37 @@ export default function DriverDashboardPage() {
     String(now.getMonth() + 1).padStart(2, "0"),
     String(now.getDate()).padStart(2, "0"),
   ].join("-");
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setExecutiveTrips(getStoredExecutiveTrips(user?.id));
+  }, [user?.id]);
+
+  function handleExecutivePickupSuccess(result) {
+    const trip = mapExecutivePickupTrip(result);
+    setExecutiveTrips((current) => {
+      const next = [trip, ...current.filter((item) => item.id !== trip.id)];
+      saveExecutiveTrips(user?.id, next);
+      return next;
+    });
+    setExecutiveModal(null);
+    setDeliveryNotice(
+      `Pickup Executive berhasil. Shipment ${result.shipment?.code ?? ""} sedang dibawa.`,
+    );
+    setRetryCount((current) => current + 1);
+  }
+
+  function handleExecutiveDeliverSuccess(result) {
+    setExecutiveTrips((current) => {
+      const next = current.filter((item) => item.id !== result.trip?.id);
+      saveExecutiveTrips(user?.id, next);
+      return next;
+    });
+    setExecutiveTrip(null);
+    setExecutiveModal(null);
+    setDeliveryNotice(`Shipment ${result.shipment?.code ?? "Executive"} berhasil diserahkan.`);
+    setRetryCount((current) => current + 1);
+  }
+
   const carryingBoxes = dashboardData?.carrying_boxes ?? [];
   const counts = dashboardData?.counts;
 
@@ -208,7 +246,11 @@ export default function DriverDashboardPage() {
             <DriverExecutiveSection
               onPickupExisting={() => setExecutiveModal("existing")}
               onPickupNew={() => setExecutiveModal("new")}
-              onDeliver={() => setExecutiveModal("deliver")}
+              activeTrips={executiveTrips}
+              onDeliver={(trip) => {
+                setExecutiveTrip(trip);
+                setExecutiveModal("deliver");
+              }}
             />
           )}
 
@@ -266,11 +308,19 @@ export default function DriverDashboardPage() {
           key={executiveModal}
           type={executiveModal}
           onClose={() => setExecutiveModal(null)}
+          onSuccess={handleExecutivePickupSuccess}
         />
       )}
 
       {hasExecutiveAccess && executiveModal === "deliver" && (
-        <DriverExecutiveDeliverModal onClose={() => setExecutiveModal(null)} />
+        <DriverExecutiveDeliverModal
+          trip={executiveTrip}
+          onClose={() => {
+            setExecutiveModal(null);
+            setExecutiveTrip(null);
+          }}
+          onSuccess={handleExecutiveDeliverSuccess}
+        />
       )}
 
       {pickupFlow?.type === "manual" && pickupFlow.stage === "choose" && (

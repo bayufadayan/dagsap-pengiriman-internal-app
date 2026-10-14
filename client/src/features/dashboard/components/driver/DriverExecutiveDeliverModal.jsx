@@ -4,13 +4,31 @@ import { ArrowLeft, ClipboardCheck, Crown, Info, PackageCheck } from "lucide-rea
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
+import { executiveDeliver } from "../../api/driverExecutiveApi";
+
 import DriverExecutivePhotoField from "./DriverExecutivePhotoField";
 
-export default function DriverExecutiveDeliverModal({ onClose, trip = null }) {
+export default function DriverExecutiveDeliverModal({ onClose, trip = null, onSuccess }) {
   const [stage, setStage] = useState("form");
   const [photo, setPhoto] = useState(null);
   const [notes, setNotes] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const hasTrip = Boolean(trip?.id);
+
+  async function handleSubmit() {
+    if (!hasTrip || !photo || isSubmitting) return;
+    try {
+      setIsSubmitting(true);
+      setSubmitError("");
+      const result = await executiveDeliver(trip.id, photo, notes);
+      onSuccess(result);
+    } catch (error) {
+      setSubmitError(error.response?.data?.message ?? error.message ?? "Penyerahan Executive gagal diproses.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   function handleReview(event) {
     event.preventDefault();
@@ -18,8 +36,8 @@ export default function DriverExecutiveDeliverModal({ onClose, trip = null }) {
   }
 
   return (
-    <Modal show onHide={onClose} centered size="lg" scrollable backdrop="static" className="driver-executive-modal">
-      <Modal.Header closeButton>
+    <Modal show onHide={isSubmitting ? undefined : onClose} centered size="lg" scrollable backdrop="static" className="driver-executive-modal">
+      <Modal.Header closeButton={!isSubmitting}>
         <div className="driver-executive-modal__heading">
           <span className="driver-executive-modal__heading-icon"><PackageCheck size={21} /></span>
           <div>
@@ -31,7 +49,7 @@ export default function DriverExecutiveDeliverModal({ onClose, trip = null }) {
       </Modal.Header>
       <Modal.Body>
         {!hasTrip && (
-          <div className="driver-executive-modal__notice mb-3" role="status"><Info size={17} /> Daftar pengiriman Executive aktif akan ditampilkan pada TASK 12. Belum ada trip yang dipilih.</div>
+          <div className="driver-executive-modal__notice mb-3" role="status"><Info size={17} /> Belum ada trip Executive dari pickup yang tercatat pada browser ini. Silakan lakukan pickup terlebih dahulu.</div>
         )}
         <div className="driver-executive-modal__panel">
           <div className="driver-executive-modal__section-title"><PackageCheck size={17} /> Pengiriman yang diserahkan</div>
@@ -60,9 +78,10 @@ export default function DriverExecutiveDeliverModal({ onClose, trip = null }) {
           </div>
         )}
       </Modal.Body>
+      {submitError && <div className="alert alert-danger mx-3 mb-0" role="alert">{submitError}</div>}
       <Modal.Footer>
-        {stage === "review" ? <button type="button" className="btn btn-outline-secondary me-auto" onClick={() => setStage("form")}><ArrowLeft size={16} /> Kembali edit</button> : <button type="button" className="btn btn-outline-secondary me-auto" onClick={onClose}>Batal</button>}
-        {stage === "form" ? <button type="submit" form="driver-executive-deliver-form" className="btn driver-executive-modal__primary" disabled={!photo}>Tinjau penyerahan</button> : <button type="button" className="btn driver-executive-modal__primary" disabled title="Akan diaktifkan pada TASK 12">Konfirmasi penyerahan</button>}
+        {stage === "review" ? <button type="button" className="btn btn-outline-secondary me-auto" disabled={isSubmitting} onClick={() => setStage("form")}><ArrowLeft size={16} /> Kembali edit</button> : <button type="button" className="btn btn-outline-secondary me-auto" onClick={onClose} disabled={isSubmitting}>Batal</button>}
+        {stage === "form" ? <button type="submit" form="driver-executive-deliver-form" className="btn driver-executive-modal__primary" disabled={!photo || !hasTrip}>Tinjau penyerahan</button> : <button type="button" className="btn driver-executive-modal__primary" disabled={!hasTrip || isSubmitting} onClick={handleSubmit}>{isSubmitting ? "Memproses penyerahan..." : "Konfirmasi penyerahan"}</button>}
       </Modal.Footer>
     </Modal>
   );

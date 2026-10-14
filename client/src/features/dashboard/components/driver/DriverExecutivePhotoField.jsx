@@ -18,6 +18,11 @@ export default function DriverExecutivePhotoField({ photo, onChange, label = "Bu
       event.target.value = "";
       return;
     }
+    if (file && file.size > 5 * 1024 * 1024) {
+      setErrorMessage("Ukuran foto maksimal 5 MB.");
+      event.target.value = "";
+      return;
+    }
     setErrorMessage("");
     onChange(file);
     event.target.value = "";

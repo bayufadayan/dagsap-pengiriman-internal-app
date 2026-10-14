@@ -136,3 +136,51 @@
   .driver-executive__actions { grid-template-columns: 1fr; }
   .driver-executive__action { min-height: 5.25rem; }
 }
+
+.driver-executive__trips {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border: 1px solid #e8d5a9;
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.6);
+}
+.driver-executive__trips-heading,
+.driver-executive__trip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.driver-executive__trips-heading {
+  color: #78591d;
+  font-size: 0.82rem;
+}
+.driver-executive__trips-heading strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.driver-executive__trip {
+  border-top: 1px solid #e8d5a9;
+  padding-top: 0.85rem;
+  margin-top: 0.85rem;
+}
+.driver-executive__trip div { display: flex; flex-direction: column; min-width: 0; }
+.driver-executive__trip small { color: #75603c; overflow-wrap: anywhere; }
+.driver-executive__trip button {
+  flex: none;
+  border: 1px solid #9b721d;
+  border-radius: 0.4rem;
+  background: #946d20;
+  padding: 0.45rem 0.65rem;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.driver-executive__empty { margin: 0.75rem 0 0; font-size: 0.8rem; color: #75603c; }
+@media (max-width: 620px) {
+  .driver-executive__trip { align-items: flex-start; flex-direction: column; }
+}

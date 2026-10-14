@@ -1,6 +1,26 @@
 import { MapPin } from "lucide-react";
 
-export default function DriverExecutiveLocationField({ label, id, mode, onModeChange, value, onChange }) {
+import MySearchSelectField from "@/components/ui/MySearchSelectField";
+
+export default function DriverExecutiveLocationField({
+  label,
+  id,
+  mode,
+  onModeChange,
+  value,
+  onChange,
+  selectedId,
+  onSelectId,
+  locations = [],
+  isLoading = false,
+  loadError = "",
+}) {
+  const options = locations.map((location) => ({
+    value: location.id,
+    label: location.code ? `${location.name} (${location.code})` : location.name,
+  }));
+  const selectedOption = options.find((option) => option.value === selectedId) ?? null;
+
   return (
     <div className="driver-executive-modal__location">
       <label className="form-label fw-semibold mb-2" id={`${id}-label`}>
@@ -18,8 +38,21 @@ export default function DriverExecutiveLocationField({ label, id, mode, onModeCh
       </div>
       {mode === "registered" ? (
         <>
-          <input className="form-control" type="search" placeholder={`Cari ${label.toLowerCase()}...`} disabled />
-          <div className="form-text">Pemilihan lokasi dari sistem dihubungkan pada TASK 12.</div>
+          <MySearchSelectField
+            id={`${id}-registered`}
+            showLabel={false}
+            label={label}
+            options={options}
+            value={selectedOption}
+            onChange={(option) => onSelectId(option?.value ?? "")}
+            placeholder={isLoading ? "Memuat lokasi..." : `Cari ${label.toLowerCase()}...`}
+            isDisabled={isLoading}
+            isLoading={isLoading}
+            isClearable
+            menuPosition="fixed"
+            maxMenuHeight={220}
+          />
+          {loadError && <p className="text-danger small mt-2 mb-0">{loadError}</p>}
         </>
       ) : (
         <input

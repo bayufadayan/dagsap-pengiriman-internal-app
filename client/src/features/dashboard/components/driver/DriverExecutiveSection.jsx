@@ -2,7 +2,7 @@ import "./DriverExecutiveSection.css";
 
 import { ArrowRight, Crown, PackagePlus, ScanLine, Truck } from "lucide-react";
 
-export default function DriverExecutiveSection({ onPickupExisting, onPickupNew, onDeliver }) {
+export default function DriverExecutiveSection({ onPickupExisting, onPickupNew, onDeliver, activeTrips = [] }) {
   return (
     <section className="driver-executive" aria-labelledby="driver-executive-title">
       <div className="driver-executive__intro">
@@ -34,11 +34,24 @@ export default function DriverExecutiveSection({ onPickupExisting, onPickupNew, 
         </button>
       </div>
 
-      <div className="driver-executive__footer">
-        <span><Truck size={17} aria-hidden="true" /> Sudah membawa kiriman Executive?</span>
-        <button type="button" onClick={onDeliver}>
-          Serahkan Kiriman <ArrowRight size={15} aria-hidden="true" />
-        </button>
+      <div className="driver-executive__trips">
+        <div className="driver-executive__trips-heading">
+          <strong><Truck size={17} aria-hidden="true" /> Pengiriman Executive yang dicatat di perangkat ini</strong>
+          <span>{activeTrips.length} trip</span>
+        </div>
+        {activeTrips.length ? activeTrips.map((trip) => (
+          <div className="driver-executive__trip" key={trip.id}>
+            <div>
+              <strong>{trip.shipment?.code ?? trip.code}</strong>
+              <small>{trip.code} · Tujuan: {trip.destination_location?.name ?? "-"}</small>
+            </div>
+            <button type="button" onClick={() => onDeliver(trip)}>
+              Serahkan Kiriman <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+        )) : (
+          <p className="driver-executive__empty">Belum ada trip Executive yang tercatat dari pickup pada browser ini.</p>
+        )}
       </div>
     </section>
   );
