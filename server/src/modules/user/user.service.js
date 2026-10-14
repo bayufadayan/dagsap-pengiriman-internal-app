@@ -1,7 +1,9 @@
 import sequelize from '#config/db.config';
+import * as driverAccessRepository from '#modules/driver-access/driver-access.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRepository from '#modules/user/user.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
+import { DRIVER_ACCESS } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
 export const getUsersService = async ({ page, limit, ...filters }) => {
@@ -168,6 +170,11 @@ export const getMyProfileService = async (userId) => {
     }
   }
 
+  const driverAccess = await driverAccessRepository.findByUserIdAndAccessKey(
+    user.id,
+    DRIVER_ACCESS.EXECUTIVE_DRIVER
+  );
+
   return {
     id: user.id,
     name: user.name,
@@ -184,5 +191,6 @@ export const getMyProfileService = async (userId) => {
       : null,
     primary_role: user.role,
     roles: roles,
+    driver_access: driverAccess?.access_key ?? null,
   };
 };

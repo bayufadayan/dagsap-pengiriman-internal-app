@@ -27,11 +27,12 @@ export const loginService = async ({ identifier, password }) => {
     throw new AppError('Akun tidak aktif', 403);
   }
 
-  const { roles, location } = await getUserRolesAndLocation(user);
+  const { roles, location, driverAccess } = await getUserRolesAndLocation(user);
   const userInfo = buildUserInfo(user, {
     roles,
     location,
     activeRole: user.role,
+    driverAccess,
   });
 
   return buildAuthSession(userInfo);
@@ -62,9 +63,9 @@ export const refreshSessionService = async ({ token }) => {
     throw new AppError('Akun tidak aktif', 403);
   }
 
-  const { roles, location } = await getUserRolesAndLocation(user);
+  const { roles, location, driverAccess } = await getUserRolesAndLocation(user);
   const activeRole = roles.includes(decoded.role) ? decoded.role : user.role;
-  const userInfo = buildUserInfo(user, { roles, location, activeRole });
+  const userInfo = buildUserInfo(user, { roles, location, activeRole, driverAccess });
 
   return buildAuthSession(userInfo);
 };
@@ -139,12 +140,13 @@ export const registerService = async ({
     return createdUser;
   });
 
-  const { roles: savedRoles, location } = await getUserRolesAndLocation(newUser);
+  const { roles: savedRoles, location, driverAccess } = await getUserRolesAndLocation(newUser);
 
   return buildUserInfo(newUser, {
     roles: savedRoles,
     location,
     activeRole: newUser.role,
+    driverAccess,
   });
 };
 
@@ -159,7 +161,7 @@ export const switchRoleService = async ({ userId, role }) => {
     throw new AppError('Akun tidak aktif', 403);
   }
 
-  const { roles, location } = await getUserRolesAndLocation(user);
+  const { roles, location, driverAccess } = await getUserRolesAndLocation(user);
   if (!roles.includes(requestedRole)) {
     throw new AppError('Role tidak tersedia untuk akun ini', 403);
   }
@@ -168,6 +170,7 @@ export const switchRoleService = async ({ userId, role }) => {
     roles,
     location,
     activeRole: requestedRole,
+    driverAccess,
   });
 
   return buildAuthSession(userInfo);
