@@ -1,11 +1,10 @@
 import "./DriverExecutiveModal.css";
 
-import { ArrowLeft, ClipboardCheck, Crown, Info, PackageCheck } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Info, PackageCheck } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "react-bootstrap";
 
 import { executiveDeliver } from "../../api/driverExecutiveApi";
-
 import DriverExecutivePhotoField from "./DriverExecutivePhotoField";
 
 export default function DriverExecutiveDeliverModal({ onClose, trip = null, onSuccess }) {
@@ -36,13 +35,23 @@ export default function DriverExecutiveDeliverModal({ onClose, trip = null, onSu
   }
 
   return (
-    <Modal show onHide={isSubmitting ? undefined : onClose} centered size="lg" scrollable backdrop="static" className="driver-executive-modal">
-      <Modal.Header closeButton={!isSubmitting}>
+    <Modal
+      show
+      onHide={isSubmitting ? undefined : onClose}
+      centered
+      size="lg"
+      scrollable
+      backdrop="static"
+      keyboard={!isSubmitting}
+      className="driver-executive-modal"
+      aria-labelledby="driver-executive-deliver-title"
+    >
+      <Modal.Header closeButton={!isSubmitting} closeLabel="Tutup penyerahan Executive">
         <div className="driver-executive-modal__heading">
-          <span className="driver-executive-modal__heading-icon"><PackageCheck size={21} /></span>
+          <span className="driver-executive-modal__heading-icon" aria-hidden="true"><PackageCheck size={21} /></span>
           <div>
-            <span className="driver-executive-modal__eyebrow"><Crown size={13} /> Executive Delivery</span>
-            <Modal.Title as="h2">Serahkan Kiriman</Modal.Title>
+            <span className="driver-executive-modal__context">Penyerahan Executive</span>
+            <Modal.Title id="driver-executive-deliver-title" as="h2">Serahkan Kiriman</Modal.Title>
             <small>{stage === "review" ? "Tinjau bukti penyerahan" : "Foto penerimaan & catatan"}</small>
           </div>
         </div>

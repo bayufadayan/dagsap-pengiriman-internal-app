@@ -1,11 +1,10 @@
 import "./DriverExecutiveModal.css";
 
-import { ArrowLeft, ClipboardCheck, Crown, Info, PackagePlus, ScanLine } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Info, PackagePlus, ScanLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Modal } from "react-bootstrap";
 
 import { executivePickupExisting, executivePickupNew, getExecutiveLocations } from "../../api/driverExecutiveApi";
-
 import DriverExecutiveLocationField from "./DriverExecutiveLocationField";
 import DriverExecutivePhotoField from "./DriverExecutivePhotoField";
 
@@ -110,13 +109,23 @@ export default function DriverExecutivePickupModal({ type, onClose, onSuccess })
     validOrigin && validDestination && !sameLocation;
 
   return (
-    <Modal show onHide={isSubmitting ? undefined : onClose} size="lg" centered scrollable backdrop="static" className="driver-executive-modal">
-      <Modal.Header closeButton={!isSubmitting}>
+    <Modal
+      show
+      onHide={isSubmitting ? undefined : onClose}
+      size="lg"
+      centered
+      scrollable
+      backdrop="static"
+      keyboard={!isSubmitting}
+      className="driver-executive-modal"
+      aria-labelledby="driver-executive-pickup-title"
+    >
+      <Modal.Header closeButton={!isSubmitting} closeLabel="Tutup pickup Executive">
         <div className="driver-executive-modal__heading">
-          <span className="driver-executive-modal__heading-icon">{isNew ? <PackagePlus size={21} /> : <ScanLine size={21} />}</span>
+          <span className="driver-executive-modal__heading-icon" aria-hidden="true">{isNew ? <PackagePlus size={21} /> : <ScanLine size={21} />}</span>
           <div>
-            <span className="driver-executive-modal__eyebrow"><Crown size={13} /> Executive Pickup</span>
-            <Modal.Title as="h2">{isNew ? "Buat & Ambil Pengiriman Baru" : "Ambil Shipment Terdaftar"}</Modal.Title>
+            <span className="driver-executive-modal__context">Pickup Executive</span>
+            <Modal.Title id="driver-executive-pickup-title" as="h2">{isNew ? "Buat & Ambil Pengiriman Baru" : "Ambil Shipment Terdaftar"}</Modal.Title>
             <small>{isNew ? "Pickup New" : "Pickup Existing"} · {stage === "review" ? "Tinjau data" : "Form pengambilan"}</small>
           </div>
         </div>
