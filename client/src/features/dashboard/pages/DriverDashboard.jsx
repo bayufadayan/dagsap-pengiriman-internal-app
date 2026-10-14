@@ -13,11 +13,15 @@ import { useEffect, useMemo, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import TrackingSearchModal from "@/components/shared/tracking/TrackingSearchModal";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import DriverActiveTrip from "@/features/dashboard/components/driver/DriverActiveTrip";
 import DriverBoxDetailsModal from "@/features/dashboard/components/driver/DriverBoxDetailsModal";
 import DriverBoxSection from "@/features/dashboard/components/driver/DriverBoxSection";
 import DriverDashboardToolbar from "@/features/dashboard/components/driver/DriverDashboardToolbar";
 import DriverDeliveryModal from "@/features/dashboard/components/driver/DriverDeliveryModal";
+import DriverExecutiveDeliverModal from "@/features/dashboard/components/driver/DriverExecutiveDeliverModal";
+import DriverExecutivePickupModal from "@/features/dashboard/components/driver/DriverExecutivePickupModal";
+import DriverExecutiveSection from "@/features/dashboard/components/driver/DriverExecutiveSection";
 import DriverManualPickupModal from "@/features/dashboard/components/driver/DriverManualPickupModal";
 import DriverPickupVerifyModal from "@/features/dashboard/components/driver/DriverPickupVerifyModal";
 import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRow";
@@ -25,6 +29,9 @@ import DriverStatsRow from "@/features/dashboard/components/driver/DriverStatsRo
 import { getDriverDashboard } from "../api/driverDashboardApi";
 
 export default function DriverDashboardPage() {
+  const { user } = useAuth();
+  const hasExecutiveAccess =
+    user?.roles?.includes("driver") && user?.driver_access === "executive_driver";
   const [dashboardData, setDashboardData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -36,6 +43,7 @@ export default function DriverDashboardPage() {
   const [pickupFlow, setPickupFlow] = useState(null);
   const [deliveryBox, setDeliveryBox] = useState(null);
   const [deliveryNotice, setDeliveryNotice] = useState("");
+  const [executiveModal, setExecutiveModal] = useState(null);
 
   const now = new Date();
   const today = [
@@ -124,7 +132,9 @@ export default function DriverDashboardPage() {
 
   function handleDeliverySuccess() {
     setDeliveryBox(null);
-    setDeliveryNotice("Kedatangan box berhasil dicatat. Box menunggu proses bongkar di lokasi tujuan.");
+    setDeliveryNotice(
+      "Kedatangan box berhasil dicatat. Box menunggu proses bongkar di lokasi tujuan.",
+    );
     setRetryCount((current) => current + 1);
   }
 
@@ -153,7 +163,10 @@ export default function DriverDashboardPage() {
       />
 
       {deliveryNotice && (
-        <div className="alert alert-success d-flex align-items-center justify-content-between gap-2" role="status">
+        <div
+          className="alert alert-success d-flex align-items-center justify-content-between gap-2"
+          role="status"
+        >
           <span>{deliveryNotice}</span>
           <button
             type="button"
@@ -190,6 +203,14 @@ export default function DriverDashboardPage() {
             carryingTotal={counts?.carrying ?? 0}
             completedTotal={counts?.completed_total ?? 0}
           />
+
+          {hasExecutiveAccess && (
+            <DriverExecutiveSection
+              onPickupExisting={() => setExecutiveModal("existing")}
+              onPickupNew={() => setExecutiveModal("new")}
+              onDeliver={() => setExecutiveModal("deliver")}
+            />
+          )}
 
           <DriverActiveTrip
             boxes={carryingBoxes}
@@ -238,6 +259,18 @@ export default function DriverDashboardPage() {
             />
           </div>
         </>
+      )}
+
+      {hasExecutiveAccess && (executiveModal === "existing" || executiveModal === "new") && (
+        <DriverExecutivePickupModal
+          key={executiveModal}
+          type={executiveModal}
+          onClose={() => setExecutiveModal(null)}
+        />
+      )}
+
+      {hasExecutiveAccess && executiveModal === "deliver" && (
+        <DriverExecutiveDeliverModal onClose={() => setExecutiveModal(null)} />
       )}
 
       {pickupFlow?.type === "manual" && pickupFlow.stage === "choose" && (
