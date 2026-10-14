@@ -36,6 +36,7 @@ import PicDriverMonitoringPanel from "../components/pic/PicDriverMonitoringPanel
 import PicEditBoxDestinationModal from "../components/pic/PicEditBoxDestinationModal";
 import PicEditBoxNameModal from "../components/pic/PicEditBoxNameModal";
 import PicIncomingTab from "../components/pic/PicIncomingTab";
+import PicIncomingWorkflowModal from "../components/pic/PicIncomingWorkflowModal";
 import PicLocationSettingsModal from "../components/pic/PicLocationSettingsModal";
 import PicLocationTab from "../components/pic/PicLocationTab";
 import PicPlottingTab from "../components/pic/PicPlottingTab";
@@ -55,6 +56,8 @@ export default function PicDashboardPage() {
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [queueTargetBoxId, setQueueTargetBoxId] = useState("");
   const [selectedBox, setSelectedBox] = useState(null);
+  const [incomingSelectedTrip, setIncomingSelectedTrip] = useState(null);
+  const [workflowIncomingTrip, setWorkflowIncomingTrip] = useState(null);
   const [boxAction, setBoxAction] = useState(null);
   const [assignmentBox, setAssignmentBox] = useState(null);
   const [openMenuBoxId, setOpenMenuBoxId] = useState(null);
@@ -189,12 +192,19 @@ export default function PicDashboardPage() {
   }
 
   function handleOpenBox(boxItem) {
+    setIncomingSelectedTrip(null);
     setOpenMenuBoxId(null);
     setBoxShipmentsState({ data: null, isLoading: true, errorMessage: "" });
     setSelectedBox(boxItem);
   }
 
+  function handleOpenIncomingBox(trip, boxItem) {
+    handleOpenBox(boxItem);
+    setIncomingSelectedTrip(trip);
+  }
+
   function handleCloseBoxShipments() {
+    setIncomingSelectedTrip(null);
     setSelectedBox(null);
     setBoxShipmentsState({ data: null, isLoading: false, errorMessage: "" });
   }
@@ -330,6 +340,24 @@ export default function PicDashboardPage() {
     }
   }
 
+  function handleManageIncoming(trip) {
+    if (trip.trip_state !== "arrived") {
+      return;
+    }
+
+    setOpenMenuBoxId(null);
+    setWorkflowIncomingTrip(trip);
+  }
+
+  async function handleIncomingMutationSuccess() {
+    try {
+      const data = await fetchPicDashboardData();
+      setDashboardData(data);
+    } catch {
+      setDashboardRetryCount((current) => current + 1);
+    }
+  }
+
   async function handleUpdateLocation(payload) {
     const updatedLocation = await updateLocation(location.id, payload);
 
@@ -457,7 +485,8 @@ export default function PicDashboardPage() {
                   incomingBoxes={incomingBoxes}
                   openMenuBoxId={openMenuBoxId}
                   onMenuToggle={handleBoxMenuToggle}
-                  onOpenBox={handleOpenBox}
+                  onOpenBox={handleOpenIncomingBox}
+                  onManageIncoming={handleManageIncoming}
                 />
               )}
 
@@ -557,6 +586,15 @@ export default function PicDashboardPage() {
           onRemoveShipment={handleRemoveShipmentFromBox}
           onRetry={() => setBoxShipmentsRetryCount((current) => current + 1)}
           onClose={handleCloseBoxShipments}
+          incomingTrip={incomingSelectedTrip}
+        />
+      )}
+      {workflowIncomingTrip && location && (
+        <PicIncomingWorkflowModal
+          box={workflowIncomingTrip.box}
+          location={location}
+          onSuccess={handleIncomingMutationSuccess}
+          onClose={() => setWorkflowIncomingTrip(null)}
         />
       )}
     </div>

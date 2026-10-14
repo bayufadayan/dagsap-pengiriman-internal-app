@@ -119,3 +119,41 @@ export async function addPicBoxShipments(boxId, shipmentIds) {
 
   return response.data.data;
 }
+
+export async function unloadPicIncomingShipments(boxId, shipmentIds) {
+  const response = await api.patch(`/boxes/${encodeURIComponent(boxId)}/shipments/unload`, {
+    shipment_ids: shipmentIds,
+  });
+
+  return response.data.data;
+}
+
+export async function getPicForwardBoxOptions(boxId, options = {}) {
+  const response = await api.get(`/boxes/${encodeURIComponent(boxId)}/forward-options`, options);
+
+  return response.data.data;
+}
+
+export async function forwardPicIncomingShipments(boxId, shipmentIds, targetBoxId) {
+  const response = await api.post(`/boxes/${encodeURIComponent(boxId)}/shipments/forward`, {
+    shipment_ids: shipmentIds,
+    target_box_id: targetBoxId,
+  });
+
+  return response.data.data;
+}
+
+export async function getPicCourierOptions(options = {}) {
+  const response = await api.get("/courier/options", options);
+
+  return response.data.data;
+}
+
+export async function entrustPicIncomingShipments(boxId, shipmentIds, courierId) {
+  const response = await api.post(`/boxes/${encodeURIComponent(boxId)}/shipments/entrust`, {
+    shipment_ids: shipmentIds,
+    courier_id: courierId,
+  });
+
+  return response.data.data;
+}

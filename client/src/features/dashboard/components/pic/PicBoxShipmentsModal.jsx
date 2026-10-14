@@ -13,11 +13,13 @@ export default function PicBoxShipmentsModal({
   onRemoveShipment,
   onRetry,
   onClose,
+  incomingTrip,
 }) {
   const [removingShipmentId, setRemovingShipmentId] = useState(null);
   const [removeError, setRemoveError] = useState("");
   const displayedBox = data?.box ?? box;
   const shipments = data?.shipments ?? [];
+  const isIncoming = Boolean(incomingTrip);
 
   async function handleRemoveShipment(shipment) {
     const confirmed = window.confirm(
@@ -107,7 +109,7 @@ export default function PicBoxShipmentsModal({
               <div className="pic-box-shipments-modal__list">
                 {shipments.map((shipment) => (
                   <article key={shipment.id} className="pic-box-shipments-modal__item">
-                    <div className="pic-box-shipments-modal__item-main">
+                    <div className={`pic-box-shipments-modal__item-main${isIncoming ? " pic-box-shipments-modal__item-main--incoming" : ""}`}>
                       <span className="pic-box-shipments-modal__category">
                         {shipment.category === "document" ? "Dokumen" : "Barang"}
                       </span>
@@ -145,7 +147,8 @@ export default function PicBoxShipmentsModal({
                         </div>
                       </div>
 
-                      <button
+                      {!isIncoming && (
+                        <button
                         type="button"
                         className="pic-box-shipments-modal__remove"
                         disabled={Boolean(removingShipmentId)}
@@ -163,7 +166,8 @@ export default function PicBoxShipmentsModal({
                         ) : (
                           <Trash2 size={18} aria-hidden="true" />
                         )}
-                      </button>
+                        </button>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -178,6 +182,7 @@ export default function PicBoxShipmentsModal({
           </>
         )}
       </Modal.Body>
+
     </Modal>
   );
 }

@@ -25,6 +25,7 @@ export default function PicBoxCard({
   onBoxAction,
   onAddShipment,
   onAssignDriver,
+  onManageIncoming,
   canEditDestination = true,
 }) {
   const status = incoming
@@ -120,6 +121,20 @@ export default function PicBoxCard({
       </div>
 
       <div className="pic-box-card__actions">
+        {incoming && (
+          <button
+            type="button"
+            className="pic-box-card__assign"
+            disabled={box.trip_state !== "arrived"}
+            title={box.trip_state === "arrived" ? "Kelola shipment dalam box masuk" : "Tunggu driver sampai di lokasi"}
+            aria-haspopup={box.trip_state === "arrived" ? "dialog" : undefined}
+            onClick={() => onManageIncoming?.()}
+          >
+            <PackageCheck size={14} aria-hidden="true" />
+            Keluarkan Shipment
+          </button>
+        )}
+
         {!isInTransit && (
           <button
             type="button"
@@ -168,7 +183,7 @@ export default function PicBoxCard({
             ) : (
               <Box size={14} aria-hidden="true" />
             )}
-            {canAddShipment ? "Tambah Kiriman" : "Lihat Isi Box"}
+            {canAddShipment ? "Tambah Kiriman" : incoming ? "Lihat Shipment" : "Lihat Isi Box"}
           </button>
 
           <PicBoxMoreMenu

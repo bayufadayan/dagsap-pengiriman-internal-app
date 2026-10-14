@@ -8,6 +8,7 @@ export default function PicIncomingTab({
   openMenuBoxId,
   onMenuToggle,
   onOpenBox,
+  onManageIncoming,
 }) {
   return (
     <div
@@ -28,7 +29,8 @@ export default function PicIncomingTab({
                 key={trip.id}
                 box={trip}
                 incoming
-                onClick={onOpenBox}
+                onClick={(boxItem) => onOpenBox?.(trip, boxItem)}
+                onManageIncoming={() => onManageIncoming?.(trip)}
                 openMenuBoxId={openMenuBoxId}
                 onMenuToggle={onMenuToggle}
               />

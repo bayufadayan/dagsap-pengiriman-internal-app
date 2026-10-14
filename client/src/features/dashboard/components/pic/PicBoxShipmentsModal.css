@@ -366,3 +366,19 @@
     min-height: 0;
   }
 }
+
+.pic-box-shipments-modal__item-main--incoming {
+  grid-template-columns: auto minmax(8rem, 1fr) minmax(18rem, 1.65fr);
+}
+
+@media (max-width: 62rem) {
+  .pic-box-shipments-modal__item-main--incoming {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .pic-box-shipments-modal__item-main--incoming {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
