@@ -119,18 +119,19 @@ export const getManageBoxesService = async (userId) => {
   }
 
   const activeIncoming = [];
+  const completedIncoming = [];
 
   for (const trip of activeIncomingRows) {
-    const shipmentCount = activeShipmentCountByBoxId[trip.box.id] ?? 0;
-    let arrivalStatus = 'on_the_way';
-
-    if (trip.arrived_at) {
-      arrivalStatus = 'arrived';
+    if (trip.box.status === BOXES_STATUS.COMPLETED) {
+      const shipmentCount = totalShipmentCountByBoxId[trip.box.id] ?? 0;
+      completedIncoming.push(mapIncoming(trip, shipmentCount, 'completed'));
+      continue;
     }
+
+    const shipmentCount = activeShipmentCountByBoxId[trip.box.id] ?? 0;
+    const arrivalStatus = trip.arrived_at ? 'arrived' : 'on_the_way';
     activeIncoming.push(mapIncoming(trip, shipmentCount, arrivalStatus));
   }
-
-  const completedIncoming = [];
 
   for (const trip of completedIncomingRows) {
     const shipmentCount = totalShipmentCountByBoxId[trip.box.id] ?? 0;

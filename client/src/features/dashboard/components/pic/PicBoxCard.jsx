@@ -30,8 +30,8 @@ export default function PicBoxCard({
 }) {
   const status = incoming
     ? {
-        label: box.trip_state === "arrived" ? "Sudah Tiba" : "Dalam Perjalanan",
-        icon: box.trip_state === "arrived" ? PackageCheck : Truck,
+        label: box.trip_state === "completed" ? "Selesai" : box.trip_state === "arrived" ? "Sudah Tiba" : "Dalam Perjalanan",
+        icon: box.trip_state === "completed" || box.trip_state === "arrived" ? PackageCheck : Truck,
       }
     : (BOX_STATUS_CONFIG[box.status] ?? { label: box.status, icon: Box });
 
@@ -40,6 +40,7 @@ export default function PicBoxCard({
   const destination = incoming ? box.to_location : box.destination_location;
   const driver = incoming ? box.driver : box.driver_trip?.driver;
   const statusName = incoming ? box.trip_state : box.status;
+  const isCompletedIncoming = incoming && box.trip_state === "completed";
   const isInTransit = incoming || box.status === "picked_up" || box.status === "completed";
   const canAddShipment = !incoming && statusName === "open";
   const canAssignDriver = !incoming && statusName === "locked";
@@ -121,7 +122,7 @@ export default function PicBoxCard({
       </div>
 
       <div className="pic-box-card__actions">
-        {incoming && (
+        {incoming && !isCompletedIncoming && (
           <button
             type="button"
             className="pic-box-card__assign"
@@ -170,7 +171,7 @@ export default function PicBoxCard({
           </button>
         )}
 
-        <div>
+        <div className={isCompletedIncoming ? "pic-box-card__actions-single" : undefined}>
           <button
             type="button"
             className="pic-box-card__primary-action"
@@ -186,14 +187,16 @@ export default function PicBoxCard({
             {canAddShipment ? "Tambah Kiriman" : incoming ? "Lihat Shipment" : "Lihat Isi Box"}
           </button>
 
-          <PicBoxMoreMenu
-            box={displayBox}
-            isOpen={openMenuBoxId === menuBoxId}
-            canEditDestination={canEditDestination}
-            onToggle={(nextShow) => onMenuToggle?.(menuBoxId, nextShow)}
-            onViewContents={onClick}
-            onAction={onBoxAction}
-          />
+          {!isCompletedIncoming && (
+            <PicBoxMoreMenu
+              box={displayBox}
+              isOpen={openMenuBoxId === menuBoxId}
+              canEditDestination={canEditDestination}
+              onToggle={(nextShow) => onMenuToggle?.(menuBoxId, nextShow)}
+              onViewContents={onClick}
+              onAction={onBoxAction}
+            />
+          )}
         </div>
       </div>
 

@@ -81,6 +81,7 @@ export default function PicDashboardPage() {
   const pickedUpBoxes = manageData?.boxes.picked_up;
   const completedBoxes = manageData?.boxes.completed;
   const incomingBoxes = manageData?.incoming.active;
+  const completedIncomingBoxes = manageData?.incoming.completed;
   const openBoxes = useMemo(
     () => activeBoxes?.filter((boxItem) => boxItem.status === "open") ?? [],
     [activeBoxes],
@@ -353,6 +354,13 @@ export default function PicDashboardPage() {
     try {
       const data = await fetchPicDashboardData();
       setDashboardData(data);
+      if (
+        data.manage.incoming.completed.some(
+          (trip) => trip.box.id === workflowIncomingTrip?.box.id,
+        )
+      ) {
+        setWorkflowIncomingTrip(null);
+      }
     } catch {
       setDashboardRetryCount((current) => current + 1);
     }
@@ -483,6 +491,7 @@ export default function PicDashboardPage() {
               {activeTab === "incoming" && (
                 <PicIncomingTab
                   incomingBoxes={incomingBoxes}
+                  completedIncomingBoxes={completedIncomingBoxes}
                   openMenuBoxId={openMenuBoxId}
                   onMenuToggle={handleBoxMenuToggle}
                   onOpenBox={handleOpenIncomingBox}
