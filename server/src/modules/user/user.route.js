@@ -32,6 +32,7 @@ import {
   updateMyNavigationModeBodySchema,
   updateUserBodySchema,
 } from './user.validation.js';
+import { ALL_ROLES } from '#shared/constants/access-role.constants';
 
 const router = express.Router();
 
@@ -45,7 +46,7 @@ router.patch(
 
 router.get(
   '/',
-  authorize([ROLE.SUPER_ADMIN, ROLE.USER]),
+  authorize(ALL_ROLES),
   validateQuery(getUsersQuerySchema),
   getUsersController
 );

@@ -1,5 +1,6 @@
 const allowedOrigins = [
   'http://localhost:5173',
+  'http://localhost:5174',
   'http://172.16.30.73:5173',
   'http://192.168.1.5:5173',
   'https://spid-dagsap.vercel.app',
