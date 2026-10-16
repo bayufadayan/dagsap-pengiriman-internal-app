@@ -1,1 +1,1 @@
-export const ENABLE_PIC_ENTRUST = false;
+export const ENABLE_PIC_ENTRUST = true;

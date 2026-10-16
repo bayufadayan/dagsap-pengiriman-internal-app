@@ -14,7 +14,7 @@ export default function AuthBrandPanel({ onTrackingSearch }) {
           <br />
           Internal <span>Dagsap.</span>
         </h2>
-        <p>Pengiriman dokumen dan barang PT Dagsap Endura Eatore.</p>
+        <p>Pengiriman dokumen dan barang PT. Dagsap Endura Eatore.</p>
       </div>
       <div className="auth-brand__content">
         <TrackingSearchForm onSearch={onTrackingSearch} />

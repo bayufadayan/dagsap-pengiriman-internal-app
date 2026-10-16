@@ -49,7 +49,7 @@ export default function AuthLayout({
         </div>
 
         <footer className="auth-layout__footer">
-          <span>PT Dagsap Endura Eatore</span>
+          <span>PT. Dagsap Endura Eatore</span>
           {release && <span>{release}</span>}
         </footer>
       </div>
