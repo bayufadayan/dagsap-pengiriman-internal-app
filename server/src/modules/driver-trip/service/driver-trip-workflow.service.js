@@ -473,17 +473,34 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
       throw new AppError('Waktu kedatangan perjalanan gagal diperbarui', 409);
     }
 
+    const [completedTripCount] = await driverTripRepository.completeDriverTripById(
+      trip.id,
+      arrivedAt,
+      transaction
+    );
+
+    if (completedTripCount !== 1) {
+      throw new AppError('Perjalanan gagal diselesaikan', 409);
+    }
+
+    const [arrivedBoxCount] = await boxRepository.markBoxArrivedById(box.id, transaction);
+
+    if (arrivedBoxCount !== 1) {
+      throw new AppError('Status kedatangan box gagal diperbarui', 409);
+    }
+
     return {
       trip: {
         id: trip.id,
         code: trip.code,
-        status: TRIP_STATUS.DEPARTED,
+        status: TRIP_STATUS.COMPLETED,
         arrived_at: arrivedAt,
+        completed_at: arrivedAt,
       },
       box: {
         id: box.id,
         code: box.code,
-        status: BOXES_STATUS.PICKED_UP,
+        status: BOXES_STATUS.ARRIVED,
       },
       arrived_count: shipments.length,
     };

@@ -23,11 +23,8 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
       throw new AppError('Box tidak ditemukan', 404);
     }
 
-    if (box.status !== BOXES_STATUS.PICKED_UP) {
-      throw new AppError(
-        'Shipment hanya dapat dikeluarkan dari box yang sudah dipickup',
-        409
-      );
+    if (box.status !== BOXES_STATUS.ARRIVED) {
+      throw new AppError('Shipment hanya dapat dikeluarkan dari box yang sudah tiba', 409);
     }
 
     const driverTrip = await driverTripRepository.findDriverTripByBoxIdForUpdate(
@@ -38,8 +35,8 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
       throw new AppError('Perjalanan box tidak ditemukan', 404);
     }
 
-    if (driverTrip.status !== TRIP_STATUS.DEPARTED) {
-      throw new AppError('Perjalanan box tidak sedang aktif', 409);
+    if (driverTrip.status !== TRIP_STATUS.COMPLETED) {
+      throw new AppError('Perjalanan box belum selesai', 409);
     }
     if (!driverTrip.arrived_at) {
       throw new AppError('Box belum tiba di lokasi tujuan', 409);
@@ -212,11 +209,8 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
     if (!sourceBox) {
       throw new AppError('Box asal tidak ditemukan', 404);
     }
-    if (sourceBox.status !== BOXES_STATUS.PICKED_UP) {
-      throw new AppError(
-        'Shipment hanya dapat diteruskan dari box yang sudah dipickup',
-        409
-      );
+    if (sourceBox.status !== BOXES_STATUS.ARRIVED) {
+      throw new AppError('Shipment hanya dapat diteruskan dari box yang sudah tiba', 409);
     }
     const sourceTrip = await driverTripRepository.findDriverTripByBoxIdForUpdate(
       sourceBox.id,
@@ -227,8 +221,8 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
       throw new AppError('Perjalanan box asal tidak ditemukan', 404);
     }
 
-    if (sourceTrip.status !== TRIP_STATUS.DEPARTED) {
-      throw new AppError('Perjalanan box asal tidak sedang aktif', 409);
+    if (sourceTrip.status !== TRIP_STATUS.COMPLETED) {
+      throw new AppError('Perjalanan box asal belum selesai', 409);
     }
 
     if (!sourceTrip.arrived_at) {
@@ -462,11 +456,8 @@ export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
       throw new AppError('Box tidak ditemukan', 404);
     }
 
-    if (box.status !== BOXES_STATUS.PICKED_UP) {
-      throw new AppError(
-        'Shipment hanya dapat dititipkan dari box yang sudah dipickup',
-        409
-      );
+    if (box.status !== BOXES_STATUS.ARRIVED) {
+      throw new AppError('Shipment hanya dapat dititipkan dari box yang sudah tiba', 409);
     }
 
     const driverTrip = await driverTripRepository.findDriverTripByBoxIdForUpdate(
@@ -477,8 +468,8 @@ export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
       throw new AppError('Perjalanan box tidak ditemukan', 404);
     }
 
-    if (driverTrip.status !== TRIP_STATUS.DEPARTED) {
-      throw new AppError('Perjalanan box tidak sedang aktif', 409);
+    if (driverTrip.status !== TRIP_STATUS.COMPLETED) {
+      throw new AppError('Perjalanan box belum selesai', 409);
     }
 
     if (!driverTrip.arrived_at) {

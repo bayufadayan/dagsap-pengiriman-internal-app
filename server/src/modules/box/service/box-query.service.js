@@ -285,8 +285,8 @@ export const getForwardBoxOptionsService = async (authUser, sourceBoxId) => {
     throw new AppError('Box asal tidak ditemukan', 404);
   }
 
-  if (sourceBox.status !== BOXES_STATUS.PICKED_UP) {
-    throw new AppError('Shipment hanya dapat diteruskan dari box yang sudah dipickup', 409);
+  if (sourceBox.status !== BOXES_STATUS.ARRIVED) {
+    throw new AppError('Shipment hanya dapat diteruskan dari box yang sudah tiba', 409);
   }
 
   const sourceTrip = sourceBox.driverTrip;
@@ -294,8 +294,8 @@ export const getForwardBoxOptionsService = async (authUser, sourceBoxId) => {
     throw new AppError('Perjalanan box asal tidak ditemukan', 404);
   }
 
-  if (sourceTrip.status !== TRIP_STATUS.DEPARTED) {
-    throw new AppError('Perjalanan box asal tidak sedang aktif', 409);
+  if (sourceTrip.status !== TRIP_STATUS.COMPLETED) {
+    throw new AppError('Perjalanan box asal belum selesai', 409);
   }
 
   if (!sourceTrip.arrived_at) {

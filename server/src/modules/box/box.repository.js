@@ -404,3 +404,18 @@ export const markBoxPickedUpById = (id, pickedUpAt, transaction) => {
     }
   );
 };
+
+export const markBoxArrivedById = (id, transaction) => {
+  return Box.update(
+    {
+      status: BOXES_STATUS.ARRIVED,
+    },
+    {
+      where: {
+        id,
+        status: BOXES_STATUS.PICKED_UP,
+      },
+      transaction,
+    }
+  );
+};
