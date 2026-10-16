@@ -32,6 +32,7 @@ export const BOXES_STATUS = Object.freeze({
   LOCKED: 'locked',
   ASSIGNED: 'assigned',
   PICKED_UP: 'picked_up',
+  ARRIVED: 'arrived',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
 });
