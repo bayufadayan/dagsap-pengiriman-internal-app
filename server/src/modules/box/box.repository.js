@@ -145,6 +145,7 @@ export const findManageBoxesByLocationId = ({ locationId }) => {
           BOXES_STATUS.LOCKED,
           BOXES_STATUS.ASSIGNED,
           BOXES_STATUS.PICKED_UP,
+          BOXES_STATUS.ARRIVED,
           BOXES_STATUS.COMPLETED,
         ],
       },

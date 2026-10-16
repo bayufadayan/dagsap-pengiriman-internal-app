@@ -88,6 +88,7 @@ export const getManageBoxesService = async (userId) => {
 
   const activeBoxes = [];
   const pickedUpBoxes = [];
+  const arrivedBoxes = [];
   const completedBoxes = [];
 
   for (const box of boxRows) {
@@ -113,6 +114,11 @@ export const getManageBoxesService = async (userId) => {
       continue;
     }
 
+    if (box.status === BOXES_STATUS.ARRIVED) {
+      arrivedBoxes.push(mappedBox);
+      continue;
+    }
+
     if (box.status === BOXES_STATUS.COMPLETED) {
       completedBoxes.push(mappedBox);
     }
@@ -120,22 +126,24 @@ export const getManageBoxesService = async (userId) => {
 
   const activeIncoming = [];
   const completedIncoming = [];
+  const incomingTrips = [...activeIncomingRows, ...completedIncomingRows];
 
-  for (const trip of activeIncomingRows) {
+  for (const trip of incomingTrips) {
     if (trip.box.status === BOXES_STATUS.COMPLETED) {
       const shipmentCount = totalShipmentCountByBoxId[trip.box.id] ?? 0;
       completedIncoming.push(mapIncoming(trip, shipmentCount, 'completed'));
       continue;
     }
 
-    const shipmentCount = activeShipmentCountByBoxId[trip.box.id] ?? 0;
-    const arrivalStatus = trip.arrived_at ? 'arrived' : 'on_the_way';
-    activeIncoming.push(mapIncoming(trip, shipmentCount, arrivalStatus));
-  }
-
-  for (const trip of completedIncomingRows) {
-    const shipmentCount = totalShipmentCountByBoxId[trip.box.id] ?? 0;
-    completedIncoming.push(mapIncoming(trip, shipmentCount, 'completed'));
+    if (
+      trip.box.status === BOXES_STATUS.PICKED_UP ||
+      trip.box.status === BOXES_STATUS.ARRIVED
+    ) {
+      const shipmentCount = activeShipmentCountByBoxId[trip.box.id] ?? 0;
+      const arrivalStatus =
+        trip.box.status === BOXES_STATUS.ARRIVED ? 'arrived' : 'on_the_way';
+      activeIncoming.push(mapIncoming(trip, shipmentCount, arrivalStatus));
+    }
   }
 
   return {
@@ -151,6 +159,7 @@ export const getManageBoxesService = async (userId) => {
     boxes: {
       active: activeBoxes,
       picked_up: pickedUpBoxes,
+      arrived: arrivedBoxes,
       completed: completedBoxes,
     },
     incoming: {
