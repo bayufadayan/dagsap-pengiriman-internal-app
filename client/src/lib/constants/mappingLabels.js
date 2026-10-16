@@ -34,6 +34,11 @@ export const BOX_STATUS_CONFIG = {
     icon: Truck,
     tone: "picked_up",
   },
+  arrived: {
+    label: "Sampai Tujuan",
+    icon: PackageCheck,
+    tone: "arrived",
+  },
   completed: {
     label: "Selesai",
     icon: PackageCheck,

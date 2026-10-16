@@ -25,6 +25,7 @@ export function mapPicManageData(data) {
     boxes: {
       active: asArray(data?.boxes?.active),
       picked_up: asArray(data?.boxes?.picked_up),
+      arrived: asArray(data?.boxes?.arrived),
       completed: asArray(data?.boxes?.completed),
     },
     incoming: {

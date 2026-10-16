@@ -12,6 +12,7 @@ import PicBoxEmptyState from "./PicBoxEmptyState";
 export default function PicLocationTab({
   activeBoxes,
   pickedUpBoxes,
+  arrivedBoxes,
   completedBoxes,
   shipmentQueueTotal,
   openMenuBoxId,
@@ -36,12 +37,7 @@ export default function PicLocationTab({
       aria-labelledby="pic-tab-location"
     >
       <section className="pic-dashboard__stats" aria-label="Ringkasan box lokasi">
-        <MyStatsCard
-          label="Box Aktif"
-          count={activeBoxes.length}
-          icon={Boxes}
-          variant="primary"
-        />
+        <MyStatsCard label="Box Aktif" count={activeBoxes.length} icon={Boxes} variant="primary" />
         <MyStatsCard label="Box Terbuka" count={openBoxCount} icon={Unlock} variant="info" />
         <MyStatsCard
           label="Dalam Perjalanan"
@@ -118,9 +114,7 @@ export default function PicLocationTab({
         <DashboardSection
           id="pic-picked-up-box-title"
           title="Dalam Perjalanan"
-          action={
-            <span className="pic-dashboard__section-count">{pickedUpBoxes.length} box</span>
-          }
+          action={<span className="pic-dashboard__section-count">{pickedUpBoxes.length} box</span>}
         >
           {pickedUpBoxes.length > 0 ? (
             <div className="pic-dashboard__box-grid">
@@ -143,6 +137,36 @@ export default function PicLocationTab({
             <PicBoxEmptyState
               title="Belum ada box dalam perjalanan"
               description="Box yang sudah dibawa driver akan muncul di bagian ini."
+            />
+          )}
+        </DashboardSection>
+
+        <DashboardSection
+          id="pic-arrived-box-title"
+          title="Sampai Tujuan"
+          action={<span className="pic-dashboard__section-count">{arrivedBoxes.length} box</span>}
+        >
+          {arrivedBoxes.length > 0 ? (
+            <div className="pic-dashboard__box-grid">
+              {arrivedBoxes.map((boxItem) => (
+                <PicBoxCard
+                  key={boxItem.id}
+                  box={boxItem}
+                  onClick={onOpenBox}
+                  openMenuBoxId={openMenuBoxId}
+                  onMenuToggle={onMenuToggle}
+                  onEditDestination={onEditDestination}
+                  onBoxAction={onBoxAction}
+                  onAddShipment={onAddShipment}
+                  onAssignDriver={onAssignDriver}
+                  canEditDestination={canEditDestination}
+                />
+              ))}
+            </div>
+          ) : (
+            <PicBoxEmptyState
+              title="Belum ada box yang sampai di tujuan"
+              description="Box akan muncul di sini setelah driver menandainya telah sampai di lokasi tujuan."
             />
           )}
         </DashboardSection>
@@ -173,8 +197,7 @@ export default function PicLocationTab({
             <PicBoxEmptyState
               title="Belum ada box selesai hari ini"
               description={
-                "Untuk melihat riwayat box hari sebelumnya, silakan kunjungi menu " +
-                "Riwayat Box"
+                "Untuk melihat riwayat box hari sebelumnya, silakan kunjungi menu " + "Riwayat Box"
               }
             >
               <Link

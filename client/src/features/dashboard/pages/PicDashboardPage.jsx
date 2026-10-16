@@ -79,6 +79,7 @@ export default function PicDashboardPage() {
   const location = manageData?.location;
   const activeBoxes = manageData?.boxes.active;
   const pickedUpBoxes = manageData?.boxes.picked_up;
+  const arrivedBoxes = manageData?.boxes.arrived;
   const completedBoxes = manageData?.boxes.completed;
   const incomingBoxes = manageData?.incoming.active;
   const completedIncomingBoxes = manageData?.incoming.completed;
@@ -94,8 +95,13 @@ export default function PicDashboardPage() {
   };
 
   const allSearchableBoxes = useMemo(
-    () => [...(activeBoxes ?? []), ...(pickedUpBoxes ?? []), ...(completedBoxes ?? [])],
-    [activeBoxes, pickedUpBoxes, completedBoxes],
+    () => [
+      ...(activeBoxes ?? []),
+      ...(pickedUpBoxes ?? []),
+      ...(arrivedBoxes ?? []),
+      ...(completedBoxes ?? []),
+    ],
+    [activeBoxes, pickedUpBoxes, arrivedBoxes, completedBoxes],
   );
 
   useEffect(() => {
@@ -355,9 +361,7 @@ export default function PicDashboardPage() {
       const data = await fetchPicDashboardData();
       setDashboardData(data);
       if (
-        data.manage.incoming.completed.some(
-          (trip) => trip.box.id === workflowIncomingTrip?.box.id,
-        )
+        data.manage.incoming.completed.some((trip) => trip.box.id === workflowIncomingTrip?.box.id)
       ) {
         setWorkflowIncomingTrip(null);
       }
@@ -472,6 +476,7 @@ export default function PicDashboardPage() {
                 <PicLocationTab
                   activeBoxes={activeBoxes}
                   pickedUpBoxes={pickedUpBoxes}
+                  arrivedBoxes={arrivedBoxes}
                   completedBoxes={completedBoxes}
                   shipmentQueueTotal={shipmentQueueData.summary.total}
                   openMenuBoxId={openMenuBoxId}
