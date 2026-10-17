@@ -372,9 +372,11 @@
 }
 
 .driver-pickup-shipment {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.7rem;
+  overflow: hidden;
   padding: 0.75rem;
   border: 1px solid #cedde9;
   border-radius: 0.55rem;
@@ -408,8 +410,9 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 0.35rem;
+  min-height: 1.5rem;
+  padding-right: 4.75rem;
 }
 
 .driver-pickup-shipment__top strong {
@@ -419,12 +422,20 @@
 }
 
 .driver-pickup-shipment__top > small {
-  padding: 0.15rem 0.45rem;
-  border-radius: 0.3rem;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.35rem 0.625rem;
+  border-radius: 0 0 0 0.5rem;
   color: #175ca9;
   background: #e4effb;
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .driver-pickup-shipment__people {
