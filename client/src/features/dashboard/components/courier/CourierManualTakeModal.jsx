@@ -1,3 +1,4 @@
+import "../DashboardModal.css";
 import "./CourierModalBase.css";
 import "./CourierStartDeliveryModal.css";
 import "./CourierManualTakeModal.css";
@@ -76,7 +77,7 @@ export default function CourierManualTakeModal({ onClose, onSubmit, isSubmitting
       onHide={() => !isSubmitting && onClose()}
       backdrop={isSubmitting ? "static" : true}
       keyboard={!isSubmitting}
-      className="courier-modal"
+      className="dashboard-modal courier-modal"
       aria-labelledby="courier-manual-take-title"
     >
       <Modal.Header closeButton={!isSubmitting}>

@@ -9,17 +9,17 @@
 .driver-executive-modal .modal-content {
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
-  border: 1px solid #b78c2f;
+  border: 0;
   border-radius: 0.75rem;
   background: #fff;
-  box-shadow: 0 1.5rem 4rem rgb(23 50 79 / 20%);
+  box-shadow: 0 18px 48px rgb(23 50 79 / 18%);
 }
 
 .driver-executive-modal .modal-header {
   align-items: flex-start;
   padding: 1rem 1.15rem;
-  border-bottom-color: #ddc98f;
-  background: #fbf7ec;
+  border-bottom-color: #e0e8ef;
+  background: #fff;
 }
 
 .driver-executive-modal .modal-header .btn-close {
@@ -28,7 +28,7 @@
   height: 2.75rem;
   margin: -0.35rem -0.35rem 0 0;
   padding: 0;
-  border: 1px solid #75899b;
+  border: 1px solid #7e90a3;
   border-radius: 50%;
   background-size: 0.75rem;
 }
@@ -36,13 +36,13 @@
 .driver-executive-modal .modal-body {
   padding: 1rem 1.15rem;
   overflow-y: auto;
-  background: #fbfaf6;
+  background: #fff;
 }
 
 .driver-executive-modal .modal-footer {
   gap: 0.5rem;
   padding: 0.8rem 1.15rem;
-  border-top-color: #dbe5ee;
+  border-top-color: #e0e8ef;
   background: #fff;
 }
 
@@ -325,11 +325,11 @@
 
   .driver-executive-modal .modal-header,
   .driver-executive-modal .modal-footer {
-    padding: 0.8rem 0.9rem;
+    padding-inline: 1rem;
   }
 
   .driver-executive-modal .modal-body {
-    padding: 0.9rem;
+    padding: 1rem;
   }
 }
 

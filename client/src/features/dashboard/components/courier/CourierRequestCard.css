@@ -151,11 +151,11 @@
   min-height: 2.75rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid #2162bb;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   color: #fff;
   background: #2162bb;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -167,6 +167,10 @@
 
 .courier-request-card__footer button:hover:not(:disabled) {
   background: #154f9e;
+}
+
+.courier-request-card__footer button:active:not(:disabled) {
+  background: #10427c;
 }
 
 @media (max-width: 30rem) {

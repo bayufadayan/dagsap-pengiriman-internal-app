@@ -40,7 +40,7 @@ export default function DriverExecutivePhotoField({ photo, onChange, label = "Bu
           <div>
             <strong>{photo.name}</strong>
             <small>{(photo.size / 1024 / 1024).toFixed(2)} MB</small>
-            <button type="button" className="btn btn-sm btn-outline-danger mt-2" onClick={() => onChange(null)}>
+            <button type="button" className="btn btn-outline-danger mt-2" onClick={() => onChange(null)}>
               <Trash2 size={14} aria-hidden="true" /> Hapus foto
             </button>
           </div>
@@ -50,10 +50,10 @@ export default function DriverExecutivePhotoField({ photo, onChange, label = "Bu
       )}
       {errorMessage && <p className="text-danger small mt-2 mb-0" role="alert">{errorMessage}</p>}
       <div className="d-flex flex-wrap gap-2 mt-2">
-        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => cameraRef.current?.click()}>
+        <button type="button" className="btn btn-outline-secondary" onClick={() => cameraRef.current?.click()}>
           <Camera size={15} aria-hidden="true" /> Buka kamera
         </button>
-        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => galleryRef.current?.click()}>
+        <button type="button" className="btn btn-outline-secondary" onClick={() => galleryRef.current?.click()}>
           <ImagePlus size={15} aria-hidden="true" /> Pilih galeri
         </button>
       </div>

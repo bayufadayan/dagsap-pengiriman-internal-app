@@ -51,7 +51,7 @@
   gap: 0.65rem;
   min-height: 3.25rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid #9bbbd5;
+  border: 1px solid #7e90a3;
   border-radius: 0.5rem;
   background: #fff;
 }
@@ -90,7 +90,7 @@
   gap: 0.65rem;
   min-height: 4.25rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid #cbdbe9;
+  border: 1px solid #7e90a3;
   border-radius: 0.5rem;
   background: #fff;
 }
@@ -158,7 +158,7 @@
 .courier-modal__action-tabs button {
   min-height: 2.75rem;
   padding: 0.55rem;
-  border: 1px solid #9bbbd5;
+  border: 1px solid #7e90a3;
   border-radius: 0.5rem;
   color: #175ca9;
   background: #fff;

@@ -1,3 +1,4 @@
+import "../DashboardModal.css";
 import "./DriverExecutiveModal.css";
 
 import { ArrowLeft, ClipboardCheck, Info, PackagePlus, ScanLine } from "lucide-react";
@@ -117,7 +118,7 @@ export default function DriverExecutivePickupModal({ type, onClose, onSuccess })
       scrollable
       backdrop="static"
       keyboard={!isSubmitting}
-      className="driver-executive-modal"
+      className="dashboard-modal driver-executive-modal"
       aria-labelledby="driver-executive-pickup-title"
     >
       <Modal.Header closeButton={!isSubmitting} closeLabel="Tutup pickup Executive">

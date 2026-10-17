@@ -129,7 +129,7 @@ export default function DriverPickupScanPanel({ selectedCount, totalCount, onDet
           <div className="driver-pickup-scan__overlay" role="alert">
             <CameraOff size={26} />
             <span>{cameraError}</span>
-            <button type="button" className="btn btn-outline-light btn-sm" onClick={() => setRetryCount((count) => count + 1)}>
+            <button type="button" className="btn btn-outline-light" onClick={() => setRetryCount((count) => count + 1)}>
               <Camera size={15} /> Coba kamera lagi
             </button>
           </div>

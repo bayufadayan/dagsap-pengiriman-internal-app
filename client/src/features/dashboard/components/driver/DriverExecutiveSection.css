@@ -4,8 +4,8 @@
   border: 1px solid #b78c2f;
   border-radius: 0.75rem;
   color: #3f300f;
-  background: #fbf7ec;
-  box-shadow: 0 0.5rem 1.5rem rgb(83 59 17 / 10%);
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(23 50 79 / 8%);
 }
 
 .driver-executive__intro {
@@ -13,8 +13,8 @@
   align-items: center;
   gap: 0.85rem;
   padding: 1rem 1.15rem;
-  border-bottom: 1px solid #6b4b0f;
-  background: #8f681c;
+  border-bottom: 1px solid #d7bd78;
+  background: #fff;
 }
 
 .driver-executive__emblem {
@@ -36,7 +36,7 @@
 
 .driver-executive__intro h2 {
   margin: 0;
-  color: #fff;
+  color: #17324f;
   font-family: "Figtree", "Segoe UI", sans-serif;
   font-size: clamp(1.05rem, 2vw, 1.25rem);
   font-weight: 800;
@@ -45,7 +45,7 @@
 
 .driver-executive__intro p {
   margin: 0.2rem 0 0;
-  color: #fff3cf;
+  color: #665635;
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -54,8 +54,9 @@
   flex: none;
   padding: 0.35rem 0.55rem;
   border-radius: 0.35rem;
-  color: #4e3505;
-  background: #f2d98b;
+  border: 1px solid #aa7d22;
+  color: #5e430c;
+  background: #fff7df;
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -65,7 +66,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
   padding: 1rem 1.15rem;
-  background: #f8efda;
+  background: #fbfaf6;
 }
 
 .driver-executive__action {
@@ -75,7 +76,7 @@
   min-width: 0;
   min-height: 4.75rem;
   padding: 0.85rem;
-  border: 1px solid #aa7d22;
+  border: 1px solid #8f681c;
   border-radius: 0.55rem;
   color: #3f300f;
   background: #fff;

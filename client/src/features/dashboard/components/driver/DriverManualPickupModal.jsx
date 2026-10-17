@@ -1,3 +1,4 @@
+import "../DashboardModal.css";
 import "./DriverPickupModal.css";
 
 import { Box, CircleAlert, LoaderCircle, MapPin, PackageCheck, RefreshCw, Search, Truck } from "lucide-react";
@@ -92,7 +93,7 @@ export default function DriverManualPickupModal({ initialBox, initialDestination
   }, [data, destinationId, pickupLocationId, search, sortBy]);
 
   return (
-    <Modal show centered scrollable size="xl" className="driver-pickup-modal" onHide={onClose}>
+    <Modal show centered scrollable size="xl" className="dashboard-modal driver-pickup-modal" onHide={onClose}>
       <Modal.Header closeButton closeLabel="Tutup pickup manual">
         <div>
           <Modal.Title>Pickup Manual</Modal.Title>
@@ -111,7 +112,7 @@ export default function DriverManualPickupModal({ initialBox, initialDestination
             <CircleAlert size={24} />
             <strong>Tidak dapat memuat pickup manual</strong>
             <span>{errorMessage}</span>
-            <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setRetryCount((current) => current + 1)}>
+            <button type="button" className="btn btn-outline-primary" onClick={() => setRetryCount((current) => current + 1)}>
               <RefreshCw size={16} /> Coba lagi
             </button>
           </div>
@@ -158,9 +159,9 @@ export default function DriverManualPickupModal({ initialBox, initialDestination
                 <div className="driver-pickup-modal__tools">
                   <label className="driver-pickup-modal__search">
                     <Search size={17} aria-hidden="true" />
-                    <input className="form-control form-control-sm" type="search" placeholder="Cari kode, nama, atau lokasi box..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                    <input className="form-control" type="search" placeholder="Cari kode, nama, atau lokasi box..." value={search} onChange={(event) => setSearch(event.target.value)} />
                   </label>
-                  <select className="form-select form-select-sm" value={sortBy} aria-label="Urutkan box" onChange={(event) => setSortBy(event.target.value)}>
+                  <select className="form-select" value={sortBy} aria-label="Urutkan box" onChange={(event) => setSortBy(event.target.value)}>
                     <option value="name">Nama A–Z</option>
                     <option value="shipments">Kiriman terbanyak</option>
                   </select>
@@ -178,7 +179,7 @@ export default function DriverManualPickupModal({ initialBox, initialDestination
                         </div>
                         <button
                           type="button"
-                          className="btn btn-primary btn-sm"
+                          className="btn btn-primary"
                           onClick={() => onContinue(box, destination)}
                           disabled={box.location?.id === destination.id}
                           title={box.location?.id === destination.id ? "Tujuan tidak boleh sama dengan lokasi asal" : undefined}
@@ -201,7 +202,7 @@ export default function DriverManualPickupModal({ initialBox, initialDestination
         )}
       </Modal.Body>
       <Modal.Footer>
-        <button className="btn btn-outline-secondary btn-sm" type="button" onClick={onClose}>Tutup</button>
+        <button className="btn btn-outline-secondary" type="button" onClick={onClose}>Tutup</button>
       </Modal.Footer>
     </Modal>
   );

@@ -1,14 +1,23 @@
+import "../DashboardModal.css";
 import "./CourierDeliveryProofModal.css";
 import "./CourierModalBase.css";
 import "./CourierStartDeliveryModal.css";
 
+import imageCompression from "browser-image-compression";
 import { Camera, FileText, ImagePlus, Package } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
-import imageCompression from "browser-image-compression";
 
-export default function CourierDeliveryProofModal({ group, onClose, onSubmit, isSubmitting, submitError }) {
-  const [selectedIds, setSelectedIds] = useState(() => group.shipments.map((shipment) => shipment.id));
+export default function CourierDeliveryProofModal({
+  group,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  submitError,
+}) {
+  const [selectedIds, setSelectedIds] = useState(() =>
+    group.shipments.map((shipment) => shipment.id),
+  );
   const [photo, setPhoto] = useState(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [notes, setNotes] = useState("");
@@ -38,9 +47,14 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
     }
     try {
       setIsOptimizing(true);
-      const optimized = file.size > 4 * 1024 * 1024
-        ? await imageCompression(file, { maxSizeMB: 4, maxWidthOrHeight: 1920, useWebWorker: true })
-        : file;
+      const optimized =
+        file.size > 4 * 1024 * 1024
+          ? await imageCompression(file, {
+              maxSizeMB: 4,
+              maxWidthOrHeight: 1920,
+              useWebWorker: true,
+            })
+          : file;
       if (optimized.size > 5 * 1024 * 1024) {
         setErrorMessage("Ukuran gambar maksimal 5 MB. Pilih foto yang lebih kecil.");
         return;
@@ -70,13 +84,17 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
       onHide={() => !isSubmitting && !isOptimizing && onClose()}
       backdrop={isSubmitting ? "static" : true}
       keyboard={!isSubmitting}
-      className="courier-modal"
+      className="dashboard-modal courier-modal"
       aria-labelledby="courier-proof-title"
     >
       <Modal.Header closeButton={!isSubmitting && !isOptimizing}>
         <div>
-          <Modal.Title id="courier-proof-title" as="h2">Bukti penyerahan</Modal.Title>
-          <p>{group.recipient?.name ?? "Penerima tanpa akun"} · Pilih shipment yang sudah diserahkan.</p>
+          <Modal.Title id="courier-proof-title" as="h2">
+            Bukti penyerahan
+          </Modal.Title>
+          <p>
+            {group.recipient?.name ?? "Penerima tanpa akun"} · Pilih shipment yang sudah diserahkan.
+          </p>
         </div>
       </Modal.Header>
       <Modal.Body>
@@ -86,7 +104,9 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
             type="checkbox"
             checked={allSelected}
             disabled={isSubmitting}
-            onChange={() => setSelectedIds(allSelected ? [] : group.shipments.map((shipment) => shipment.id))}
+            onChange={() =>
+              setSelectedIds(allSelected ? [] : group.shipments.map((shipment) => shipment.id))
+            }
           />
           <span>
             <strong>Pilih semua shipment yang diterima</strong>
@@ -99,16 +119,28 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
             return (
               <label
                 key={shipment.id}
-                className={"courier-modal__shipment" + (selected ? " courier-modal__shipment--selected" : "")}
+                className={
+                  "courier-modal__shipment" + (selected ? " courier-modal__shipment--selected" : "")
+                }
               >
                 <input
                   type="checkbox"
                   checked={selected}
                   disabled={isSubmitting}
-                  onChange={() => setSelectedIds((current) => selected ? current.filter((id) => id !== shipment.id) : [...current, shipment.id])}
+                  onChange={() =>
+                    setSelectedIds((current) =>
+                      selected
+                        ? current.filter((id) => id !== shipment.id)
+                        : [...current, shipment.id],
+                    )
+                  }
                 />
                 <span className="courier-modal__shipment-icon" aria-hidden="true">
-                  {shipment.category === "document" ? <FileText size={18} /> : <Package size={18} />}
+                  {shipment.category === "document" ? (
+                    <FileText size={18} />
+                  ) : (
+                    <Package size={18} />
+                  )}
                 </span>
                 <span className="courier-modal__shipment-copy">
                   <strong>{shipment.code}</strong>
@@ -127,7 +159,10 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
               accept="image/jpeg,image/png,image/webp"
               capture="environment"
               disabled={isSubmitting || isOptimizing}
-              onChange={(event) => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }}
+              onChange={(event) => {
+                selectPhoto(event.target.files?.[0]);
+                event.target.value = "";
+              }}
             />
           </label>
           <label>
@@ -136,17 +171,24 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
               type="file"
               accept="image/jpeg,image/png,image/webp"
               disabled={isSubmitting || isOptimizing}
-              onChange={(event) => { selectPhoto(event.target.files?.[0]); event.target.value = ""; }}
+              onChange={(event) => {
+                selectPhoto(event.target.files?.[0]);
+                event.target.value = "";
+              }}
             />
           </label>
         </div>
         {photo && previewUrl ? (
           <div className="courier-proof__preview">
             <img src={previewUrl} alt="Pratinjau bukti penyerahan" />
-            <small>{photo.name} · {(photo.size / 1024 / 1024).toFixed(2)} MB</small>
+            <small>
+              {photo.name} · {(photo.size / 1024 / 1024).toFixed(2)} MB
+            </small>
           </div>
         ) : (
-          <p className="courier-proof__photo-hint">Foto bukti penyerahan wajib diunggah (JPG, PNG, atau WEBP).</p>
+          <p className="courier-proof__photo-hint">
+            Foto bukti penyerahan wajib diunggah (JPG, PNG, atau WEBP).
+          </p>
         )}
         {isOptimizing && <p role="status">Menyiapkan foto...</p>}
 
@@ -162,13 +204,25 @@ export default function CourierDeliveryProofModal({ group, onClose, onSubmit, is
           />
         </label>
         {(errorMessage || submitError) && (
-          <div className="courier-proof__error" role="alert">{errorMessage || submitError}</div>
+          <div className="courier-proof__error" role="alert">
+            {errorMessage || submitError}
+          </div>
         )}
-        <p className="courier-proof__photo-hint">Jika memilih lebih dari satu shipment, foto yang sama dikirim untuk setiap shipment terpilih.</p>
+        <p className="courier-proof__photo-hint">
+          Jika memilih lebih dari satu shipment, foto yang sama dikirim untuk setiap shipment
+          terpilih.
+        </p>
       </Modal.Body>
       <Modal.Footer>
         <span className="courier-modal__selection-summary">{selectedIds.length} dipilih</span>
-        <button type="button" className="courier-modal__secondary" disabled={isSubmitting || isOptimizing} onClick={onClose}>Batal</button>
+        <button
+          type="button"
+          className="courier-modal__secondary"
+          disabled={isSubmitting || isOptimizing}
+          onClick={onClose}
+        >
+          Batal
+        </button>
         <button
           type="button"
           className="courier-modal__primary"

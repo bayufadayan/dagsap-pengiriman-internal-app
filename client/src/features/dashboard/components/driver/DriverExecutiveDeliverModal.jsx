@@ -1,3 +1,4 @@
+import "../DashboardModal.css";
 import "./DriverExecutiveModal.css";
 
 import { ArrowLeft, ClipboardCheck, Info, PackageCheck } from "lucide-react";
@@ -43,7 +44,7 @@ export default function DriverExecutiveDeliverModal({ onClose, trip = null, onSu
       scrollable
       backdrop="static"
       keyboard={!isSubmitting}
-      className="driver-executive-modal"
+      className="dashboard-modal driver-executive-modal"
       aria-labelledby="driver-executive-deliver-title"
     >
       <Modal.Header closeButton={!isSubmitting} closeLabel="Tutup penyerahan Executive">

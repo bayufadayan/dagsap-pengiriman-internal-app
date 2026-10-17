@@ -5,8 +5,9 @@
 
 .driver-box-details-modal .modal-content {
   overflow: hidden;
-  border: 1px solid #b7c9da;
+  border: 0;
   border-radius: 0.75rem;
+  box-shadow: 0 18px 48px rgb(23 50 79 / 18%);
 }
 
 .driver-box-details-modal .modal-header,
@@ -28,7 +29,7 @@
 }
 
 .driver-box-details-modal .modal-body {
-  padding: 1rem 1.15rem;
+  padding: 1.15rem;
   background: #f7f9fb;
 }
 
@@ -139,7 +140,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem;
-  border: 1px solid #cbdbe9;
+  border: 1px solid #7e90a3;
   border-radius: 0.5rem;
   color: #175ca9;
   background: #fff;
@@ -162,11 +163,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   margin-top: 0.75rem;
   padding: 0.4rem 0.75rem;
   border: 1px solid #175ca9;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   color: #175ca9;
   background: #fff;
   font: inherit;

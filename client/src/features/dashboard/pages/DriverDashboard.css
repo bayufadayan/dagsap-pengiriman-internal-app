@@ -1,6 +1,6 @@
 .driver-dashboard {
-  --driver-blue: #1d5f98;
-  --driver-blue-strong: #174c8f;
+  --driver-blue: #1d72b8;
+  --driver-blue-strong: #175ca9;
   --driver-ink: #17324f;
   --driver-muted: #52657b;
   min-width: 0;
@@ -42,7 +42,7 @@
 
 .driver-dashboard__track-button {
   padding: 0.55rem 1rem;
-  border: 1px solid #9bbbd5;
+  border: 1px solid #7e90a3;
   color: #175ca9;
   background: #fff;
   box-shadow: 0 2px 8px rgb(23 50 79 / 5%);
@@ -51,6 +51,10 @@
 .driver-dashboard__track-button:hover {
   border-color: #5f93bf;
   background: #edf5fc;
+}
+
+.driver-dashboard__track-button:active {
+  background: #e5f0fa;
 }
 
 .driver-dashboard :is(button, input, select):focus-visible {
@@ -111,11 +115,11 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #174c8f;
+  border: 1px solid #9bbbd5;
   border-radius: 0.7rem;
-  color: #fff;
-  background: #1b5ca7;
-  box-shadow: 0 6px 16px rgb(23 76 143 / 14%);
+  color: #17324f;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(23 50 79 / 8%);
 }
 
 .driver-active-trip__summary {
@@ -136,14 +140,15 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 1px solid rgb(255 255 255 / 32%);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 10%);
+  border: 1px solid #bfd5e8;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #eaf2fb;
 }
 
 .driver-active-trip__eyebrow {
   display: block;
-  color: #d7e7fb;
+  color: #175ca9;
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -153,7 +158,7 @@
 .driver-active-trip h3 {
   margin: 0.1rem 0 0;
   overflow-wrap: anywhere;
-  color: #fff;
+  color: #123967;
   font-family: "Figtree", "Segoe UI", sans-serif;
   font-size: 1.1rem;
   font-weight: 800;
@@ -163,7 +168,7 @@
 .driver-active-trip__summary p {
   margin: 0.15rem 0 0;
   overflow-wrap: anywhere;
-  color: #e1edfb;
+  color: #52657b;
   font-size: 0.8rem;
 }
 
@@ -177,20 +182,35 @@
 
 .driver-active-trip__view-button {
   padding: 0.5rem 0.85rem;
-  border: 1px solid #8fb9e2;
-  color: #fff;
-  background: transparent;
+  border: 1px solid #7e90a3;
+  color: #36516c;
+  background: #fff;
 }
 
 .driver-active-trip__view-button:hover {
-  background: rgb(255 255 255 / 12%);
+  border-color: #65798c;
+  background: #edf3f8;
+}
+
+.driver-active-trip__view-button:active {
+  background: #e4ebf1;
 }
 
 .driver-active-trip__complete {
   padding: 0.5rem 0.85rem;
-  border: 1px solid #fff;
-  color: #174c8f;
-  background: #fff;
+  border: 1px solid #2162bb;
+  color: #fff;
+  background: #2162bb;
+}
+
+.driver-active-trip__complete:hover:not(:disabled) {
+  border-color: #154f9e;
+  background: #154f9e;
+}
+
+.driver-active-trip__complete:active:not(:disabled) {
+  border-color: #10427c;
+  background: #10427c;
 }
 
 .driver-active-trip__route {
@@ -200,8 +220,9 @@
   min-width: 0;
   margin: 0;
   padding: 0.65rem 1.15rem;
-  color: #e6f0fb;
-  background: #174c8f;
+  border-block: 1px solid #bfd5e8;
+  color: #52657b;
+  background: #edf5fc;
   font-size: 0.78rem;
 }
 
@@ -216,7 +237,7 @@
 }
 
 .driver-active-trip__route strong {
-  color: #fff;
+  color: #17324f;
 }
 
 .driver-dashboard__toolbar {
@@ -234,7 +255,7 @@
   min-width: 0;
   min-height: 2.75rem;
   padding: 0 0.75rem;
-  border: 1px solid #b9cce0;
+  border: 1px solid #7e90a3;
   border-radius: 0.5rem;
   color: var(--driver-muted);
   background: #fff;
@@ -271,13 +292,19 @@
 
 .driver-dashboard__manual-pickup {
   padding: 0.55rem 1rem;
-  border: 1px solid #1d5f98;
+  border: 1px solid #2162bb;
   color: #fff;
-  background: #1d5f98;
+  background: #2162bb;
 }
 
 .driver-dashboard__manual-pickup:hover:not(:disabled) {
-  background: #174c8f;
+  border-color: #154f9e;
+  background: #154f9e;
+}
+
+.driver-dashboard__manual-pickup:active:not(:disabled) {
+  border-color: #10427c;
+  background: #10427c;
 }
 
 .driver-dashboard__data-state {
@@ -316,15 +343,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   margin-top: 0.5rem;
   padding: 0.4rem 0.8rem;
   border: 1px solid #175ca9;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   color: #175ca9;
   background: #fff;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 

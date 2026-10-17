@@ -1,3 +1,4 @@
+import "../DashboardModal.css";
 import "./DriverBoxDetailsModal.css";
 
 import { Camera, CircleAlert, LoaderCircle, MapPin, Package, RefreshCw } from "lucide-react";
@@ -62,7 +63,7 @@ export default function DriverBoxDetailsModal({ box, mode, onClose }) {
       centered
       scrollable
       onHide={onClose}
-      className="driver-box-details-modal"
+      className="dashboard-modal driver-box-details-modal"
       aria-labelledby="driver-box-details-title"
     >
       <Modal.Header closeButton closeLabel="Tutup detail box">
@@ -102,18 +103,30 @@ export default function DriverBoxDetailsModal({ box, mode, onClose }) {
               </span>
               <span>
                 <MapPin size={15} aria-hidden="true" />
-                Tujuan: <strong>{displayedBox?.destination_location?.name ?? box.destination_location?.name ?? "-"}</strong>
+                Tujuan:{" "}
+                <strong>
+                  {displayedBox?.destination_location?.name ??
+                    box.destination_location?.name ??
+                    "-"}
+                </strong>
               </span>
             </div>
 
             {isLoading ? (
               <div className="driver-box-details-modal__empty" role="status">
-                <LoaderCircle className="driver-box-details-modal__spinner" size={28} aria-hidden="true" />
+                <LoaderCircle
+                  className="driver-box-details-modal__spinner"
+                  size={28}
+                  aria-hidden="true"
+                />
                 <strong>Memuat isi box</strong>
                 <span>Daftar shipment sedang diambil.</span>
               </div>
             ) : errorMessage ? (
-              <div className="driver-box-details-modal__empty driver-box-details-modal__empty--error" role="alert">
+              <div
+                className="driver-box-details-modal__empty driver-box-details-modal__empty--error"
+                role="alert"
+              >
                 <CircleAlert size={28} aria-hidden="true" />
                 <strong>Isi box tidak dapat dimuat</strong>
                 <span>{errorMessage}</span>
@@ -132,7 +145,8 @@ export default function DriverBoxDetailsModal({ box, mode, onClose }) {
                     <div>
                       <strong>{shipment.code}</strong>
                       <small>
-                        {shipment.sender?.name ?? "Pengirim tidak tersedia"} → {shipment.recipient?.name ?? "Penerima tidak tersedia"}
+                        {shipment.sender?.name ?? "Pengirim tidak tersedia"} →{" "}
+                        {shipment.recipient?.name ?? "Penerima tidak tersedia"}
                       </small>
                     </div>
                   </li>
