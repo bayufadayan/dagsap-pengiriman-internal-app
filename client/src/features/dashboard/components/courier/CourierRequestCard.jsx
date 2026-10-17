@@ -5,15 +5,12 @@ import { ClipboardCheck, MapPin, Package, UserRound } from "lucide-react";
 export default function CourierRequestCard({ group, onSelect }) {
   const firstTwoShipments = group.shipments.slice(0, 2);
   const remainingTotal = group.shipments.length - firstTwoShipments.length;
-  const assignedCount = group.shipments.filter((shipment) => shipment.bagStatus === "assigned").length;
-  const acceptedCount = group.shipments.length - assignedCount;
-  const groupStatus = assignedCount === 0 ? "accepted" : acceptedCount === 0 ? "assigned" : "mixed";
 
   return (
     <article className="courier-request-card">
-      <div className={`courier-request-card__status courier-request-card__status--${groupStatus}`}>
+      <div className="courier-request-card__status courier-request-card__status--assigned">
         <Package size={13} aria-hidden="true" />
-        {groupStatus === "accepted" ? "Siap diantar" : groupStatus === "assigned" ? "Belum diterima" : "Status campuran"}
+        Belum diterima
       </div>
 
       <div className="courier-request-card__recipient">
@@ -38,7 +35,7 @@ export default function CourierRequestCard({ group, onSelect }) {
         {firstTwoShipments.map((shipment) => (
           <li key={shipment.id}>
             <span>{shipment.code}</span>
-            <small>{shipment.bagStatus === "accepted" ? "Diterima" : "Belum diterima"}</small>
+            <small>Belum diterima</small>
           </li>
         ))}
         {remainingTotal > 0 && <li>+{remainingTotal} shipment lain</li>}

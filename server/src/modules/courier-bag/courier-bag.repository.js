@@ -150,8 +150,9 @@ export const bulkAcceptShipmentsByCourier = (
     shipmentIds.map((shipmentId) => ({
       courier_id: courierId,
       shipment_id: shipmentId,
-      status: COURIER_BAG_STATUS.ACCEPTED,
+      status: COURIER_BAG_STATUS.DELIVERING,
       accepted_at: acceptedAt,
+      delivering_at: acceptedAt,
     })),
     {
       transaction,
@@ -185,8 +186,9 @@ export const acceptAssignedShipment = (
 ) => {
   return CourierBag.update(
     {
-      status: COURIER_BAG_STATUS.ACCEPTED,
+      status: COURIER_BAG_STATUS.DELIVERING,
       accepted_at: acceptedAt,
+      delivering_at: acceptedAt,
     },
     {
       where: {
@@ -194,31 +196,6 @@ export const acceptAssignedShipment = (
         courier_id: courierId,
         shipment_id: shipmentId,
         status: COURIER_BAG_STATUS.ASSIGNED,
-        removed_at: null,
-      },
-      transaction,
-    }
-  );
-};
-
-export const startAcceptedShipmentDelivery = (
-  id,
-  courierId,
-  shipmentId,
-  deliveringAt,
-  transaction
-) => {
-  return CourierBag.update(
-    {
-      status: COURIER_BAG_STATUS.DELIVERING,
-      delivering_at: deliveringAt,
-    },
-    {
-      where: {
-        id,
-        courier_id: courierId,
-        shipment_id: shipmentId,
-        status: COURIER_BAG_STATUS.ACCEPTED,
         removed_at: null,
       },
       transaction,

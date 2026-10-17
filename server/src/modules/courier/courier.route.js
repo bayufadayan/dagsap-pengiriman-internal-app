@@ -11,7 +11,6 @@ import {
   getCourierManualTakeOptionsController,
   getCourierOptionsController,
   manualTakeCourierShipmentsController,
-  startCourierShipmentDeliveryController,
 } from './courier.controller.js';
 import {
   courierShipmentParamsSchema,
@@ -44,12 +43,6 @@ router.post(
   authorize([ROLE.COURIER]),
   validateParams(courierShipmentParamsSchema),
   acceptCourierShipmentController
-);
-router.post(
-  '/shipments/:id/start-delivery',
-  authorize([ROLE.COURIER]),
-  validateParams(courierShipmentParamsSchema),
-  startCourierShipmentDeliveryController
 );
 router.post(
   '/shipments/:id/deliver',

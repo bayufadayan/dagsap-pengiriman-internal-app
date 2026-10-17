@@ -20,7 +20,6 @@ import {
   acceptCourierShipment,
   deliverCourierShipment,
   manualTakeCourierShipments,
-  startCourierShipmentDelivery,
 } from "../api/courierWorkflowApi";
 
 export default function CourierDashboardPage() {
@@ -60,9 +59,7 @@ export default function CourierDashboardPage() {
 
   const shipments = dashboardData?.shipments ?? [];
   const counts = dashboardData?.counts;
-  const pendingShipments = shipments.filter(
-    (shipment) => shipment.bagStatus === "assigned" || shipment.bagStatus === "accepted",
-  );
+  const pendingShipments = shipments.filter((shipment) => shipment.bagStatus === "assigned");
   const deliveringShipments = shipments.filter((shipment) => shipment.bagStatus === "delivering");
   const deliveredShipments = shipments.filter((shipment) => shipment.bagStatus === "delivered");
   const normalizedQuery = query.trim().toLowerCase();
@@ -101,7 +98,10 @@ export default function CourierDashboardPage() {
     setSubmitError("");
     try {
       const result = await manualTakeCourierShipments(ids);
-      showToast({ message: `${result?.accepted_count ?? ids.length} kiriman berhasil diambil.`, variant: "success" });
+      showToast({
+        message: `${result?.accepted_count ?? ids.length} kiriman berhasil diambil dan mulai diantar.`,
+        variant: "success",
+      });
       setActiveModal(null);
       setSelectedGroup(null);
       setRetryCount((current) => current + 1);
@@ -122,7 +122,6 @@ export default function CourierDashboardPage() {
     for (const id of ids) {
       try {
         if (action === "accept") await acceptCourierShipment(id);
-        if (action === "start") await startCourierShipmentDelivery(id);
         if (action === "deliver") await deliverCourierShipment(id, photo, notes);
         successCount += 1;
       } catch (error) {
@@ -137,7 +136,7 @@ export default function CourierDashboardPage() {
       showToast({ message, variant: "error" });
       setSubmitError(message);
     } else {
-      const actionLabel = action === "accept" ? "diterima" : action === "start" ? "mulai diantar" : "diserahkan";
+      const actionLabel = action === "accept" ? "diterima dan mulai diantar" : "diserahkan";
       showToast({ message: `${successCount} kiriman berhasil ${actionLabel}.`, variant: "success" });
     }
     if (successCount > 0) {
@@ -194,7 +193,7 @@ export default function CourierDashboardPage() {
       ) : (
         <>
           <CourierStatsRow
-            assignedTotal={(counts?.assigned ?? 0) + (counts?.accepted ?? 0)}
+            assignedTotal={counts?.assigned ?? 0}
             deliveringTotal={counts?.delivering ?? 0}
             deliveredTotal={counts?.delivered_today ?? 0}
           />
@@ -229,7 +228,7 @@ export default function CourierDashboardPage() {
                 </button>
               </div>
               <p className="courier-dashboard__status-summary">
-                {counts?.assigned ?? 0} belum diterima · {counts?.accepted ?? 0} siap diantar
+                {counts?.assigned ?? 0} belum diterima
               </p>
 
               {requestGroups.length > 0 ? (
@@ -301,7 +300,7 @@ export default function CourierDashboardPage() {
         <CourierStartDeliveryModal
           group={selectedGroup}
           onClose={closeModal}
-          onSubmit={(action, ids) => handleBatchAction(action, ids)}
+          onSubmit={(ids) => handleBatchAction("accept", ids)}
           isSubmitting={isSubmitting}
           errorMessage={submitError}
         />

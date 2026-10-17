@@ -6,7 +6,6 @@ import {
   getCourierManualTakeOptionsService,
   getCourierOptionsService,
   manualTakeCourierShipmentsService,
-  startCourierShipmentDeliveryService,
 } from './courier.service.js';
 
 export const getCourierOptionsController = asyncHandler(async (req, res) => {
@@ -24,20 +23,7 @@ export const acceptCourierShipmentController = asyncHandler(async (req, res) => 
 
   return res.status(200).json({
     success: true,
-    message: 'Kiriman berhasil diterima oleh kurir',
-    data,
-  });
-});
-
-export const startCourierShipmentDeliveryController = asyncHandler(async (req, res) => {
-  const data = await startCourierShipmentDeliveryService(
-    req.user.id,
-    req.validatedParams.id
-  );
-
-  return res.status(200).json({
-    success: true,
-    message: 'Pengantaran kiriman berhasil dimulai',
+    message: 'Kiriman berhasil diterima dan mulai diantar',
     data,
   });
 });
@@ -72,7 +58,7 @@ export const manualTakeCourierShipmentsController = asyncHandler(async (req, res
 
   return res.status(200).json({
     success: true,
-    message: `${data.accepted_count} kiriman berhasil diambil`,
+    message: `${data.accepted_count} kiriman berhasil diambil dan mulai diantar`,
     data,
   });
 });

@@ -87,89 +87,9 @@ export const acceptCourierShipmentService = async (courierId, shipmentId) => {
       },
       courier_bag: {
         id: courierBag.id,
-        status: COURIER_BAG_STATUS.ACCEPTED,
-        accepted_at: acceptedAt,
-      },
-    };
-  });
-};
-
-export const startCourierShipmentDeliveryService = async (courierId, shipmentId) => {
-  return sequelize.transaction(async (transaction) => {
-    const shipment = await shipmentRepository.findShipmentByIdForUpdate(
-      shipmentId,
-      transaction
-    );
-
-    if (!shipment) {
-      throw new AppError('Kiriman tidak ditemukan', 404);
-    }
-
-    const activeBagRows = await courierBagRepository.findActiveByShipmentIdsForUpdate(
-      [shipment.id],
-      transaction
-    );
-
-    if (activeBagRows.length === 0) {
-      throw new AppError('Kiriman tidak ditemukan dalam tugas kurir aktif', 409);
-    }
-
-    const courierBag = activeBagRows[0];
-
-    if (courierBag.courier_id !== courierId) {
-      throw new AppError('Kiriman ini ditugaskan kepada kurir lain', 403);
-    }
-
-    if (courierBag.status !== COURIER_BAG_STATUS.ACCEPTED) {
-      throw new AppError(
-        `Pengantaran tidak dapat dimulai karena status kurir saat ini ${courierBag.status}`,
-        409
-      );
-    }
-
-    if (shipment.status !== SHIPMENT_STATUS.AT_DESTINATION) {
-      throw new AppError(
-        `Pengantaran tidak dapat dimulai karena status shipment saat ini ${shipment.status}`,
-        409
-      );
-    }
-
-    if (shipment.current_location_id !== shipment.destination_location_id) {
-      throw new AppError('Kiriman belum berada di lokasi tujuan', 409);
-    }
-
-    if (shipment.current_box_id !== null) {
-      throw new AppError('Kiriman masih berada di dalam box', 409);
-    }
-
-    if (shipment.current_driver_trip_id !== null) {
-      throw new AppError('Kiriman masih terhubung dengan perjalanan driver', 409);
-    }
-
-    const deliveringAt = new Date();
-    const [updatedCount] = await courierBagRepository.startAcceptedShipmentDelivery(
-      courierBag.id,
-      courierId,
-      shipment.id,
-      deliveringAt,
-      transaction
-    );
-
-    if (updatedCount !== 1) {
-      throw new AppError('Pengantaran kiriman gagal dimulai', 409);
-    }
-
-    return {
-      shipment: {
-        id: shipment.id,
-        code: shipment.code,
-        status: shipment.status,
-      },
-      courier_bag: {
-        id: courierBag.id,
         status: COURIER_BAG_STATUS.DELIVERING,
-        accepted_at: courierBag.accepted_at,
-        delivering_at: deliveringAt,
+        accepted_at: acceptedAt,
+        delivering_at: acceptedAt,
       },
     };
   });
@@ -501,11 +421,12 @@ export const manualTakeCourierShipmentsService = async (courierId, payload) => {
     return {
       accepted_count: shipments.length,
       accepted_at: acceptedAt,
+      delivering_at: acceptedAt,
       shipments: shipments.map((shipment) => ({
         id: shipment.id,
         code: shipment.code,
         status: shipment.status,
-        courier_status: COURIER_BAG_STATUS.ACCEPTED,
+        courier_status: COURIER_BAG_STATUS.DELIVERING,
       })),
     };
   });

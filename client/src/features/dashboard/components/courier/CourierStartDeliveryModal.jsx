@@ -13,12 +13,11 @@ export default function CourierStartDeliveryModal({
   isSubmitting,
   errorMessage,
 }) {
-  const hasAssigned = group.shipments.some((shipment) => shipment.bagStatus === "assigned");
-  const [action, setAction] = useState(hasAssigned ? "accept" : "start");
   const [selectedIds, setSelectedIds] = useState([]);
   const selectAllRef = useRef(null);
-  const status = action === "accept" ? "assigned" : "accepted";
-  const eligibleShipments = group.shipments.filter((shipment) => shipment.bagStatus === status);
+  const eligibleShipments = group.shipments.filter(
+    (shipment) => shipment.bagStatus === "assigned",
+  );
   const allSelected =
     eligibleShipments.length > 0 && selectedIds.length === eligibleShipments.length;
   const partlySelected = selectedIds.length > 0 && !allSelected;
@@ -26,11 +25,6 @@ export default function CourierStartDeliveryModal({
   useEffect(() => {
     if (selectAllRef.current) selectAllRef.current.indeterminate = partlySelected;
   }, [partlySelected]);
-
-  function changeAction(nextAction) {
-    setAction(nextAction);
-    setSelectedIds([]);
-  }
 
   function toggleShipment(id) {
     setSelectedIds((current) =>
@@ -72,29 +66,6 @@ export default function CourierStartDeliveryModal({
           </div>
         </div>
 
-        <div className="courier-modal__action-tabs" role="group" aria-label="Tindakan kurir">
-          <button
-            type="button"
-            className={action === "accept" ? "is-active" : ""}
-            onClick={() => changeAction("accept")}
-            disabled={isSubmitting || !hasAssigned}
-          >
-            Terima kiriman ({group.shipments.filter((item) => item.bagStatus === "assigned").length}
-            )
-          </button>
-          <button
-            type="button"
-            className={action === "start" ? "is-active" : ""}
-            onClick={() => changeAction("start")}
-            disabled={
-              isSubmitting || !group.shipments.some((item) => item.bagStatus === "accepted")
-            }
-          >
-            Mulai pengantaran (
-            {group.shipments.filter((item) => item.bagStatus === "accepted").length})
-          </button>
-        </div>
-
         <label className="courier-modal__select-all">
           <input
             ref={selectAllRef}
@@ -108,8 +79,7 @@ export default function CourierStartDeliveryModal({
           <span>
             <strong>Pilih semua kiriman yang bisa diproses</strong>
             <small>
-              {eligibleShipments.length} kiriman{" "}
-              {action === "accept" ? "belum diterima" : "siap diantar"}
+              {eligibleShipments.length} kiriman belum diterima
             </small>
           </span>
         </label>
@@ -140,8 +110,7 @@ export default function CourierStartDeliveryModal({
                 <span className="courier-modal__shipment-copy">
                   <strong>{shipment.code}</strong>
                   <small>
-                    Dari {shipment.sender?.name ?? "-"} ·{" "}
-                    {action === "accept" ? "Menunggu diterima" : "Siap diantar"}
+                    Dari {shipment.sender?.name ?? "-"} · Menunggu diterima
                   </small>
                 </span>
               </label>
@@ -168,13 +137,9 @@ export default function CourierStartDeliveryModal({
           type="button"
           className="courier-modal__primary"
           disabled={isSubmitting || selectedIds.length === 0}
-          onClick={() => onSubmit(action, selectedIds)}
+          onClick={() => onSubmit(selectedIds)}
         >
-          {isSubmitting
-            ? "Memproses..."
-            : action === "accept"
-              ? "Terima kiriman"
-              : "Mulai pengantaran"}
+          {isSubmitting ? "Memproses..." : "Terima & mulai antar"}
         </button>
       </Modal.Footer>
     </Modal>

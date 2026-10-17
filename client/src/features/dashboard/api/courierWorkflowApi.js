@@ -15,11 +15,6 @@ export async function acceptCourierShipment(shipmentId) {
   return response.data.data;
 }
 
-export async function startCourierShipmentDelivery(shipmentId) {
-  const response = await api.post(`/courier/shipments/${shipmentId}/start-delivery`);
-  return response.data.data;
-}
-
 export async function deliverCourierShipment(shipmentId, photo, notes) {
   const formData = new FormData();
   formData.append("proof", photo);
