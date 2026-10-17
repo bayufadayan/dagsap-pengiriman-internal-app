@@ -229,7 +229,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
   });
 
   const canConfirmReceipt =
-    shipment.status === SHIPMENT_STATUS.UNBOXED &&
+    shipment.status === SHIPMENT_STATUS.AT_DESTINATION &&
     shipment.current_location_id === shipment.destination_location_id &&
     shipment.current_box_id === null &&
     shipment.current_driver_trip_id === null &&
