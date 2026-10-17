@@ -202,5 +202,6 @@ export const loadAndValidateArrivalContext = async ({
     trip,
     box,
     shipments,
+    activeBoxShipments,
   };
 };

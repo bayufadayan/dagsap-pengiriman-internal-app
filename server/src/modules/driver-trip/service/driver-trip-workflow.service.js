@@ -346,13 +346,26 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
   }
 
   return sequelize.transaction(async (transaction) => {
-    const { trip, box, shipments } = await loadAndValidateArrivalContext({
-      authUser,
-      tripId,
-      shipmentIds: payload.shipment_ids,
-      transaction,
-    });
+    const { trip, box, shipments, activeBoxShipments } =
+      await loadAndValidateArrivalContext({
+        authUser,
+        tripId,
+        shipmentIds: payload.shipment_ids,
+        transaction,
+      });
     const arrivedAt = new Date();
+    const destinationLocation = await locationRepository.findById(trip.to_location_id, {
+      attributes: ['id', 'operation_mode'],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!destinationLocation) {
+      throw new AppError('Lokasi tujuan perjalanan tidak ditemukan', 404);
+    }
+
+    const isPicLessDestination =
+      destinationLocation.operation_mode === OPERATION_MODE.PIC_LESS;
     const destinationShipments = shipments.filter(
       (shipment) => shipment.destination_location_id === trip.to_location_id
     );
@@ -487,6 +500,104 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
       throw new AppError('Status kedatangan box gagal diperbarui', 409);
     }
 
+    let boxStatus = BOXES_STATUS.ARRIVED;
+    let unloadedCount = 0;
+
+    if (isPicLessDestination) {
+      const boxShipmentByShipmentId = new Map(
+        activeBoxShipments.map((item) => [item.shipment_id, item])
+      );
+      const removedTrackingRows = [];
+
+      for (const shipment of shipments) {
+        const nextStatus = destinationShipmentIds.has(shipment.id)
+          ? SHIPMENT_STATUS.AT_DESTINATION
+          : SHIPMENT_STATUS.AT_TRANSIT;
+        const [updatedShipmentCount] = await shipmentRepository.unloadShipmentFromBox(
+          shipment.id,
+          box.id,
+          trip.id,
+          trip.to_location_id,
+          nextStatus,
+          transaction
+        );
+
+        if (updatedShipmentCount !== 1) {
+          throw new AppError(`Shipment ${shipment.code} gagal dikeluarkan dari box`, 409);
+        }
+
+        const boxShipment = boxShipmentByShipmentId.get(shipment.id);
+        if (!boxShipment) {
+          throw new AppError(
+            `Riwayat box shipment ${shipment.code} tidak ditemukan`,
+            409
+          );
+        }
+
+        const [updatedBoxShipmentCount] =
+          await boxShipmentRepository.markBoxShipmentRemoved(
+            boxShipment.id,
+            arrivedAt,
+            transaction
+          );
+
+        if (updatedBoxShipmentCount !== 1) {
+          throw new AppError(
+            `Riwayat box shipment ${shipment.code} gagal diperbarui`,
+            409
+          );
+        }
+
+        removedTrackingRows.push({
+          shipment_id: shipment.id,
+          box_id: box.id,
+          driver_trip_id: trip.id,
+          location_id: trip.to_location_id,
+          from_location_id: null,
+          to_location_id: null,
+          actor_id: authUser.id,
+          event_type: SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX,
+          shipment_status: nextStatus,
+          title: 'Kiriman dikeluarkan dari box',
+          description: `Kiriman dikeluarkan dari box ${box.code}.`,
+          metadata: {
+            shipment_code: shipment.code,
+            box_code: box.code,
+            driver_trip_code: trip.code,
+            automatic: true,
+          },
+        });
+      }
+
+      await shipmentTrackingRepository.bulkCreateShipmentTracking(
+        removedTrackingRows,
+        transaction
+      );
+
+      const remainingShipmentCount =
+        await boxShipmentRepository.countActiveBoxShipmentsByBoxId(
+          box.id,
+          transaction
+        );
+
+      if (remainingShipmentCount !== 0) {
+        throw new AppError('Masih ada shipment aktif di dalam box', 409);
+      }
+
+      const [completedBoxCount] = await boxRepository.completeBoxById(
+        box.id,
+        arrivedAt,
+        transaction
+      );
+
+      if (completedBoxCount !== 1) {
+        throw new AppError('Box gagal diselesaikan', 409);
+      }
+
+      boxStatus = BOXES_STATUS.COMPLETED;
+      unloadedCount = shipments.length;
+    }
+
     return {
       trip: {
         id: trip.id,
@@ -498,9 +609,11 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
       box: {
         id: box.id,
         code: box.code,
-        status: BOXES_STATUS.ARRIVED,
+        status: boxStatus,
       },
       arrived_count: shipments.length,
+      auto_unloaded: isPicLessDestination,
+      unloaded_count: unloadedCount,
     };
   });
 };
