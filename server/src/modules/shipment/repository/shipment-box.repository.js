@@ -214,7 +214,7 @@ export const assignShipmentsToBox = (shipmentIds, boxId, transaction) => {
         current_box_id: null,
         current_driver_trip_id: null,
         status: {
-          [Op.in]: [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.UNBOXED],
+          [Op.in]: [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.AT_TRANSIT],
         },
       },
       transaction,

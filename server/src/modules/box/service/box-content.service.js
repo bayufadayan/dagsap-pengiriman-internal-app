@@ -13,6 +13,8 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
+import { getStatusAfterRemovedFromBox } from '../box.utils.js';
+
 export const clearBoxShipmentsService = async (authUser, boxId) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
@@ -78,10 +80,7 @@ export const clearBoxShipmentsService = async (authUser, boxId) => {
         );
       }
 
-      const nextStatus =
-        shipment.current_location_id === shipment.origin_location_id
-          ? SHIPMENT_STATUS.PENDING
-          : SHIPMENT_STATUS.UNBOXED;
+      const nextStatus = getStatusAfterRemovedFromBox(shipment);
 
       const [updatedShipmentCount] = await shipmentRepository.releaseShipmentFromBox(
         shipment.id,
@@ -103,7 +102,7 @@ export const clearBoxShipmentsService = async (authUser, boxId) => {
           from_location_id: null,
           to_location_id: null,
           actor_id: authUser.id,
-          event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
+          event_type: SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX,
           shipment_status: nextStatus,
           title: 'Kiriman dikeluarkan dari box',
           description: `Kiriman dikeluarkan dari box ${box.code}.`,
@@ -179,7 +178,7 @@ export const addShipmentsToBoxService = async (authUser, boxId, payload) => {
 
       if (
         shipment.status !== SHIPMENT_STATUS.PENDING &&
-        shipment.status !== SHIPMENT_STATUS.UNBOXED
+        shipment.status !== SHIPMENT_STATUS.AT_TRANSIT
       ) {
         throw new AppError(
           `Status shipment ${shipment.code} tidak dapat dimasukkan ke box`,
@@ -309,10 +308,7 @@ export const removeShipmentsFromBoxService = async (authUser, boxId, payload) =>
         throw new AppError(`Shipment ${shipment.code} sedang berada dalam perjalanan`, 409);
       }
 
-      const nextStatus =
-        shipment.current_location_id === shipment.origin_location_id
-          ? SHIPMENT_STATUS.PENDING
-          : SHIPMENT_STATUS.UNBOXED;
+      const nextStatus = getStatusAfterRemovedFromBox(shipment);
 
       const [updatedShipmentCount] = await shipmentRepository.releaseShipmentFromBox(
         shipment.id,
@@ -333,7 +329,7 @@ export const removeShipmentsFromBoxService = async (authUser, boxId, payload) =>
         from_location_id: null,
         to_location_id: null,
         actor_id: authUser.id,
-        event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
+        event_type: SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX,
         shipment_status: nextStatus,
         title: 'Kiriman dikeluarkan dari box',
         description: `Kiriman dikeluarkan dari box ${box.code}.`,
@@ -365,10 +361,7 @@ export const removeShipmentsFromBoxService = async (authUser, boxId, payload) =>
       shipments: shipments.map((shipment) => ({
         id: shipment.id,
         code: shipment.code,
-        status:
-          shipment.current_location_id === shipment.origin_location_id
-            ? SHIPMENT_STATUS.PENDING
-            : SHIPMENT_STATUS.UNBOXED,
+        status: getStatusAfterRemovedFromBox(shipment),
       })),
     };
   });

@@ -85,7 +85,7 @@ export const getNextStep = (shipment, latestEvent) => {
     };
   }
 
-  if (eventType === SHIPMENT_TRACKING_EVENT.UNBOXED) {
+  if (eventType === SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX) {
     const currentLocationId =
       shipment.current_location_id ?? shipment.currentLocation?.id;
     const destinationLocationId =
