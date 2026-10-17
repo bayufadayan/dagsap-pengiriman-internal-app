@@ -57,6 +57,7 @@ export const findAndCount = async ({
   name,
   code,
   type,
+  access_type,
   operation_mode,
   pickup_method,
   address,
@@ -92,6 +93,10 @@ export const findAndCount = async ({
 
   if (type) {
     where.type = type;
+  }
+
+  if (access_type) {
+    where.access_type = access_type;
   }
 
   if (operation_mode) {

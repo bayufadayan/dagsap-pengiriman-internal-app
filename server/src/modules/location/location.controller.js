@@ -1,3 +1,7 @@
+import {
+  LOCATION_ACCESS_TYPE,
+  ROLE,
+} from '#shared/constants/enum.constants';
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import {
@@ -39,7 +43,13 @@ export const createLocationController = asyncHandler(async (req, res) => {
 });
 
 export const getLocationsController = asyncHandler(async (req, res) => {
-  const result = await getLocationsService(req.validatedQuery);
+  const filters = req.user.roles.includes(ROLE.SUPER_ADMIN)
+    ? req.validatedQuery
+    : {
+        ...req.validatedQuery,
+        access_type: LOCATION_ACCESS_TYPE.STANDARD,
+      };
+  const result = await getLocationsService(filters);
 
   return res.status(200).json({
     success: true,

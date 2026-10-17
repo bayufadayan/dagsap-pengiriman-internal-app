@@ -7,8 +7,19 @@ import {
   executiveDeliverService,
   executivePickupExistingService,
   executivePickupNewService,
+  getExecutiveLocationsService,
   getManualPickupOptionsService,
 } from './driver-trip.service.js';
+
+export const getExecutiveLocationsController = asyncHandler(async (req, res) => {
+  const data = await getExecutiveLocationsService(req.user, req.validatedQuery);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Daftar lokasi driver executive berhasil diambil',
+    data,
+  });
+});
 
 export const getManualPickupOptionsController = asyncHandler(async (req, res) => {
   const data = await getManualPickupOptionsService(req.user);

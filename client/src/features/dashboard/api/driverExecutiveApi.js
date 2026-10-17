@@ -3,10 +3,10 @@ import api from "@/lib/api/client";
 export async function getExecutiveLocations(options = {}) {
   const locations = [];
   let page = 1;
-  let totalPages = 1;
+  let totalPages;
 
   do {
-    const response = await api.get("/locations", {
+    const response = await api.get("/driver-trips/executive/locations", {
       ...options,
       params: {
         ...options.params,

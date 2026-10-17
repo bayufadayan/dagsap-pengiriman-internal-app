@@ -1,9 +1,14 @@
 import express from 'express';
 
+import { getLocationsQuerySchema } from '#modules/location/location.validation';
 import { uploadImagesMiddleware } from '#modules/upload/upload.middleware';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
-import { validateBody, validateParams } from '#shared/middlewares/validation.middleware';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '#shared/middlewares/validation.middleware';
 
 import {
   arriveDriverTripController,
@@ -12,6 +17,7 @@ import {
   executiveDeliverController,
   executivePickupExistingController,
   executivePickupNewController,
+  getExecutiveLocationsController,
   getManualPickupOptionsController,
 } from './driver-trip.controller.js';
 import {
@@ -25,6 +31,14 @@ import {
 } from './driver-trip.validation.js';
 
 const router = express.Router();
+
+router.get(
+  '/executive/locations',
+  authenticate,
+  authorize([ROLE.DRIVER, ROLE.SUPER_ADMIN]),
+  validateQuery(getLocationsQuerySchema),
+  getExecutiveLocationsController
+);
 
 router.get(
   '/manual-pickup/options',

@@ -10,7 +10,10 @@ import * as driverAccessRepository from '#modules/driver-access/driver-access.re
 import * as driverTripRepository from '#modules/driver-trip/driver-trip.repository';
 import * as imageManagementRepository from '#modules/image-management/image-management.repository';
 import * as locationRepository from '#modules/location/location.repository';
-import { createLocationService } from '#modules/location/location.service';
+import {
+  createLocationService,
+  getLocationsService,
+} from '#modules/location/location.service';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
@@ -31,6 +34,25 @@ import {
 import { AppError } from '#shared/errors/app.error';
 
 import { validateProofFiles } from '../driver-trip.helper.js';
+
+export const getExecutiveLocationsService = async (authUser, query) => {
+  const isSuperAdmin = authUser.roles.includes(ROLE.SUPER_ADMIN);
+  const executiveAccess = isSuperAdmin
+    ? true
+    : await driverAccessRepository.findByUserIdAndAccessKey(
+        authUser.id,
+        DRIVER_ACCESS.EXECUTIVE_DRIVER
+      );
+
+  if (!executiveAccess) {
+    throw new AppError('Anda tidak memiliki akses sebagai driver executive', 403);
+  }
+
+  return getLocationsService({
+    ...query,
+    is_active: true,
+  });
+};
 
 export const executivePickupExistingService = async ({ authUser, payload, files }) => {
   validateProofFiles(files);
