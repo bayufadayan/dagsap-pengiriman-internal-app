@@ -493,12 +493,15 @@ export const getShipmentBoxQueueService = async (userId) => {
 
     const isAtDestination = shipment.destination_location_id === location.id;
 
-    if (isAtDestination && shipment.status === SHIPMENT_STATUS.UNBOXED) {
+    if (isAtDestination && shipment.status === SHIPMENT_STATUS.AT_DESTINATION) {
       readyToReceive.push(mappedShipment);
       continue;
     }
 
-    if (!isAtDestination) {
+    if (
+      !isAtDestination &&
+      [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.AT_TRANSIT].includes(shipment.status)
+    ) {
       readyForBox.push(mappedShipment);
     }
   }
@@ -512,7 +515,6 @@ export const getShipmentBoxQueueService = async (userId) => {
 
     summary: {
       total: readyForBox.length + readyToReceive.length,
-
       ready_for_box: readyForBox.length,
       ready_to_receive: readyToReceive.length,
     },

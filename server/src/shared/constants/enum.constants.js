@@ -62,7 +62,6 @@ export const SHIPMENT_STATUS = Object.freeze({
   ON_THE_WAY: 'on_the_way',
   AT_TRANSIT: 'at_transit',
   AT_DESTINATION: 'at_destination',
-  UNBOXED: 'unboxed',
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
 });
@@ -84,7 +83,7 @@ export const SHIPMENT_TRACKING_EVENT = Object.freeze({
   ON_THE_WAY: 'on_the_way',
   AT_TRANSIT: 'at_transit',
   AT_DESTINATION: 'at_destination',
-  UNBOXED: 'unboxed',
+  REMOVED_FROM_BOX: 'removed_from_box',
   INTERNAL_COURIER_ASSIGNED: 'internal_courier_assigned',
   HANDED_TO_RECIPIENT: 'handed_to_recipient',
   DELIVERED: 'delivered',

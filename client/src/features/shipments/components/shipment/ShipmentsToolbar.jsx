@@ -35,10 +35,6 @@ const STATUS_FILTERS = [
     label: "Tiba di tujuan",
   },
   {
-    value: "unboxed",
-    label: "Dikeluarkan dari box",
-  },
-  {
     value: "delivered",
     label: "Sudah diterima",
   },

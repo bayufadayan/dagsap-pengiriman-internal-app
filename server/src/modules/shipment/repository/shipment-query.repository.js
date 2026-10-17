@@ -379,7 +379,11 @@ export const findBoxQueueByLocationId = (locationId) => {
       current_driver_trip_id: null,
 
       status: {
-        [Op.in]: [SHIPMENT_STATUS.PENDING, SHIPMENT_STATUS.UNBOXED],
+        [Op.in]: [
+          SHIPMENT_STATUS.PENDING,
+          SHIPMENT_STATUS.AT_TRANSIT,
+          SHIPMENT_STATUS.AT_DESTINATION,
+        ],
       },
     },
 
