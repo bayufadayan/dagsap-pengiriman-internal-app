@@ -2,6 +2,7 @@ import sequelize from '#config/db.config';
 import * as boxRepository from '#modules/box/box.repository';
 import * as boxShipmentRepository from '#modules/box-shipment/box-shipment.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
+import { getStatusAfterRemovedFromBox } from '#modules/shipment/shipment.utils';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import * as userRepository from '#modules/user/user.repository';
 import {
@@ -12,8 +13,6 @@ import {
   SHIPMENT_TRACKING_EVENT,
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
-
-import { getStatusAfterRemovedFromBox } from '../box.utils.js';
 
 export const clearBoxShipmentsService = async (authUser, boxId) => {
   return sequelize.transaction(async (transaction) => {

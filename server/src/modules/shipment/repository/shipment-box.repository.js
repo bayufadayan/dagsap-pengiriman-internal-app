@@ -6,7 +6,7 @@
  * - releaseShipmentFromBox
  * - markShipmentsArrived
  * - markShipmentsOnTheWay
- * - releaseShipmentsAtOrigin
+ * - releaseShipmentsFromBox
  * - moveShipmentsToReplacementBox
  * - assignShipmentsToBox
  * - unloadShipmentFromBox
@@ -148,10 +148,16 @@ export const markShipmentsOnTheWay = (
   );
 };
 
-export const releaseShipmentsAtOrigin = (shipmentIds, boxId, locationId, transaction) => {
+export const releaseShipmentsFromBox = (
+  shipmentIds,
+  boxId,
+  locationId,
+  nextStatus,
+  transaction
+) => {
   return Shipment.update(
     {
-      status: SHIPMENT_STATUS.PENDING,
+      status: nextStatus,
       current_box_id: null,
       current_driver_trip_id: null,
       current_location_id: locationId,

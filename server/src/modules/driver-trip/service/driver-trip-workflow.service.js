@@ -6,6 +6,7 @@ import * as driverTripRepository from '#modules/driver-trip/driver-trip.reposito
 import * as imageManagementRepository from '#modules/image-management/image-management.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
+import { getStatusAfterRemovedFromBox } from '#modules/shipment/shipment.utils';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
 import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 import { uploadImagesService } from '#modules/upload/upload.service';
@@ -212,54 +213,51 @@ export const departDriverTripService = async (authUser, tripId, payload) => {
           }
 
           for (const shipment of categoryShipments) {
-            trackingRows.push(
-              {
-                shipment_id: shipment.id,
-                box_id: box.id,
-                driver_trip_id: null,
-                location_id: trip.from_location_id,
-                from_location_id: null,
-                to_location_id: null,
-                actor_id: authUser.id,
-                event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
-                shipment_status: SHIPMENT_STATUS.READY_FOR_PICKUP,
-                title: 'Kiriman dikeluarkan dari box',
-                description: `Kiriman tidak dibawa dan dikeluarkan dari box ${box.code}.`,
-                metadata: {
-                  shipment_code: shipment.code,
-                  box_code: box.code,
-                },
+            trackingRows.push({
+              shipment_id: shipment.id,
+              box_id: replacementBox.id,
+              driver_trip_id: null,
+              location_id: trip.from_location_id,
+              from_location_id: null,
+              to_location_id: null,
+              actor_id: authUser.id,
+              event_type: SHIPMENT_TRACKING_EVENT.BOXED,
+              shipment_status: SHIPMENT_STATUS.BOXED,
+              title: 'Kiriman dipindahkan ke box',
+              description: `Kiriman dipindahkan ke box ${replacementBox.code}.`,
+              metadata: {
+                shipment_code: shipment.code,
+                box_code: replacementBox.code,
+                previous_box_code: box.code,
+                source: BOX_SHIPMENT_SOURCE.SYSTEM,
               },
-              {
-                shipment_id: shipment.id,
-                box_id: replacementBox.id,
-                driver_trip_id: null,
-                location_id: trip.from_location_id,
-                from_location_id: null,
-                to_location_id: null,
-                actor_id: authUser.id,
-                event_type: SHIPMENT_TRACKING_EVENT.BOXED,
-                shipment_status: SHIPMENT_STATUS.BOXED,
-                title: 'Kiriman dipindahkan ke box',
-                description: `Kiriman dipindahkan ke box ${replacementBox.code}.`,
-                metadata: {
-                  shipment_code: shipment.code,
-                  box_code: replacementBox.code,
-                  previous_box_code: box.code,
-                  source: BOX_SHIPMENT_SOURCE.SYSTEM,
-                },
-              }
-            );
+            });
           }
         }
       } else {
-        const leftBehindShipmentIds = leftBehindShipments.map((shipment) => shipment.id);
-        const [releasedCount] = await shipmentRepository.releaseShipmentsAtOrigin(
-          leftBehindShipmentIds,
-          box.id,
-          trip.from_location_id,
-          transaction
-        );
+        const shipmentsByNextStatus = new Map();
+
+        for (const shipment of leftBehindShipments) {
+          const nextStatus = getStatusAfterRemovedFromBox(shipment);
+          const shipmentIds = shipmentsByNextStatus.get(nextStatus) ?? [];
+
+          shipmentIds.push(shipment.id);
+          shipmentsByNextStatus.set(nextStatus, shipmentIds);
+        }
+
+        let releasedCount = 0;
+
+        for (const [nextStatus, shipmentIds] of shipmentsByNextStatus) {
+          const [updatedCount] = await shipmentRepository.releaseShipmentsFromBox(
+            shipmentIds,
+            box.id,
+            trip.from_location_id,
+            nextStatus,
+            transaction
+          );
+
+          releasedCount += updatedCount;
+        }
 
         if (releasedCount !== leftBehindShipments.length) {
           throw new AppError('Satu atau lebih shipment gagal dikeluarkan dari box', 409);
@@ -274,8 +272,8 @@ export const departDriverTripService = async (authUser, tripId, payload) => {
             from_location_id: null,
             to_location_id: null,
             actor_id: authUser.id,
-            event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
-            shipment_status: SHIPMENT_STATUS.PENDING,
+            event_type: SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX,
+            shipment_status: getStatusAfterRemovedFromBox(shipment),
             title: 'Kiriman dikeluarkan dari box',
             description: `Kiriman tidak dibawa dan dikeluarkan dari box ${box.code}.`,
             metadata: {

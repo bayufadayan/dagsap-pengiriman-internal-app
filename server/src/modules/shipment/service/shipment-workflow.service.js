@@ -49,8 +49,11 @@ export const confirmShipmentReceivedService = async (shipmentId, userId) => {
         force_confirm_allowed: false,
       });
     }
-    if (shipment.current_location_id !== shipment.destination_location_id) {
-      throw new AppError('Pengiriman belum berada di lokasi tujuan', 409, {
+    if (
+      shipment.status !== SHIPMENT_STATUS.AT_DESTINATION ||
+      shipment.current_location_id !== shipment.destination_location_id
+    ) {
+      throw new AppError('Pengiriman belum tiba di lokasi tujuan', 409, {
         code: SHIPMENT_CONFIRM_ERROR.NOT_AT_DESTINATION,
         force_confirm_allowed: true,
       });

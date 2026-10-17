@@ -149,7 +149,7 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
         from_location_id: null,
         to_location_id: null,
         actor_id: authUser.id,
-        event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
+        event_type: SHIPMENT_TRACKING_EVENT.REMOVED_FROM_BOX,
         shipment_status: nextStatus,
         title: 'Kiriman dikeluarkan dari box',
         description: `Kiriman dikeluarkan dari box ${box.code}.`,
@@ -168,7 +168,8 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
     }
 
     await shipmentTrackingRepository.bulkCreateShipmentTracking(trackingRows, transaction);
-    const remainingShipmentCount = await boxShipmentRepository.countActiveBoxShipmentsByBoxId(box.id, transaction);
+    const remainingShipmentCount =
+      await boxShipmentRepository.countActiveBoxShipmentsByBoxId(box.id, transaction);
     let boxStatus = box.status;
 
     if (remainingShipmentCount === 0) {
@@ -369,25 +370,6 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
 
       trackingRows.push({
         shipment_id: shipment.id,
-        box_id: sourceBox.id,
-        driver_trip_id: sourceTrip.id,
-        location_id: sourceTrip.to_location_id,
-        from_location_id: null,
-        to_location_id: null,
-        actor_id: authUser.id,
-        event_type: SHIPMENT_TRACKING_EVENT.UNBOXED,
-        shipment_status: SHIPMENT_STATUS.AT_TRANSIT,
-        title: 'Kiriman dikeluarkan dari box',
-        description: `Kiriman dikeluarkan dari box ${sourceBox.code}.`,
-        metadata: {
-          shipment_code: shipment.code,
-          box_code: sourceBox.code,
-          driver_trip_code: sourceTrip.code,
-        },
-      });
-
-      trackingRows.push({
-        shipment_id: shipment.id,
         box_id: targetBox.id,
         driver_trip_id: null,
         location_id: sourceTrip.to_location_id,
@@ -396,12 +378,15 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
         actor_id: authUser.id,
         event_type: SHIPMENT_TRACKING_EVENT.BOXED,
         shipment_status: SHIPMENT_STATUS.BOXED,
-        title: 'Kiriman dimasukkan ke box',
-        description: `Kiriman diteruskan melalui box ${targetBox.code}.`,
+        title: 'Kiriman dipindahkan ke box',
+        description: `Kiriman dipindahkan dari box ${sourceBox.code} ke box ${targetBox.code}.`,
         metadata: {
           shipment_code: shipment.code,
-          box_code: targetBox.code,
-          previous_box_code: sourceBox.code,
+          source_box_id: sourceBox.id,
+          source_box_code: sourceBox.code,
+          target_box_id: targetBox.id,
+          target_box_code: targetBox.code,
+          source_driver_trip_code: sourceTrip.code,
         },
       });
     }
