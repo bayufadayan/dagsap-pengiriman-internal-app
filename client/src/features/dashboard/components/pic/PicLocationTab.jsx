@@ -26,6 +26,7 @@ export default function PicLocationTab({
   onAddShipment,
   onAssignDriver,
   canEditDestination,
+  canManageDriverAssignment,
 }) {
   const openBoxCount = activeBoxes.filter((boxItem) => boxItem.status === "open").length;
 
@@ -98,6 +99,7 @@ export default function PicLocationTab({
                   onAddShipment={onAddShipment}
                   onAssignDriver={onAssignDriver}
                   canEditDestination={canEditDestination}
+                  canManageDriverAssignment={canManageDriverAssignment}
                 />
               ))}
             </div>

@@ -490,6 +490,7 @@ export default function PicDashboardPage() {
                   onAddShipment={handleOpenQueue}
                   onAssignDriver={handleOpenDriverAssignment}
                   canEditDestination={location.pickup_method === "pic_assigned"}
+                  canManageDriverAssignment={location.pickup_method === "pic_assigned"}
                 />
               )}
 

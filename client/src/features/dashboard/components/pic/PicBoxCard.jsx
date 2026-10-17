@@ -27,6 +27,7 @@ export default function PicBoxCard({
   onAssignDriver,
   onManageIncoming,
   canEditDestination = true,
+  canManageDriverAssignment = true,
 }) {
   const status = incoming
     ? {
@@ -151,7 +152,7 @@ export default function PicBoxCard({
             </button>
           )}
 
-          {!isInTransit && (
+          {!isInTransit && canManageDriverAssignment && (
             <button
               type="button"
               className={
