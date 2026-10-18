@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
@@ -66,11 +67,18 @@ export default function AppRoutes() {
 
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
                 <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                <Route path="/admin/activity" element={<AdminActivityPage />} />
                 <Route path="/admin/users" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/locations" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/tracking" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/image-gallery" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/code-sequences" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/delivery-proofs" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/pickup-cancellations" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/user-roles" element={<DashboardPlaceholderPage />} />
               </Route>
             </Route>
           </Route>

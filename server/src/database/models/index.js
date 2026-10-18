@@ -2,6 +2,7 @@ import { DataTypes } from 'sequelize';
 
 import sequelize from '#config/db.config';
 
+import AdminActionLog from './admin-action-log.js';
 import Box from './box.js';
 import BoxShipment from './box-shipment.js';
 import CodeSequence from './code-sequence.js';
@@ -20,6 +21,7 @@ import UserRole from './user-role.js';
 
 const db = {};
 
+db.AdminActionLog = AdminActionLog(sequelize, DataTypes);
 db.Location = Location(sequelize, DataTypes);
 db.User = User(sequelize, DataTypes);
 db.Box = Box(sequelize, DataTypes);

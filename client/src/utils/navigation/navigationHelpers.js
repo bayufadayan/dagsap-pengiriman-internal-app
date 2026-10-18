@@ -26,3 +26,21 @@ export function getActiveNavigationItem(navigation, location) {
 
   return matchingItems.sort((first, second) => second.path.length - first.path.length)[0];
 }
+
+export function getAdminNavigationGroups(items) {
+  const groups = [];
+
+  for (const item of items) {
+    const title = item.group ?? "Lainnya";
+    let group = groups.find((entry) => entry.title === title);
+
+    if (!group) {
+      group = { title, items: [] };
+      groups.push(group);
+    }
+
+    group.items.push(item);
+  }
+
+  return groups;
+}

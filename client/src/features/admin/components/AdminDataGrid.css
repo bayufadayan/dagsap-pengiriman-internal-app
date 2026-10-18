@@ -1,0 +1,34 @@
+.admin-data-grid {
+  width: 100%;
+  max-width: 100%;
+  min-height: 15rem;
+  overflow-x: auto;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.admin-data-grid .ag-root-wrapper {
+  min-width: 690px;
+  border: 0;
+}
+
+.admin-data-grid .ag-cell {
+  display: flex;
+  align-items: center;
+}
+
+.admin-data-grid .ag-row:hover {
+  background: #f2f7fb;
+}
+
+.admin-data-grid .ag-cell-focus:focus-within {
+  outline: 2px solid #1d72b8;
+  outline-offset: -2px;
+}
+
+@media (max-width: 47.99rem) {
+  .admin-data-grid .ag-root-wrapper {
+    min-width: 730px;
+  }
+}

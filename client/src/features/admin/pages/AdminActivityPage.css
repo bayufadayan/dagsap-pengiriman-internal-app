@@ -1,0 +1,98 @@
+.admin-activity {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.admin-activity__panel {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.admin-activity__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.admin-activity__filters .form-label {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-activity__filter-actions,
+.admin-activity__page-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-activity__table-heading,
+.admin-activity__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.admin-activity__table-heading {
+  margin-bottom: 1rem;
+}
+
+.admin-activity__table-heading h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.admin-activity__table-heading p {
+  margin: 0;
+  color: #52657b;
+  font-size: 0.875rem;
+}
+
+.admin-activity__pagination {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.admin-activity__state,
+.admin-activity__empty {
+  padding: 1.5rem 1rem;
+  margin: 0;
+  border: 1px dashed #aabcca;
+  border-radius: 0.5rem;
+  color: #52657b;
+}
+
+.admin-activity__state p {
+  margin-bottom: 1rem;
+}
+
+.admin-activity__json {
+  padding: 1rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.5rem;
+  background: #f7f9fb;
+  color: #17324f;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 47.99rem) {
+  .admin-activity__pagination button,
+  .admin-activity__filter-actions button {
+    min-height: 44px;
+  }
+}

@@ -12,7 +12,7 @@ const pageTitles = {
   "/shipments/:id": "Detail Pengiriman",
   "/profile": "Profil Saya",
   "/profile/me": "Profil Saya",
-  
+
   // Dashboard
   "/dashboard": "Dashboard",
   "/dashboard/user": "Dashboard",
@@ -22,11 +22,18 @@ const pageTitles = {
 
   // Super Admin
   "/admin/dashboard": "Dashboard Admin",
+  "/admin/activity": "Aktivitas Admin",
   "/admin/users": "Manajemen Pengguna",
   "/admin/locations": "Manajemen Lokasi",
   "/admin/shipments": "Manajemen Pengiriman",
   "/admin/driver-trips": "Manajemen Perjalanan",
   "/admin/boxes": "Manajemen Box",
+  "/admin/tracking": "Tracking",
+  "/admin/image-gallery": "Galeri Foto",
+  "/admin/code-sequences": "Urutan Kode",
+  "/admin/delivery-proofs": "Bukti Pengiriman",
+  "/admin/pickup-cancellations": "Pembatalan Pickup",
+  "/admin/user-roles": "Role User",
 
   // Preview
   "/preview": "Preview",

@@ -10,6 +10,7 @@ export function getFinalNavigation(user) {
       : { ...getV1Navigation(user), addonMenus: [] };
   return {
     ...navigation,
-    mainMenu: [...navigation.mainMenu, { label: "Profile", path: "/profile/me", icon: UserRound }],
+    mainMenu: [...navigation.mainMenu, { label: "Profile", path: "/profile/me", icon: UserRound, group: "Akun" }],
   };
 }
+

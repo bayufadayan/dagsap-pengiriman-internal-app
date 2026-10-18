@@ -2,7 +2,7 @@ import "./MoreMenu.css";
 
 import { Offcanvas } from "react-bootstrap";
 
-import { roleLabels } from "@/utils/navigation/navigationHelpers";
+import { getAdminNavigationGroups, roleLabels } from "@/utils/navigation/navigationHelpers";
 
 import AccountPanel from "./AccountPanel";
 import LogoutButton from "./LogoutButton";
@@ -23,6 +23,8 @@ export default function MoreMenu({
   showNavigationModeSwitch,
 }) {
   const menuRoleLabel = roleLabels[navigation.activeRole] ?? navigation.activeRole;
+  const adminMenuGroups =
+    navigation.activeRole === "super_admin" ? getAdminNavigationGroups(overflowItems) : [];
   function handleRoleChange(role) {
     onRoleChange(role);
     onClose();
@@ -51,13 +53,25 @@ export default function MoreMenu({
             onSelect={onClose}
             onActionClick={onActionClick}
           />
-          <NavigationGroup
-            title={`Menu utama (${menuRoleLabel})`}
-            showHeading={availableRoles.length > 1}
-            items={overflowItems}
-            activeKey={activeKey}
-            onSelect={onClose}
-          />
+          {adminMenuGroups.length > 0 ? (
+            adminMenuGroups.map((group) => (
+              <NavigationGroup
+                key={group.title}
+                title={group.title}
+                items={group.items}
+                activeKey={activeKey}
+                onSelect={onClose}
+              />
+            ))
+          ) : (
+            <NavigationGroup
+              title={`Menu utama (${menuRoleLabel})`}
+              showHeading={availableRoles.length > 1}
+              items={overflowItems}
+              activeKey={activeKey}
+              onSelect={onClose}
+            />
+          )}
 
           {navigation.addonMenus.length > 0 && (
             <section className="more-menu__addons" aria-label="Add-on">

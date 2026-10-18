@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 import AppIcon from "@/assets/app-icon.svg";
 import AppLogo from "@/assets/app-logo.svg";
-import { roleLabels } from "@/utils/navigation/navigationHelpers";
+import { getAdminNavigationGroups, roleLabels } from "@/utils/navigation/navigationHelpers";
 
 import AccountPanel from "./AccountPanel";
 import LogoutButton from "./LogoutButton";
@@ -26,6 +26,8 @@ export default function Sidebar({
 }) {
   const release = import.meta.env.VITE_APP_RELEASE;
   const menuRoleLabel = roleLabels[navigation.activeRole] ?? navigation.activeRole;
+  const adminMenuGroups =
+    navigation.activeRole === "super_admin" ? getAdminNavigationGroups(navigation.mainMenu) : [];
 
   return (
     <aside
@@ -64,12 +66,23 @@ export default function Sidebar({
           activeKey={activeKey}
           onActionClick={onActionClick}
         />
-        <NavigationGroup
-          title={`Menu utama (${menuRoleLabel})`}
-          showHeading={availableRoles.length > 1}
-          items={navigation.mainMenu}
-          activeKey={activeKey}
-        />
+        {adminMenuGroups.length > 0 ? (
+          adminMenuGroups.map((group) => (
+            <NavigationGroup
+              key={group.title}
+              title={group.title}
+              items={group.items}
+              activeKey={activeKey}
+            />
+          ))
+        ) : (
+          <NavigationGroup
+            title={`Menu utama (${menuRoleLabel})`}
+            showHeading={availableRoles.length > 1}
+            items={navigation.mainMenu}
+            activeKey={activeKey}
+          />
+        )}
 
         {navigation.addonMenus.length > 0 && (
           <section className="sidebar__addons" aria-label="Add-on">

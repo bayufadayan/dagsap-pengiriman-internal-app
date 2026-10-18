@@ -9,6 +9,7 @@ import pinoHttp from 'pino-http';
 import { corsOptions } from '#config/cors.config';
 import sequelize from '#config/db.config';
 import logger from '#config/logger.config';
+import adminRoutes from '#modules/admin/admin.route';
 import authRoutes from '#modules/auth/auth.route';
 import boxRoutes from '#modules/box/box.route';
 import courierRoutes from '#modules/courier/courier.route';
@@ -80,6 +81,7 @@ app.get('/ping', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);
