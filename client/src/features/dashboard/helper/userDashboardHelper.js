@@ -4,7 +4,7 @@ export function getStatusDetails(status) {
 
 const STATUS_DETAILS = {
   pending: { label: "Menunggu diproses", variant: "waiting" },
-  boxed: { label: "Sudah dikemas", variant: "waiting" },
+  boxed: { label: "Sudah dimasukan ke dalam box", variant: "waiting" },
   ready_for_pickup: { label: "Siap diambil", variant: "waiting" },
   on_the_way: { label: "Dalam perjalanan", variant: "transit" },
   in_transit: { label: "Dalam perjalanan", variant: "transit" },

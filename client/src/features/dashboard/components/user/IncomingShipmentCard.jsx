@@ -1,12 +1,13 @@
 import "./IncomingShipmentCard.css";
 
-import { Eye, MapPin } from "lucide-react";
+import { CircleDot, Eye, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import ShipmentConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentConfirmModal";
 import ShipmentForceConfirmModal from "@/features/shipments/components/shipment-detail/ShipmentForceConfirmModal";
 import formatDateTime from "@/utils/formatDateTime";
+import truncateWords from "@/utils/truncateWords";
 
 import { getStatusDetails } from "../../helper/userDashboardHelper";
 import ShipmentItemsModal from "./ShipmentItemsModal";
@@ -31,6 +32,14 @@ export default function IncomingShipmentCard({
   const [hasConfirmed, setHasConfirmed] = useState(false);
   const detailUrl = `/shipments/${shipment.id}`;
   const canConfirmReceipt = shipment.can_confirm_receipt && !hasConfirmed;
+  const nextStep = shipment.tracking_preview?.next_step;
+  const footerTitle = canConfirmReceipt
+    ? "Siap dikonfirmasi"
+    : (nextStep?.title ?? "Perkembangan kiriman");
+  const footerDescription = canConfirmReceipt
+    ? "Periksa isi kiriman sebelum mengonfirmasi penerimaan."
+    : (nextStep?.description ??
+      "Lihat detail untuk mengetahui perkembangan kiriman.");
 
   function handleCardClick(event) {
     if (event.target.closest("a, button, input, select, textarea")) {
@@ -141,7 +150,15 @@ export default function IncomingShipmentCard({
           {status.label}
         </span>
         <footer className="incoming-shipment-card__footer">
-          <span>Periksa isi kiriman sebelum mengonfirmasi penerimaan.</span>
+          <div className="incoming-shipment-card__footer-message">
+            <CircleDot aria-hidden="true" />
+            <span>
+              <strong>{footerTitle}</strong>
+              <small aria-label={footerDescription} title={footerDescription}>
+                {truncateWords(footerDescription, 7)}
+              </small>
+            </span>
+          </div>
           {canConfirmReceipt ? (
             <button
               type="button"

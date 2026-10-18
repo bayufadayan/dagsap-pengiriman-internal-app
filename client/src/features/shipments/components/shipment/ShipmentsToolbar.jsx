@@ -12,11 +12,11 @@ const STATUS_FILTERS = [
   },
   {
     value: "pending",
-    label: "Menunggu diproses",
+    label: "Menunggu diproses PIC",
   },
   {
     value: "boxed",
-    label: "Sudah dikemas",
+    label: "Sudah masuk ke dalam Box",
   },
   {
     value: "ready_for_pickup",

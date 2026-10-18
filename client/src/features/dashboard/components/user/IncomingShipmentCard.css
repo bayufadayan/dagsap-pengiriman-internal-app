@@ -248,11 +248,44 @@
   background: #f8fafc;
 }
 
-.incoming-shipment-card__footer>span {
+.incoming-shipment-card__footer-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
   max-width: 25ch;
   color: #52657b;
-  font-size: 0.68rem;
+}
+
+.incoming-shipment-card__footer-message>svg {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: 0.08rem;
+}
+
+.incoming-shipment-card__footer-message>span {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.incoming-shipment-card__footer-message strong,
+.incoming-shipment-card__footer-message small {
+  color: inherit;
   line-height: 1.35;
+}
+
+.incoming-shipment-card__footer-message strong {
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.incoming-shipment-card__footer-message small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.66rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .incoming-shipment-card__footer-action {
@@ -407,7 +440,7 @@
     flex-direction: column;
   }
 
-  .incoming-shipment-card__footer>span {
+  .incoming-shipment-card__footer-message {
     max-width: none;
   }
 }
