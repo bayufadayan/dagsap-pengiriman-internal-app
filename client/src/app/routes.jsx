@@ -16,60 +16,69 @@ import MainLayout from "@/layouts/MainLayout";
 import { ProtectedRoute, PublicRoute } from "./guards";
 import AboutPage from "./pages/AboutPage";
 import ForbiddenPage from "./pages/ForbiddenPage";
+import MaintenancePage from "./pages/MaintenancePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PreviewDashboardUserPage from "./pages/preview/PreviewDashboardUserPage";
 import PreviewShipmentDetailPage from "./pages/preview/PreviewShipmentDetailPage";
 
 export default function AppRoutes() {
+  const isMaintenance = import.meta.env.VITE_APP_MAINTENANCE_MODE === "true";
+
   return (
     <Routes>
-      <Route element={<PublicRoute />}>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<LoginPage />} />
-      </Route>
-
-      <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<DashboardRedirect />} />
-        <Route path="/forbidden" element={<ForbiddenPage />} />
-
-        <Route element={<MainLayout />}>
-          <Route path="/shipments" element={<ShipmentsPage />} />
-          <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
-          <Route path="/profile" element={<Navigate to="/profile/me" />} />
-          <Route path="/profile/me" element={<ProfilePage />} />
-          <Route path="/preview" element={<PreviewShipmentDetailPage />} />
-          <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
-          <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
-
-          <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
-            <Route path="/dashboard/user" element={<UserDashboardPage />} />
+      {isMaintenance ? (
+        <Route path="*" element={<MaintenancePage />} />
+      ) : (
+        <>
+          <Route element={<PublicRoute />}>
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/login" element={<LoginPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
-            <Route path="/dashboard/pic" element={<PicDashboardPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<DashboardRedirect />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
+
+            <Route element={<MainLayout />}>
+              <Route path="/shipments" element={<ShipmentsPage />} />
+              <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
+              <Route path="/profile" element={<Navigate to="/profile/me" />} />
+              <Route path="/profile/me" element={<ProfilePage />} />
+              <Route path="/preview" element={<PreviewShipmentDetailPage />} />
+              <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
+              <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
+
+              <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
+                <Route path="/dashboard/user" element={<UserDashboardPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
+                <Route path="/dashboard/pic" element={<PicDashboardPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
+                <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute allowedRoles={["courier"]} />}>
+                <Route path="/dashboard/courier" element={<CourierDashboardPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
+                <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                <Route path="/admin/users" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/locations" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
+              </Route>
+            </Route>
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
-            <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={["courier"]} />}>
-            <Route path="/dashboard/courier" element={<CourierDashboardPage />} />
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
-            <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
-            <Route path="/admin/users" element={<DashboardPlaceholderPage />} />
-            <Route path="/admin/locations" element={<DashboardPlaceholderPage />} />
-            <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
-            <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
-            <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
-          </Route>
-        </Route>
-      </Route>
-
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="*" element={<NotFoundPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </>
+      )}
     </Routes>
   );
 }
