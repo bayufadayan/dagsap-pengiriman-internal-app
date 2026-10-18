@@ -18,6 +18,7 @@ import {
   findShipmentDetailById,
 } from '#modules/shipment/shipment.repository';
 import { createShipmentTracking } from '#modules/shipment-tracking/shipment-tracking.repository';
+import { recordAdminAction } from '#modules/admin/admin-audit.service';
 import { findActiveUserWithRolesById } from '#modules/user/user.repository';
 import {
   BOX_SHIPMENT_SOURCE,
@@ -34,6 +35,7 @@ export const createShipmentCommonService = async ({
   payload,
   expectedOperationMode,
   transaction,
+  imageOwnerId = userId,
 }) => {
   const originLocation = await findLocationById(payload.origin_location_id, {
     transaction,
@@ -144,7 +146,7 @@ export const createShipmentCommonService = async ({
     shipmentId: shipment.id,
     items: payload.items,
     shipmentCategory: payload.shipment_category,
-    userId,
+    userId: imageOwnerId,
     transaction,
   });
 
@@ -176,14 +178,23 @@ export const createShipmentCommonService = async ({
   };
 };
 
-export const createShipmentStandardService = async (userId, payload) => {
+export const createShipmentStandardService = async (userId, payload, adminContext = null) => {
   const shipmentId = await sequelize.transaction(async (transaction) => {
     const { shipment } = await createShipmentCommonService({
       userId,
       payload,
       expectedOperationMode: OPERATION_MODE.STANDARD,
       transaction,
+      imageOwnerId: adminContext?.actorUserId ?? userId,
     });
+
+    if (adminContext) {
+      await recordAdminAction({
+        ...adminContext,
+        action: 'shipment.create', entityType: 'shipment', entityId: shipment.id,
+        afterData: { code: shipment.code, created_by_id: userId, status: shipment.status }, transaction,
+      });
+    }
 
     return shipment.id;
   });
@@ -191,7 +202,7 @@ export const createShipmentStandardService = async (userId, payload) => {
   return findShipmentDetailById(shipmentId);
 };
 
-export const createShipmentPicLessService = async (userId, payload) => {
+export const createShipmentPicLessService = async (userId, payload, adminContext = null) => {
   const shipmentId = await sequelize.transaction(async (transaction) => {
     await findLocationById(payload.origin_location_id, {
       transaction,
@@ -204,6 +215,7 @@ export const createShipmentPicLessService = async (userId, payload) => {
         payload,
         expectedOperationMode: OPERATION_MODE.PIC_LESS,
         transaction,
+        imageOwnerId: adminContext?.actorUserId ?? userId,
       });
 
     const codePrefix = getPicLessBoxCodePrefix(
@@ -278,8 +290,18 @@ export const createShipmentPicLessService = async (userId, payload) => {
       transaction
     );
 
+    if (adminContext) {
+      await recordAdminAction({
+        ...adminContext,
+        action: 'shipment.create', entityType: 'shipment', entityId: shipment.id,
+        afterData: { code: shipment.code, created_by_id: userId, status: SHIPMENT_STATUS.BOXED },
+        metadata: { auto_box_id: box.id }, transaction,
+      });
+    }
+
     return shipment.id;
   });
 
   return findShipmentDetailById(shipmentId);
 };
+

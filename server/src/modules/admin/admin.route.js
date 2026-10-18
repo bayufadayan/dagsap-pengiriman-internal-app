@@ -4,6 +4,7 @@ import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 
 import masterRoutes from './master/master.route.js';
+import shipmentRoutes from './shipment/shipment.route.js';
 import { validateParams, validateQuery } from '#shared/middlewares/validation.middleware';
 
 import {
@@ -19,6 +20,7 @@ const router = express.Router();
 
 router.use(authenticate, authorize([ROLE.SUPER_ADMIN]));
 router.use('/', masterRoutes);
+router.use('/', shipmentRoutes);
 
 router.get(
   '/audit-logs',

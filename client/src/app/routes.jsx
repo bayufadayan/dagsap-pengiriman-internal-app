@@ -1,12 +1,15 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
+import LoginPage from "@/features/auth/pages/LoginPage";
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
-import AdminLocationDetailPage from "@/features/admin/pages/AdminLocationDetailPage";
 import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
+import AdminLocationDetailPage from "@/features/admin/pages/AdminLocationDetailPage";
+import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
 import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
-import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
-import LoginPage from "@/features/auth/pages/LoginPage";
+import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
+import AdminShipmentDetailPage from "@/features/admin/pages/AdminShipmentDetailPage";
+import AdminTrackingPage from "@/features/admin/pages/AdminTrackingPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
 import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
@@ -77,10 +80,11 @@ export default function AppRoutes() {
                 <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
                 <Route path="/admin/locations" element={<AdminLocationsPage />} />
                 <Route path="/admin/locations/:id" element={<AdminLocationDetailPage />} />
-                <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
+                <Route path="/admin/shipments/:id" element={<AdminShipmentDetailPage />} />
                 <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/tracking" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/tracking" element={<AdminTrackingPage />} />
                 <Route path="/admin/image-gallery" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/code-sequences" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/delivery-proofs" element={<DashboardPlaceholderPage />} />
@@ -97,3 +101,4 @@ export default function AppRoutes() {
     </Routes>
   );
 }
+

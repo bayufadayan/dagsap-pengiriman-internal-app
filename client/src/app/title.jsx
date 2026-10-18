@@ -28,6 +28,7 @@ const pageTitles = {
   "/admin/locations": "Manajemen Lokasi",
   "/admin/locations/:id": "Detail Lokasi",
   "/admin/shipments": "Manajemen Pengiriman",
+  "/admin/shipments/:id": "Detail Pengiriman Admin",
   "/admin/driver-trips": "Manajemen Perjalanan",
   "/admin/boxes": "Manajemen Box",
   "/admin/tracking": "Tracking",

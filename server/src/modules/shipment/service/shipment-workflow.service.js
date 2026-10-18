@@ -6,6 +6,7 @@ import * as driverTripRepository from '#modules/driver-trip/driver-trip.reposito
 import * as imageManagementRepository from '#modules/image-management/image-management.repository';
 import * as shipmentRepository from '#modules/shipment/shipment.repository';
 import * as shipmentTrackingRepository from '#modules/shipment-tracking/shipment-tracking.repository';
+import { recordAdminAction } from '#modules/admin/admin-audit.service';
 import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 import {
   BOXES_STATUS,
@@ -17,9 +18,9 @@ import {
 import { AppError } from '#shared/errors/app.error';
 import { formatDateTime } from '#shared/utils/date-time';
 
-export const confirmShipmentReceivedService = async (shipmentId, userId) => {
+export const confirmShipmentReceivedService = async (shipmentId, userId, adminContext = null) => {
   const confirmedShipmentId = await sequelize.transaction(async (transaction) => {
-    const shipment = await shipmentRepository.findShipmentById(shipmentId, transaction);
+    const shipment = await shipmentRepository.findShipmentByIdForUpdate(shipmentId, transaction);
 
     if (!shipment) {
       throw new AppError('Pengiriman tidak ditemukan', 404, {
@@ -114,13 +115,19 @@ export const confirmShipmentReceivedService = async (shipmentId, userId) => {
       transaction
     );
 
+    if (adminContext) {
+      await recordAdminAction({ ...adminContext, action: 'shipment.confirm', entityType: 'shipment', entityId: shipment.id,
+        beforeData: { status: shipment.status, confirmed_at: shipment.confirmed_at },
+        afterData: { status: SHIPMENT_STATUS.DELIVERED, confirmed_at: confirmedAt }, transaction });
+    }
+
     return shipment.id;
   });
 
   return shipmentRepository.findShipmentDetailById(confirmedShipmentId);
 };
 
-export const forceConfirmShipmentReceivedService = async (shipmentId, userId, payload) => {
+export const forceConfirmShipmentReceivedService = async (shipmentId, userId, payload, adminContext = null) => {
   const forceConfirmedShipmentId = await sequelize.transaction(async (transaction) => {
     const shipment = await shipmentRepository.findShipmentByIdForUpdate(
       shipmentId,
@@ -161,7 +168,7 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
 
     const images = await imageManagementRepository.findActiveImagesByIdsAndUserId(
       [payload.image_management_id],
-      userId
+      adminContext?.actorUserId ?? userId
     );
 
     const image = images[0];
@@ -316,7 +323,7 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
     const deliveryProof = await deliveryProofRepository.createDeliveryProof(
       {
         shipmentId: shipment.id,
-        uploadedById: userId,
+        uploadedById: adminContext?.actorUserId ?? userId,
         fileUrl: image.image_url,
         notes: payload.notes ?? null,
       },
@@ -327,7 +334,7 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       imageId: payload.image_management_id,
       sourceType: IMAGE_SOURCE_TYPE.DELIVERY_PROOF,
       sourceRowId: deliveryProof.id,
-      userId,
+      userId: adminContext?.actorUserId ?? userId,
       transaction,
     });
 
@@ -359,15 +366,21 @@ export const forceConfirmShipmentReceivedService = async (shipmentId, userId, pa
       transaction
     );
 
+    if (adminContext) {
+      await recordAdminAction({ ...adminContext, action: 'shipment.force_confirm', entityType: 'shipment', entityId: shipment.id,
+        beforeData: { status: shipment.status, location_id: previousLocationId, box_id: previousBoxId, trip_id: previousDriverTripId },
+        afterData: { status: SHIPMENT_STATUS.DELIVERED, confirmed_at: forceConfirmedAt }, transaction });
+    }
+
     return shipment.id;
   });
 
   return shipmentRepository.findShipmentDetailById(forceConfirmedShipmentId);
 };
 
-export const cancelShipmentService = async (shipmentId, userId) => {
+export const cancelShipmentService = async (shipmentId, userId, adminContext = null) => {
   const cancelledShipmentId = await sequelize.transaction(async (transaction) => {
-    const shipment = await shipmentRepository.findShipmentById(shipmentId, transaction);
+    const shipment = await shipmentRepository.findShipmentByIdForUpdate(shipmentId, transaction);
 
     if (!shipment) {
       throw new AppError('Pengiriman tidak ditemukan', 404);
@@ -443,6 +456,12 @@ export const cancelShipmentService = async (shipmentId, userId) => {
       transaction
     );
 
+    if (adminContext) {
+      await recordAdminAction({ ...adminContext, action: 'shipment.cancel', entityType: 'shipment', entityId: shipment.id,
+        beforeData: { status: shipment.status, current_box_id: currentBoxId },
+        afterData: { status: SHIPMENT_STATUS.CANCELLED, cancelled_at: cancelledAt }, transaction });
+    }
+
     return shipment.id;
   });
 
@@ -452,3 +471,4 @@ export const cancelShipmentService = async (shipmentId, userId) => {
     shipment,
   };
 };
+

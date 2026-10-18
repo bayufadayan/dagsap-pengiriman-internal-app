@@ -21,7 +21,12 @@ export default function AdminRelatedSection({ kind, id, relation, label }) {
       maxWidth: 125,
       cellRenderer: (params) => {
         if (!params.data) return null;
-        const path = kind === "location" && relation === "users" ? `/admin/users/${params.data.id}` : null;
+        let path = null;
+        if (kind === "location" && relation === "users") path = `/admin/users/${params.data.id}`;
+        if (["origin_shipments", "destination_shipments", "current_shipments", "created_shipments", "sent_shipments", "received_shipments"].includes(relation)) {
+          path = `/admin/shipments/${params.data.id}`;
+        }
+        if (relation === "tracking") path = `/admin/tracking?actor_id=${encodeURIComponent(id)}`;
         return path ? <Link className="btn btn-sm btn-outline-primary" to={path}>Lihat</Link> : <span className="text-muted" title="Detail entitas akan tersedia pada fase operasional">Tahap berikutnya</span>;
       },
     },
