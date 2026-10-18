@@ -26,6 +26,10 @@ export default function AdminRelatedSection({ kind, id, relation, label }) {
         if (["origin_shipments", "destination_shipments", "current_shipments", "created_shipments", "sent_shipments", "received_shipments"].includes(relation)) {
           path = `/admin/shipments/${params.data.id}`;
         }
+        if (relation === "boxes") path = `/admin/boxes/${params.data.id}`;
+        if (["outgoing_trips", "incoming_trips", "driver_trips", "helper_trips"].includes(relation)) {
+          path = `/admin/driver-trips/${params.data.id}`;
+        }
         if (relation === "tracking") path = `/admin/tracking?actor_id=${encodeURIComponent(id)}`;
         return path ? <Link className="btn btn-sm btn-outline-primary" to={path}>Lihat</Link> : <span className="text-muted" title="Detail entitas akan tersedia pada fase operasional">Tahap berikutnya</span>;
       },

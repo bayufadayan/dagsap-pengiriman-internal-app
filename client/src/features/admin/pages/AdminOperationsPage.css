@@ -1,0 +1,14 @@
+.admin-operations__form { display: grid; gap: 1rem; color: #17324f; }
+.admin-operations__form label { display: grid; gap: .4rem; font-size: .875rem; font-weight: 600; }
+.admin-operations__form p { margin: 0; }
+.admin-operations__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.admin-operations__heading { color: #17324f; font-size: 1rem; margin: 1.35rem 0 .7rem; font-weight: 600; }
+.admin-operations__shipment-list { border: 1px solid #d8e2eb; border-radius: .55rem; padding: .8rem 1rem; max-height: 17rem; overflow-y: auto; }
+.admin-operations__shipment-list legend { font-size: .875rem; float: none; width: auto; padding: 0 .2rem; font-weight: 600; }
+.admin-operations__form .admin-operations__check { display: flex; flex-direction: row; gap: .6rem; align-items: center; padding: .45rem 0; font-weight: 400; overflow-wrap: anywhere; }
+.admin-operations__form .admin-operations__check input { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.admin-operations__actions button:focus-visible { outline: 3px solid #1d72b8; outline-offset: 2px; }
+@media (max-width: 48rem) {
+  .admin-operations__actions button { min-height: 44px; flex-grow: 1; }
+  .admin-operations__shipment-list { max-height: 14rem; }
+}

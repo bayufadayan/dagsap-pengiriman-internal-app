@@ -28,7 +28,7 @@ import {
   validateShipmentForPickup,
 } from '../driver-trip.helper.js';
 
-export const departDriverTripService = async (authUser, tripId, payload) => {
+export const departDriverTripService = async (authUser, tripId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const trip = await driverTripRepository.findDriverTripByIdForUpdate(
       tripId,
@@ -307,6 +307,8 @@ export const departDriverTripService = async (authUser, tripId, payload) => {
       throw new AppError('Status pickup box gagal diperbarui', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       trip: {
         id: trip.id,
@@ -325,7 +327,7 @@ export const departDriverTripService = async (authUser, tripId, payload) => {
   });
 };
 
-export const arriveDriverTripService = async ({ authUser, tripId, payload, files }) => {
+export const arriveDriverTripService = async ({ authUser, tripId, payload, files, adminAudit = null }) => {
   validateProofFiles(files);
 
   await loadAndValidateArrivalContext({
@@ -598,6 +600,8 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
       unloadedCount = shipments.length;
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       trip: {
         id: trip.id,
@@ -617,3 +621,4 @@ export const arriveDriverTripService = async ({ authUser, tripId, payload, files
     };
   });
 };
+

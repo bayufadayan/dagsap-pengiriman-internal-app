@@ -13,7 +13,7 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
-export const updateBoxDetailsService = async (authUser, boxId, payload) => {
+export const updateBoxDetailsService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -82,6 +82,8 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
 
     const updatedBox = await boxRepository.findBoxDetailsById(box.id, transaction);
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       id: updatedBox.id,
       code: updatedBox.code,
@@ -98,7 +100,7 @@ export const updateBoxDetailsService = async (authUser, boxId, payload) => {
   });
 };
 
-export const lockBoxService = async (authUser, boxId) => {
+export const lockBoxService = async (authUser, boxId, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -153,6 +155,8 @@ export const lockBoxService = async (authUser, boxId) => {
       throw new AppError('Status shipment dalam box gagal diperbarui', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       id: box.id,
       code: box.code,
@@ -163,7 +167,7 @@ export const lockBoxService = async (authUser, boxId) => {
   });
 };
 
-export const unlockBoxService = async (authUser, boxId) => {
+export const unlockBoxService = async (authUser, boxId, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
 
@@ -219,6 +223,8 @@ export const unlockBoxService = async (authUser, boxId) => {
       throw new AppError('Status shipment dalam box gagal diperbarui', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       id: box.id,
       code: box.code,
@@ -229,7 +235,7 @@ export const unlockBoxService = async (authUser, boxId) => {
   });
 };
 
-export const assignDriverToBoxService = async (authUser, boxId, payload) => {
+export const assignDriverToBoxService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
 
@@ -421,6 +427,8 @@ export const assignDriverToBoxService = async (authUser, boxId, payload) => {
       throw new AppError('Box gagal ditugaskan ke driver', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       trip: {
         id: driverTrip.id,
@@ -457,7 +465,7 @@ export const assignDriverToBoxService = async (authUser, boxId, payload) => {
   });
 };
 
-export const cancelDriverAssignmentService = async (authUser, boxId) => {
+export const cancelDriverAssignmentService = async (authUser, boxId, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -533,6 +541,8 @@ export const cancelDriverAssignmentService = async (authUser, boxId) => {
       throw new AppError('Status box gagal dikembalikan menjadi terkunci', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       box: {
         id: box.id,
@@ -547,4 +557,5 @@ export const cancelDriverAssignmentService = async (authUser, boxId) => {
     };
   });
 };
+
 

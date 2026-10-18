@@ -91,8 +91,8 @@ export default function AdminShipmentDetailPage() {
             <div><dt>Alias</dt><dd>{shipment.recipient_alias || "-"}</dd></div>
             <div><dt>Asal</dt><dd>{shipment.originLocation ? <Link to={`/admin/locations/${shipment.originLocation.id}`}>{shipment.originLocation.name}</Link> : "-"}</dd></div>
             <div><dt>Tujuan</dt><dd>{shipment.destinationLocation ? <Link to={`/admin/locations/${shipment.destinationLocation.id}`}>{shipment.destinationLocation.name}</Link> : "-"}</dd></div>
-            <div><dt>Box saat ini</dt><dd>{shipment.currentBox?.code ?? "Tidak ada"}</dd></div>
-            <div><dt>Trip saat ini</dt><dd>{shipment.currentDriverTrip?.code ?? "Tidak ada"}</dd></div>
+            <div><dt>Box saat ini</dt><dd>{shipment.currentBox ? <Link to={`/admin/boxes/${shipment.currentBox.id}`}>{shipment.currentBox.code}</Link> : "Tidak ada"}</dd></div>
+            <div><dt>Trip saat ini</dt><dd>{shipment.currentDriverTrip ? <Link to={`/admin/driver-trips/${shipment.currentDriverTrip.id}`}>{shipment.currentDriverTrip.code}</Link> : "Tidak ada"}</dd></div>
             <div><dt>Pulang-pergi</dt><dd>{shipment.is_round_trip ? "Ya" : "Tidak"}</dd></div>
             <div><dt>Dikonfirmasi</dt><dd>{shipment.confirmed_at ? new Date(shipment.confirmed_at).toLocaleString("id-ID") : "Belum"}</dd></div>
             <div><dt>Catatan</dt><dd>{shipment.notes || "-"}</dd></div>
@@ -113,13 +113,13 @@ export default function AdminShipmentDetailPage() {
         </section>}
         {tab === "boxes" && <section className="admin-master__panel"><h2>Riwayat Box</h2>
           {!shipment.boxShipments?.length ? <p className="admin-master__empty">Kiriman belum pernah dimasukkan ke box.</p> : <AdminDataGrid rows={shipment.boxShipments} columns={[
-            { headerName: "Kode box", valueGetter: (params) => params.data?.box?.code ?? "-", minWidth: 180 },
+            { headerName: "Kode box", sortable: false, minWidth: 180, cellRenderer: (params) => params.data?.box ? <Link to={`/admin/boxes/${params.data.box.id}`}>{params.data.box.code}</Link> : "-" },
             { headerName: "Status Box", valueGetter: (params) => params.data?.box?.status ?? "-" },
             { field: "source", headerName: "Sumber" },
             { field: "added_at", headerName: "Masuk", valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "-" },
             { field: "removed_at", headerName: "Keluar", valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "Masih terkait" },
           ]} />}
-          <p className="admin-master__hint">Pengelolaan isi box dan trip akan tersedia di Phase 04.</p>
+          <p className="admin-master__hint">Buka detail box untuk melihat isi, assignment, dan tindakan operasional yang tersedia.</p>
         </section>}
         {tab === "tracking" && <section className="admin-master__panel">
           <div className="admin-master__table-top"><h2>Timeline tracking</h2><Link className="btn btn-outline-primary btn-sm" to={`/admin/tracking?shipment_id=${encodeURIComponent(id)}`}>Semua event</Link></div>

@@ -98,7 +98,7 @@ export const createBoxService = async (userId, payload) => {
   });
 };
 
-export const deleteBoxService = async (authUser, boxId) => {
+export const deleteBoxService = async (authUser, boxId, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
 
@@ -154,9 +154,12 @@ export const deleteBoxService = async (authUser, boxId) => {
       throw new AppError('Box gagal dihapus', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       id: box.id,
       code: box.code,
     };
   });
 };
+

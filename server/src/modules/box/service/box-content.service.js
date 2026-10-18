@@ -14,7 +14,7 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
-export const clearBoxShipmentsService = async (authUser, boxId) => {
+export const clearBoxShipmentsService = async (authUser, boxId, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -122,6 +122,8 @@ export const clearBoxShipmentsService = async (authUser, boxId) => {
       }
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       id: box.id,
       code: box.code,
@@ -130,7 +132,7 @@ export const clearBoxShipmentsService = async (authUser, boxId) => {
   });
 };
 
-export const addShipmentsToBoxService = async (authUser, boxId, payload) => {
+export const addShipmentsToBoxService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -230,6 +232,8 @@ export const addShipmentsToBoxService = async (authUser, boxId, payload) => {
       transaction
     );
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       box: {
         id: box.id,
@@ -245,7 +249,7 @@ export const addShipmentsToBoxService = async (authUser, boxId, payload) => {
   });
 };
 
-export const removeShipmentsFromBoxService = async (authUser, boxId, payload) => {
+export const removeShipmentsFromBoxService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -351,6 +355,8 @@ export const removeShipmentsFromBoxService = async (authUser, boxId, payload) =>
       throw new AppError('Data shipment dalam box gagal dihapus', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       box: {
         id: box.id,
@@ -365,3 +371,4 @@ export const removeShipmentsFromBoxService = async (authUser, boxId, payload) =>
     };
   });
 };
+

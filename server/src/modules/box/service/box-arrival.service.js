@@ -16,7 +16,7 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
-export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
+export const unloadBoxShipmentsService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -184,6 +184,8 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
       boxStatus = BOXES_STATUS.COMPLETED;
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       box: {
         id: box.id,
@@ -204,7 +206,7 @@ export const unloadBoxShipmentsService = async (authUser, boxId, payload) => {
   });
 };
 
-export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload) => {
+export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const sourceBox = await boxRepository.findBoxByIdForUpdate(sourceBoxId, transaction);
     if (!sourceBox) {
@@ -412,6 +414,8 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
       sourceBoxStatus = BOXES_STATUS.COMPLETED;
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       source_box: {
         id: sourceBox.id,
@@ -434,7 +438,7 @@ export const forwardBoxShipmentsService = async (authUser, sourceBoxId, payload)
   });
 };
 
-export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
+export const entrustBoxShipmentsService = async (authUser, boxId, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const box = await boxRepository.findBoxByIdForUpdate(boxId, transaction);
     if (!box) {
@@ -656,6 +660,8 @@ export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
       boxStatus = BOXES_STATUS.COMPLETED;
     }
 
+    if (adminAudit) await adminAudit(transaction);
+
     return {
       box: {
         id: box.id,
@@ -676,3 +682,4 @@ export const entrustBoxShipmentsService = async (authUser, boxId, payload) => {
     };
   });
 };
+

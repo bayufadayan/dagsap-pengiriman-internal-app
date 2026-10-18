@@ -1,15 +1,21 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
-import LoginPage from "@/features/auth/pages/LoginPage";
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
-import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
+import AdminBoxDetailPage from "@/features/admin/pages/AdminBoxDetailPage";
+import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
 import AdminLocationDetailPage from "@/features/admin/pages/AdminLocationDetailPage";
-import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
+import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
+import AdminPickupCancellationDetailPage from "@/features/admin/pages/AdminPickupCancellationDetailPage";
+import AdminPickupCancellationsPage from "@/features/admin/pages/AdminPickupCancellationsPage";
+import AdminShipmentDetailPage from "@/features/admin/pages/AdminShipmentDetailPage";
+import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
+import AdminTrackingPage from "@/features/admin/pages/AdminTrackingPage";
+import AdminTripDetailPage from "@/features/admin/pages/AdminTripDetailPage";
+import AdminTripsPage from "@/features/admin/pages/AdminTripsPage";
 import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
-import AdminShipmentsPage from "@/features/admin/pages/AdminShipmentsPage";
-import AdminShipmentDetailPage from "@/features/admin/pages/AdminShipmentDetailPage";
-import AdminTrackingPage from "@/features/admin/pages/AdminTrackingPage";
+import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
+import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
 import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
@@ -82,13 +88,22 @@ export default function AppRoutes() {
                 <Route path="/admin/locations/:id" element={<AdminLocationDetailPage />} />
                 <Route path="/admin/shipments" element={<AdminShipmentsPage />} />
                 <Route path="/admin/shipments/:id" element={<AdminShipmentDetailPage />} />
-                <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/driver-trips" element={<AdminTripsPage />} />
+                <Route path="/admin/driver-trips/:id" element={<AdminTripDetailPage />} />
+                <Route path="/admin/boxes" element={<AdminBoxesPage />} />
+                <Route path="/admin/boxes/:id" element={<AdminBoxDetailPage />} />
                 <Route path="/admin/tracking" element={<AdminTrackingPage />} />
                 <Route path="/admin/image-gallery" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/code-sequences" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/delivery-proofs" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/pickup-cancellations" element={<DashboardPlaceholderPage />} />
+                <Route
+                  path="/admin/pickup-cancellations"
+                  element={<AdminPickupCancellationsPage />}
+                />
+                <Route
+                  path="/admin/pickup-cancellations/:id"
+                  element={<AdminPickupCancellationDetailPage />}
+                />
                 <Route path="/admin/user-roles" element={<AdminUserRolesPage />} />
               </Route>
             </Route>
@@ -101,4 +116,3 @@ export default function AppRoutes() {
     </Routes>
   );
 }
-

@@ -121,7 +121,7 @@ export const getManualPickupOptionsService = async (authUser) => {
   };
 };
 
-export const createManualPickupService = async (authUser, payload) => {
+export const createManualPickupService = async (authUser, payload, adminAudit = null) => {
   return sequelize.transaction(async (transaction) => {
     const driver = await userRepository.findActiveUserWithRolesForUpdate(
       authUser.id,
@@ -289,6 +289,8 @@ export const createManualPickupService = async (authUser, payload) => {
       throw new AppError('Box gagal ditugaskan ke driver', 409);
     }
 
+    if (adminAudit) await adminAudit(transaction, driverTrip);
+
     return {
       trip: {
         id: driverTrip.id,
@@ -318,3 +320,4 @@ export const createManualPickupService = async (authUser, payload) => {
     };
   });
 };
+
