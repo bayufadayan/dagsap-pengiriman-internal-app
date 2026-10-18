@@ -12,7 +12,7 @@ const pageTitles = {
   "/shipments/:id": "Detail Pengiriman",
   "/profile": "Profil Saya",
   "/profile/me": "Profil Saya",
-
+  
   // Dashboard
   "/dashboard": "Dashboard",
   "/dashboard/user": "Dashboard",
@@ -24,7 +24,9 @@ const pageTitles = {
   "/admin/dashboard": "Dashboard Admin",
   "/admin/activity": "Aktivitas Admin",
   "/admin/users": "Manajemen Pengguna",
+  "/admin/users/:id": "Detail Pengguna",
   "/admin/locations": "Manajemen Lokasi",
+  "/admin/locations/:id": "Detail Lokasi",
   "/admin/shipments": "Manajemen Pengiriman",
   "/admin/driver-trips": "Manajemen Perjalanan",
   "/admin/boxes": "Manajemen Box",
@@ -56,3 +58,4 @@ export default function PageTitle() {
 
   return null;
 }
+

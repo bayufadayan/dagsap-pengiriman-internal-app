@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 import sequelize from '#config/db.config';
+import { recordAdminAction } from '#modules/admin/admin-audit.service';
 import * as userRepository from '#modules/user/user.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
 import { ROLE } from '#shared/constants/enum.constants';
@@ -81,6 +82,7 @@ export const registerService = async ({
   phone,
   position,
   defaultLocationId,
+  actorUserId,
 }) => {
   if (email) {
     const existingEmail = await userRepository.findByIdentifier(email);
@@ -136,6 +138,11 @@ export const registerService = async ({
         transaction,
       });
     }
+
+    await recordAdminAction({
+      actorUserId, action: 'user.create', entityType: 'user', entityId: createdUser.id,
+      afterData: { ...createdUser.toJSON(), roles: uniqueRoles }, transaction,
+    });
 
     return createdUser;
   });
@@ -247,3 +254,4 @@ export const resetPasswordService = async ({ token, newPassword }) => {
 export const logoutService = async () => {
   return true;
 };
+

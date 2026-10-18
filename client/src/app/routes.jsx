@@ -1,6 +1,11 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
+import AdminLocationDetailPage from "@/features/admin/pages/AdminLocationDetailPage";
+import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
+import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
+import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
+import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
@@ -68,8 +73,10 @@ export default function AppRoutes() {
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
                 <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                 <Route path="/admin/activity" element={<AdminActivityPage />} />
-                <Route path="/admin/users" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/locations" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+                <Route path="/admin/locations" element={<AdminLocationsPage />} />
+                <Route path="/admin/locations/:id" element={<AdminLocationDetailPage />} />
                 <Route path="/admin/shipments" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/driver-trips" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/boxes" element={<DashboardPlaceholderPage />} />
@@ -78,7 +85,7 @@ export default function AppRoutes() {
                 <Route path="/admin/code-sequences" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/delivery-proofs" element={<DashboardPlaceholderPage />} />
                 <Route path="/admin/pickup-cancellations" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/user-roles" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/user-roles" element={<AdminUserRolesPage />} />
               </Route>
             </Route>
           </Route>

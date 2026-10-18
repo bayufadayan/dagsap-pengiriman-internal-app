@@ -1,0 +1,34 @@
+.admin-master { display: grid; gap: 1.4rem; min-width: 0; }
+.admin-master__panel { border: 1px solid #d8e2eb; border-radius: .75rem; background: #fff; padding: clamp(1rem, 2vw, 1.5rem); min-width: 0; }
+.admin-master__panel h2 { font-size: 1.15rem; font-weight: 600; margin: 0 0 1rem; color: #17324f; }
+.admin-master__filters { display: flex; flex-wrap: wrap; gap: .85rem; align-items: end; margin-bottom: 1.25rem; }
+.admin-master__filters label { display: grid; gap: .4rem; flex: 1 1 12rem; min-width: 0; font-size: .875rem; font-weight: 600; color: #17324f; }
+.admin-master__filter-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.admin-master__table-top,.admin-master__pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; color: #53677c; font-size: .875rem; }
+.admin-master__table-top { margin-bottom: .8rem; }
+.admin-master__table-top h2 { margin: 0; }
+.admin-master__pagination { margin-top: 1rem; }
+.admin-master__empty { padding: 1.25rem; border: 1px dashed #b6c6d5; border-radius: .5rem; margin: 0; color: #53677c; }
+.admin-master__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: .8rem; }
+.admin-master__metrics > div { padding: 1rem; border: 1px solid #d8e2eb; border-radius: .65rem; display: flex; flex-direction: column; background: white; }
+.admin-master__metrics strong { color: #17324f; font-size: 1.5rem; line-height: 1.4; }
+.admin-master__metrics span { color: #53677c; font-size: .85rem; }
+.admin-master__role-list { display: grid; }
+.admin-master__role-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; min-height: 3.5rem; padding: .75rem; border-bottom: 1px solid #d8e2eb; text-decoration: none; color: #17324f; }
+.admin-master__role-row:hover,.admin-master__role-row:focus-visible { background: #f0f6fb; }
+.admin-master__role-row span { font-size: .875rem; }
+.admin-master__hint { color: #53677c; margin: 1rem 0 0; font-size: .875rem; }
+.admin-master__detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
+.admin-master__detail-grid dt { color: #53677c; font-size: .825rem; }
+.admin-master__detail-grid dd { color: #17324f; margin: .2rem 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.admin-master__tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.admin-master__tabs button { min-height: 40px; }
+.admin-master__roles { display: grid; gap: .65rem; }
+.admin-master__roles legend { font-size: .95rem; font-weight: 600; margin-bottom: .5rem; }
+.admin-master button:focus-visible,.admin-master a:focus-visible { outline: 3px solid #1d72b8; outline-offset: 2px; }
+@media (max-width: 48rem) { .admin-master__filters label { flex-basis: 100%; } .admin-master__filters button,.admin-master__pagination button { min-height: 44px; } .admin-master__filter-actions { width: 100%; } .admin-master__role-row { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 48rem) {
+  .admin-master__panel .btn-sm,
+  .admin-master__tabs button,
+  .admin-master__filters button { min-height: 44px; }
+}

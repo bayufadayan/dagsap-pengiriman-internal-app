@@ -4,7 +4,7 @@ import { themeQuartz } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { useMemo } from "react";
 
-export default function AdminDataGrid({ rows, columns, isLoading = false, onRowClicked }) {
+export default function AdminDataGrid({ rows, columns, isLoading = false, onRowClicked, onSortChanged }) {
   const gridTheme = useMemo(() => themeQuartz.withParams({
     accentColor: "#1d72b8",
     backgroundColor: "#ffffff",
@@ -32,6 +32,7 @@ export default function AdminDataGrid({ rows, columns, isLoading = false, onRowC
         headerHeight={46}
         suppressCellFocus={false}
         onRowClicked={onRowClicked}
+        onSortChanged={onSortChanged}
         overlayNoRowsTemplate="<span>Belum ada data yang cocok dengan filter.</span>"
       />
     </div>

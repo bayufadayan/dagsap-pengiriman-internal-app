@@ -1,13 +1,11 @@
-// base service (CRUD): ✅
-
-// another service:
-// - Patch change navigation mode
-// - get my profile
-// - search user
-// - get user by role (role default dan roles)
-
 import express from 'express';
 
+import { adminMasterControllers } from '#modules/admin/master/master.controller';
+import {
+  updateUserRolesSchema,
+  updateUserSchema,
+} from '#modules/admin/master/master.validation';
+import { ALL_ROLES } from '#shared/constants/access-role.constants';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 import {
@@ -17,22 +15,16 @@ import {
 } from '#shared/middlewares/validation.middleware';
 
 import {
-  deleteUserController,
   getMyProfileController,
   getUserByIdController,
   getUsersController,
-  replaceUserRolesController,
   updateMyNavigationModeController,
-  updateUserController,
 } from './user.controller.js';
 import {
   getUserByIdParamsSchema,
   getUsersQuerySchema,
-  replaceUserRolesBodySchema,
   updateMyNavigationModeBodySchema,
-  updateUserBodySchema,
 } from './user.validation.js';
-import { ALL_ROLES } from '#shared/constants/access-role.constants';
 
 const router = express.Router();
 
@@ -60,21 +52,21 @@ router.put(
   '/:id/roles',
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
-  validateBody(replaceUserRolesBodySchema),
-  replaceUserRolesController
+  validateBody(updateUserRolesSchema),
+  adminMasterControllers.updateRoles
 );
 router.patch(
   '/:id',
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
-  validateBody(updateUserBodySchema),
-  updateUserController
+  validateBody(updateUserSchema),
+  adminMasterControllers.updateUser
 );
 router.delete(
   '/:id',
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getUserByIdParamsSchema),
-  deleteUserController
+  adminMasterControllers.deleteUser
 );
 
 export default router;

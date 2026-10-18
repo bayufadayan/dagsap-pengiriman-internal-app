@@ -84,6 +84,7 @@ export const registerController = asyncHandler(async (req, res) => {
     phone,
     position,
     defaultLocationId,
+    actorUserId: req.user.id,
   });
 
   return res.status(201).json({
@@ -172,3 +173,4 @@ export const logoutController = asyncHandler(async (req, res) => {
     data: null,
   });
 });
+

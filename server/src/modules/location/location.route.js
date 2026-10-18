@@ -1,5 +1,7 @@
 import express from 'express';
 
+import { adminMasterControllers } from '#modules/admin/master/master.controller';
+import { createLocationSchema } from '#modules/admin/master/master.validation';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
 import {
@@ -9,14 +11,11 @@ import {
 } from '#shared/middlewares/validation.middleware';
 
 import {
-  createLocationController,
-  deleteLocationController,
   getLocationByIdController,
   getLocationsController,
   updateLocationController,
 } from './location.controller.js';
 import {
-  createLocationBodySchema,
   getLocationByIdParamsSchema,
   getLocationsQuerySchema,
   updateLocationBodySchema,
@@ -28,12 +27,12 @@ router.use(authenticate);
 router.post(
   '/',
   authorize([ROLE.SUPER_ADMIN]),
-  validateBody(createLocationBodySchema),
-  createLocationController
+  validateBody(createLocationSchema),
+  adminMasterControllers.createLocation
 );
 router.get(
   '/',
-  authorize([ROLE.SUPER_ADMIN, ROLE.SUPER_ADMIN, ROLE.USER, ROLE.PIC, ROLE.DRIVER]),
+  authorize([ROLE.SUPER_ADMIN, ROLE.USER, ROLE.PIC, ROLE.DRIVER]),
   validateQuery(getLocationsQuerySchema),
   getLocationsController
 );
@@ -43,20 +42,21 @@ router.get(
   validateParams(getLocationByIdParamsSchema),
   getLocationByIdController
 );
-
 router.patch(
   '/:id',
   authorize([ROLE.SUPER_ADMIN, ROLE.PIC]),
   validateParams(getLocationByIdParamsSchema),
   validateBody(updateLocationBodySchema),
-  updateLocationController
+  (req, res, next) =>
+    req.user.roles.includes(ROLE.SUPER_ADMIN)
+      ? adminMasterControllers.updateLocation(req, res, next)
+      : updateLocationController(req, res, next)
 );
-
 router.delete(
   '/:id',
   authorize([ROLE.SUPER_ADMIN]),
   validateParams(getLocationByIdParamsSchema),
-  deleteLocationController
+  adminMasterControllers.deleteLocation
 );
 
 export default router;
