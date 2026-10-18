@@ -112,11 +112,11 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
       routeLocationIds.push(tracking.to_location_id);
     }
   }
+  routeLocationIds.push(destinationLocationId);
   const currentLocationIndex = routeLocationIds.findIndex(
     (locationId) => locationId === shipment.current_location_id
   );
-
-  routeLocationIds.push(destinationLocationId);
+  const isDelivered = shipment.status === SHIPMENT_STATUS.DELIVERED;
   const locations = await locationRepository.findAllByIds(routeLocationIds);
   const route = routeLocationIds.map((locationId, index) => {
     const location = locations.find((item) => item.id === locationId);
@@ -137,7 +137,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
 
     let status;
 
-    if (index < currentLocationIndex) {
+    if (isDelivered || index < currentLocationIndex) {
       status = 'passed';
     } else if (index === currentLocationIndex) {
       status = 'current';
@@ -150,7 +150,7 @@ export const getShipmentDetailForViewByIdService = async (shipmentId) => {
     let line = null;
 
     if (!isLast) {
-      if (index < currentLocationIndex) {
+      if (isDelivered || index < currentLocationIndex) {
         line = 'solid';
       } else if (
         index === currentLocationIndex &&
