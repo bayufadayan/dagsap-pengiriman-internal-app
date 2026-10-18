@@ -3,6 +3,12 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
 import AdminBoxDetailPage from "@/features/admin/pages/AdminBoxDetailPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
+import AdminCodeSequenceDetailPage from "@/features/admin/pages/AdminCodeSequenceDetailPage";
+import AdminCodeSequencesPage from "@/features/admin/pages/AdminCodeSequencesPage";
+import AdminDeliveryProofDetailPage from "@/features/admin/pages/AdminDeliveryProofDetailPage";
+import AdminDeliveryProofsPage from "@/features/admin/pages/AdminDeliveryProofsPage";
+import AdminImageDetailPage from "@/features/admin/pages/AdminImageDetailPage";
+import AdminImageGalleryPage from "@/features/admin/pages/AdminImageGalleryPage";
 import AdminLocationDetailPage from "@/features/admin/pages/AdminLocationDetailPage";
 import AdminLocationsPage from "@/features/admin/pages/AdminLocationsPage";
 import AdminPickupCancellationDetailPage from "@/features/admin/pages/AdminPickupCancellationDetailPage";
@@ -19,7 +25,6 @@ import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import AdminDashboardPage from "@/features/dashboard/pages/AdminDashboard";
 import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
-import DashboardPlaceholderPage from "@/features/dashboard/pages/DashboardPlaceholder";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
@@ -93,9 +98,15 @@ export default function AppRoutes() {
                 <Route path="/admin/boxes" element={<AdminBoxesPage />} />
                 <Route path="/admin/boxes/:id" element={<AdminBoxDetailPage />} />
                 <Route path="/admin/tracking" element={<AdminTrackingPage />} />
-                <Route path="/admin/image-gallery" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/code-sequences" element={<DashboardPlaceholderPage />} />
-                <Route path="/admin/delivery-proofs" element={<DashboardPlaceholderPage />} />
+                <Route path="/admin/image-gallery" element={<AdminImageGalleryPage />} />
+                <Route path="/admin/image-gallery/:id" element={<AdminImageDetailPage />} />
+                <Route path="/admin/code-sequences" element={<AdminCodeSequencesPage />} />
+                <Route path="/admin/code-sequences/:id" element={<AdminCodeSequenceDetailPage />} />
+                <Route path="/admin/delivery-proofs" element={<AdminDeliveryProofsPage />} />
+                <Route
+                  path="/admin/delivery-proofs/:id"
+                  element={<AdminDeliveryProofDetailPage />}
+                />
                 <Route
                   path="/admin/pickup-cancellations"
                   element={<AdminPickupCancellationsPage />}

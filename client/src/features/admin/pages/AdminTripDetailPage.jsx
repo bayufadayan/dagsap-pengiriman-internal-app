@@ -78,7 +78,7 @@ export default function AdminTripDetailPage() {
         <p className="admin-master__hint mb-3">Bukti ditautkan melalui shipment, bukan langsung ke trip. Dapat mencakup bukti yang dibuat di tahap lain dari perjalanan yang sama.</p>
         {!trip.deliveryProofs?.length ? <p className="admin-master__empty">Belum ada bukti pengiriman untuk shipment terkait.</p> : <AdminDataGrid rows={trip.deliveryProofs} columns={[
           { headerName: "Shipment", sortable: false, cellRenderer: (params) => params.data?.shipment_id ? <Link to={`/admin/shipments/${params.data.shipment_id}`}>Lihat shipment</Link> : "-" },
-          { headerName: "Bukti", sortable: false, cellRenderer: (params) => params.data?.file_url ? <a href={params.data.file_url} target="_blank" rel="noopener noreferrer">Lihat foto</a> : "-" },
+          { headerName: "Bukti", sortable: false, cellRenderer: (params) => params.data ? <Link to={`/admin/delivery-proofs/${params.data.id}`}>Tinjau bukti</Link> : "-" },
           { headerName: "Uploader", sortable: false, valueGetter: (params) => params.data?.uploadedBy?.name ?? "-" },
           { field: "created_at", headerName: "Waktu", valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "-" },
         ]} />}

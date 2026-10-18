@@ -4,9 +4,10 @@ import db from '#database/models/index';
 
 const { ImageManagement } = db;
 
-export const bulkCreateImages = async (images) => {
+export const bulkCreateImages = async (images, transaction) => {
   return ImageManagement.bulkCreate(images, {
     validate: true,
+    transaction,
   });
 };
 
@@ -62,3 +63,4 @@ export const attachImageToSource = async ({
 
   return updatedCount;
 };
+

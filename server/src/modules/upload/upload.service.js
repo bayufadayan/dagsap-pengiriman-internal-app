@@ -62,7 +62,7 @@ const uploadImageToSdee = async (file) => {
   };
 };
 
-export const uploadImagesService = async ({ files, sourceType, uploadedById }) => {
+export const uploadImagesService = async ({ files, sourceType, uploadedById, transaction }) => {
   if (!Array.isArray(files) || files.length === 0) {
     throw new AppError('Minimal upload satu gambar', 400);
   }
@@ -110,7 +110,7 @@ export const uploadImagesService = async ({ files, sourceType, uploadedById }) =
     deleted_at: null,
   }));
 
-  const savedImages = await imageManagementRepository.bulkCreateImages(imageRows);
+  const savedImages = await imageManagementRepository.bulkCreateImages(imageRows, transaction);
 
   const result = {};
 
@@ -254,3 +254,4 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
     failed: failedImages,
   };
 };
+

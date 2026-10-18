@@ -1,0 +1,7 @@
+.admin-support__form { display: grid; gap: 1rem; }
+.admin-support__form label { display: grid; gap: .4rem; color: #17324f; font-size: .9rem; font-weight: 600; }
+.admin-support__preview { display: block; max-width: min(100%, 36rem); max-height: 28rem; width: auto; height: auto; object-fit: contain; border: 1px solid #d8e2eb; border-radius: .6rem; margin: 0 0 1.25rem; }
+.admin-support__history { display: grid; gap: .85rem; }
+.admin-support__history-row { padding: 1rem; background: #f5f8fb; border: 1px solid #d8e2eb; border-radius: .5rem; overflow-wrap: anywhere; }
+.admin-support__history-row strong { color: #17324f; text-transform: capitalize; }
+@media (max-width: 48rem) { .admin-support__preview { width: 100%; } .admin-support__form .btn { min-height: 44px; } }

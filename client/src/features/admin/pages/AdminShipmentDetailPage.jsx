@@ -132,9 +132,10 @@ export default function AdminShipmentDetailPage() {
         {tab === "proof" && <section className="admin-master__panel"><h2>Delivery Proof</h2>
           {!shipment.deliveryProofs?.length ? <p className="admin-master__empty">Belum tersedia foto bukti penerimaan.</p> : <div className="admin-shipment__proof-list">{shipment.deliveryProofs.map((proof) => <article className="admin-shipment__proof" key={proof.id}>
             <strong>Bukti #{proof.id}</strong><span>{proof.uploadedBy?.name ?? "Uploader tidak diketahui"}</span><span>{proof.created_at ? new Date(proof.created_at).toLocaleString("id-ID") : "-"}</span><p>{proof.notes || "Tanpa catatan"}</p>
-            {proof.file_url && <a href={proof.file_url} target="_blank" rel="noopener noreferrer">Lihat bukti</a>}
+            <Link to={`/admin/delivery-proofs/${proof.id}`}>Kelola bukti</Link>
+            {proof.file_url && <a href={proof.file_url} target="_blank" rel="noopener noreferrer">Lihat foto</a>}
           </article>)}</div>}
-          <p className="admin-master__hint">Pengelolaan bukti pengiriman secara lengkap masuk Phase 05.</p>
+          <p className="admin-master__hint">Bukti dapat ditinjau dan dikoreksi lewat halaman detailnya tanpa menghapus histori asli.</p>
         </section>}
         {tab === "related" && <section className="admin-master__panel"><h2>Kiriman terkait</h2>
           <div className="admin-shipment__related"><strong>Parent shipment</strong>{shipment.parentShipment ? <Link to={`/admin/shipments/${shipment.parentShipment.id}`}>{shipment.parentShipment.code}</Link> : <span>Tidak ada</span>}</div>
