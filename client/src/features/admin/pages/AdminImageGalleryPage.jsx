@@ -24,7 +24,7 @@ export default function AdminImageGalleryPage() {
   const columns = [
     { field: "id", headerName: "ID", maxWidth: 110 },
     { field: "file_name", headerName: "File", minWidth: 240 },
-    { field: "source_type", headerName: "Jenis", minWidth: 160 },
+    { field: "source_type", headerName: "Jenis", minWidth: 160, sortable: false },
     { headerName: "Uploader", valueGetter: (params) => params.data?.uploadedBy?.name ?? "-", sortable: false },
     { headerName: "Terhubung", valueGetter: (params) => params.data?.source_row_id ? "Ya" : "Belum", sortable: false },
     { headerName: "Ukuran", valueGetter: (params) => params.data?.file_size ? `${(Number(params.data.file_size) / 1024).toFixed(0)} KB` : "-", sortable: false },

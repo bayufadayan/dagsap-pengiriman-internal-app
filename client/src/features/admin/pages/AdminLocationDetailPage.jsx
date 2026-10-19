@@ -1,11 +1,12 @@
 import "./AdminMasterPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { deleteAdminLocation, getAdminLocation, updateAdminLocation } from "../api/adminMasterApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminDeleteModal from "../components/AdminDeleteModal";
 import AdminLocationFormModal from "../components/AdminLocationFormModal";
 import AdminRelatedSection from "../components/AdminRelatedSection";
@@ -13,9 +14,6 @@ import AdminRelatedSection from "../components/AdminRelatedSection";
 export default function AdminLocationDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [location, setLocation] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -28,16 +26,7 @@ export default function AdminLocationDetailPage() {
     ["current_shipments", "Kiriman saat ini"], ["outgoing_trips", "Trip berangkat"], ["incoming_trips", "Trip masuk"],
   ];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    getAdminLocation(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setLocation(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Lokasi gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: location, loading, error } = useAdminDetail(getAdminLocation, id, retry, "Lokasi gagal dimuat.");
 
   async function toggleActive() {
     setSaving(true);

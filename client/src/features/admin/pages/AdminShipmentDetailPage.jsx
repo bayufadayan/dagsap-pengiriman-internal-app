@@ -1,12 +1,13 @@
 import "./AdminMasterPage.css";
 import "./AdminShipmentPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminShipment } from "../api/adminShipmentApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminDataGrid from "../components/AdminDataGrid";
 import AdminShipmentActionModal from "../components/AdminShipmentActionModal";
 import AdminShipmentEditModal from "../components/AdminShipmentEditModal";
@@ -15,9 +16,6 @@ import AdminTrackingEventModal from "../components/AdminTrackingEventModal";
 
 export default function AdminShipmentDetailPage() {
   const { id } = useParams();
-  const [shipment, setShipment] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [tab, setTab] = useState("summary");
   const [editing, setEditing] = useState(false);
@@ -25,15 +23,7 @@ export default function AdminShipmentDetailPage() {
   const [action, setAction] = useState("");
   const [trackingId, setTrackingId] = useState(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminShipment(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setShipment(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Detail pengiriman gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: shipment, loading, error } = useAdminDetail(getAdminShipment, id, retry, "Detail pengiriman gagal dimuat.");
 
   function refresh() { setRetry((current) => current + 1); }
   function onActionDone() { setAction(""); setEditing(false); setItemAction(null); refresh(); }

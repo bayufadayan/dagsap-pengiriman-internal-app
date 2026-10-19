@@ -72,3 +72,7 @@ export async function getAdminRelated(kind, id, params, options = {}) {
   });
   return response.data.data;
 }
+
+export function getAdminRoleSummaryDetail(_id, options = {}) {
+  return getAdminRoleSummary(options);
+}

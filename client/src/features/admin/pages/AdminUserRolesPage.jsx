@@ -1,28 +1,17 @@
 import "./AdminMasterPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
-import { getAdminRoleSummary } from "../api/adminMasterApi";
+import { getAdminRoleSummaryDetail } from "../api/adminMasterApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 
 export default function AdminUserRolesPage() {
-  const [summary, setSummary] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    getAdminRoleSummary({ signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setSummary(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Daftar role gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [retry]);
+  const { data: summary, loading, error } = useAdminDetail(getAdminRoleSummaryDetail, "roles", retry, "Daftar role gagal dimuat.");
 
   return (
     <div className="admin-master">

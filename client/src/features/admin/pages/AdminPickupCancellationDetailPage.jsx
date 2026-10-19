@@ -1,33 +1,23 @@
 import "./AdminMasterPage.css";
 import "./AdminOperationsPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminCancellation, reviewAdminCancellation } from "../api/adminOperationsApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 
 export default function AdminPickupCancellationDetailPage() {
   const { id } = useParams();
-  const [request, setRequest] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [decision, setDecision] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminCancellation(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setRequest(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Permintaan gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: request, loading, error } = useAdminDetail(getAdminCancellation, id, retry, "Permintaan gagal dimuat.");
 
   async function submit(event) {
     event.preventDefault(); setSaving(true); setActionError("");

@@ -23,7 +23,7 @@ export default function AdminCodeSequencesPage() {
     { headerName: "Lokasi", minWidth: 200, sortable: false, cellRenderer: (params) => params.data?.location ? <Link to={`/admin/locations/${params.data.location.id}`}>{params.data.location.name}</Link> : "-" },
     { field: "sequence_date", headerName: "Tanggal operasional", minWidth: 190 },
     { field: "last_number", headerName: "Counter terakhir", minWidth: 170 },
-    { field: "updated_at", headerName: "Diubah", minWidth: 190, valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "-" },
+    { field: "updated_at", headerName: "Diubah", minWidth: 190, sortable: false, valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "-" },
     { headerName: "Detail", sortable: false, minWidth: 110, cellRenderer: (params) => params.data ? <Link to={`/admin/code-sequences/${params.data.id}`} className="btn btn-sm btn-outline-primary">Buka</Link> : null },
   ];
 

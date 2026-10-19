@@ -12,7 +12,9 @@ export default function AdminBoxActionModal({ box, action, onClose, onSaved }) {
   const [locations, setLocations] = useState([]);
   const [candidateShipments, setCandidateShipments] = useState([]);
   const [targetBoxes, setTargetBoxes] = useState([]);
-  const [loadingOptions, setLoadingOptions] = useState(false);
+  const [optionsLoadedFor, setOptionsLoadedFor] = useState(null);
+  const optionsKey = [action, box.id, box.location_id, box.driverTrip?.to_location_id ?? ""].join(":");
+  const loadingOptions = optionsLoadedFor !== optionsKey;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,25 +29,24 @@ export default function AdminBoxActionModal({ box, action, onClose, onSaved }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoadingOptions(true);
     const requests = [];
     if (["update", "assign-driver"].includes(action)) {
-      requests.push(getAdminLocations({ is_active: true, limit: 100 }, { signal: controller.signal }).then((data) => setLocations(data.rows ?? [])));
+      requests.push(getAdminLocations({ is_active: true, limit: 100 }, { signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setLocations(data.rows ?? []); }));
     }
     if (["assign-driver", "entrust"].includes(action)) {
-      requests.push(getAdminUsers({ is_active: true, has_role: action === "entrust" ? "courier" : "driver", limit: 100 }, { signal: controller.signal }).then((data) => setUsers(data.rows ?? [])));
+      requests.push(getAdminUsers({ is_active: true, has_role: action === "entrust" ? "courier" : "driver", limit: 100 }, { signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setUsers(data.rows ?? []); }));
     }
     if (action === "add-shipments") {
-      requests.push(getAdminShipments({ origin_location_id: box.location_id, status: "pending", limit: 100 }, { signal: controller.signal }).then((data) => setCandidateShipments(data.rows ?? [])));
+      requests.push(getAdminShipments({ origin_location_id: box.location_id, status: "pending", limit: 100 }, { signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setCandidateShipments(data.rows ?? []); }));
     }
     if (action === "forward" && box.driverTrip?.to_location_id) {
-      requests.push(getAdminBoxes({ location_id: box.driverTrip.to_location_id, status: "open", limit: 100 }, { signal: controller.signal }).then((data) => setTargetBoxes(data.rows?.filter((item) => item.id !== box.id) ?? [])));
+      requests.push(getAdminBoxes({ location_id: box.driverTrip.to_location_id, status: "open", limit: 100 }, { signal: controller.signal }).then((data) => { if (!controller.signal.aborted) setTargetBoxes(data.rows?.filter((item) => item.id !== box.id) ?? []); }));
     }
     Promise.all(requests)
       .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Pilihan gagal dimuat. Tutup dan coba lagi."); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingOptions(false); });
+      .finally(() => { if (!controller.signal.aborted) setOptionsLoadedFor(optionsKey); });
     return () => controller.abort();
-  }, [action, box.id, box.location_id, box.driverTrip?.to_location_id]);
+  }, [action, box.id, box.location_id, box.driverTrip?.to_location_id, optionsKey]);
 
   function change(key, value) { setForm((old) => ({ ...old, [key]: value })); }
   function toggleShipment(id, checked) { setSelectedShipments((old) => checked ? [...old, id] : old.filter((item) => item !== id)); }

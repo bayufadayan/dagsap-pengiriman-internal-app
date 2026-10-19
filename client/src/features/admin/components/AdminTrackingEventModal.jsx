@@ -1,27 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "react-bootstrap/Modal";
 
 import { annotateAdminTracking, getAdminTrackingEvent } from "../api/adminShipmentApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 
 export default function AdminTrackingEventModal({ id, onClose }) {
-  const [record, setRecord] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminTrackingEvent(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setRecord(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Event tracking gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: record, loading, error } = useAdminDetail(getAdminTrackingEvent, id, retry, "Event tracking gagal dimuat.");
 
   async function addAnnotation(event) {
     event.preventDefault();

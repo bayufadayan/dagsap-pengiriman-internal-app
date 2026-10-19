@@ -1,11 +1,12 @@
 import "./AdminMasterPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { deleteAdminUser, getAdminUser, updateAdminUser } from "../api/adminMasterApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminDeleteModal from "../components/AdminDeleteModal";
 import AdminRelatedSection from "../components/AdminRelatedSection";
 import AdminUserFormModal from "../components/AdminUserFormModal";
@@ -14,9 +15,6 @@ import AdminUserRolesModal from "../components/AdminUserRolesModal";
 export default function AdminUserDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [editing, setEditing] = useState(false);
   const [editingRoles, setEditingRoles] = useState(false);
@@ -31,16 +29,7 @@ export default function AdminUserDetailPage() {
     ["tracking", "Tracking"], ["delivery_proofs", "Bukti pengiriman"],
   ];
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    getAdminUser(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setUser(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "User gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: user, loading, error } = useAdminDetail(getAdminUser, id, retry, "User gagal dimuat.");
 
   async function toggleActive() {
     setSaving(true);

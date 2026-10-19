@@ -1,31 +1,21 @@
 import "./AdminMasterPage.css";
 import "./AdminSupportPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminProof } from "../api/adminSupportApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminProofActionModal from "../components/AdminProofActionModal";
 
 export default function AdminDeliveryProofDetailPage() {
   const { id } = useParams();
-  const [proof, setProof] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [action, setAction] = useState("");
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminProof(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setProof(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Bukti gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: proof, loading, error } = useAdminDetail(getAdminProof, id, retry, "Bukti gagal dimuat.");
 
   const isReplaced = proof?.reviews?.some((item) => item.decision === "replaced");
 

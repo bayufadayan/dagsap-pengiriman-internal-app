@@ -1,35 +1,25 @@
 import "./AdminMasterPage.css";
 import "./AdminOperationsPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminBox } from "../api/adminOperationsApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminDataGrid from "../components/AdminDataGrid";
 import AdminBoxActionModal from "../components/AdminBoxActionModal";
 
 export default function AdminBoxDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [box, setBox] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [tab, setTab] = useState("shipments");
   const [action, setAction] = useState("");
   const refresh = () => setRetry((value) => value + 1);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminBox(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setBox(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Detail box gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: box, loading, error } = useAdminDetail(getAdminBox, id, retry, "Detail box gagal dimuat.");
 
   const activeShipments = box?.boxShipments?.filter((item) => !item.removed_at) ?? [];
   const canManage = box && ["open", "locked", "assigned", "picked_up", "arrived"].includes(box.status);

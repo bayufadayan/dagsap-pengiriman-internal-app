@@ -13,7 +13,8 @@ export default function AdminTripActionModal({ trip, action, onClose, onSaved })
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadedUsersFor, setLoadedUsersFor] = useState(null);
+  const loadingUsers = action === "reassign" && loadedUsersFor !== action;
   const [error, setError] = useState("");
 
   const labels = { reassign: "Ganti kru", depart: "Berangkat", arrive: "Tandai tiba", "request-cancel": "Ajukan pembatalan pickup" };
@@ -23,11 +24,10 @@ export default function AdminTripActionModal({ trip, action, onClose, onSaved })
   useEffect(() => {
     if (action !== "reassign") return;
     const controller = new AbortController();
-    setLoadingUsers(true);
     getAdminUsers({ has_role: "driver", is_active: true, limit: 100 }, { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) setUsers(data.rows ?? []); })
       .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Daftar driver gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoadingUsers(false); });
+      .finally(() => { if (!controller.signal.aborted) setLoadedUsersFor(action); });
     return () => controller.abort();
   }, [action]);
 

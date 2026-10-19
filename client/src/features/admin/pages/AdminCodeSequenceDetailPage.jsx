@@ -1,31 +1,21 @@
 import "./AdminMasterPage.css";
 import "./AdminSupportPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminSequence } from "../api/adminSupportApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminSequenceCorrectionModal from "../components/AdminSequenceCorrectionModal";
 
 export default function AdminCodeSequenceDetailPage() {
   const { id } = useParams();
-  const [sequence, setSequence] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [correcting, setCorrecting] = useState(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminSequence(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setSequence(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Urutan kode gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: sequence, loading, error } = useAdminDetail(getAdminSequence, id, retry, "Urutan kode gagal dimuat.");
 
   return <div className="admin-master admin-support">
     <PageHeader title={`Sequence #${id}`} description="Detail counter dan pemeriksaan nomor yang sudah diterbitkan." breadcrumbs={[{ label: "Urutan Kode", to: "/admin/code-sequences" }, { label: "Detail" }]} />

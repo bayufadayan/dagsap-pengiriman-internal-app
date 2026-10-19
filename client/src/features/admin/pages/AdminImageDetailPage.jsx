@@ -1,31 +1,21 @@
 import "./AdminMasterPage.css";
 import "./AdminSupportPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { deleteAdminImage, getAdminImage } from "../api/adminSupportApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 
 export default function AdminImageDetailPage() {
   const { id } = useParams();
-  const [image, setImage] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminImage(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setImage(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Gambar gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: image, loading, error } = useAdminDetail(getAdminImage, id, retry, "Gambar gagal dimuat.");
 
   async function removeImage(event) {
     event.preventDefault();

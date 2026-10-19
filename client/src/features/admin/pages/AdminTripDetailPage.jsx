@@ -1,34 +1,24 @@
 import "./AdminMasterPage.css";
 import "./AdminOperationsPage.css";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminTrip } from "../api/adminOperationsApi";
+import useAdminDetail from "../hooks/useAdminDetail";
 import AdminDataGrid from "../components/AdminDataGrid";
 import AdminTripActionModal from "../components/AdminTripActionModal";
 
 export default function AdminTripDetailPage() {
   const { id } = useParams();
-  const [trip, setTrip] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [tab, setTab] = useState("shipments");
   const [action, setAction] = useState("");
   const refresh = () => setRetry((value) => value + 1);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError("");
-    getAdminTrip(id, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setTrip(data); })
-      .catch((requestError) => { if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Trip gagal dimuat."); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [id, retry]);
+  const { data: trip, loading, error } = useAdminDetail(getAdminTrip, id, retry, "Trip gagal dimuat.");
 
   const isStandardTrip = trip?.trip_type === "standard" && Boolean(trip?.box_id);
   const pendingCancellation = trip?.cancellationRequests?.some((item) => item.status === "pending");
