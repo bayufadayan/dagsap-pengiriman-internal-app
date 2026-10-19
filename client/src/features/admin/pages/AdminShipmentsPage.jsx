@@ -1,7 +1,7 @@
 import "./AdminShipmentPage.css";
 import "./AdminMasterPage.css";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -22,7 +22,7 @@ export default function AdminShipmentsPage() {
   const [openCreate, setOpenCreate] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
-  const filters = Object.fromEntries(searchParams.entries());
+  const filters = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
   const loadData = useCallback((params, options) => getAdminShipments(params, options), []);
   const columns = [
     { field: "code", headerName: "Kode kiriman", minWidth: 180 },

@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import { getAdminRelated } from "../api/adminMasterApi";
 import AdminMasterTable from "./AdminMasterTable";
 
 export default function AdminRelatedSection({ kind, id, relation, label }) {
-  const [filters] = useState({ relation });
+  const filters = useMemo(() => ({ relation }), [relation]);
   const loadData = useCallback((params, options) => getAdminRelated(kind, id, params, options), [kind, id]);
   const columns = [
     {

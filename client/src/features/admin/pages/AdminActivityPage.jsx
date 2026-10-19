@@ -18,10 +18,14 @@ export default function AdminActivityPage() {
   const [filters, setFilters] = useState({});
   const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
-  const [result, setResult] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [request, setRequest] = useState(null);
+  const [filterError, setFilterError] = useState("");
   const [selectedLogId, setSelectedLogId] = useState(null);
+
+  const isLoading = !request || request.page !== page ||
+    request.filters !== filters || request.retryCount !== retryCount;
+  const result = isLoading ? null : request.result;
+  const errorMessage = isLoading ? "" : request.error;
 
   const columns = useMemo(() => [
     {
@@ -63,33 +67,32 @@ export default function AdminActivityPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadLogs() {
-      setIsLoading(true);
-      setErrorMessage("");
+    getAdminAuditLogs({ page, limit: 20, ...filters }, { signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
 
-      try {
-        const data = await getAdminAuditLogs({ page, limit: 20, ...filters }, { signal: controller.signal });
-        if (!controller.signal.aborted) setResult(data);
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setErrorMessage(error.response?.data?.message ?? "Aktivitas admin gagal dimuat.");
-        }
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
-      }
-    }
+        setRequest({ page, filters, retryCount, result: data, error: "" });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
 
-    loadLogs();
+        setRequest({
+          page, filters, retryCount, result: null,
+          error: error.response?.data?.message ?? "Aktivitas admin gagal dimuat.",
+        });
+      });
+
     return () => controller.abort();
   }, [page, filters, retryCount]);
 
   function handleSearch(event) {
     event.preventDefault();
     if (from && to && from > to) {
-      setErrorMessage("Tanggal awal tidak boleh melewati tanggal akhir.");
+      setFilterError("Tanggal awal tidak boleh melewati tanggal akhir.");
       return;
     }
 
+    setFilterError("");
     setPage(1);
     setFilters({
       ...(query.trim() && { q: query.trim() }),
@@ -106,6 +109,7 @@ export default function AdminActivityPage() {
     setEntityType("");
     setFrom("");
     setTo("");
+    setFilterError("");
     setPage(1);
     setFilters({});
   }
@@ -122,6 +126,7 @@ export default function AdminActivityPage() {
       />
 
       <section className="admin-activity__panel" aria-label="Filter aktivitas admin">
+        {filterError && <p className="alert alert-danger" role="alert">{filterError}</p>}
         <form className="admin-activity__filters" onSubmit={handleSearch}>
           <label className="form-label" htmlFor="admin-audit-search">
             Cari tindakan atau ID data

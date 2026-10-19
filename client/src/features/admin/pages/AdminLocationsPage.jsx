@@ -23,7 +23,11 @@ export default function AdminLocationsPage() {
   useEffect(() => {
     const controller = new AbortController();
     getAdminLocationSummary({ signal: controller.signal })
-      .then((data) => setSummary(data))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setSummary(data);
+        setSummaryError("");
+      })
       .catch((error) => { if (!controller.signal.aborted) setSummaryError(error.response?.data?.message ?? "Statistik gagal dimuat."); });
     return () => controller.abort();
   }, [refresh]);

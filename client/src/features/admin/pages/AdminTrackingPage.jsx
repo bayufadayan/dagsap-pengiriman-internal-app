@@ -1,7 +1,7 @@
 import "./AdminMasterPage.css";
 import "./AdminShipmentPage.css";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -18,7 +18,7 @@ export default function AdminTrackingPage() {
   const [from, setFrom] = useState(searchParams.get("from") ?? "");
   const [to, setTo] = useState(searchParams.get("to") ?? "");
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const filters = Object.fromEntries(searchParams.entries());
+  const filters = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
   const loadData = useCallback((params, options) => getAdminTracking(params, options), []);
   const columns = [
     { field: "id", headerName: "ID Event", maxWidth: 120 },

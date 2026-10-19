@@ -41,6 +41,7 @@ const userReferences = [
   ['CourierBag', 'courier_id'], ['PickupCancellationRequest', 'driver_id'],
   ['PickupCancellationRequest', 'requested_by_id'], ['PickupCancellationRequest', 'reviewed_by_id'],
   ['AdminActionLog', 'actor_user_id'], ['AdminActionLog', 'on_behalf_of_user_id'],
+  ['AdminDeliveryProofReview', 'reviewed_by_id'],
 ];
 const locationReferences = [
   ['User', 'default_location_id'], ['Box', 'location_id'], ['Box', 'destination_location_id'],

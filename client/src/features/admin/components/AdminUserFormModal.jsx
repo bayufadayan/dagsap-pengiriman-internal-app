@@ -24,7 +24,7 @@ export default function AdminUserFormModal({ user, onClose, onSaved }) {
   useEffect(() => {
     const controller = new AbortController();
     getAdminLocations({ page: 1, limit: 100, is_active: true, sort_by: "name", sort_order: "ASC" }, { signal: controller.signal })
-      .then((data) => setLocations(data.rows))
+      .then((data) => { if (!controller.signal.aborted) setLocations(data.rows ?? []); })
       .catch((requestError) => { if (!controller.signal.aborted) setLocationError(requestError.response?.data?.message ?? "Daftar lokasi gagal dimuat."); })
       .finally(() => { if (!controller.signal.aborted) setLoadingLocations(false); });
     return () => controller.abort();
