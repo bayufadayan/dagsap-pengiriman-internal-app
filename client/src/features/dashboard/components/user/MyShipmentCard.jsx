@@ -2,7 +2,7 @@ import "./MyShipmentCard.css";
 
 import { AtSign } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import formatDateTime from "@/utils/formatDateTime";
 
@@ -11,7 +11,6 @@ import ShipmentItemsModal from "./ShipmentItemsModal";
 import ShipmentItemsPreview from "./ShipmentItemsPreview";
 
 export default function MyShipmentCard({ shipment, compact = false, direction = "outgoing" }) {
-  const navigate = useNavigate();
   const [isItemsOpen, setIsItemsOpen] = useState(false);
   const status = getStatusDetails(shipment.status);
   const items = shipment.items ?? [];
@@ -29,20 +28,6 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
     : (shipment.destination_location?.name ?? shipment.destination_location ?? "-");
   const detailUrl = `/shipments/${shipment.id}`;
 
-  function handleCardClick(event) {
-    if (event.target.closest("button, input, select, textarea")) {
-      return;
-    }
-
-    navigate(detailUrl);
-  }
-
-  function handleCardKeyDown(event) {
-    if (event.target === event.currentTarget && event.key === "Enter") {
-      navigate(detailUrl);
-    }
-  }
-
   function handleItemsClick(event) {
     event.stopPropagation();
     setIsItemsOpen(true);
@@ -50,14 +35,7 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
 
   return (
     <>
-      <article
-        className={`my-shipment-card${compact ? " my-shipment-card--compact" : ""}`}
-        role="link"
-        tabIndex={0}
-        aria-label={`Lihat detail pengiriman ${shipment.code}`}
-        onClick={handleCardClick}
-        onKeyDown={handleCardKeyDown}
-      >
+      <article className={`my-shipment-card${compact ? " my-shipment-card--compact" : ""}`}>
         <span className={`my-shipment-card__status my-shipment-card__status--${status.variant}`}>
           {status.label}
         </span>
@@ -70,7 +48,15 @@ export default function MyShipmentCard({ shipment, compact = false, direction = 
         />
 
         <div className="my-shipment-card__details">
-          <strong className="my-shipment-card__code">{shipment.code}</strong>
+          <strong className="my-shipment-card__code">
+            <Link
+              to={detailUrl}
+              className="my-shipment-card__link"
+              aria-label={`Lihat detail pengiriman ${shipment.code}`}
+            >
+              {shipment.code}
+            </Link>
+          </strong>
 
           <div className="my-shipment-card__destination">
             <span>{personLabel}</span>
