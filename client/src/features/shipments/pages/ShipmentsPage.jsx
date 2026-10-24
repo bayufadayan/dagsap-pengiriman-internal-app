@@ -25,8 +25,9 @@ export default function ShipmentsPage() {
 
   const activeTab = searchParams.get("tab") === "incoming" ? "incoming" : "mine";
 
-  const [searchInput, setSearchInput] = useState("");
-  const [searchKeyword, setSearchKeyword] = useState("");
+  const searchInput = searchParams.get("q") ?? "";
+  const searchQuery = searchInput.trim();
+  const [searchKeyword, setSearchKeyword] = useState(searchQuery);
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortDirection, setSortDirection] = useState("newest");
   const [page, setPage] = useState(1);
@@ -39,15 +40,17 @@ export default function ShipmentsPage() {
   });
 
   useEffect(() => {
+    if (searchQuery === searchKeyword) {
+      return;
+    }
     const timeout = window.setTimeout(() => {
-      setSearchKeyword(searchInput.trim());
-      setPage(1);
+      setSearchKeyword(searchQuery);
     }, 350);
 
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [searchInput]);
+  }, [searchQuery, searchKeyword]);
 
   const requestKey = [
     activeTab,
@@ -59,6 +62,10 @@ export default function ShipmentsPage() {
   ].join("|");
 
   useEffect(() => {
+    if (searchQuery !== searchKeyword) {
+      return;
+    }
+
     let isCancelled = false;
 
     async function loadShipments() {
@@ -104,9 +111,9 @@ export default function ShipmentsPage() {
     return () => {
       isCancelled = true;
     };
-  }, [activeStatus, activeTab, page, requestKey, searchKeyword]);
+  }, [activeStatus, activeTab, page, requestKey, searchKeyword, searchQuery]);
 
-  const isLoading = requestState.key !== requestKey;
+  const isLoading = searchQuery !== searchKeyword || requestState.key !== requestKey;
   const shipments = requestState.data?.rows ?? [];
   const pagination = requestState.data?.pagination ?? {
     page: 1,
@@ -115,6 +122,23 @@ export default function ShipmentsPage() {
 
   const hasFilters =
     Boolean(searchInput.trim()) || activeStatus !== "all" || sortDirection !== "newest";
+
+  function handleSearchChange(value) {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (value === "") {
+      nextParams.delete("q");
+    } else {
+      nextParams.set("q", value);
+    }
+
+    setSearchParams(nextParams, {
+      replace: true,
+      preventScrollReset: true,
+    });
+
+    setPage(1);
+  }
 
   function handleTabChange(nextTab) {
     const nextParams = new URLSearchParams(searchParams);
@@ -136,7 +160,13 @@ export default function ShipmentsPage() {
   }
 
   function handleResetFilters() {
-    setSearchInput("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("q");
+
+    setSearchParams(nextParams, {
+      replace: true,
+      preventScrollReset: true,
+    });
     setSearchKeyword("");
     setActiveStatus("all");
     setSortDirection("newest");
@@ -187,7 +217,7 @@ export default function ShipmentsPage() {
 
       <ShipmentsToolbar
         search={searchInput}
-        onSearchChange={setSearchInput}
+        onSearchChange={handleSearchChange}
         status={activeStatus}
         onStatusChange={handleStatusChange}
         sort={sortDirection}
