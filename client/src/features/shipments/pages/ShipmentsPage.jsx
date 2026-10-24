@@ -27,10 +27,15 @@ export default function ShipmentsPage() {
 
   const searchInput = searchParams.get("q") ?? "";
   const searchQuery = searchInput.trim();
+  const pageValue = Number(searchParams.get("page") ?? "1");
+  let page = 1;
+  if (Number.isSafeInteger(pageValue) && pageValue > 0) {
+    page = pageValue;
+  }
+
   const [searchKeyword, setSearchKeyword] = useState(searchQuery);
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortDirection, setSortDirection] = useState("newest");
-  const [page, setPage] = useState(1);
   const [retryCount, setRetryCount] = useState(0);
 
   const [requestState, setRequestState] = useState({
@@ -132,36 +137,50 @@ export default function ShipmentsPage() {
       nextParams.set("q", value);
     }
 
+    nextParams.set("page", "1");
+
     setSearchParams(nextParams, {
       replace: true,
       preventScrollReset: true,
     });
+  }
 
-    setPage(1);
+  function handlePageChange(nextPage, replace = false) {
+    const nextParams = new URLSearchParams(searchParams);
+
+    nextParams.set("page", String(nextPage));
+
+    setSearchParams(nextParams, {
+      replace,
+      preventScrollReset: true,
+    });
   }
 
   function handleTabChange(nextTab) {
     const nextParams = new URLSearchParams(searchParams);
 
     nextParams.set("tab", nextTab);
+    nextParams.set("page", "1");
 
-    setSearchParams(nextParams);
-    setPage(1);
+    setSearchParams(nextParams, {
+      preventScrollReset: true,
+    });
   }
 
   function handleStatusChange(status) {
     setActiveStatus(status);
-    setPage(1);
+    handlePageChange(1, true);
   }
 
   function handleSortChange(sort) {
     setSortDirection(sort);
-    setPage(1);
+    handlePageChange(1, true);
   }
 
   function handleResetFilters() {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("q");
+    nextParams.set("page", "1");
 
     setSearchParams(nextParams, {
       replace: true,
@@ -170,7 +189,6 @@ export default function ShipmentsPage() {
     setSearchKeyword("");
     setActiveStatus("all");
     setSortDirection("newest");
-    setPage(1);
   }
 
   function handleRetry() {
@@ -254,7 +272,7 @@ export default function ShipmentsPage() {
             page={pagination.page ?? page}
             totalPage={pagination.totalPage ?? 1}
             disabled={isLoading}
-            onChange={setPage}
+            onChange={handlePageChange}
           />
         </>
       )}
