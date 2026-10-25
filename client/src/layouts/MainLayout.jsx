@@ -8,6 +8,7 @@ import BottomNav from "@/components/shared/navigation/BottomNav";
 import Sidebar from "@/components/shared/navigation/Sidebar";
 import ToastProvider from "@/components/ui/toast/ToastProvider";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import GlobalAnnouncement from "@/features/updates/components/GlobalAnnouncement";
 import { getFinalNavigation } from "@/utils/navigation/getFinalNavigation";
 import { getActiveNavigationItem, getNavigationKey } from "@/utils/navigation/navigationHelpers";
 import { NAVIGATION_ACTIONS, roleMenus } from "@/utils/navigation/navigationMenu";
@@ -121,6 +122,7 @@ export default function MainLayout({ children }) {
           navigationModeProps={navigationModeProps}
           showNavigationModeSwitch={hasMultipleRoles}
         />
+        {user && <GlobalAnnouncement key={user.id} />}
       </div>
     </ToastProvider>
   );

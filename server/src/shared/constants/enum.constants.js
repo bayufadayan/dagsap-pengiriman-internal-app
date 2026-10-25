@@ -125,3 +125,16 @@ export const COURIER_BAG_STATUS = Object.freeze({
   DELIVERED: 'delivered',
   CANCELLED: 'cancelled',
 });
+
+export const UPDATE_STATUS = Object.freeze({
+  DRAFT: 'draft',
+  PUBLISHED: 'published',
+  WITHDRAWN: 'withdrawn',
+});
+
+export const DEVELOPMENT_SUGGESTION_STATUS = Object.freeze({
+  PENDING: 'pending',
+  REVIEWED: 'reviewed',
+  PLANNED: 'planned',
+  CLOSED: 'closed',
+});

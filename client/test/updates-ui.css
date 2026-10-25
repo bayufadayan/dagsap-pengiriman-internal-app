@@ -1,0 +1,39 @@
+.updates-test-shell {
+  padding: 1rem;
+  background: #e4ecf4;
+}
+.updates-test-shell h1 {
+  font-size: 1.25rem;
+}
+.updates-test-shell label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.75rem 0;
+}
+.updates-test-shell select {
+  padding: 0.5rem;
+}
+.updates-test-shell iframe {
+  display: block;
+  height: 950px;
+  max-width: none;
+  background: #f7f9fb;
+  border: 1px solid #7b8c9e;
+}
+.updates-test-banner {
+  position: relative;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: #edf3f8;
+  color: #17324f;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.updates-test-banner pre {
+  max-height: 16rem;
+  overflow: auto;
+}
+.updates-test-banner > output {
+  display: block;
+}

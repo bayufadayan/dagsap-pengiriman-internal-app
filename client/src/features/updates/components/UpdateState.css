@@ -1,0 +1,14 @@
+.update-state {
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #435a70;
+}
+.update-state p {
+  margin: 0;
+}
+.update-state .btn {
+  min-height: 44px;
+  margin-top: 1rem;
+}

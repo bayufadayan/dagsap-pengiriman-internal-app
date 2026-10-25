@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Box,
   Boxes,
   Building2,
@@ -167,6 +168,12 @@ export const roleMenus = {
         label: "Role User",
         path: "/admin/user-roles",
         icon: Tags,
+        group: "Data pendukung",
+      },
+      {
+        label: "Manajemen Pembaruan",
+        path: "/admin/updates",
+        icon: BookOpen,
         group: "Data pendukung",
       },
     ],

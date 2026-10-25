@@ -12,7 +12,9 @@ const pageTitles = {
   "/shipments/:id": "Detail Pengiriman",
   "/profile": "Profil Saya",
   "/profile/me": "Profil Saya",
-  
+  "/updates": "Pembaruan SPID",
+  "/updates/:id": "Detail Pembaruan",
+
   // Dashboard
   "/dashboard": "Dashboard",
   "/dashboard/user": "Dashboard",
@@ -22,6 +24,10 @@ const pageTitles = {
 
   // Super Admin
   "/admin/dashboard": "Dashboard Admin",
+  "/admin/updates": "Manajemen Pembaruan",
+  "/admin/updates/new": "Tambah Pembaruan",
+  "/admin/updates/:id/edit": "Edit Pembaruan",
+  "/admin/updates/:id": "Detail Pembaruan Admin",
   "/admin/activity": "Aktivitas Admin",
   "/admin/users": "Manajemen Pengguna",
   "/admin/users/:id": "Detail Pengguna",
@@ -59,4 +65,3 @@ export default function PageTitle() {
 
   return null;
 }
-

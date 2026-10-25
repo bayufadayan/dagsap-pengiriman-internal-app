@@ -1,0 +1,74 @@
+.update-markdown {
+  min-width: 0;
+  color: #17324f;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.update-markdown > :last-child {
+  margin-bottom: 0;
+}
+.update-markdown h1,
+.update-markdown h2,
+.update-markdown h3 {
+  font-family: "Figtree", "Segoe UI", sans-serif;
+  line-height: 1.3;
+  margin: 1.5rem 0 0.8rem;
+  font-weight: 650;
+}
+.update-markdown h1 {
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+}
+.update-markdown h2 {
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+}
+.update-markdown h3 {
+  font-size: 1.15rem;
+}
+.update-markdown a {
+  color: #155f9c;
+  text-decoration: underline;
+}
+.update-markdown a:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+}
+.update-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 1rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.5rem;
+  background: #f2f5f8;
+  color: #17324f;
+}
+.update-markdown code {
+  color: #7b2d51;
+}
+.update-markdown pre code {
+  color: inherit;
+  white-space: pre;
+}
+.update-markdown blockquote {
+  background: #f2f5f8;
+  padding: 1rem;
+  border-radius: 0.5rem;
+}
+.update-markdown table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  margin-bottom: 1rem;
+}
+.update-markdown th,
+.update-markdown td {
+  padding: 0.65rem;
+  border: 1px solid #a0afbe;
+  min-width: 7rem;
+}
+.update-markdown th {
+  background: #edf3f8;
+}
+.update-markdown ul,
+.update-markdown ol {
+  padding-left: 1.5rem;
+}

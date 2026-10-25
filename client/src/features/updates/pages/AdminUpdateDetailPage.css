@@ -1,0 +1,40 @@
+.admin-update-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.admin-update-detail-page__panel {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.admin-update-detail-page__panel > h2 {
+  font-size: 1.1rem;
+  color: #17324f;
+  font-weight: 650;
+  margin-bottom: 1.25rem;
+}
+.admin-update-detail-page dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.admin-update-detail-page dl > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.admin-update-detail-page dt {
+  color: #435a70;
+  font-size: 0.825rem;
+  font-weight: 400;
+}
+.admin-update-detail-page dd {
+  color: #17324f;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  margin: 0.25rem 0 0;
+}

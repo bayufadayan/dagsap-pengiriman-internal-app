@@ -1,0 +1,23 @@
+.update-detail-page {
+  max-width: 60rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.update-detail-page__article {
+  min-width: 0;
+  border: 1px solid #d8e2eb;
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.update-detail-page__article footer {
+  padding-top: 1.25rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid #d8e2eb;
+}
+.update-detail-page__article footer .btn {
+  min-height: 44px;
+}

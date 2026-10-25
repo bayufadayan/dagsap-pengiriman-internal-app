@@ -34,6 +34,11 @@ import TripHistoryPage from "@/features/history/pages/TripHistoryPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ShipmentDetailPage from "@/features/shipments/pages/ShipmentDetailPage";
 import ShipmentsPage from "@/features/shipments/pages/ShipmentsPage";
+import AdminUpdateDetailPage from "@/features/updates/pages/AdminUpdateDetailPage";
+import AdminUpdateEditorPage from "@/features/updates/pages/AdminUpdateEditorPage";
+import AdminUpdatesPage from "@/features/updates/pages/AdminUpdatesPage";
+import UpdateDetailPage from "@/features/updates/pages/UpdateDetailPage";
+import UpdatesPage from "@/features/updates/pages/UpdatesPage";
 import MainLayout from "@/layouts/MainLayout";
 
 import { ProtectedRoute, PublicRoute } from "./guards";
@@ -67,6 +72,8 @@ export default function AppRoutes() {
               <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
               <Route path="/profile" element={<Navigate to="/profile/me" />} />
               <Route path="/profile/me" element={<ProfilePage />} />
+              <Route path="/updates" element={<UpdatesPage />} />
+              <Route path="/updates/:id" element={<UpdateDetailPage />} />
               <Route path="/preview" element={<PreviewShipmentDetailPage />} />
               <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
               <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
@@ -91,6 +98,10 @@ export default function AppRoutes() {
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
+                <Route path="/admin/updates" element={<AdminUpdatesPage />} />
+                <Route path="/admin/updates/new" element={<AdminUpdateEditorPage />} />
+                <Route path="/admin/updates/:id" element={<AdminUpdateDetailPage />} />
+                <Route path="/admin/updates/:id/edit" element={<AdminUpdateEditorPage />} />
                 <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
                 <Route path="/admin/activity" element={<AdminActivityPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
