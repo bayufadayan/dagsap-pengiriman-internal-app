@@ -28,6 +28,9 @@ import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
 import DriverDashboardPage from "@/features/dashboard/pages/DriverDashboard";
 import PicDashboardPage from "@/features/dashboard/pages/PicDashboardPage";
 import UserDashboardPage from "@/features/dashboard/pages/UserDashboardPage";
+import BoxHistoryPage from "@/features/history/pages/BoxHistoryPage";
+import CourierHistoryPage from "@/features/history/pages/CourierHistoryPage";
+import TripHistoryPage from "@/features/history/pages/TripHistoryPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ShipmentDetailPage from "@/features/shipments/pages/ShipmentDetailPage";
 import ShipmentsPage from "@/features/shipments/pages/ShipmentsPage";
@@ -74,14 +77,17 @@ export default function AppRoutes() {
 
               <Route element={<ProtectedRoute allowedRoles={["pic"]} />}>
                 <Route path="/dashboard/pic" element={<PicDashboardPage />} />
+                <Route path="/boxes/history" element={<BoxHistoryPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={["driver"]} />}>
                 <Route path="/dashboard/driver" element={<DriverDashboardPage />} />
+                <Route path="/driver-trips/history" element={<TripHistoryPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={["courier"]} />}>
                 <Route path="/dashboard/courier" element={<CourierDashboardPage />} />
+                <Route path="/courier/history" element={<CourierHistoryPage />} />
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>

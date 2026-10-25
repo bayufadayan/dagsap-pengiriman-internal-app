@@ -53,7 +53,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Box",
-        path: "/preview",
+        path: "/boxes/history",
         icon: History,
       },
     ],
@@ -70,7 +70,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Trip",
-        path: "/preview",
+        path: "/driver-trips/history",
         icon: Route,
       },
     ],
@@ -87,7 +87,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Antar",
-        path: "/preview",
+        path: "/courier/history",
         icon: Route,
       },
     ],

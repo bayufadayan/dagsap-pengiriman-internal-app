@@ -1,0 +1,38 @@
+.box-history-page {
+  min-width: 0;
+  color: #17324f;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.box-history-page :is(button, input, a, [tabindex]):focus-visible {
+  outline: 3px solid var(--primary-color, #1d72b8);
+  outline-offset: 3px;
+}
+
+.box-history-page .history-box-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.box-history-page .pic-box-card__code {
+  color: #52657b;
+}
+
+.box-history-page .pic-box-card__actions button {
+  min-height: 2.75rem;
+  border-color: #65798c;
+}
+
+@media (min-width: 36rem) {
+  .box-history-page .history-box-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .box-history-page .history-box-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

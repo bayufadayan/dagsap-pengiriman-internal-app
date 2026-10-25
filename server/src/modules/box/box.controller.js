@@ -9,8 +9,9 @@ import {
   deleteBoxService,
   entrustBoxShipmentsService,
   forwardBoxShipmentsService,
-  getForwardBoxOptionsService,
+  getBoxHistoryService,
   getBoxShipmentsService,
+  getForwardBoxOptionsService,
   getManageBoxesService,
   lockBoxService,
   removeShipmentsFromBoxService,
@@ -18,6 +19,13 @@ import {
   unlockBoxService,
   updateBoxDetailsService,
 } from './box.service.js';
+
+export const getBoxHistoryController = asyncHandler(async (req, res) => {
+  const data = await getBoxHistoryService(req.user.id, req.validatedQuery);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Riwayat box berhasil diambil', data });
+});
 
 export const getManageBoxesController = asyncHandler(async (req, res) => {
   const data = await getManageBoxesService(req.user.id);

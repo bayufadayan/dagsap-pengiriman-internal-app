@@ -1,0 +1,26 @@
+.test-controls {
+  padding: 1rem;
+}
+.test-controls h1 {
+  font-size: 1.1rem;
+}
+.test-controls nav {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.test-controls label {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.test-controls iframe {
+  display: block;
+  border: 1px solid #65798c;
+  max-width: none;
+}
+.test-page {
+  padding: 1rem;
+  background: #f7f9fb;
+  min-height: 100dvh;
+}

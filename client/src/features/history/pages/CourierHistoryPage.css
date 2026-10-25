@@ -1,0 +1,72 @@
+.courier-history-page {
+  min-width: 0;
+  color: #17324f;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.courier-history-page :is(button, input, a, [tabindex]):focus-visible {
+  outline: 3px solid var(--primary-color, #1d72b8);
+  outline-offset: 3px;
+}
+
+.courier-history-group {
+  margin-top: 1.5rem;
+}
+.courier-history-group > header h2 {
+  font:
+    700 1.1rem "Figtree",
+    "Segoe UI",
+    sans-serif;
+}
+.courier-history-group > header p {
+  color: #52657b;
+  font-size: 0.75rem;
+}
+.courier-history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.courier-history-timeline {
+  display: grid;
+  gap: 1rem;
+  padding: 0 0 0 1.25rem;
+  list-style: none;
+}
+.courier-history-timeline > li {
+  position: relative;
+  min-width: 0;
+}
+.courier-history-timeline > li::before {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 1rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #175ca9;
+}
+.courier-history-timeline > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  bottom: -2rem;
+  left: -0.8rem;
+  border-left: 1px solid #65798c;
+}
+.courier-history-timeline .history-proof--compact img {
+  max-width: 16rem;
+}
+
+@media (max-width: 21rem) {
+  .courier-history-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 64rem) {
+  .courier-history-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

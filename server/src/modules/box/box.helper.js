@@ -46,6 +46,7 @@ export const mapBox = (box, shipmentCount) => {
     box_date: box.box_date,
     status: box.status,
     shipment_count: shipmentCount,
+    location: mapLocation(box.location),
     destination_location: mapLocation(box.destinationLocation),
     driver_trip: mapDriverTrip(box.driverTrip),
     locked_at: box.locked_at,

@@ -1,0 +1,38 @@
+.history-box-card .pic-box-card__name,
+.history-box-card .pic-box-card__code {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.history-box-card .pic-box-card__code {
+  color: #52657b;
+}
+.history-box-card__route {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: #36516c;
+}
+.history-box-card__details {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 1rem 1rem;
+  font-size: 0.75rem;
+}
+.history-box-card__details div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.history-box-card__details dt {
+  font-weight: 500;
+  color: #52657b;
+}
+.history-box-card__details dd {
+  margin: 0;
+}
+.history-box-card .pic-box-card__actions button {
+  min-height: 2.75rem;
+  border-color: #65798c;
+}

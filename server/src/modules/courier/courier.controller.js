@@ -3,10 +3,18 @@ import { asyncHandler } from '#shared/utils/async-handler';
 import {
   acceptCourierShipmentService,
   deliverCourierShipmentService,
+  getCourierHistoryService,
   getCourierManualTakeOptionsService,
   getCourierOptionsService,
   manualTakeCourierShipmentsService,
 } from './courier.service.js';
+
+export const getCourierHistoryController = asyncHandler(async (req, res) => {
+  const data = await getCourierHistoryService(req.user.id, req.validatedQuery);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Riwayat antar berhasil diambil', data });
+});
 
 export const getCourierOptionsController = asyncHandler(async (req, res) => {
   const data = await getCourierOptionsService(req.user.id);

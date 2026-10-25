@@ -14,6 +14,8 @@ import {
 } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
 
+export { getCourierHistoryService } from './courier-history.service.js';
+
 export const acceptCourierShipmentService = async (courierId, shipmentId) => {
   return sequelize.transaction(async (transaction) => {
     const shipment = await shipmentRepository.findShipmentByIdForUpdate(

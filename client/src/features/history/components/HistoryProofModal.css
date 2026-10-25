@@ -1,0 +1,28 @@
+.history-proof-modal a:focus-visible {
+  outline: 3px solid var(--primary-color, #1d72b8);
+  outline-offset: 3px;
+}
+.history-proof-modal .history-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #65798c;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.history-proof-modal .history-button:hover:not(:disabled) {
+  background: #edf5fc;
+  color: #10427c;
+}
+.history-proof-modal .history-button:active:not(:disabled) {
+  background: #e5f0fa;
+}
