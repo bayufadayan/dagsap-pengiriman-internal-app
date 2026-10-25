@@ -1,4 +1,4 @@
-import { UserRound } from "lucide-react";
+import { BookOpen, UserRound } from "lucide-react";
 
 import { getV1Navigation } from "./getV1Navigation";
 import { getV2Navigation } from "./getV2Navigation";
@@ -10,7 +10,10 @@ export function getFinalNavigation(user) {
       : { ...getV1Navigation(user), addonMenus: [] };
   return {
     ...navigation,
-    mainMenu: [...navigation.mainMenu, { label: "Profile", path: "/profile/me", icon: UserRound, group: "Akun" }],
+    mainMenu: [
+      ...navigation.mainMenu,
+      { label: "Pembaruan SPID", path: "/updates", icon: BookOpen, group: "Akun" },
+      { label: "Profile", path: "/profile/me", icon: UserRound, group: "Akun" },
+    ],
   };
 }
-

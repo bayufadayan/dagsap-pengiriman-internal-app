@@ -1,6 +1,21 @@
 import z from 'zod';
 
+import {
+  historyDateRangeError,
+  historyPageSchema,
+  historyQueryShape,
+  validateHistoryDateRange,
+} from '#shared/utils/history-query';
 import { booleanQuerySchema } from '#shared/utils/validation-helper';
+
+export const getBoxHistoryQuerySchema = z
+  .object({
+    ...historyQueryShape,
+    outgoing_page: historyPageSchema,
+    incoming_page: historyPageSchema,
+  })
+  .strict()
+  .refine(validateHistoryDateRange, historyDateRangeError);
 
 // --------- QUERY SCHEMA ---------
 export const getBoxShipmentsQuerySchema = z.object({

@@ -1,5 +1,6 @@
 .my-shipment-card {
   position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -27,14 +28,14 @@
   background: #f8fbff;
 }
 
-.my-shipment-card:focus-visible {
+.my-shipment-card__link:focus-visible::after {
   outline: 3px solid #1d5f98;
   outline-offset: -3px;
 }
 
 .my-shipment-card__media {
   position: relative;
-  z-index: 0;
+  z-index: 2;
   display: block;
   flex: none;
   width: 3.9rem;
@@ -182,6 +183,8 @@
 }
 
 .my-shipment-card__items {
+  position: relative;
+  z-index: 2;
   padding: 0;
   border: 0;
   color: inherit;
@@ -276,4 +279,21 @@
     width: 100%;
     border-radius: 0;
   }
+}
+
+.my-shipment-card__link,
+.my-shipment-card__link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.my-shipment-card__link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+}
+
+.my-shipment-card__link:focus-visible {
+  outline: none;
 }

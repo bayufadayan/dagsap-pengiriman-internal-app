@@ -1,0 +1,67 @@
+.admin-updates-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.admin-updates-page__panel {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.admin-updates-page__filters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+.admin-updates-page__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #17324f;
+}
+.admin-updates-page__filters :is(input, select) {
+  min-height: 44px;
+  border-color: #7b8c9e;
+}
+.admin-updates-page .btn {
+  min-height: 44px;
+}
+.admin-updates-page__version-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #155f9c;
+  font-weight: 600;
+}
+.admin-updates-page__hint {
+  color: #435a70;
+  font-size: 0.8rem;
+}
+.admin-updates-page .update-pagination {
+  margin-top: 1rem;
+}
+.admin-updates-page :is(button, a):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+@media (min-width: 40rem) {
+  .admin-updates-page__filters {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .admin-updates-page__filters label {
+    flex: 1 1 14rem;
+  }
+}
+@media (min-width: 70rem) {
+  .admin-updates-page__filters label:first-child {
+    flex: 2;
+  }
+}

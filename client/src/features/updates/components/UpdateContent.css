@@ -1,0 +1,28 @@
+.update-content {
+  min-width: 0;
+}
+.update-content__tabs {
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-bottom: 1.25rem;
+}
+.update-content__tabs .nav-link {
+  min-height: 44px;
+  color: #155f9c;
+}
+.update-content__tabs .nav-link.active {
+  color: #17324f;
+  font-weight: 600;
+}
+.update-content__summary {
+  color: #435a70;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d8e2eb;
+}
+.update-content .nav-link:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}

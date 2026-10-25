@@ -3,11 +3,16 @@ import express from 'express';
 import { uploadImagesMiddleware } from '#modules/upload/upload.middleware';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
-import { validateBody, validateParams } from '#shared/middlewares/validation.middleware';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '#shared/middlewares/validation.middleware';
 
 import {
   acceptCourierShipmentController,
   deliverCourierShipmentController,
+  getCourierHistoryController,
   getCourierManualTakeOptionsController,
   getCourierOptionsController,
   manualTakeCourierShipmentsController,
@@ -15,12 +20,19 @@ import {
 import {
   courierShipmentParamsSchema,
   deliverCourierShipmentBodySchema,
+  getCourierHistoryQuerySchema,
   manualTakeCourierShipmentsBodySchema,
 } from './courier.validation.js';
 
 const router = express.Router();
 
 router.use(authenticate);
+router.get(
+  '/history',
+  authorize([ROLE.COURIER]),
+  validateQuery(getCourierHistoryQuerySchema),
+  getCourierHistoryController
+);
 router.get(
   '/options',
   authenticate,

@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Box,
   Boxes,
   Building2,
@@ -53,7 +54,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Box",
-        path: "/preview",
+        path: "/boxes/history",
         icon: History,
       },
     ],
@@ -70,7 +71,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Trip",
-        path: "/preview",
+        path: "/driver-trips/history",
         icon: Route,
       },
     ],
@@ -87,7 +88,7 @@ export const roleMenus = {
       },
       {
         label: "Riwayat Antar",
-        path: "/preview",
+        path: "/courier/history",
         icon: Route,
       },
     ],
@@ -167,6 +168,12 @@ export const roleMenus = {
         label: "Role User",
         path: "/admin/user-roles",
         icon: Tags,
+        group: "Data pendukung",
+      },
+      {
+        label: "Manajemen Pembaruan",
+        path: "/admin/updates",
+        icon: BookOpen,
         group: "Data pendukung",
       },
     ],

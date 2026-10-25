@@ -1,0 +1,74 @@
+.history-box-modal a:focus-visible {
+  outline: 3px solid var(--primary-color, #1d72b8);
+  outline-offset: 3px;
+}
+.history-box-modal .history-detail-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.history-box-modal .history-detail-summary > div {
+  padding: 0.75rem;
+  background: #edf5fc;
+  border-radius: 0.5rem;
+}
+.history-box-modal .history-detail-summary dt {
+  font-size: 0.75rem;
+  color: #52657b;
+}
+.history-box-modal .history-detail-summary dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.history-box-modal h3 {
+  font:
+    700 1rem "Figtree",
+    "Segoe UI",
+    sans-serif;
+  margin-block: 1rem 0.65rem;
+}
+.history-box-modal .history-shipment p {
+  font-size: 0.8125rem;
+  margin-bottom: 0.35rem;
+}
+.history-box-modal .history-shipment h3 {
+  color: #175ca9;
+}
+.history-box-modal .history-shipment small {
+  display: block;
+  color: #52657b;
+}
+.history-box-modal .history-shipment ul {
+  padding-left: 1.2rem;
+  font-size: 0.8125rem;
+}
+.history-box-modal .history-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #65798c;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.history-box-modal .history-button:hover:not(:disabled) {
+  background: #edf5fc;
+  color: #10427c;
+}
+.history-box-modal .history-button:active:not(:disabled) {
+  background: #e5f0fa;
+}
+@media (min-width: 36rem) {
+  .history-box-modal .history-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { BOX_STATUS_CONFIG } from "@/lib/constants/mappingLabels";
+import formatDateTime from "@/utils/formatDateTime";
 
 import PicBoxMoreMenu from "./PicBoxMoreMenu";
 
@@ -28,6 +29,8 @@ export default function PicBoxCard({
   onManageIncoming,
   canEditDestination = true,
   canManageDriverAssignment = true,
+  readOnly = false,
+  showOrigin = false,
 }) {
   const status = incoming
     ? {
@@ -48,11 +51,12 @@ export default function PicBoxCard({
   const statusName = incoming ? box.trip_state : box.status;
   const isCompletedIncoming = incoming && box.trip_state === "completed";
   const isInTransit =
+    readOnly ||
     incoming ||
     box.status === "picked_up" ||
     box.status === "arrived" ||
     box.status === "completed";
-  const canAddShipment = !incoming && statusName === "open";
+  const canAddShipment = !readOnly && !incoming && statusName === "open";
   const canAssignDriver = !incoming && statusName === "locked";
   const canCancelDriverAssignment = !incoming && statusName === "assigned";
   const menuBoxId = displayBox.id ?? displayBox.code;
@@ -81,7 +85,7 @@ export default function PicBoxCard({
           </button>
 
           {destination ? (
-            onEditDestination ? (
+            onEditDestination && !readOnly ? (
               <button
                 type="button"
                 className={`pic-box-card__destination pic-box-card__destination--${statusName}`}
@@ -131,10 +135,21 @@ export default function PicBoxCard({
           <span className="pic-box-card__shipment-count">
             Isi box <strong>{displayBox.shipment_count ?? 0}</strong> kiriman
           </span>
+          {readOnly && (
+            <div className="pic-box-card__history-meta">
+              {showOrigin && <span>Asal: {displayBox.location?.name ?? "Tidak tersedia"}</span>}
+              <span>
+                Selesai:{" "}
+                <time dateTime={displayBox.completed_at ?? undefined}>
+                  {formatDateTime(displayBox.completed_at)}
+                </time>
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="pic-box-card__actions">
-          {incoming && !isCompletedIncoming && (
+          {!readOnly && incoming && !isCompletedIncoming && (
             <button
               type="button"
               className="pic-box-card__assign"
@@ -185,7 +200,9 @@ export default function PicBoxCard({
             </button>
           )}
 
-          <div className={isCompletedIncoming ? "pic-box-card__actions-single" : undefined}>
+          <div
+            className={readOnly || isCompletedIncoming ? "pic-box-card__actions-single" : undefined}
+          >
             <button
               type="button"
               className="pic-box-card__primary-action"
@@ -199,7 +216,7 @@ export default function PicBoxCard({
               {canAddShipment ? "Tambah Kiriman" : incoming ? "Lihat Shipment" : "Lihat Isi Box"}
             </button>
 
-            {!isCompletedIncoming && (
+            {!readOnly && !isCompletedIncoming && (
               <PicBoxMoreMenu
                 box={displayBox}
                 isOpen={openMenuBoxId === menuBoxId}

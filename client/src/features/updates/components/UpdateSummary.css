@@ -1,0 +1,19 @@
+.update-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  color: #435a70;
+  font-size: 0.925rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.update-summary strong {
+  display: block;
+  color: #17324f;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+.update-summary p {
+  margin: 0;
+  white-space: pre-wrap;
+}

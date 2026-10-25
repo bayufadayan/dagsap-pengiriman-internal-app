@@ -2,8 +2,64 @@ import { Op } from 'sequelize';
 
 import db from '#database/models/index';
 import { BOXES_STATUS, TRIP_STATUS } from '#shared/constants/enum.constants';
+import { getHistoryDateRange, getHistorySearch } from '#shared/utils/history-query';
 
 const { Box } = db;
+
+export const findBoxHistory = ({ locationId, incoming, page, limit, ...filters }) => {
+  const where = {
+    [incoming ? 'destination_location_id' : 'location_id']: locationId,
+    status: BOXES_STATUS.COMPLETED,
+  };
+  if (filters.date_from || filters.date_to)
+    where.completed_at = getHistoryDateRange(filters);
+  if (filters.q) where[Op.and] = getHistorySearch(['Box.code', 'Box.name'], filters.q);
+
+  return Box.findAndCountAll({
+    where,
+    attributes: [
+      'id',
+      'code',
+      'name',
+      'box_date',
+      'status',
+      'locked_at',
+      'picked_up_at',
+      'completed_at',
+      'created_at',
+      'updated_at',
+    ],
+    include: [
+      { association: 'location', attributes: ['id', 'code', 'name'] },
+      { association: 'destinationLocation', attributes: ['id', 'code', 'name'] },
+      {
+        association: 'driverTrip',
+        attributes: [
+          'id',
+          'code',
+          'status',
+          'departed_at',
+          'arrived_at',
+          'completed_at',
+          'created_at',
+        ],
+        required: false,
+        where: { status: { [Op.ne]: TRIP_STATUS.CANCELLED } },
+        include: [
+          { association: 'driver', attributes: ['id', 'name', 'phone'] },
+          { association: 'fromLocation', attributes: ['id', 'code', 'name'] },
+          { association: 'toLocation', attributes: ['id', 'code', 'name'] },
+        ],
+      },
+    ],
+    order: [
+      ['completed_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+    limit,
+    offset: (page - 1) * limit,
+  });
+};
 
 export const findOpenPicLessBox = ({ locationId, boxDate, codePrefix, transaction }) => {
   return Box.findOne({
@@ -69,7 +125,10 @@ export const findManualPickupBoxesByLocationId = ({ locationId, boxDate, status 
   });
 };
 
-export const findManualPickupBoxesByLocations = ({ standardLocationIds, picLessLocationIds }) => {
+export const findManualPickupBoxesByLocations = ({
+  standardLocationIds,
+  picLessLocationIds,
+}) => {
   const locationFilters = [];
 
   if (standardLocationIds.length > 0) {
@@ -109,7 +168,10 @@ export const findManualPickupBoxesByLocations = ({ standardLocationIds, picLessL
         required: false,
       },
     ],
-    order: [['created_at', 'ASC'], ['id', 'ASC']],
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
   });
 };
 
@@ -236,8 +298,14 @@ export const findOpenForwardTargetBoxes = (locationId, sourceBoxId) => {
 export const findBoxShipmentContextById = (id) => {
   return Box.findByPk(id, {
     attributes: [
-      'id', 'code', 'name', 'status', 'location_id', 'destination_location_id',
-      'box_date', 'picked_up_at',
+      'id',
+      'code',
+      'name',
+      'status',
+      'location_id',
+      'destination_location_id',
+      'box_date',
+      'picked_up_at',
     ],
 
     include: [
@@ -253,7 +321,14 @@ export const findBoxShipmentContextById = (id) => {
 
       {
         association: 'driverTrip',
-        attributes: ['id', 'status', 'to_location_id', 'driver_id', 'kenek_id', 'arrived_at'],
+        attributes: [
+          'id',
+          'status',
+          'to_location_id',
+          'driver_id',
+          'kenek_id',
+          'arrived_at',
+        ],
         required: false,
       },
     ],

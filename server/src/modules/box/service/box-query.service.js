@@ -181,7 +181,11 @@ export const getBoxShipmentsService = async (boxId, userId, activeOnly = true) =
   }
 
   const isLocationBox = box.location_id === user.default_location_id;
-  const isIncomingBox = box.driverTrip?.to_location_id === user.default_location_id;
+  const isIncomingBox =
+    box.driverTrip?.to_location_id === user.default_location_id ||
+    (Boolean(user.default_location_id) &&
+      box.status === BOXES_STATUS.COMPLETED &&
+      box.destination_location_id === user.default_location_id);
   let canAccess = isLocationBox || isIncomingBox;
 
   if (!canAccess) {

@@ -1,5 +1,20 @@
 import z from 'zod';
 
+import {
+  historyDateRangeError,
+  historyPageSchema,
+  historyQueryShape,
+  validateHistoryDateRange,
+} from '#shared/utils/history-query';
+
+export const getCourierHistoryQuerySchema = z
+  .object({
+    ...historyQueryShape,
+    page: historyPageSchema,
+  })
+  .strict()
+  .refine(validateHistoryDateRange, historyDateRangeError);
+
 export const courierShipmentParamsSchema = z.object({
   id: z
     .string()

@@ -1,0 +1,52 @@
+.trip-history-page {
+  min-width: 0;
+  color: #17324f;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.trip-history-page :is(button, input, a, [tabindex]):focus-visible {
+  outline: 3px solid var(--primary-color, #1d72b8);
+  outline-offset: 3px;
+}
+
+.trip-history-page .history-box-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.history-executive-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 12rem;
+  padding: 1.25rem;
+  color: #52657b;
+  text-align: center;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+
+.history-executive-state strong {
+  color: #17324f;
+}
+.history-executive-state p {
+  margin: 0;
+  max-width: 38rem;
+}
+
+@media (min-width: 36rem) {
+  .trip-history-page .history-box-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .trip-history-page .history-box-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

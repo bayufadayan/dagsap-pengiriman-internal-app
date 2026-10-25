@@ -17,8 +17,9 @@ import {
   deleteBoxController,
   entrustBoxShipmentsController,
   forwardBoxShipmentsController,
-  getForwardBoxOptionsController,
+  getBoxHistoryController,
   getBoxShipmentsController,
+  getForwardBoxOptionsController,
   getManageBoxesController,
   lockBoxController,
   removeShipmentsFromBoxController,
@@ -33,6 +34,7 @@ import {
   createBoxBodySchema,
   entrustBoxShipmentsBodySchema,
   forwardBoxShipmentsBodySchema,
+  getBoxHistoryQuerySchema,
   getBoxShipmentsParamsSchema,
   getBoxShipmentsQuerySchema,
   removeShipmentsFromBoxBodySchema,
@@ -42,6 +44,14 @@ import {
 } from './box.validation.js';
 
 const router = express.Router();
+
+router.get(
+  '/history',
+  authenticate,
+  authorize([ROLE.PIC]),
+  validateQuery(getBoxHistoryQuerySchema),
+  getBoxHistoryController
+);
 
 router.post(
   '/',

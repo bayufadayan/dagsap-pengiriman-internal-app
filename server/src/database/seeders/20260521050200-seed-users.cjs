@@ -293,7 +293,7 @@ module.exports = {
     }));
 
     const multiRoleUser = users.find(
-      (user) => user.email === 'multi.pic.user@spid.com'
+      (user) => user.email === 'admin@spid-dagsap.com'
     );
 
     userRoles.push(

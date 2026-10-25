@@ -1,0 +1,59 @@
+.courier-history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+.courier-history-card h3 {
+  margin: 0;
+  font:
+    700 0.9375rem "Figtree",
+    "Segoe UI",
+    sans-serif;
+}
+.courier-history-card__status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  color: #17613d;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.courier-history-card__code {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #52657b;
+}
+.courier-history-card time {
+  font-size: 0.8125rem;
+}
+.courier-history-card > .history-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #65798c;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+  margin-top: auto;
+}
+.courier-history-card > .history-button:hover:not(:disabled) {
+  background: #edf5fc;
+  color: #10427c;
+}
+.courier-history-card > .history-button:active:not(:disabled) {
+  background: #e5f0fa;
+}

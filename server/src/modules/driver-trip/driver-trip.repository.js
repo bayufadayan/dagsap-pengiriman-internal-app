@@ -2,7 +2,57 @@ import { Op } from 'sequelize';
 
 import db from '#database/models/index';
 import { DRIVER_TRIP_TYPE, TRIP_STATUS } from '#shared/constants/enum.constants';
+import { getHistoryDateRange, getHistorySearch } from '#shared/utils/history-query';
 const { DriverTrip } = db;
+
+export const findDriverTripHistory = ({ userId, page, limit, ...filters }) => {
+  const where = {
+    status: TRIP_STATUS.COMPLETED,
+    trip_type: DRIVER_TRIP_TYPE.STANDARD,
+    [Op.or]: [{ driver_id: userId }, { kenek_id: userId }],
+  };
+  if (filters.date_from || filters.date_to)
+    where.completed_at = getHistoryDateRange(filters);
+  if (filters.q)
+    where[Op.and] = getHistorySearch(
+      ['DriverTrip.code', 'box.code', 'box.name'],
+      filters.q
+    );
+
+  return DriverTrip.findAndCountAll({
+    where,
+    attributes: [
+      'id',
+      'code',
+      'trip_type',
+      'status',
+      'driver_id',
+      'kenek_id',
+      'departed_at',
+      'arrived_at',
+      'completed_at',
+    ],
+    include: [
+      {
+        association: 'box',
+        required: true,
+        attributes: ['id', 'code', 'name', 'status', 'box_date'],
+        include: [
+          { association: 'location', attributes: ['id', 'code', 'name'] },
+          { association: 'destinationLocation', attributes: ['id', 'code', 'name'] },
+        ],
+      },
+      { association: 'driver', attributes: ['id', 'name'] },
+      { association: 'kenek', attributes: ['id', 'name'] },
+    ],
+    order: [
+      ['completed_at', 'DESC'],
+      ['id', 'DESC'],
+    ],
+    limit,
+    offset: (page - 1) * limit,
+  });
+};
 
 export const findDriverTripById = (id) => {
   return DriverTrip.findByPk(id);

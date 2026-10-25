@@ -18,6 +18,7 @@ import driverRoutes from '#modules/driver/driver.route';
 import driverTripRoutes from '#modules/driver-trip/driver-trip.route';
 import locationRoutes from '#modules/location/location.route';
 import shipmentRoutes from '#modules/shipment/shipment.route';
+import updateRoutes from '#modules/update/update.route';
 import uploadRoutes from '#modules/upload/upload.route';
 import userRoutes from '#modules/user/user.route';
 import { errorHandler, notFoundHandler } from '#shared/middlewares/error.middleware';
@@ -82,6 +83,7 @@ app.get('/ping', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/updates', updateRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/dashboard', dashboardRoutes);

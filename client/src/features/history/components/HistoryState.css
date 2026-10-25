@@ -1,0 +1,50 @@
+.history-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 12rem;
+  padding: 1.25rem;
+  color: #52657b;
+  text-align: center;
+  border: 1px solid #cbdbe9;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+.history-state strong {
+  color: #17324f;
+}
+.history-state p {
+  margin: 0;
+  max-width: 38rem;
+}
+.history-state .history-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #65798c;
+  border-radius: 0.5rem;
+  color: #175ca9;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.history-state .history-button:hover:not(:disabled) {
+  background: #edf5fc;
+  color: #10427c;
+}
+.history-state .history-button:active:not(:disabled) {
+  background: #e5f0fa;
+}
+.history-state .history-button:disabled {
+  color: #52657b;
+  background: #edf1f5;
+  cursor: not-allowed;
+}

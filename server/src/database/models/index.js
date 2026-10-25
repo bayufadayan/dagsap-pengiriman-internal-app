@@ -9,6 +9,7 @@ import BoxShipment from './box-shipment.js';
 import CodeSequence from './code-sequence.js';
 import CourierBag from './courier-bag.js';
 import DeliveryProof from './delivery-proof.js';
+import DevelopmentSuggestion from './development-suggestion.js';
 import DriverAccess from './driver-access.js';
 import DriverTrip from './driver-trip.js';
 import ImageManagement from './image-management.js';
@@ -17,6 +18,7 @@ import PickupCancellationRequest from './pickup-cancellation-request.js';
 import Shipment from './shipment.js';
 import ShipmentItem from './shipment-item.js';
 import ShipmentTracking from './shipment-tracking.js';
+import Update from './update.js';
 import User from './user.js';
 import UserRole from './user-role.js';
 
@@ -39,6 +41,8 @@ db.CodeSequence = CodeSequence(sequelize, DataTypes);
 db.PickupCancellationRequest = PickupCancellationRequest(sequelize, DataTypes);
 db.CourierBag = CourierBag(sequelize, DataTypes);
 db.DriverAccess = DriverAccess(sequelize, DataTypes);
+db.Update = Update(sequelize, DataTypes);
+db.DevelopmentSuggestion = DevelopmentSuggestion(sequelize, DataTypes);
 
 Object.keys(db).forEach((modelName) => {
   if (db[modelName] && typeof db[modelName].associate === 'function') {
@@ -49,4 +53,3 @@ Object.keys(db).forEach((modelName) => {
 db.sequelize = sequelize;
 
 export default db;
-

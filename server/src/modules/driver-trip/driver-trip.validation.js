@@ -1,6 +1,24 @@
 import z from 'zod';
 
-import { SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
+import { DRIVER_TRIP_TYPE, SHIPMENT_CATEGORY } from '#shared/constants/enum.constants';
+import {
+  historyDateRangeError,
+  historyPageSchema,
+  historyQueryShape,
+  validateHistoryDateRange,
+} from '#shared/utils/history-query';
+
+export const getDriverTripHistoryQuerySchema = z
+  .object({
+    ...historyQueryShape,
+    page: historyPageSchema,
+    type: z
+      .literal(DRIVER_TRIP_TYPE.STANDARD)
+      .optional()
+      .default(DRIVER_TRIP_TYPE.STANDARD),
+  })
+  .strict()
+  .refine(validateHistoryDateRange, historyDateRangeError);
 
 const compactIdSchema = z
   .string()

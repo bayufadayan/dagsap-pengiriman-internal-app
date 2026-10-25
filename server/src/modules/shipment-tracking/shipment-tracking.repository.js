@@ -1,8 +1,37 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
+import { SHIPMENT_TRACKING_EVENT } from '#shared/constants/enum.constants';
 
 const { Shipment, ShipmentTracking } = db;
+
+export const findHistoryProofEvents = (contexts) => {
+  if (contexts.length === 0) return [];
+  return ShipmentTracking.findAll({
+    where: {
+      event_type: {
+        [Op.in]: [
+          SHIPMENT_TRACKING_EVENT.AT_DESTINATION,
+          SHIPMENT_TRACKING_EVENT.AT_TRANSIT,
+          SHIPMENT_TRACKING_EVENT.HANDED_TO_RECIPIENT,
+        ],
+      },
+      [Op.or]: contexts.map(({ shipmentIds, start, end }) => ({
+        shipment_id: { [Op.in]: shipmentIds },
+        created_at: { [Op.gte]: start, [Op.lt]: end },
+      })),
+    },
+    attributes: [
+      'id',
+      'shipment_id',
+      'driver_trip_id',
+      'actor_id',
+      'event_type',
+      'metadata',
+      'created_at',
+    ],
+  });
+};
 
 export const findLatestTwoByShipmentIds = async (shipmentIds) => {
   if (shipmentIds.length === 0) return {};

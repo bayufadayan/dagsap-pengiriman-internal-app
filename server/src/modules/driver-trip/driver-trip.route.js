@@ -17,6 +17,7 @@ import {
   executiveDeliverController,
   executivePickupExistingController,
   executivePickupNewController,
+  getDriverTripHistoryController,
   getExecutiveLocationsController,
   getManualPickupOptionsController,
 } from './driver-trip.controller.js';
@@ -28,9 +29,18 @@ import {
   executiveDeliverBodySchema,
   executivePickupExistingBodySchema,
   executivePickupNewBodySchema,
+  getDriverTripHistoryQuerySchema,
 } from './driver-trip.validation.js';
 
 const router = express.Router();
+
+router.get(
+  '/history',
+  authenticate,
+  authorize([ROLE.DRIVER]),
+  validateQuery(getDriverTripHistoryQuerySchema),
+  getDriverTripHistoryController
+);
 
 router.get(
   '/executive/locations',

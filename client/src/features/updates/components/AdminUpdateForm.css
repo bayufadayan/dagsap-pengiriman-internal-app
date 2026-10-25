@@ -1,0 +1,86 @@
+.admin-update-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.admin-update-form > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.admin-update-form__panel {
+  min-width: 0;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.admin-update-form h2,
+.admin-update-form legend {
+  font-size: 1.1rem;
+  font-weight: 650;
+  color: #17324f;
+  margin-bottom: 1rem;
+}
+.admin-update-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #17324f;
+}
+.admin-update-form__field .form-control,
+.admin-update-form__field .form-select {
+  border-color: #7b8c9e;
+  min-height: 44px;
+}
+.admin-update-form__hint {
+  font-size: 0.825rem;
+  font-weight: 400;
+  color: #435a70;
+  margin: 0.5rem 0 0;
+  line-height: 1.6;
+}
+.admin-update-form__mode,
+.admin-update-form__audience {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.admin-update-form__mode label,
+.admin-update-form__audience label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: #17324f;
+  cursor: pointer;
+}
+.admin-update-form input[type="checkbox"],
+.admin-update-form input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #155f9c;
+}
+.admin-update-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: flex-end;
+}
+.admin-update-form__actions .btn {
+  min-height: 44px;
+}
+.admin-update-form :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+@media (max-width: 35rem) {
+  .admin-update-form__actions {
+    flex-direction: column;
+  }
+}

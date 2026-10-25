@@ -1,0 +1,26 @@
+.history-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid #cbdbe9;
+  margin-bottom: 1rem;
+}
+.history-tabs button {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: #52657b;
+  background: transparent;
+  font-weight: 700;
+}
+.history-tabs [aria-selected="true"] {
+  color: #175ca9;
+  border-bottom-color: #175ca9;
+}
+@media (min-width: 36rem) {
+  .history-tabs button {
+    flex: none;
+    min-width: 8rem;
+  }
+}
