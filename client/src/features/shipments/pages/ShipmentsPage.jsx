@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import useCreateShipmentModal from "@/components/shared/create-shipment-modal/context/useCreateShipmentModal";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import MyButton from "@/components/ui/MyButton";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import MyShipmentCard from "@/features/dashboard/components/user/MyShipmentCard";
 
 import { getIncomingShipments, getMyShipments } from "../api/shipmentApi";
@@ -15,11 +16,19 @@ import ShipmentPagination from "../components/shipment/ShipmentPagination";
 import ShipmentsLoadingSkeleton from "../components/shipment/ShipmentsLoadingSkeleton";
 import ShipmentsTabs from "../components/shipment/ShipmentsTabs";
 import ShipmentsToolbar from "../components/shipment/ShipmentsToolbar";
+import {
+  clearShipmentTabFilter,
+  readShipmentTabRestoreEnabled,
+  restoreShipmentTabFilter,
+  saveShipmentTabFilter,
+  writeShipmentTabRestoreEnabled,
+} from "../utils/shipmentTabFiltersStorage";
 
 const PAGE_LIMIT = 12;
 const INCOMING_TAB = "incoming";
 
 export default function ShipmentsPage() {
+  const { user } = useAuth();
   const { openCreateShipmentModal, shipmentDataVersion } = useCreateShipmentModal();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -37,12 +46,25 @@ export default function ShipmentsPage() {
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortDirection, setSortDirection] = useState("newest");
   const [retryCount, setRetryCount] = useState(0);
+  const [isTabRestoreEnabled, setIsTabRestoreEnabled] = useState(() =>
+    readShipmentTabRestoreEnabled(user?.id),
+  );
+  const [restoredTab, setRestoredTab] = useState("");
+  const [tabRestoreError, setTabRestoreError] = useState("");
 
   const [requestState, setRequestState] = useState({
     key: "",
     data: null,
     errorMessage: "",
   });
+
+  useEffect(() => {
+    if (!isTabRestoreEnabled) {
+      return;
+    }
+
+    saveShipmentTabFilter(user?.id, activeTab, searchInput, page);
+  }, [activeTab, isTabRestoreEnabled, page, searchInput, user?.id]);
 
   useEffect(() => {
     if (searchQuery === searchKeyword) {
@@ -127,8 +149,10 @@ export default function ShipmentsPage() {
 
   const hasFilters =
     Boolean(searchInput.trim()) || activeStatus !== "all" || sortDirection !== "newest";
+  const wasRestored = restoredTab === activeTab;
 
   function handleSearchChange(value) {
+    setRestoredTab("");
     const nextParams = new URLSearchParams(searchParams);
 
     if (value === "") {
@@ -146,6 +170,7 @@ export default function ShipmentsPage() {
   }
 
   function handlePageChange(nextPage, replace = false) {
+    setRestoredTab("");
     const nextParams = new URLSearchParams(searchParams);
 
     nextParams.set("page", String(nextPage));
@@ -157,10 +182,37 @@ export default function ShipmentsPage() {
   }
 
   function handleTabChange(nextTab) {
+    if (nextTab === activeTab) {
+      return;
+    }
+
+    let savedFilter = null;
+
+    if (isTabRestoreEnabled) {
+      saveShipmentTabFilter(user?.id, activeTab, searchInput, page);
+      savedFilter = restoreShipmentTabFilter(user?.id, nextTab);
+    }
     const nextParams = new URLSearchParams(searchParams);
 
     nextParams.set("tab", nextTab);
-    nextParams.set("page", "1");
+    nextParams.delete("q");
+    nextParams.delete("page");
+
+    if (savedFilter) {
+      if (savedFilter.q) {
+        nextParams.set("q", savedFilter.q);
+      }
+
+      nextParams.set("page", String(savedFilter.page));
+      setSearchKeyword(savedFilter.q.trim());
+      setRestoredTab(nextTab);
+    } else {
+      setSearchKeyword("");
+      setRestoredTab("");
+    }
+
+    setActiveStatus("all");
+    setSortDirection("newest");
 
     setSearchParams(nextParams, {
       preventScrollReset: true,
@@ -178,6 +230,8 @@ export default function ShipmentsPage() {
   }
 
   function handleResetFilters() {
+    setRestoredTab("");
+    clearShipmentTabFilter(user?.id, activeTab);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("q");
     nextParams.set("page", "1");
@@ -189,6 +243,20 @@ export default function ShipmentsPage() {
     setSearchKeyword("");
     setActiveStatus("all");
     setSortDirection("newest");
+  }
+
+  function handleTabRestoreChange(event) {
+    const enabled = event.target.checked;
+    const isSaved = writeShipmentTabRestoreEnabled(user?.id, enabled);
+
+    if (!isSaved) {
+      setTabRestoreError("Pengaturan tidak dapat disimpan di browser ini.");
+      return;
+    }
+
+    setIsTabRestoreEnabled(enabled);
+    setRestoredTab("");
+    setTabRestoreError("");
   }
 
   function handleRetry() {
@@ -243,6 +311,43 @@ export default function ShipmentsPage() {
         onReset={handleResetFilters}
         isFetching={isLoading && Boolean(requestState.data)}
       />
+
+      {(wasRestored || hasFilters || page > 1) && (
+        <div className="shipments-page__restore">
+          <div className="shipments-page__restore-message">
+            {wasRestored && <span role="status">Pencarian sebelumnya dipulihkan.</span>}
+
+            <button
+              type="button"
+              className="shipments-page__restore-reset"
+              onClick={handleResetFilters}
+            >
+              Reset filter
+            </button>
+          </div>
+
+          <label className="shipments-page__restore-toggle">
+            <span>Ingat pencarian saat berganti tab?</span>
+
+            <input
+              type="checkbox"
+              role="switch"
+              className="shipments-page__restore-input"
+              checked={isTabRestoreEnabled}
+              aria-checked={isTabRestoreEnabled}
+              onChange={handleTabRestoreChange}
+            />
+
+            <span className="shipments-page__restore-switch" aria-hidden="true" />
+          </label>
+
+          {tabRestoreError && (
+            <p className="shipments-page__restore-error" role="status">
+              {tabRestoreError}
+            </p>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <ShipmentsLoadingSkeleton activeTab={activeTab} />
