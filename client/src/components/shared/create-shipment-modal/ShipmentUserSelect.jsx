@@ -33,7 +33,8 @@ export default function ShipmentUserSelect({ value, locationId, onChange }) {
         const data = await getUsers({
           query,
           locationId,
-          role: "user",
+          // role: "user",
+          hasRole: ["user, pic, driver"],
         });
 
         if (!isCancelled) {
