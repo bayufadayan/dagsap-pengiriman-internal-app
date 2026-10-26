@@ -15,6 +15,11 @@ const pageTitles = {
   "/updates": "Pembaruan SPID",
   "/updates/:id": "Detail Pembaruan",
 
+  // History
+  "/boxes/history": "Riwayat Box",
+  "/driver-trips/history": "Riwayat Trip",
+  "/courier/history": "Riwayat Antar",
+
   // Dashboard
   "/dashboard": "Dashboard",
   "/dashboard/user": "Dashboard",
@@ -36,12 +41,18 @@ const pageTitles = {
   "/admin/shipments": "Manajemen Pengiriman",
   "/admin/shipments/:id": "Detail Pengiriman Admin",
   "/admin/driver-trips": "Manajemen Perjalanan",
+  "/admin/driver-trips/:id": "Detail Perjalanan Admin",
   "/admin/boxes": "Manajemen Box",
+  "/admin/boxes/:id": "Detail Box",
   "/admin/tracking": "Tracking",
   "/admin/image-gallery": "Galeri Foto",
+  "/admin/image-gallery/:id": "Detail Foto",
   "/admin/code-sequences": "Urutan Kode",
+  "/admin/code-sequences/:id": "Detail Urutan Kode",
   "/admin/delivery-proofs": "Bukti Pengiriman",
+  "/admin/delivery-proofs/:id": "Detail Bukti Pengiriman",
   "/admin/pickup-cancellations": "Pembatalan Pickup",
+  "/admin/pickup-cancellations/:id": "Detail Pembatalan Pickup",
   "/admin/user-roles": "Role User",
 
   // Preview

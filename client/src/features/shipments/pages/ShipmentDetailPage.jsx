@@ -149,6 +149,8 @@ export default function ShipmentDetailPage() {
 
   const tracking = [...(data.tracking ?? [])].reverse();
   const items = data.items?.data ?? [];
+  console.log("TEst item", items);
+  console.log("TEst bapa nya items", data);
   const itemTotal = data.items?.total ?? items.length;
   const itemCategory = data.items?.category ?? shipment.shipment_category;
   const proofs = data.delivery_proof ?? [];
