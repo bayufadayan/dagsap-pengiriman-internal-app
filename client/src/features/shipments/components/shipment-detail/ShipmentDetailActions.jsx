@@ -68,8 +68,6 @@ export default function ShipmentDetailActions({
     }
   }
 
-  console.log("PDF Shipment Items:", items);
-
   return (
     <>
       <section className="shipment-detail-actions" aria-label="Aksi dokumen dan QR code pengiriman">
