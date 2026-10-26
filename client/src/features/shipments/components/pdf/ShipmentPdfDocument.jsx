@@ -268,7 +268,7 @@ function ItemRow({ item, showQuantity }) {
       <View style={styles.checkbox} />
 
       <Text style={[styles.itemName, !showQuantity && styles.itemNameFull]} maxLines={1}>
-        {item?.item_name || "-"}
+        {item?.name || "-"}
       </Text>
 
       {showQuantity ? <Text style={styles.itemQuantity}>| Qty {item?.quantity ?? 0}</Text> : null}
@@ -281,7 +281,7 @@ function ItemColumn({ items, showQuantity }) {
     <View style={styles.itemColumn}>
       {items.map((item, index) => (
         <ItemRow
-          key={item?.id || `${item?.item_name}-${index}`}
+          key={item?.id || `${item?.name}-${index}`}
           item={item}
           showQuantity={showQuantity}
         />
