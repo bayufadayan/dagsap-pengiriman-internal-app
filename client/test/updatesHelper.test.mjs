@@ -173,18 +173,117 @@ test("payload validates title, base month and total UTF-8 request byte size", ()
   );
 });
 
-test("read marker uses user and update ID, not version, and persists between mounts", () => {
+test("one JSON read marker per user persists and is overwritten only by newer versions", async () => {
   const values = new Map();
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) },
   });
-  assert.equal(isUpdateRead("reader-one", "update-one"), false);
-  assert.equal(markUpdateRead("reader-one", "update-one"), true);
-  assert.equal(values.get(updateReadKey("reader-one", "update-one")), "1");
-  assert.equal(isUpdateRead("reader-one", "update-one"), true);
-  assert.equal(isUpdateRead("reader-two", "update-one"), false);
-  assert.equal(isUpdateRead("reader-one", "update-two"), false);
+  const first = { id: "update-one", version: "2026.10/2" };
+  const next = { id: "update-two", version: "2026.10/10" };
+  assert.equal(isUpdateRead("reader-one", first), false);
+  assert.equal(values.size, 0);
+  assert.equal(markUpdateRead("reader-one", first), true);
+  assert.equal(updateReadKey("reader-one"), "spid:update:read:reader-one");
+  assert.deepEqual(JSON.parse(values.get(updateReadKey("reader-one"))), {
+    update_id: first.id,
+    version: first.version,
+  });
+  const reloaded = await import("../src/features/updates/helper/updateReadStorage.js?reload-test");
+  assert.equal(reloaded.isUpdateRead("reader-one", first), true);
+  assert.equal(isUpdateRead("reader-two", first), false);
+  assert.equal(isUpdateRead("reader-one", next), false);
+  assert.equal(markUpdateRead("reader-one", next), true);
+  assert.equal(values.size, 1);
+  assert.deepEqual(JSON.parse(values.get(updateReadKey("reader-one"))), {
+    update_id: next.id,
+    version: next.version,
+  });
+  assert.equal(isUpdateRead("reader-one", first), true);
+  assert.equal(markUpdateRead("reader-one", first), true);
+  assert.equal(JSON.parse(values.get(updateReadKey("reader-one"))).version, next.version);
+});
+
+test("read versions compare year, month and release numerically, including equal-version IDs", () => {
+  const values = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) },
+  });
+  markUpdateRead("version-reader", { id: "current", version: "2026.10/10" });
+  for (const version of ["2025.12/100", "2026.09/99", "2026.10/2", "2026.10/10"])
+    assert.equal(isUpdateRead("version-reader", { id: version, version }), true);
+  for (const version of ["2026.10/11", "2026.11/1", "2027.01/1", "bad", "2026.13/1"])
+    assert.equal(isUpdateRead("version-reader", { id: version, version }), false);
+});
+
+test("missing or malformed read JSON stays unread without creating a marker", () => {
+  const key = updateReadKey("malformed-reader");
+  const update = { id: "unread", version: "2026.10/1" };
+  const values = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (name) => values.get(name) },
+  });
+  for (const value of [undefined, "{", "null", "1", "[]", "{}", '{"version":"bad"}']) {
+    values.set(key, value);
+    assert.equal(isUpdateRead("malformed-reader", update), false);
+    assert.equal(values.get(key), value);
+  }
+});
+
+test("legacy per-update markers remain recognized without writing more legacy keys", () => {
+  const userId = "legacy-reader";
+  const update = { id: "legacy-update", version: "2026.10/1" };
+  const legacyKey = `${updateReadKey(userId)}:${update.id}`;
+  const values = new Map([[legacyKey, "1"]]);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (key) => values.get(key), setItem: (key, value) => values.set(key, value) },
+  });
+  assert.equal(isUpdateRead(userId, update), true);
+  assert.equal(values.size, 1);
+  assert.equal(isUpdateRead(userId, { id: "new-update", version: "2026.10/2" }), false);
+  assert.equal(markUpdateRead(userId, update), true);
+  assert.deepEqual(JSON.parse(values.get(updateReadKey(userId))), {
+    update_id: update.id,
+    version: update.version,
+  });
+  assert.equal(values.get(legacyKey), "1");
+});
+
+test("newer cross-tab markers and read-only storage preserve the highest acknowledged version", () => {
+  const userId = "cross-tab-reader";
+  const key = updateReadKey(userId);
+  const first = { id: "first", version: "2026.10/2" };
+  const next = { id: "next", version: "2026.10/10" };
+  const values = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (name) => values.get(name),
+      setItem: (name, value) => values.set(name, value),
+    },
+  });
+  markUpdateRead(userId, first);
+  values.set(key, JSON.stringify({ update_id: next.id, version: next.version }));
+  assert.equal(isUpdateRead(userId, next), true);
+  markUpdateRead(userId, first);
+  assert.equal(JSON.parse(values.get(key)).version, next.version);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (name) => values.get(name),
+      setItem() {
+        throw new Error("Read-only storage");
+      },
+    },
+  });
+  const latest = { id: "latest", version: "2026.10/11" };
+  assert.equal(markUpdateRead(userId, latest), false);
+  assert.equal(isUpdateRead(userId, latest), true);
+  assert.equal(isUpdateRead(userId, { id: "future", version: "2026.10/12" }), false);
+  assert.equal(JSON.parse(values.get(key)).version, next.version);
 });
 
 test("blocked localStorage falls back to session read state without crashing", () => {
@@ -194,10 +293,12 @@ test("blocked localStorage falls back to session read state without crashing", (
       throw new Error("Blocked storage");
     },
   });
-  assert.equal(isUpdateRead("blocked-reader", "one"), false);
-  assert.equal(markUpdateRead("blocked-reader", "one"), false);
-  assert.equal(isUpdateRead("blocked-reader", "one"), true);
-  assert.equal(isUpdateRead("blocked-reader", "two"), false);
+  const first = { id: "one", version: "2026.10/1" };
+  const next = { id: "two", version: "2026.10/2" };
+  assert.equal(isUpdateRead("blocked-reader", first), false);
+  assert.equal(markUpdateRead("blocked-reader", first), false);
+  assert.equal(isUpdateRead("blocked-reader", first), true);
+  assert.equal(isUpdateRead("blocked-reader", next), false);
 });
 
 test("404 and field validation errors follow status, not matching backend message text", () => {

@@ -22,7 +22,7 @@ export default function GlobalAnnouncement() {
     const timer = window.setTimeout(async () => {
       try {
         const update = await getLatestUpdate({ signal: controller.signal });
-        if (!controller.signal.aborted && update && !isUpdateRead(user.id, update.id))
+        if (!controller.signal.aborted && update && !isUpdateRead(user.id, update))
           setLatest(update);
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -45,7 +45,7 @@ export default function GlobalAnnouncement() {
   }, [user.id, setUser, showToast]);
   useEffect(() => {
     function handleRead() {
-      if (latest && isUpdateRead(user.id, latest.id)) setDismissed(true);
+      if (latest && isUpdateRead(user.id, latest)) setDismissed(true);
     }
     window.addEventListener("storage", handleRead);
     window.addEventListener("spid:update-read", handleRead);
@@ -55,7 +55,7 @@ export default function GlobalAnnouncement() {
     };
   }, [latest, user.id]);
   function acknowledge() {
-    const persisted = markUpdateRead(user.id, latest.id);
+    const persisted = markUpdateRead(user.id, latest);
     setDismissed(true);
     if (!persisted)
       showToast({
