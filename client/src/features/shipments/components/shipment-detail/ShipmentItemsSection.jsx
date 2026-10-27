@@ -43,8 +43,8 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                     isCompact ? " shipment-items-section__thumbnail--compact" : ""
                   }`}
                 >
-                  {item.img_item_url ? (
-                    <img src={item.img_item_url} alt="" />
+                  {item.image_url ? (
+                    <img src={item.image_url} alt="" />
                   ) : (
                     <>
                       <ImageOff size={20} aria-hidden="true" />
@@ -59,17 +59,22 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                 </div>
 
                 <div className="shipment-items-section__item-content">
-                  <h3 className="shipment-items-section__item-name">{item.item_name}</h3>
+                  <h3 className="shipment-items-section__item-name">
+                    {item.position != null && (
+                      <span className="shipment-items-section__item-position">#{item.position}</span>
+                    )}
+                    {item.name}
+                  </h3>
 
                   <p className="shipment-items-section__item-note">
                     {item.description?.trim() || `Jumlah: ${item.quantity ?? "-"}`}
                   </p>
 
-                  {item.img_item_url && (
+                  {item.image_url && (
                     <div className="shipment-items-section__item-actions">
                       <a
                         className="shipment-items-section__item-view"
-                        href={item.img_item_url}
+                        href={item.image_url}
                         target="_blank"
                         rel="noreferrer"
                       >
@@ -81,7 +86,7 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                         className="shipment-items-section__item-download"
                         type="button"
                         onClick={() =>
-                          downloadFile(item.img_item_url, `${item.item_name || "item"}.jpg`)
+                          downloadFile(item.image_url, `${item.name || "item"}.jpg`)
                         }
                       >
                         <Download size={14} aria-hidden="true" />
