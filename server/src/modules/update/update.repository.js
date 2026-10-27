@@ -1,4 +1,4 @@
-import { col, fn, Op, where } from 'sequelize';
+import { col, fn, literal, Op, where } from 'sequelize';
 
 import db from '#database/models/index';
 import { ROLE, UPDATE_STATUS } from '#shared/constants/enum.constants';
@@ -21,7 +21,7 @@ export const getPublicUpdateWhere = (roles, now) => {
           'JSON_CONTAINS',
           col('Update.content'),
           JSON.stringify([role]),
-          '$.target_roles'
+          literal("'$.target_roles'")
         ),
         1
       )

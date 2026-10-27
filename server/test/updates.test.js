@@ -557,7 +557,7 @@ test('admin scheduled and active list filters use exclusive/inclusive timestamp 
   assert.equal(spy.mock.calls[0].arguments[0].where.base_version, '2026.10');
 });
 
-test('Sequelize generates escaped MySQL JSON filters before LIMIT, including malicious search text', async () => {
+test('Sequelize generates valid JSON paths for list, latest and detail, with escaped search text', async () => {
   const sql = [];
   mock.method(db.sequelize, 'query', async (statement, options) => {
     sql.push(statement);
@@ -568,10 +568,13 @@ test('Sequelize generates escaped MySQL JSON filters before LIMIT, including mal
     { ...query, q: "x' OR 1=1 --" },
     new Date()
   );
-  assert.equal(sql.length, 2);
+  await repository.findLatestPublicUpdate(['user', 'pic'], new Date());
+  await repository.findPublicUpdateById(id, ['user', 'pic'], new Date());
+  assert.equal(sql.length, 4);
   for (const statement of sql) {
     assert.match(statement, /JSON_CONTAINS\(`Update`\.`content`/);
-    assert.match(statement, /\$\.target_roles/);
+    assert.match(statement, /'\$\.target_roles'/);
+    assert.doesNotMatch(statement, /\$\$\.target_roles/);
     assert.match(statement, /\[\\?"pic\\?"\]/);
     assert.match(statement, /`Update`\.`status` = 'published'/);
   }
