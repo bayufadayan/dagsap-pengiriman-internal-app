@@ -59,7 +59,9 @@ List publik berupa kartu ringkas dengan versi, tanggal WIB, ringkasan general/ro
 
 Tab detail hanya dibuat dari blok content yang tersedia, dalam urutan Umum, User, PIC, Driver, Courier, Super Admin. Satu blok ditampilkan langsung tanpa tab. Tidak membentuk tab kosong dari user.roles atau target_roles. Endpoint publik tidak digantikan endpoint admin untuk memperoleh konten tambahan.
 
-Renderer bersama UpdateMarkdown memakai react-markdown dan remark-gfm: heading, paragraph, daftar, bold/italic, link, blockquote, fenced code, dan tabel GFM. Raw HTML dilewati (`skipHtml`), tanpa dangerouslySetInnerHTML atau rehype-raw. Gambar dan input Markdown tidak dirender. URL memakai pembatas protokol bawaan react-markdown; URL berbahaya menjadi teks, bukan link kosong. HTTP(S)/protocol-relative link eksternal memakai target blank dan rel noopener noreferrer. Tabel dan kode memiliki scroll horizontal lokal, bukan membuat seluruh halaman melebar.
+Renderer bersama UpdateMarkdown memakai react-markdown, remark-gfm, rehype-raw, dan rehype-sanitize. Markdown/GFM dan HTML yang diizinkan schema dirender, termasuk gambar, GIF, checklist nonaktif, serta video/source. Script, iframe, event handler, dan inline style disaring. URL tetap memakai pembatas protokol react-markdown dan sanitizer; src/poster hanya mengizinkan HTTP(S) atau URL relatif. Link eksternal memakai target blank dan rel noopener noreferrer. Gambar/video responsif; tabel dan kode memiliki scroll horizontal lokal.
+
+Editor memakai @uiw/react-md-editor dengan toolbar bawaan, mode Edit/Live/Preview, dan fullscreen. Preview memakai UpdateMarkdown yang sama dengan halaman detail. Tombol video menyisipkan `<video src="URL_VIDEO" autoplay muted loop playsinline></video>` pada seleksi/kursor dan menyeleksi URL untuk diganti. Autoplay mengikuti kebijakan browser. Media memakai URL dari upload manual, tanpa upload langsung dalam editor. Tampilan editor mengikuti tema terang SPID dan toolbar membungkus pada layar kecil.
 
 AnnouncementDialog hanya menampilkan summary, tidak me-render Markdown panjang. Body dapat di-scroll dan footer tetap di luar area scroll. Lihat Detail menutup dialog untuk tampilan saat ini dan membuka detail tanpa menandai baca. Escape/backdrop juga hanya menutup sementara. Saya Sudah Membaca adalah satu-satunya aksi penanda baca; detail menyediakan tombol yang sama, lalu status Sudah dibaca.
 
@@ -138,7 +140,7 @@ Pendukung baru:
 
 ## Dependency
 
-- react-markdown 10.1.0: renderer React tanpa raw HTML execution.
+- react-markdown 10.1.0: renderer React dengan HTML tersaring memakai rehype-raw dan rehype-sanitize; @uiw/react-md-editor menyediakan toolbar penulisan.
 - remark-gfm 4.0.1: tabel dan Markdown GFM.
 
 Tidak menambah editor WYSIWYG atau framework state. npm install memperbarui lockfile; perbandingan versi package existing menunjukkan nol perubahan versi. npm melaporkan 16 vulnerability pada dependency tree keseluruhan (1 low, 2 moderate, 13 high). Tidak menjalankan audit fix atau upgrade dependency lain dalam task ini; temuan tersebut memerlukan audit terpisah, bukan dianggap sudah terselesaikan.
@@ -212,6 +214,7 @@ Fixture lokal dapat dibuka dari Vite dev server:
 ```text
 /test/updates-ui.html?screen=list&as=multi&width=320
 /test/updates-ui.html?screen=new&as=super_admin&width=1200
+/test/updates-ui.html?frame=1&screen=detail&as=multi&empty=1&media=1
 /test/updates-ui.html?screen=detail&as=driver&long=1&width=320
 /test/updates-ui.html?screen=list&as=multi&newid=1
 /test/updates-ui.html?screen=list&as=user&empty=1
@@ -220,6 +223,8 @@ Fixture lokal dapat dibuka dari Vite dev server:
 ```
 
 Gunakan `frame=1` untuk halaman langsung; tanpa itu, selector lebar mengatur iframe. `nav=menu_v1` memilih V1, default fixture V2. Data mutasi fixture hilang setelah reload; localStorage hanya memakai identitas akun fixture. Jangan memakai halaman ini sebagai bukti integration test database.
+
+`media=1` menyediakan gambar SVG, GIF animasi, dan MP4 satu detik yang dibuat sebagai fixture lokal. Gunakan `screen=draft`, lalu Edit untuk mencoba media yang sama dalam editor. Tes `updatesHelper.test.mjs` mencakup sanitasi HTML/media dan posisi seleksi tombol video. Fullscreen dapat ditutup dengan Escape dan fokus keyboard tetap berada di editor selama fullscreen.
 
 Commit message yang disarankan, belum menjalankan commit:
 

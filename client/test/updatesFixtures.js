@@ -7,6 +7,22 @@ export function installUpdatesFixtures(user, options) {
       "## Catatan pengujian\n\nIni **data fixture**, bukan pengumuman asli.\n\n- Daftar pertama\n- Daftar kedua\n\n> Informasi operasional.\n\n| Fitur | Status |\n| --- | --- |\n| Riwayat | Tersedia |\n\n```js\nconst label = 'kode-panjang-yang-tetap-bisa-digulir-di-layar-sempit';\n```\n\n[Tautan dokumentasi](https://example.com/docs)\n\n[Tautan berbahaya](javascript:alert(1))\n\n<script>alert('tidak-boleh-dijalankan')</script>\n\n<img src=x onerror=alert(1)>",
   };
   const latestId = options.get("newid") === "1" ? "2610-aabbccddeeff0022" : "2610-aabbccddeeff0011";
+  if (options.get("media") === "1")
+    block.markdown = `## Media pengujian (fixture)
+
+Gambar dan animasi berikut hanya untuk pengujian editor.
+
+![Gambar fixture](/test/proof-fixture.svg)
+
+![GIF fixture](/test/updates-demo-fixture.gif)
+
+<video src="/test/updates-demo-fixture.mp4" autoplay muted loop playsinline></video>
+
+<script>alert('tidak-boleh-dijalankan')</script>
+
+<img src="/test/proof-fixture.svg" alt="HTML tersaring (fixture)" onerror="alert(1)">
+
+<iframe src="https://example.com"></iframe>`;
   if (options.get("long") === "1")
     block.summary = "Ringkasan panjang untuk pengujian scroll dialog pada layar sempit. "
       .repeat(8)

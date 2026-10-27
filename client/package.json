@@ -14,6 +14,7 @@
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
     "@tanstack/react-query": "^5.104.0",
+    "@uiw/react-md-editor": "^4.1.6",
     "@zxing/library": "^0.21.3",
     "ag-grid-community": "^35.3.0",
     "ag-grid-react": "^35.3.0",
@@ -36,6 +37,8 @@
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.15.1",
     "react-select": "^5.10.2",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "serve": "^14.2.6",
     "xlsx": "^0.18.5",

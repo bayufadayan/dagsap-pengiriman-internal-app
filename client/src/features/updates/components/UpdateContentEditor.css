@@ -21,39 +21,78 @@
   color: #155f9c;
   min-height: 44px;
 }
-.update-content-editor__toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+.update-content-editor__markdown-label {
+  display: block;
   margin-top: 1.25rem;
-  margin-bottom: 0.5rem;
-}
-.update-content-editor__toolbar > div {
-  display: flex;
-  gap: 0.4rem;
-}
-.update-content-editor__toolbar .btn {
-  min-height: 44px;
 }
 .update-content-editor__counter {
   margin-top: 0.4rem;
   font-size: 0.8rem;
   color: #435a70;
 }
-.update-content-editor__markdown {
-  font-family: monospace;
-  font-size: 0.875rem;
-  line-height: 1.65;
-}
 .update-content-editor textarea {
   border-color: #7b8c9e;
 }
-.update-content-editor__preview {
-  min-height: 12rem;
-  border: 1px solid #7b8c9e;
+.update-content-editor .w-md-editor {
+  --color-fg-default: #17324f;
+  --color-fg-muted: #435a70;
+  --color-canvas-default: #fff;
+  --color-canvas-subtle: #f2f5f8;
+  --color-border-default: #7b8c9e;
+  --md-editor-font-family: ui-monospace, Consolas, monospace;
+  min-width: 0;
   border-radius: 0.5rem;
+}
+.update-content-editor .w-md-editor:focus-within {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+.update-content-editor .w-md-editor-toolbar {
+  height: auto;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+.update-content-editor .w-md-editor-toolbar ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+.update-content-editor .w-md-editor-toolbar li > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: #17324f;
+}
+.update-content-editor .w-md-editor-toolbar li.active > button {
+  color: #155f9c;
+  background: #e6f0fa;
+}
+.update-content-editor .w-md-editor-text-input {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.update-content-editor .w-md-editor:not(.w-md-editor-show-edit) .w-md-editor-preview {
   padding: 1rem;
-  background: #fff;
+}
+.update-content-editor :is(button, textarea):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+@media (max-width: 40rem) {
+  .update-content-editor .w-md-editor-show-live .w-md-editor-content {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .update-content-editor .w-md-editor-show-live .w-md-editor-input,
+  .update-content-editor .w-md-editor-show-live .w-md-editor-preview {
+    position: relative;
+    width: 100%;
+    min-height: 12rem;
+    flex-shrink: 0;
+  }
 }

@@ -7,6 +7,16 @@
 .update-markdown > :last-child {
   margin-bottom: 0;
 }
+.update-markdown img,
+.update-markdown video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
+.update-markdown video {
+  width: 100%;
+}
 .update-markdown h1,
 .update-markdown h2,
 .update-markdown h3 {
