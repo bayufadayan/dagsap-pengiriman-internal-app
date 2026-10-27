@@ -107,7 +107,11 @@
 .shipment-items-section__thumbnail--compact {
   width: 3rem;
   aspect-ratio: 1;
-  padding: 0.3125rem;
+  padding: 0;
+  color: red;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .shipment-items-section__thumbnail--compact img {
