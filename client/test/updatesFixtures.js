@@ -58,6 +58,7 @@ export function installUpdatesFixtures(user, options) {
     })),
   );
   let counter = 0;
+  const manualFiles = [];
   function fail(status, message) {
     throw Object.assign(new Error(message), {
       response: { status, data: { success: false, message, data: null } },
@@ -85,20 +86,74 @@ export function installUpdatesFixtures(user, options) {
           method: config.method.toUpperCase(),
           url: config.url,
           params: config.params ?? {},
-          body: config.data ? JSON.parse(config.data) : undefined,
+          body:
+            config.data instanceof FormData
+              ? Object.fromEntries(
+                  [...config.data.entries()].map(([key, value]) => [
+                    key,
+                    value instanceof File
+                      ? { name: value.name, size: value.size, type: value.type }
+                      : value,
+                  ]),
+                )
+              : config.data
+                ? JSON.parse(config.data)
+                : undefined,
         },
       }),
     );
     await new Promise((resolve) => setTimeout(resolve, 100));
     if (config.signal?.aborted) throw new Error("Request cancelled");
     const path = config.url;
-    const admin = path.startsWith("/admin/updates");
+    const media =
+      path === "/admin/files" || path === "/admin/images" || path.startsWith("/admin/images/");
+    const admin = path.startsWith("/admin/updates") || media;
     if (!path.startsWith("/updates") && !admin) fail(404, "Endpoint di luar fixture pengujian.");
     if (admin && !user.roles.includes("super_admin")) fail(403, "Akses ditolak");
     if (options.get("error") === "1" && config.method === "get")
       fail(503, "Simulasi koneksi terputus (fixture).");
     let data;
-    if (config.method === "get" && path.endsWith("/base-versions")) {
+    if (media && config.method === "post" && path === "/admin/files") {
+      if (options.get("upload_error") === "1")
+        fail(502, "Simulasi server penyimpanan tidak tersedia (fixture).");
+      const file = config.data.get("file");
+      if (!file) fail(400, "Pilih satu file.");
+      if (file.size > 10 * 1024 * 1024) fail(413, "Ukuran file maksimal 10 MB.");
+      counter++;
+      data = {
+        id: counter,
+        image_management_id: counter,
+        file_name: `manual-fixture-${counter}.bin`,
+        image_url: `https://example.com/manual-fixture-${counter}.bin`,
+        source_type: "manual",
+        source_row_id: null,
+        mime_type: "application/octet-stream",
+        file_size: file.size,
+        created_at: new Date().toISOString(),
+        uploadedBy: { id: user.id, name: user.name },
+        deleted_at: null,
+      };
+      manualFiles.unshift(data);
+    } else if (media && config.method === "get" && path === "/admin/images") {
+      const params = config.params ?? {};
+      const matches = manualFiles.filter(
+        (file) =>
+          (!params.source_type || file.source_type === params.source_type) &&
+          (!params.q || file.file_name.includes(params.q)),
+      );
+      data = {
+        rows: matches,
+        pagination: {
+          page: 1,
+          limit: 20,
+          totalData: matches.length,
+          totalPage: matches.length ? 1 : 0,
+        },
+      };
+    } else if (media && config.method === "get") {
+      data = manualFiles.find((file) => String(file.id) === path.split("/").at(-1));
+      if (!data) fail(404, "File fixture tidak ditemukan.");
+    } else if (config.method === "get" && path.endsWith("/base-versions")) {
       data = {
         rows: [...new Set(rows.map((row) => row.base_version))].map((base_version) => ({
           base_version,

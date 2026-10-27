@@ -1,5 +1,6 @@
 import "./AdminMasterPage.css";
 import "./AdminSupportPage.css";
+import "./AdminImageGalleryPage.css";
 
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
@@ -7,8 +8,9 @@ import { Link } from "react-router-dom";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminImages } from "../api/adminSupportApi";
-import AdminMasterTable from "../components/AdminMasterTable";
 import AdminImageUploadModal from "../components/AdminImageUploadModal";
+import AdminManualUploadModal from "../components/AdminManualUploadModal";
+import AdminMasterTable from "../components/AdminMasterTable";
 
 export default function AdminImageGalleryPage() {
   const [query, setQuery] = useState("");
@@ -18,6 +20,7 @@ export default function AdminImageGalleryPage() {
   const [to, setTo] = useState("");
   const [filters, setFilters] = useState({ is_deleted: "false" });
   const [showUpload, setShowUpload] = useState(false);
+  const [showManualUpload, setShowManualUpload] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const loadData = useCallback((params, options) => getAdminImages(params, options), []);
 
@@ -45,10 +48,10 @@ export default function AdminImageGalleryPage() {
   return <div className="admin-master admin-support">
     <PageHeader title="Galeri Foto" description="Tinjau gambar, pemilik, dan referensi operasional. Gambar yang sudah digunakan dilindungi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Galeri Foto" }]} />
     <section className="admin-master__panel">
-      <div className="admin-master__table-top"><h2>Seluruh gambar</h2><button type="button" className="btn btn-primary" onClick={() => setShowUpload(true)}>Upload gambar</button></div>
+      <div className="admin-master__table-top"><h2>Seluruh gambar</h2><div className="admin-gallery__upload-actions"><button type="button" className="btn btn-outline-primary" onClick={() => setShowManualUpload(true)}>Upload Manual</button><button type="button" className="btn btn-primary" onClick={() => setShowUpload(true)}>Upload gambar</button></div></div>
       <form className="admin-master__filters" onSubmit={search}>
         <label>Nama file<input className="form-control" placeholder="Cari nama file" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <label>Jenis<select className="form-select" value={sourceType} onChange={(event) => setSourceType(event.target.value)}><option value="">Semua jenis</option><option value="shipment_item">Shipment Item</option><option value="delivery_proof">Delivery Proof</option><option value="executive_pickup_proof">Executive Pickup Proof</option></select></label>
+        <label>Jenis<select className="form-select" value={sourceType} onChange={(event) => setSourceType(event.target.value)}><option value="">Semua jenis</option><option value="manual">Manual</option><option value="shipment_item">Shipment Item</option><option value="delivery_proof">Delivery Proof</option><option value="executive_pickup_proof">Executive Pickup Proof</option></select></label>
         <label>Status<select className="form-select" value={deleted} onChange={(event) => setDeleted(event.target.value)}><option value="">Semua</option><option value="false">Aktif</option><option value="true">Dihapus</option></select></label>
         <label>Dari<input className="form-control" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
         <label>Sampai<input className="form-control" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></label>
@@ -57,5 +60,6 @@ export default function AdminImageGalleryPage() {
       <AdminMasterTable loadData={loadData} columns={columns} filters={filters} refreshKey={refreshKey} emptyMessage="Tidak ada gambar yang cocok dengan filter." />
     </section>
     {showUpload && <AdminImageUploadModal onClose={() => setShowUpload(false)} onSaved={() => { setShowUpload(false); setRefreshKey((value) => value + 1); }} />}
+    {showManualUpload && <AdminManualUploadModal onClose={() => setShowManualUpload(false)} onSaved={() => setRefreshKey((value) => value + 1)} />}
   </div>;
 }

@@ -1,0 +1,9 @@
+.admin-gallery__upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-gallery__upload-actions .btn {
+  min-height: 2.75rem;
+}

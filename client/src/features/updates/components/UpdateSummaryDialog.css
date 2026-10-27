@@ -1,0 +1,29 @@
+.update-summary-dialog .modal-content {
+  color: #17324f;
+}
+
+.update-summary-dialog .modal-title {
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.update-summary-dialog .modal-body p {
+  margin: 0;
+  color: #435a70;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.update-summary-dialog :is(.btn, .btn-close) {
+  min-height: 2.75rem;
+}
+
+.update-summary-dialog .btn-close {
+  min-width: 2.75rem;
+}
+
+.update-summary-dialog :is(.btn, .btn-close):focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}

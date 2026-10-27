@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+
 import { deleteAdminImage, getAdminImage } from "../api/adminSupportApi";
 import useAdminDetail from "../hooks/useAdminDetail";
 
@@ -16,6 +17,7 @@ export default function AdminImageDetailPage() {
   const [retry, setRetry] = useState(0);
 
   const { data: image, loading, error } = useAdminDetail(getAdminImage, id, retry, "Gambar gagal dimuat.");
+  const canPreview = image?.source_type !== "manual" || image?.mime_type?.startsWith("image/");
 
   async function removeImage(event) {
     event.preventDefault();
@@ -35,7 +37,7 @@ export default function AdminImageDetailPage() {
     {error && !loading && <section className="alert alert-danger" role="alert">{error} <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => setRetry((value) => value + 1)}>Coba lagi</button></section>}
     {image && !loading && !error && <>
       <section className="admin-master__panel">
-        {image.image_url?.startsWith("http") && <a href={image.image_url} target="_blank" rel="noopener noreferrer" aria-label="Lihat gambar resolusi penuh"><img className="admin-support__preview" src={image.image_url} alt={`Pratinjau ${image.file_name}`} /></a>}
+        {image.image_url?.startsWith("http") && (canPreview ? <a href={image.image_url} target="_blank" rel="noopener noreferrer" aria-label="Lihat gambar resolusi penuh"><img className="admin-support__preview" src={image.image_url} alt={`Pratinjau ${image.file_name}`} /></a> : <a className="btn btn-outline-primary mb-3" href={image.image_url} target="_blank" rel="noopener noreferrer">Buka file</a>)}
         <dl className="admin-master__detail-grid">
           <div><dt>Nama file</dt><dd>{image.file_name}</dd></div>
           <div><dt>Source type</dt><dd>{image.source_type}</dd></div>

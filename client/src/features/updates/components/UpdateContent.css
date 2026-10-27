@@ -14,15 +14,12 @@
   color: #17324f;
   font-weight: 600;
 }
-.update-content__summary {
-  color: #435a70;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid #d8e2eb;
+.update-content__summary-button {
+  min-height: 2.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
 }
-.update-content .nav-link:focus-visible {
+.update-content :is(.nav-link, .update-content__summary-button):focus-visible {
   outline: 3px solid #1d72b8;
   outline-offset: 2px;
 }

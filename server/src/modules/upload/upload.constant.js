@@ -22,3 +22,4 @@ export const ALLOWED_IMAGE_SOURCE_TYPES = Object.values(IMAGE_SOURCE_TYPE);
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 export const MAX_IMAGE_FILES = 10;
 export const MAX_DELETE_IMAGES = 50;
+export const MAX_MANUAL_FILE_SIZE = 10 * 1024 * 1024;
