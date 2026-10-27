@@ -47,7 +47,7 @@ export default function AnnouncementDialog({
           </button>
         )}
         <button type="button" className="btn btn-primary" onClick={preview ? onHide : onRead}>
-          {preview ? "Tutup pratinjau" : "Saya Sudah Membaca"}
+          {preview ? "Tutup pratinjau" : "Saya mengerti"}
         </button>
       </Modal.Footer>
     </Modal>
