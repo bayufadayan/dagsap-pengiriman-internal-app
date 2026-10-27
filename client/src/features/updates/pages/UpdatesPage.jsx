@@ -9,6 +9,7 @@ import { getUpdates } from "../api/updatesApi";
 import UpdatePagination from "../components/UpdatePagination";
 import UpdateState from "../components/UpdateState";
 import UpdateSummary from "../components/UpdateSummary";
+import UpdateSummaryDialog from "../components/UpdateSummaryDialog";
 import { formatUpdateTime, readUpdatesQuery } from "../helper/updatesHelper";
 import useUpdateRequest from "../hooks/useUpdateRequest";
 
@@ -16,6 +17,7 @@ export default function UpdatesPage() {
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
   const [retry, setRetry] = useState(0);
+  const [summaryUpdate, setSummaryUpdate] = useState(null);
   const query = readUpdatesQuery(search);
   const result = useUpdateRequest(getUpdates, query, retry, 350);
   function changeQuery(changes) {
@@ -66,32 +68,43 @@ export default function UpdatesPage() {
           <div className="updates-page__list">
             {result.data.rows.map((update, index) => (
               <article className="updates-page__entry" key={update.id}>
-                <div className="updates-page__meta">
-                  <span>v{update.version}</span>
-                  {query.page === 1 && !query.q && index === 0 && <strong>Terbaru</strong>}
-                  <time dateTime={update.publish_at}>{formatUpdateTime(update.publish_at)}</time>
+                <div className="updates-page__entry-content">
+                  <div className="updates-page__meta">
+                    {query.page === 1 && !query.q && index === 0 && <strong>Terbaru</strong>}
+                    <span>v{update.version}</span>
+                    <span style={{color: "#435a70"}}>&bull;</span>
+                    <time dateTime={update.publish_at}>{formatUpdateTime(update.publish_at)}</time>
+                  </div>
+                  <h2>{update.title}</h2>
                 </div>
-                <h2>
+                <div className="updates-page__actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline-primary"
+                    aria-label={`Lihat ringkasan ${update.title}`}
+                    onClick={() => setSummaryUpdate(update)}
+                  >
+                    Lihat ringkasan
+                  </button>
                   <Link
+                    className="btn btn-primary"
+                    aria-label={`Lihat detail ${update.title}`}
                     to={`/updates/${update.id}`}
                     state={{ updatesBack: `/updates${location.search}` }}
                   >
-                    {update.title}
+                    Lihat detail
                   </Link>
-                </h2>
-                <UpdateSummary content={update.content} />
-                <Link
-                  className="updates-page__detail"
-                  to={`/updates/${update.id}`}
-                  state={{ updatesBack: `/updates${location.search}` }}
-                >
-                  Lihat detail pembaruan
-                </Link>
+                </div>
               </article>
             ))}
           </div>
         )}
       </section>
+      {summaryUpdate && (
+        <UpdateSummaryDialog label={summaryUpdate.title} onHide={() => setSummaryUpdate(null)}>
+          <UpdateSummary content={summaryUpdate.content} />
+        </UpdateSummaryDialog>
+      )}
       {!result.isLoading && !result.error && (
         <UpdatePagination
           pagination={result.data?.pagination}

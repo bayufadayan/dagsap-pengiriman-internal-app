@@ -5,7 +5,7 @@ import Modal from "react-bootstrap/Modal";
 
 import { trapUpdateDialogFocus } from "../helper/updateDialogFocus";
 
-export default function UpdateSummaryDialog({ summary, label, onHide }) {
+export default function UpdateSummaryDialog({ summary, label, children, onHide }) {
   const titleId = useId();
   const descriptionId = useId();
 
@@ -26,9 +26,7 @@ export default function UpdateSummaryDialog({ summary, label, onHide }) {
           Ringkasan {label}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        <p id={descriptionId}>{summary}</p>
-      </Modal.Body>
+      <Modal.Body id={descriptionId}>{children ?? <p>{summary}</p>}</Modal.Body>
       <Modal.Footer>
         <button type="button" className="btn btn-primary" onClick={onHide}>
           Tutup

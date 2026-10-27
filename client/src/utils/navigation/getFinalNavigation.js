@@ -12,8 +12,8 @@ export function getFinalNavigation(user) {
     ...navigation,
     mainMenu: [
       ...navigation.mainMenu,
-      { label: "Profile", path: "/profile/me", icon: UserRound, group: "Akun" },
-      { label: "Pembaruan SPID", path: "/updates", icon: BookOpen, group: "Akun" },
+      { label: "Profile", path: "/profile/me", icon: UserRound, group: "Main menu" },
+      { label: "Pembaruan SPID", path: "/updates", icon: BookOpen, group: "Main menu" },
     ],
   };
 }
