@@ -52,7 +52,7 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                         className="text-sm-center"
                         style={{ fontSize: "10px", marginTop: "-30px" }}
                       >
-                        Gambar tidak tersedia
+                        {!isCompact && "Gambar tidak tersedia"}
                       </small>
                     </>
                   )}
@@ -61,7 +61,9 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                 <div className="shipment-items-section__item-content">
                   <h3 className="shipment-items-section__item-name">
                     {item.position != null && (
-                      <span className="shipment-items-section__item-position">#{item.position}</span>
+                      <span className="shipment-items-section__item-position">
+                        #{item.position}
+                      </span>
                     )}
                     {item.name}
                   </h3>
@@ -85,9 +87,7 @@ export default function ShipmentItemsSection({ items = [], total = items.length,
                       <button
                         className="shipment-items-section__item-download"
                         type="button"
-                        onClick={() =>
-                          downloadFile(item.image_url, `${item.name || "item"}.jpg`)
-                        }
+                        onClick={() => downloadFile(item.image_url, `${item.name || "item"}.jpg`)}
                       >
                         <Download size={14} aria-hidden="true" />
                         Download

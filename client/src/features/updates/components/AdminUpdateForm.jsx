@@ -48,6 +48,9 @@ export default function AdminUpdateForm({ update }) {
       ? `${baseVersion}/${mode === "new" ? 1 : (last?.latest_release_number ?? 0) + 1}`
       : "belum ditentukan");
   const back = update ? `/admin/updates/${update.id}` : "/admin/updates";
+  const roleKeys = CONTENT_SECTIONS.slice(1).map(({ key }) => key);
+  const allTargetsSelected =
+    targets.includes("all") || roleKeys.every((role) => targets.includes(role));
   useEffect(() => {
     if (update) return undefined;
     const controller = new AbortController();
@@ -70,13 +73,15 @@ export default function AdminUpdateForm({ update }) {
     return () => controller.abort();
   }, [update, baseRetry, setUser]);
   function toggleTarget(role) {
-    if (role === "all") setTargets(["all"]);
-    else
-      setTargets((current) =>
-        current.includes(role)
-          ? current.filter((value) => value !== role)
-          : [...current.filter((value) => value !== "all"), role],
-      );
+    if (role === "all") {
+      setTargets(allTargetsSelected ? [] : ["all"]);
+      return;
+    }
+    const selected = allTargetsSelected ? roleKeys : targets;
+    const nextTargets = selected.includes(role)
+      ? selected.filter((value) => value !== role)
+      : [...selected, role];
+    setTargets(nextTargets.length === roleKeys.length ? ["all"] : nextTargets);
   }
   function previewAnnouncement() {
     try {
@@ -246,7 +251,7 @@ export default function AdminUpdateForm({ update }) {
                   <label key={key}>
                     <input
                       type="checkbox"
-                      checked={targets.includes(key)}
+                      checked={allTargetsSelected || targets.includes(key)}
                       onChange={() => toggleTarget(key)}
                     />{" "}
                     {label}
@@ -258,7 +263,7 @@ export default function AdminUpdateForm({ update }) {
           <p className="admin-update-form__hint">
             {state === "published"
               ? "Target pembaruan yang sudah tayang terkunci. Buat pembaruan baru untuk audience berbeda."
-              : "Semua Role bersifat eksklusif. Pergantian target tidak menghapus isi editor; hanya role yang ditargetkan menerima kontennya."}
+              : "Semua Role memilih atau melepas seluruh role. Pergantian target tidak menghapus isi editor."}
           </p>
         </section>
         <section className="admin-update-form__panel">

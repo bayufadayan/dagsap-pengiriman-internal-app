@@ -37,7 +37,7 @@ export default function UpdatesPage() {
         title="Pembaruan SPID"
         description="Catatan pengembangan dan perubahan aplikasi yang relevan untuk Anda."
       />
-      <label className="updates-page__search">
+      <label className="updates-page__search mb-4">
         Cari versi atau judul
         <input
           type="search"

@@ -5,21 +5,21 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 
 import { isUpdateRead, markUpdateRead } from "../helper/updateReadStorage";
 
-export default function UpdateReadButton({ updateId }) {
+export default function UpdateReadButton({ update }) {
   const { user } = useAuth();
   const { showToast } = useToast();
-  const [read, setRead] = useState(() => isUpdateRead(user.id, updateId));
+  const [read, setRead] = useState(() => isUpdateRead(user.id, update));
   useEffect(() => {
-    const refresh = () => setRead(isUpdateRead(user.id, updateId));
+    const refresh = () => setRead(isUpdateRead(user.id, update));
     window.addEventListener("storage", refresh);
     window.addEventListener("spid:update-read", refresh);
     return () => {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("spid:update-read", refresh);
     };
-  }, [user.id, updateId]);
+  }, [user.id, update]);
   function acknowledge() {
-    const persisted = markUpdateRead(user.id, updateId);
+    const persisted = markUpdateRead(user.id, update);
     setRead(true);
     if (!persisted)
       showToast({

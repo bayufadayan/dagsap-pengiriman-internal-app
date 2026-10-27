@@ -1,9 +1,7 @@
 .updates-page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
   min-width: 0;
-  max-width: 60rem;
   margin-inline: auto;
 }
 .updates-page__search {

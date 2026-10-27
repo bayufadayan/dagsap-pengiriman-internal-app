@@ -43,7 +43,7 @@ export default function UpdateDetailPage() {
           <article className="update-detail-page__article">
             <UpdateContent key={id} content={update.content} />
             <footer>
-              <UpdateReadButton key={id} updateId={id} />
+              <UpdateReadButton key={id} update={update} />
             </footer>
           </article>
         )

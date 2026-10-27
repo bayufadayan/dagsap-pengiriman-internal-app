@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 1.25rem;
   min-width: 0;
+  margin-bottom: 100px;
 }
 .admin-update-detail-page__panel {
   min-width: 0;

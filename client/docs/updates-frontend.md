@@ -66,12 +66,12 @@ AnnouncementDialog hanya menampilkan summary, tidak me-render Markdown panjang. 
 Key penyimpanan:
 
 ```text
-spid:update:read:USER_ID:UPDATE_ID = "1"
+spid:update:read:USER_ID = {"update_id":"UPDATE_ID","version":"2026.10/10"}
 ```
 
-Tidak menggunakan version. Akun lain dan ID update baru memiliki status terpisah. Latest null atau latest sudah dibaca tidak membuka modal; tidak ada pencarian update lama yang belum dibaca. Koreksi ID lama tidak memunculkan ulang announcement yang sudah dibaca.
+Satu key per akun menyimpan versi tertinggi yang dikonfirmasi melalui tombol Saya Sudah Membaca. Tahun, bulan, dan nomor rilis dibandingkan sebagai angka; versi yang sama atau lebih rendah dianggap sudah dibaca. Membaca detail versi lama tidak menurunkan penanda. Modal muncul hanya untuk versi lebih tinggi yang dikembalikan endpoint latest; urutan backend tetap berdasarkan waktu tayang. Membuka modal/detail saja tidak menulis penanda. Penanda lama per ID tetap dikenali, tetapi tidak ditulis lagi atau dihapus otomatis.
 
-Helper storage menangkap error akses browser dan memakai fallback Set dalam memory. Jika write tidak dapat disimpan, pengguna diberi toast bahwa status hanya berlaku pada sesi ini. Tidak ada HTTP request penanda baca. Custom event lokal menyinkronkan tombol/detail/modal pada tab yang sama; event storage mendukung tab lain. Jika penyimpanan tidak tersedia, persistensi setelah reload memang tidak dapat dijanjikan. Mekanisme navigation/storage existing di luar fitur ini tidak dirombak.
+Helper storage menangkap error akses browser dan memakai fallback Map dalam memory dengan satu record per akun. Jika write tidak dapat disimpan, pengguna diberi toast bahwa status hanya berlaku pada sesi ini. Tidak ada HTTP request penanda baca. Custom event lokal menyinkronkan tombol/detail/modal pada tab yang sama; event storage mendukung tab lain. Jika penyimpanan tidak tersedia, persistensi setelah reload memang tidak dapat dijanjikan. Mekanisme navigation/storage existing di luar fitur ini tidak dirombak.
 
 ## Editor dan lifecycle admin
 
