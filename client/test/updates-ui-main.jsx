@@ -20,6 +20,7 @@ const screens = {
   detail: "/updates/2610-aabbccddeeff0011",
   missing: "/updates/2610-0000000000000099",
   admin: "/admin/updates",
+  gallery: "/admin/image-gallery",
   new: "/admin/updates/new",
   draft: "/admin/updates/2610-bbccddeeff000000",
   scheduled: "/admin/updates/2610-bbccddeeff000001",

@@ -1,8 +1,10 @@
 import "./ProfilePage.css";
 
 import {
+  BookOpen,
   Building2,
   CircleAlert,
+  ExternalLink,
   IdCard,
   Mail,
   MapPin,
@@ -15,6 +17,7 @@ import { useEffect, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { getRoleLabel } from "@/lib/constants/mappingLabels";
+import { RESOURCE_LINKS } from "@/lib/constants/resourceLinks";
 import getInitials from "@/utils/getInitials";
 
 import { getMyProfile } from "../api/profileApi";
@@ -205,6 +208,27 @@ export default function ProfilePage() {
           </div>
         </>
       )}
+      <section
+        className="profile-page__card profile-page__resources"
+        aria-labelledby="profile-resources-heading"
+      >
+        <header className="profile-page__section-header">
+          <span aria-hidden="true">
+            <BookOpen size={18} />
+          </span>
+          <h2 id="profile-resources-heading">Panduan dan unduhan</h2>
+        </header>
+        <ul className="profile-page__resource-list">
+          {Object.values(RESOURCE_LINKS).map(({ label, url }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                <span>{label}</span>
+                <ExternalLink size={16} aria-label="Buka di tab baru" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

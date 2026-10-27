@@ -18,7 +18,7 @@ export const imageParams = z.object({ id: numericId });
 export const imagesQuery = z.object({
   ...listFields, ...dateRange,
   q: z.string().trim().max(100).optional(),
-  source_type: z.enum(ALLOWED_IMAGE_SOURCE_TYPES).optional(),
+  source_type: z.enum([...ALLOWED_IMAGE_SOURCE_TYPES, 'manual']).optional(),
   uploaded_by_id: compactId.optional(),
   is_deleted: z.enum(['true', 'false']).optional(),
   sort_by: z.enum(['id', 'created_at', 'file_name', 'file_size']).default('created_at'),
@@ -27,6 +27,7 @@ export const imageUploadBody = z.object({
   source_type: z.enum(ALLOWED_IMAGE_SOURCE_TYPES),
   reason: reason.optional(),
 }).strict();
+export const manualUploadBody = z.object({ reason: reason.optional() }).strict();
 export const reasonBody = z.object({ reason }).strict();
 
 export const proofParams = z.object({ id: numericId });

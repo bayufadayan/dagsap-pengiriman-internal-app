@@ -5,7 +5,9 @@ import { afterEach, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
-import remarkGfm from "remark-gfm";
+
+import { updateMarkdownOptions } from "../src/features/updates/helper/updateMarkdownOptions.js";
+import { insertUpdateVideo } from "../src/features/updates/helper/insertUpdateVideo.js";
 
 import {
   isUpdateRead,
@@ -321,19 +323,19 @@ test("404 and field validation errors follow status, not matching backend messag
   );
 });
 
-test("Markdown dependency configuration blocks raw HTML and dangerous protocols, preserves GFM", () => {
+test("Markdown preserves GFM and sanitizes embedded HTML", () => {
   const source = readFileSync(
     new URL("../src/features/updates/components/UpdateMarkdown.jsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /skipHtml/);
-  assert.doesNotMatch(source, /dangerouslySetInnerHTML|rehypeRaw/);
+  assert.match(source, /updateMarkdownOptions/);
+  assert.doesNotMatch(source, /dangerouslySetInnerHTML|skipHtml/);
   for (const url of ["javascript:alert(1)", "vbscript:msgbox(1)", "data:text/html,test"])
     assert.equal(defaultUrlTransform(url), "");
   const html = renderToStaticMarkup(
     createElement(
       ReactMarkdown,
-      { skipHtml: true, remarkPlugins: [remarkGfm], disallowedElements: ["img", "input"] },
+      updateMarkdownOptions,
       "## Test\n\n**Bold** and *italic*\n\n> Note\n\n| A | B |\n|---|---|\n| C | D |\n\n```js\nconst value = 1;\n```\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[Bad](javascript:alert(1))",
     ),
   );
@@ -341,7 +343,55 @@ test("Markdown dependency configuration blocks raw HTML and dangerous protocols,
   assert.match(html, /<blockquote>/);
   assert.match(html, /<pre>/);
   assert.match(html, /<strong>Bold<\/strong>/);
-  assert.doesNotMatch(html, /<script|<img|onerror|href="javascript:/);
+  assert.match(html, /<img src="x"/);
+  assert.doesNotMatch(html, /<script|onerror|href="javascript:/);
+});
+
+test("Markdown supports images, GIF and video attributes without permitting executable HTML", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      ReactMarkdown,
+      updateMarkdownOptions,
+      '![Demo](https://example.com/demo.gif)\n\n<video src="https://example.com/demo.mp4" poster="https://example.com/poster.png" autoplay muted loop playsinline onplay="alert(1)" style="position:fixed"><source src="https://example.com/demo.webm" type="video/webm"></video>\n\n<video controls preload="metadata" src="/demo.mp4"></video>\n\n<iframe src="https://example.com"></iframe><script>alert(1)</script><style>body{display:none}</style>\n\n<img src="javascript:alert(1)" onerror="alert(1)"><video src="data:text/html,test" poster="javascript:alert(1)"></video>\n\n- [x] Termasuk checklist',
+    ),
+  );
+  assert.match(html, /<img src="https:\/\/example.com\/demo.gif" alt="Demo"/);
+  for (const attribute of ["autoPlay", "muted", "loop", "playsInline"])
+    assert.match(html, new RegExp(`${attribute}=""`, "i"));
+  assert.match(html, /<source src="https:\/\/example.com\/demo.webm" type="video\/webm"/);
+  assert.match(html, /controls="" preload="metadata" src="\/demo.mp4"/);
+  assert.match(html, /type="checkbox" disabled="" checked=""/);
+  assert.doesNotMatch(
+    html,
+    /<iframe|<script|<style|onplay|onerror|style=|(?:src|poster)="(?:javascript|data):/i,
+  );
+});
+
+test("video command inserts at the selection and selects only its URL", () => {
+  for (const [text, start, end] of [
+    ["", 0, 0],
+    ["Awal akhir", 5, 5],
+    ["https://example.com/demo.mp4", 0, 28],
+  ]) {
+    let result = text;
+    let selection;
+    insertUpdateVideo(
+      { text, selectedText: text.slice(start, end), selection: { start, end } },
+      {
+        replaceSelection(markup) {
+          result = text.slice(0, start) + markup + text.slice(end);
+        },
+        setSelectionRange(range) {
+          selection = range;
+        },
+      },
+    );
+    const url = text.slice(start, end) || "URL_VIDEO";
+    assert.ok(result.includes(`<video src="${url}" autoplay muted loop playsinline></video>`));
+    assert.equal(result.slice(selection.start, selection.end), url);
+    assert.ok(result.startsWith(text.slice(0, start)));
+    assert.ok(result.endsWith(text.slice(end)));
+  }
 });
 
 test("routes and global integration preserve admin guards and one announcement instance", () => {

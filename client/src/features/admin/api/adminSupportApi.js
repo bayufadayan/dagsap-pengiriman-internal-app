@@ -15,6 +15,11 @@ export async function uploadAdminImages(payload) {
   return response.data.data;
 }
 
+export async function uploadAdminFile(payload) {
+  const response = await api.post("/admin/files", payload);
+  return response.data.data;
+}
+
 export async function deleteAdminImage(id, reason) {
   const response = await api.delete(`/admin/images/${encodeURIComponent(id)}`, { data: { reason } });
   return response.data.data;

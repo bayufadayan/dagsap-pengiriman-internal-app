@@ -13,4 +13,9 @@ export const RESOURCE_LINKS = {
     label: "Cara menyimpan informasi login di Browser",
     url: "https://drive.google.com/file/d/1dxrQXJH6jVsRRyeEQ-Wzv7ySpfLztu30/view?usp=drive_link",
   },
+
+  UPDATE_NOTES: {
+    label: "Catatan pembaharuan aplikasi",
+    url: "https://spid-dagsap.com/updates",
+  },
 };

@@ -1,6 +1,9 @@
 import { asyncHandler } from '#shared/utils/async-handler';
 
+import { uploadAdminFile } from './manual-upload.service.js';
 import * as service from './support.service.js';
+
+export const uploadFile = asyncHandler(async (req, res) => res.status(201).json({ success: true, data: await uploadAdminFile(req.user, req.validatedBody, req.file) }));
 
 export const listImages = asyncHandler(async (req, res) => res.json({ success: true, data: await service.listAdminImages(req.validatedQuery) }));
 export const getImage = asyncHandler(async (req, res) => res.json({ success: true, data: await service.getAdminImage(req.validatedParams.id) }));

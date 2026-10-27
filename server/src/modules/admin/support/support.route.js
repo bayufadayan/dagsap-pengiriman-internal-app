@@ -1,16 +1,28 @@
 import express from 'express';
 
-import { validateBody, validateParams, validateQuery } from '#shared/middlewares/validation.middleware';
 import { uploadImagesMiddleware } from '#modules/upload/upload.middleware';
+import { validateBody, validateParams, validateQuery } from '#shared/middlewares/validation.middleware';
 
+import { uploadManualFileMiddleware } from './manual-upload.middleware.js';
 import * as controller from './support.controller.js';
 import {
-  imageParams, imagesQuery, imageUploadBody, reasonBody,
-  proofParams, proofsQuery, proofReviewBody, proofCorrectionBody,
-  sequenceParams, sequencesQuery, sequenceCorrectionBody,
+  imageParams,
+  imagesQuery,
+  imageUploadBody,
+  manualUploadBody,
+  proofCorrectionBody,
+  proofParams,
+  proofReviewBody,
+  proofsQuery,
+  reasonBody,
+  sequenceCorrectionBody,
+  sequenceParams,
+  sequencesQuery,
 } from './support.validation.js';
 
 const router = express.Router();
+
+router.post('/files', uploadManualFileMiddleware, validateBody(manualUploadBody), controller.uploadFile);
 
 router.get('/images', validateQuery(imagesQuery), controller.listImages);
 router.post('/images', uploadImagesMiddleware, validateBody(imageUploadBody), controller.uploadImages);
