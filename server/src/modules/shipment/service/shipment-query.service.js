@@ -489,6 +489,7 @@ export const getShipmentBoxQueueService = async (userId) => {
 
       notes: shipment.notes,
       created_at: shipment.created_at,
+      updated_at: shipment.updated_at,
     };
 
     const isAtDestination = shipment.destination_location_id === location.id;
@@ -523,5 +524,3 @@ export const getShipmentBoxQueueService = async (userId) => {
     ready_to_receive: readyToReceive,
   };
 };
-
-// KODE SUDAH BANYAK (USAHAKAN BUAT FILE BARU, MAX = 700)
