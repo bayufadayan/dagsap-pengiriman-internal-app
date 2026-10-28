@@ -33,6 +33,7 @@ export default function UpdatesPage() {
       { replace: true },
     );
   }
+
   return (
     <div className="updates-page">
       <PageHeader
@@ -72,7 +73,7 @@ export default function UpdatesPage() {
                   <div className="updates-page__meta">
                     {query.page === 1 && !query.q && index === 0 && <strong>Terbaru</strong>}
                     <span>v{update.version}</span>
-                    <span style={{color: "#435a70"}}>&bull;</span>
+                    <span style={{ color: "#435a70" }}>&bull;</span>
                     <time dateTime={update.publish_at}>{formatUpdateTime(update.publish_at)}</time>
                   </div>
                   <h2>{update.title}</h2>
@@ -87,7 +88,7 @@ export default function UpdatesPage() {
                     Lihat ringkasan
                   </button>
                   <Link
-                    className="btn btn-primary"
+                    className="btn btn-primary stretched-link"
                     aria-label={`Lihat detail ${update.title}`}
                     to={`/updates/${update.id}`}
                     state={{ updatesBack: `/updates${location.search}` }}

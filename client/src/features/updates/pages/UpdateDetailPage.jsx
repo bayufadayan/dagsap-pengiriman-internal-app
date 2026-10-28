@@ -21,6 +21,11 @@ export default function UpdateDetailPage() {
   const back = /^\/updates(?:\?|$)/.test(location.state?.updatesBack ?? "")
     ? location.state.updatesBack
     : "/updates";
+
+  function handleBack () {
+    window.history.back();
+  }
+
   return (
     <div className="update-detail-page">
       <PageHeader
@@ -30,7 +35,8 @@ export default function UpdateDetailPage() {
             ? `v${update.version} · ${formatUpdateTime(update.publish_at)}`
             : "Informasi pembaruan aplikasi SPID."
         }
-        breadcrumbs={[{ label: "Pembaruan SPID", to: back }, { label: "Detail" }]}
+        breadcrumbs={[{ label: "Pembaruan SPID", to: back }, { label: `Notes v${update?.version}` }]}
+        onBack={handleBack}
       />
       {result.isLoading || result.error ? (
         <UpdateState
