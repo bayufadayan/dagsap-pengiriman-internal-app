@@ -49,6 +49,7 @@ export default function ShipmentsPage() {
   const [isTabRestoreEnabled, setIsTabRestoreEnabled] = useState(() =>
     readShipmentTabRestoreEnabled(user?.id),
   );
+  const isRestoreShows = false; //Di nonaktifkan dlu karena merasa agak menggangu sih tampilannya, tpi fungsinya tetap jalan
   const [restoredTab, setRestoredTab] = useState("");
   const [tabRestoreError, setTabRestoreError] = useState("");
 
@@ -312,7 +313,7 @@ export default function ShipmentsPage() {
         isFetching={isLoading && Boolean(requestState.data)}
       />
 
-      {(wasRestored || hasFilters || page > 1) && (
+      {isRestoreShows && (wasRestored || hasFilters || page > 1) && (
         <div className="shipments-page__restore">
           <div className="shipments-page__restore-message">
             {wasRestored && <span role="status">Pencarian sebelumnya dipulihkan.</span>}

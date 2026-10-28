@@ -80,7 +80,13 @@ export default function PicDashboardPage() {
   const activeBoxes = manageData?.boxes.active;
   const pickedUpBoxes = manageData?.boxes.picked_up;
   const arrivedBoxes = manageData?.boxes.arrived;
-  const completedBoxes = manageData?.boxes.completed;
+  const completedBoxes = useMemo(
+    () =>
+      [...(manageData?.boxes.completed ?? [])].sort(
+        (a, b) => new Date(b.updated_at) - new Date(a.updated_at),
+      ),
+    [manageData?.boxes.completed],
+  );
   const incomingBoxes = manageData?.incoming.active;
   const completedIncomingBoxes = manageData?.incoming.completed;
   const openBoxes = useMemo(
@@ -95,12 +101,13 @@ export default function PicDashboardPage() {
   };
 
   const allSearchableBoxes = useMemo(
-    () => [
-      ...(activeBoxes ?? []),
-      ...(pickedUpBoxes ?? []),
-      ...(arrivedBoxes ?? []),
-      ...(completedBoxes ?? []),
-    ],
+    () =>
+      [
+        ...(activeBoxes ?? []),
+        ...(pickedUpBoxes ?? []),
+        ...(arrivedBoxes ?? []),
+        ...(completedBoxes ?? []),
+      ].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at)),
     [activeBoxes, pickedUpBoxes, arrivedBoxes, completedBoxes],
   );
 
