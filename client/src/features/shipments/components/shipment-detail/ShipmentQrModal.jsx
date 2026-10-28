@@ -19,7 +19,8 @@ export default function ShipmentQrModal({ show = false, shipment, items = [], on
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`;
   }, [qrSvg]);
 
-  const isPdfBusy = pdfAction !== null;
+  // const isPdfBusy = pdfAction !== null;
+  const isPdfBusy = false;
 
   async function handlePdfAction(action) {
     if (isPdfBusy) {

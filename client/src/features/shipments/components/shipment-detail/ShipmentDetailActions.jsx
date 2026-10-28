@@ -25,7 +25,8 @@ export default function ShipmentDetailActions({
   const [isForceConfirmOpen, setIsForceConfirmOpen] = useState(false);
   const [forceConfirmNotes, setForceConfirmNotes] = useState("");
   const [pdfAction, setPdfAction] = useState(null);
-  const isPdfBusy = pdfAction !== null;
+  // const isPdfBusy = pdfAction !== null;
+  const isPdfBusy = false;
   const canUpdateShipment =
     !shipment.confirmed_at && !["delivered", "completed", "cancelled"].includes(shipment.status);
 
