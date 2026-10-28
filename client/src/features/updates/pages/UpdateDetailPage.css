@@ -2,11 +2,12 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  /* gap: 1.25rem; */
   min-width: 0;
 }
 .update-detail-page__article {
   min-width: 0;
+  min-height: calc(80vh);
   border: 1px solid #d8e2eb;
   background: #fff;
   border-radius: 0.75rem;
