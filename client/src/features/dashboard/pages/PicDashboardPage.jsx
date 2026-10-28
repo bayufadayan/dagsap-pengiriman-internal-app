@@ -75,7 +75,21 @@ export default function PicDashboardPage() {
 
   const manageData = dashboardData?.manage;
   const driverMonitoringData = dashboardData?.driverMonitoring;
-  const shipmentQueueData = dashboardData?.shipmentQueue;
+  const shipmentQueueData = useMemo(() => {
+    const queue = dashboardData?.shipmentQueue;
+    if (!queue) return queue;
+
+    return {
+      ...queue,
+      ready_for_box: [...(queue.ready_for_box ?? [])].sort(
+        (a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at),
+      ),
+      ready_to_receive: [...(queue.ready_to_receive ?? [])].sort(
+        (a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at),
+      ),
+    };
+  }, [dashboardData?.shipmentQueue]);
+  console.log(shipmentQueueData);
   const location = manageData?.location;
   const activeBoxes = manageData?.boxes.active;
   const pickedUpBoxes = manageData?.boxes.picked_up;
