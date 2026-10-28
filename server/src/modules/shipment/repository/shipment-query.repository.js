@@ -400,6 +400,7 @@ export const findBoxQueueByLocationId = (locationId) => {
       'notes',
       'destination_location_id',
       'created_at',
+      'updated_at',
     ],
 
     include: [
