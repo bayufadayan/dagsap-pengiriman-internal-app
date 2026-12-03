@@ -4,6 +4,7 @@ import { CircleCheck, CircleX, Download, Eye, Printer, QrCode } from "lucide-rea
 import { useState } from "react";
 
 import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
+import PrintCautionModal from "./PrintCautionModal";
 import ShipmentCancelModal from "./ShipmentCancelModal";
 import ShipmentConfirmModal from "./ShipmentConfirmModal";
 import ShipmentForceConfirmModal from "./ShipmentForceConfirmModal";
@@ -25,6 +26,7 @@ export default function ShipmentDetailActions({
   const [isForceConfirmOpen, setIsForceConfirmOpen] = useState(false);
   const [forceConfirmNotes, setForceConfirmNotes] = useState("");
   const [pdfAction, setPdfAction] = useState(null);
+  const [isRouteDisabledPrint, setIsRouteDisabledPrint] = useState(false);
   // const isPdfBusy = pdfAction !== null;
   const isPdfBusy = false;
   const canUpdateShipment =
@@ -37,6 +39,13 @@ export default function ShipmentDetailActions({
   }
 
   async function handlePdfAction(action) {
+    const isDisabledPrint = true;
+
+    if (isDisabledPrint) {
+      setIsRouteDisabledPrint(true);
+      return;
+    }
+
     if (isPdfBusy) {
       return;
     }
@@ -167,6 +176,11 @@ export default function ShipmentDetailActions({
           onSuccess={onSuccess}
         />
       )}
+
+      <PrintCautionModal
+        show={isRouteDisabledPrint}
+        onClose={() => setIsRouteDisabledPrint(false)}
+      />
 
       <ShipmentQrModal
         show={isQrOpen}
