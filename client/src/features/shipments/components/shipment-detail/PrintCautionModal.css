@@ -10,7 +10,47 @@
 }
 
 .print-caution-modal__description {
-  margin: 0;
+  margin: 1rem 0;
+}
+
+.print-caution-modal__notice {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #e7c782;
+  border-radius: 0.5rem;
+  color: #60400d;
+  background: #fff8e8;
+}
+
+.print-caution-modal__notice svg {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.print-caution-modal__notice p {
+  margin: 0.25rem 0 0;
+}
+
+.print-caution-modal__code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 0.5rem;
+  color: #17324f;
+  background: #f7fafc;
+  overflow-wrap: anywhere;
+}
+
+.print-caution-modal__code span {
+  color: #526b82;
+  font-size: 0.8125rem;
+}
+
+.print-caution-modal__code strong {
+  font-size: 1.125rem;
 }
 
 .print-caution-modal .modal-footer {

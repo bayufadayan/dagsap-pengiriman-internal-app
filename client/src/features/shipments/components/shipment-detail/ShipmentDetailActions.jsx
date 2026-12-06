@@ -1,6 +1,6 @@
 import "./ShipmentDetailActions.css";
 
-import { CircleCheck, CircleX, Download, Eye, Printer, QrCode } from "lucide-react";
+import { CircleCheck, CircleX, Download, Eye, Printer, QrCode, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
@@ -27,6 +27,11 @@ export default function ShipmentDetailActions({
   const [forceConfirmNotes, setForceConfirmNotes] = useState("");
   const [pdfAction, setPdfAction] = useState(null);
   const [isRouteDisabledPrint, setIsRouteDisabledPrint] = useState(false);
+  const originCode = shipment.origin_location?.code;
+  const destinationCode = shipment.destination_location?.code;
+  const isRestrictedRoute =
+    (originCode === "STL" && destinationCode === "GW") ||
+    (originCode === "GW" && destinationCode === "STL");
   // const isPdfBusy = pdfAction !== null;
   const isPdfBusy = false;
   const canUpdateShipment =
@@ -39,9 +44,7 @@ export default function ShipmentDetailActions({
   }
 
   async function handlePdfAction(action) {
-    const isDisabledPrint = true;
-
-    if (isDisabledPrint) {
+    if (isRestrictedRoute) {
       setIsRouteDisabledPrint(true);
       return;
     }
@@ -80,6 +83,19 @@ export default function ShipmentDetailActions({
 
   return (
     <>
+      {isRestrictedRoute && (
+        <div className="shipment-detail-actions__notice">
+          <span className="shipment-detail-actions__notice-icon">
+            <TriangleAlert size={18} aria-hidden="true" />
+          </span>
+          <p>
+            Mohon maaf, sesuai kebijakan terbaru, untuk pengiriman dari{" "}
+            <strong>{shipment.origin_location.name}</strong> ke{" "}
+            <strong>{shipment.destination_location.name}</strong>, mohon tulis nomor pengiriman
+            secara manual pada map dengan jelas agar mudah dibaca oleh driver dan PIC.
+          </p>
+        </div>
+      )}
       <section className="shipment-detail-actions" aria-label="Aksi dokumen dan QR code pengiriman">
         <div className="shipment-detail-actions__pdf-actions">
           <div className="shipment-detail-actions__pdf-action-list">
@@ -179,13 +195,16 @@ export default function ShipmentDetailActions({
 
       <PrintCautionModal
         show={isRouteDisabledPrint}
+        shipmentCode={shipment.code}
         onClose={() => setIsRouteDisabledPrint(false)}
       />
 
       <ShipmentQrModal
-        show={isQrOpen}
+        show={isQrOpen && !isRouteDisabledPrint}
         shipment={shipment}
         items={items}
+        isRestrictedRoute={isRestrictedRoute}
+        onRestrictedPdf={() => setIsRouteDisabledPrint(true)}
         onClose={() => setIsQrOpen(false)}
       />
     </>

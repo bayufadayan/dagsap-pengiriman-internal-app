@@ -8,7 +8,14 @@ import createQrSvg from "@/utils/createQrSvg";
 
 import { downloadShipmentPdf, previewShipmentPdf, printShipmentPdf } from "../../utils/shipmentPdf";
 
-export default function ShipmentQrModal({ show = false, shipment, items = [], onClose }) {
+export default function ShipmentQrModal({
+  show = false,
+  shipment,
+  items = [],
+  onClose,
+  isRestrictedRoute = false,
+  onRestrictedPdf,
+}) {
   const [pdfAction, setPdfAction] = useState(null);
   const shipmentCode = shipment?.code ?? "";
   const qrSvg = useMemo(() => createQrSvg(shipmentCode), [shipmentCode]);
@@ -23,6 +30,11 @@ export default function ShipmentQrModal({ show = false, shipment, items = [], on
   const isPdfBusy = false;
 
   async function handlePdfAction(action) {
+    if (isRestrictedRoute) {
+      onRestrictedPdf?.();
+      return;
+    }
+
     if (isPdfBusy) {
       return;
     }
