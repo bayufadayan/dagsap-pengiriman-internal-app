@@ -1,3 +1,33 @@
+.shipment-detail-actions__notice {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e7c782;
+  border-radius: 0.75rem;
+  color: #60400d;
+  background: #fff8e8;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.shipment-detail-actions__notice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #e7c782;
+  border-radius: 0.375rem;
+  background: #fff3d6;
+}
+
+.shipment-detail-actions__notice p {
+  align-self: center;
+  margin: 0;
+}
+
 .shipment-detail-actions {
   display: grid;
   grid-template-columns:

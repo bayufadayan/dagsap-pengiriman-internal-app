@@ -69,6 +69,16 @@ export const adminUpdateControllers = {
       .status(200)
       .json({ success: true, message: 'Jadwal pembaruan berhasil dibatalkan', data });
   }),
+  stopModal: asyncHandler(async (req, res) => {
+    const data = await service.changeUpdatePublicationService(
+      req.user,
+      req.validatedParams.id,
+      'stop-modal'
+    );
+    return res
+      .status(200)
+      .json({ success: true, message: 'Modal pengumuman berhasil dihentikan', data });
+  }),
   withdraw: asyncHandler(async (req, res) => {
     const data = await service.changeUpdatePublicationService(
       req.user,

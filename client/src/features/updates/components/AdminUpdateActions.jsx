@@ -12,6 +12,7 @@ import {
   cancelUpdateSchedule,
   deleteUpdate,
   publishUpdate,
+  stopUpdateModal,
   withdrawUpdate,
 } from "../api/updatesApi";
 import { trapUpdateDialogFocus } from "../helper/updateDialogFocus";
@@ -60,6 +61,11 @@ export default function AdminUpdateActions({ update, onChanged }) {
         "Pembaruan tidak akan muncul lagi pada halaman Pembaruan dan announcement pengguna. Tindakan ini tidak dapat dibatalkan.",
       button: "Ya, tarik pembaruan",
     },
+    stopModal: {
+      title: "Berhenti tampilkan pengumuman?",
+      message: "Modal tidak akan tampil lagi. Pembaruan tetap tersedia di halaman Pembaruan SPID.",
+      button: "Ya, berhenti tampilkan",
+    },
     delete: {
       title: "Hapus draft permanen?",
       message:
@@ -92,6 +98,7 @@ export default function AdminUpdateActions({ update, onChanged }) {
         saved = await publishUpdate(update.id, date);
       else if (action === "cancel") saved = await cancelUpdateSchedule(update.id);
       else if (action === "withdraw") saved = await withdrawUpdate(update.id);
+      else if (action === "stopModal") saved = await stopUpdateModal(update.id);
       else if (action === "delete") await deleteUpdate(update.id);
       showToast({
         message:
@@ -144,9 +151,21 @@ export default function AdminUpdateActions({ update, onChanged }) {
         </button>
       )}
       {state === "published" && (
-        <button className="btn btn-outline-danger" type="button" onClick={() => open("withdraw")}>
-          Tarik pembaruan
-        </button>
+        <>
+          {!update.modal_stopped_at && (
+            <button
+              className="btn btn-outline-secondary"
+              type="button"
+              onClick={() => open("stopModal")}
+            >
+              Berhenti tampilkan
+            </button>
+          )}
+          {update.modal_stopped_at && <p className="mb-0">Modal pengumuman telah dihentikan.</p>}
+          <button className="btn btn-outline-danger" type="button" onClick={() => open("withdraw")}>
+            Tarik pembaruan
+          </button>
+        </>
       )}
       {state === "withdrawn" && (
         <p className="mb-0">Pembaruan telah ditarik dan hanya dapat dibaca.</p>

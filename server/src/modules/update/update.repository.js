@@ -10,11 +10,28 @@ const publicOrder = [
   ['id', 'DESC'],
 ];
 
-export const getPublicUpdateWhere = (roles, now) => {
+export const getPublicUpdateWhere = (roles, now, locationId) => {
   const allowed = ['all', ...Object.values(ROLE).filter((role) => roles.includes(role))];
   return {
     status: UPDATE_STATUS.PUBLISHED,
     publish_at: { [Op.lte]: now },
+    [Op.and]: locationId
+      ? [
+          {
+            [Op.or]: [
+              { target_location_ids: null },
+              where(
+                fn(
+                  'JSON_CONTAINS',
+                  col('Update.target_location_ids'),
+                  JSON.stringify(locationId)
+                ),
+                1
+              ),
+            ],
+          },
+        ]
+      : [literal('1 = 0')],
     [Op.or]: allowed.map((role) =>
       where(
         fn(
@@ -30,16 +47,18 @@ export const getPublicUpdateWhere = (roles, now) => {
 };
 
 const addSearch = (filters, query) => {
-  if (query.q)
-    filters[Op.and] = {
+  if (query.q) {
+    filters[Op.and] ??= [];
+    filters[Op.and].push({
       [Op.or]: ['Update.title', 'Update.version'].map((field) =>
         where(fn('LOWER', col(field)), { [Op.like]: `%${query.q.toLowerCase()}%` })
       ),
-    };
+    });
+  }
 };
 
-export const findPublicUpdates = (roles, query, now) => {
-  const filters = getPublicUpdateWhere(roles, now);
+export const findPublicUpdates = (roles, query, now, locationId) => {
+  const filters = getPublicUpdateWhere(roles, now, locationId);
   addSearch(filters, query);
   return Update.findAndCountAll({
     where: filters,
@@ -49,11 +68,14 @@ export const findPublicUpdates = (roles, query, now) => {
   });
 };
 
-export const findLatestPublicUpdate = (roles, now) =>
-  Update.findOne({ where: getPublicUpdateWhere(roles, now), order: publicOrder });
+export const findLatestPublicUpdate = (roles, now, locationId) =>
+  Update.findOne({
+    where: getPublicUpdateWhere(roles, now, locationId),
+    order: publicOrder,
+  });
 
-export const findPublicUpdateById = (id, roles, now) =>
-  Update.findOne({ where: { ...getPublicUpdateWhere(roles, now), id } });
+export const findPublicUpdateById = (id, roles, now, locationId) =>
+  Update.findOne({ where: { ...getPublicUpdateWhere(roles, now, locationId), id } });
 
 export const findAdminUpdates = (query, now) => {
   const filters = {};

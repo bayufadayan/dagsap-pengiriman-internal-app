@@ -44,6 +44,7 @@ export const authenticate = async (req, res, next) => {
       ...decoded,
       role: roles.includes(decoded.role) ? decoded.role : user.role,
       primary_role: user.role,
+      default_location_id: user.default_location_id,
       roles: roles,
     };
 

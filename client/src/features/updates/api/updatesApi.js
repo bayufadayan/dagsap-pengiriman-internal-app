@@ -52,6 +52,11 @@ export async function cancelUpdateSchedule(id) {
   return data.data;
 }
 
+export async function stopUpdateModal(id) {
+  const { data } = await api.post(`/admin/updates/${encodeURIComponent(id)}/stop-modal`);
+  return data.data;
+}
+
 export async function withdrawUpdate(id) {
   const { data } = await api.post(`/admin/updates/${encodeURIComponent(id)}/withdraw`);
   return data.data;

@@ -73,4 +73,11 @@ router.post(
   validateBody(emptyUpdateBodySchema),
   controller.withdraw
 );
+router.post(
+  '/:id/stop-modal',
+  validateParams(updateIdParamsSchema),
+  validateQuery(emptyUpdateQuerySchema),
+  validateBody(emptyUpdateBodySchema),
+  controller.stopModal
+);
 export default router;

@@ -18,6 +18,9 @@ export const mapAdminUpdate = (update, now = new Date(), includeContent = true) 
     status: update.status,
     publication_state: getPublicationState(update, now),
     publish_at: update.publish_at,
+    target_location_ids: update.target_location_ids ?? null,
+    modal_expires_at: update.modal_expires_at ?? null,
+    modal_stopped_at: update.modal_stopped_at ?? null,
     created_at: update.created_at,
     updated_at: update.updated_at,
     created_by: update.createdBy
@@ -53,6 +56,9 @@ export const updateAuditSnapshot = (update) => ({
   title: update.title,
   status: update.status,
   publish_at: update.publish_at,
+  target_location_ids: update.target_location_ids ?? null,
+  modal_expires_at: update.modal_expires_at ?? null,
+  modal_stopped_at: update.modal_stopped_at ?? null,
   target_roles: update.content.target_roles,
 });
 

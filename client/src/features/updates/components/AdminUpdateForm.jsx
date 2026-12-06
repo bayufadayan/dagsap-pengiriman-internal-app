@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import useToast from "@/components/ui/toast/useToast";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { getLocations } from "@/features/locations/api/locationApi";
 import { setAccessToken } from "@/lib/api/client";
 
 import { createUpdate, editUpdate, getBaseVersions } from "../api/updatesApi";
@@ -32,6 +33,10 @@ export default function AdminUpdateForm({ update }) {
   const [targets, setTargets] = useState(update?.content.target_roles ?? ["all"]);
   const [sections, setSections] = useState(() => makeEditorContent(update?.content));
   const [publishAt, setPublishAt] = useState(() => toWibInput(update?.publish_at));
+  const [modalExpiresAt, setModalExpiresAt] = useState(() => toWibInput(update?.modal_expires_at));
+  const [targetLocations, setTargetLocations] = useState(update?.target_location_ids ?? null);
+  const [locations, setLocations] = useState(null);
+  const [locationError, setLocationError] = useState(false);
   const [bases, setBases] = useState(null);
   const [baseError, setBaseError] = useState("");
   const [baseRetry, setBaseRetry] = useState(0);
@@ -51,6 +56,30 @@ export default function AdminUpdateForm({ update }) {
   const roleKeys = CONTENT_SECTIONS.slice(1).map(({ key }) => key);
   const allTargetsSelected =
     targets.includes("all") || roleKeys.every((role) => targets.includes(role));
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadLocations() {
+      try {
+        const rows = [];
+        let page = 1;
+        let totalPage;
+        do {
+          const data = await getLocations("", "name", "asc", {
+            signal: controller.signal,
+            params: { page, limit: 100 },
+          });
+          rows.push(...data.rows);
+          totalPage = data.pagination.totalPage;
+          page += 1;
+        } while (page <= totalPage);
+        if (!controller.signal.aborted) setLocations(rows);
+      } catch {
+        if (!controller.signal.aborted) setLocationError(true);
+      }
+    }
+    loadLocations();
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     if (update) return undefined;
     const controller = new AbortController();
@@ -102,6 +131,15 @@ export default function AdminUpdateForm({ update }) {
     let payload;
     try {
       payload = { title: title.trim(), content: buildUpdateContent(targets, sections) };
+      if (targetLocations !== null && (!locations || targetLocations.length === 0))
+        throw new Error("Pilih setidaknya satu lokasi.");
+      const expires = modalExpiresAt ? fromWibInput(modalExpiresAt) : null;
+      if (modalExpiresAt && !expires) throw new Error("Waktu akhir modal tidak valid.");
+      const start = publishAt ? fromWibInput(publishAt) : update?.publish_at;
+      if (expires && start && new Date(expires) <= new Date(start))
+        throw new Error("Waktu akhir modal harus setelah waktu publikasi.");
+      if (!update || state !== "published") payload.target_location_ids = targetLocations;
+      payload.modal_expires_at = expires;
       if (!update) Object.assign(payload, { mode, base_version: baseVersion });
       if (
         update &&
@@ -268,6 +306,57 @@ export default function AdminUpdateForm({ update }) {
         </section>
         <section className="admin-update-form__panel">
           <UpdateContentEditor sections={sections} onChange={setSections} disabled={saving} />
+        </section>
+        <section className="admin-update-form__panel">
+          <fieldset disabled={state === "published" || !locations}>
+            <legend>Target lokasi</legend>
+            <div className="admin-update-form__audience">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={targetLocations === null}
+                  onChange={(event) => setTargetLocations(event.target.checked ? null : [])}
+                />{" "}
+                Semua lokasi
+              </label>
+              {locations?.map((location) => (
+                <label key={location.id}>
+                  <input
+                    type="checkbox"
+                    checked={targetLocations === null || targetLocations.includes(location.id)}
+                    onChange={(event) => {
+                      const selected =
+                        targetLocations === null
+                          ? locations.map((item) => item.id)
+                          : targetLocations;
+                      setTargetLocations(
+                        event.target.checked
+                          ? [...selected, location.id]
+                          : selected.filter((id) => id !== location.id),
+                      );
+                    }}
+                  />{" "}
+                  {location.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {locationError && (
+            <p role="alert">Daftar lokasi gagal dimuat. Muat ulang halaman untuk mencoba lagi.</p>
+          )}
+          {!locations && !locationError && <p>Memuat lokasi...</p>}
+          <p className="admin-update-form__hint">
+            User tanpa lokasi utama tidak menerima pengumuman.
+          </p>
+          <label className="admin-update-form__field">
+            Waktu akhir modal (WIB, opsional)
+            <input
+              className="form-control"
+              type="datetime-local"
+              value={modalExpiresAt}
+              onChange={(event) => setModalExpiresAt(event.target.value)}
+            />
+          </label>
         </section>
         {update && ["draft", "scheduled"].includes(state) && (
           <section className="admin-update-form__panel">
