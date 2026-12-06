@@ -1,5 +1,13 @@
 # Updates dan scheduled announcements: kontrak Backend
 
+## Perubahan target lokasi dan modal
+
+Ketentuan berikut menggantikan bagian lama yang hanya menyebut target role. `POST` dan `PATCH` admin menerima `target_location_ids` (null untuk semua lokasi, atau array ID lokasi unik yang tidak kosong) dan `modal_expires_at` (tanggal ISO atau null). Respons admin menyertakan kedua field serta `modal_stopped_at`. Target lokasi yang sudah tayang terkunci seperti target role. Waktu akhir modal harus setelah waktu publikasi.
+
+`POST /api/admin/updates/:id/stop-modal` menghentikan modal untuk pembaruan yang sudah tayang; pengulangan aman. Endpoint ini memerlukan super admin dan mencatat audit. Penghentian atau kedaluwarsa modal tidak menghapus akses daftar/detail pembaruan.
+
+Endpoint publik memerlukan `default_location_id` user yang tidak null serta kecocokan role dan lokasi. Data lama tanpa target lokasi berlaku untuk semua lokasi. Endpoint `/latest` memilih pembaruan terbaru yang cocok terlebih dahulu; jika modalnya dihentikan atau berakhir, hasilnya null tanpa mencari pembaruan sebelumnya.
+
 Implementasi Backend untuk release notes SPID. Dokumen ini menjadi kontrak integrasi Frontend; tidak ada implementasi UI pada perubahan ini.
 
 Semua ID, nama, waktu, dan isi release notes pada contoh JSON adalah data ilustrasi, bukan record database pengguna.

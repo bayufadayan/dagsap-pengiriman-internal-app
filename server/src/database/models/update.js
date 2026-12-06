@@ -33,6 +33,9 @@ export default (sequelize, DataTypes) => {
         defaultValue: UPDATE_STATUS.DRAFT,
       },
       publish_at: { type: DataTypes.DATE(3), allowNull: true },
+      target_location_ids: { type: DataTypes.JSON, allowNull: true },
+      modal_expires_at: { type: DataTypes.DATE(3), allowNull: true },
+      modal_stopped_at: { type: DataTypes.DATE(3), allowNull: true },
       created_by_id: { type: DataTypes.STRING(21), allowNull: false },
     },
     {

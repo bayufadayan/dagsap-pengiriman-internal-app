@@ -1,4 +1,5 @@
 import sequelize from '#config/db.config';
+import db from '#database/models/index';
 import { recordAdminAction } from '#modules/admin/admin-audit.service';
 import {
   getPublicationState,
@@ -10,6 +11,20 @@ import * as repository from '#modules/update/update.repository';
 import { updateContentSchema } from '#modules/update/update.validation';
 import { UPDATE_STATUS } from '#shared/constants/enum.constants';
 import { AppError } from '#shared/errors/app.error';
+
+async function validateLocations(ids, transaction) {
+  if (ids && (await db.Location.count({ where: { id: ids }, transaction })) !== ids.length)
+    throw new AppError('Lokasi yang dipilih tidak ditemukan', 400);
+}
+
+function validateModalTime(expiresAt, publishAt) {
+  if (
+    expiresAt &&
+    publishAt &&
+    new Date(expiresAt).getTime() <= new Date(publishAt).getTime()
+  )
+    throw new AppError('Waktu akhir modal harus setelah waktu publikasi', 400);
+}
 
 export const listAdminUpdatesService = async (query) => {
   const now = new Date();
@@ -40,6 +55,7 @@ export const createAdminUpdateService = async (admin, payload) => {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await sequelize.transaction(async (transaction) => {
+        await validateLocations(payload.target_location_ids, transaction);
         const last = await repository.findLastReleaseForUpdate(
           payload.base_version,
           transaction
@@ -63,6 +79,8 @@ export const createAdminUpdateService = async (admin, payload) => {
             content: payload.content,
             status: UPDATE_STATUS.DRAFT,
             publish_at: null,
+            target_location_ids: payload.target_location_ids ?? null,
+            modal_expires_at: payload.modal_expires_at ?? null,
             created_by_id: admin.id,
           },
           transaction
@@ -105,6 +123,15 @@ export const patchAdminUpdateService = async (admin, id, payload) =>
         409
       );
     if (state === UPDATE_STATUS.PUBLISHED) {
+      if (
+        Object.hasOwn(payload, 'target_location_ids') &&
+        JSON.stringify([...(payload.target_location_ids ?? [])].sort()) !==
+          JSON.stringify([...(update.target_location_ids ?? [])].sort())
+      )
+        throw new AppError(
+          'Target lokasi pembaruan yang sudah tayang tidak dapat diubah',
+          409
+        );
       if (Object.hasOwn(payload, 'publish_at'))
         throw new AppError('Jadwal pembaruan yang sudah tayang tidak dapat diubah', 409);
       if (
@@ -118,6 +145,14 @@ export const patchAdminUpdateService = async (admin, id, payload) =>
         );
       }
     }
+    if (Object.hasOwn(payload, 'target_location_ids'))
+      await validateLocations(payload.target_location_ids, transaction);
+    validateModalTime(
+      Object.hasOwn(payload, 'modal_expires_at')
+        ? payload.modal_expires_at
+        : update.modal_expires_at,
+      Object.hasOwn(payload, 'publish_at') ? payload.publish_at : update.publish_at
+    );
     if (Object.hasOwn(payload, 'publish_at')) {
       if (state === 'scheduled' && !payload.publish_at)
         throw new AppError('Gunakan cancel-schedule untuk membatalkan jadwal', 409);
@@ -159,8 +194,15 @@ export const changeUpdatePublicationService = async (admin, id, action, payload 
         requested && new Date(requested).getTime() > now.getTime()
           ? new Date(requested)
           : now;
+      validateModalTime(update.modal_expires_at, publishAt);
       values = { status: UPDATE_STATUS.PUBLISHED, publish_at: publishAt };
       auditAction = publishAt.getTime() > now.getTime() ? 'schedule' : 'publish';
+    } else if (action === 'stop-modal') {
+      if (state !== UPDATE_STATUS.PUBLISHED)
+        throw new AppError('Hanya modal pembaruan yang sudah tayang dapat dihentikan', 409);
+      if (update.modal_stopped_at) return mapAdminUpdate(update, now);
+      values = { modal_stopped_at: now };
+      auditAction = 'stop_modal';
     } else if (action === 'cancel-schedule') {
       if (state !== 'scheduled')
         throw new AppError(
