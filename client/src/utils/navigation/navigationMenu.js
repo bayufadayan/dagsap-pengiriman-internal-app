@@ -7,7 +7,7 @@ import {
   ClipboardCheck,
   FileImage,
   History,
-  LayoutDashboard,
+  House,
   ListOrdered,
   Package,
   Plus,
@@ -27,7 +27,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/user",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Pengiriman",
@@ -67,7 +67,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/driver",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Riwayat Trip",
@@ -84,7 +84,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/courier",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Riwayat Antar",
@@ -101,7 +101,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/admin/dashboard",
-        icon: LayoutDashboard,
+        icon: House,
         group: "Main menu",
       },
       {
