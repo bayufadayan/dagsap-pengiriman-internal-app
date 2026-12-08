@@ -19,21 +19,60 @@ const REASON_OPTIONS = [
   "Kesalahan Kuantitas Barang",
 ];
 
+const ADMIN_OPTIONS = [
+  "Sabila",
+  "Isna Mutoharoh",
+  "Karlina Angelia",
+  "Nely Faoziyah",
+  "Eka Rosaliana",
+  "Suaslam Ramadhan",
+  "Ika Aprilia Rizka Azzahro",
+  "Dina Rosiana",
+  "Dyah Ratna Kunareswari",
+];
+
 const VIEW_MODES = [
   { value: "editor", label: "Editor", icon: SquarePen },
   { value: "split", label: "Split", icon: Columns2 },
   { value: "preview", label: "Preview", icon: Eye },
 ];
 
+const currentYear = String(new Date().getFullYear()).slice(-2);
 const INITIAL_DATA = {
   reason: "",
+  baNumber: `${currentYear}00001`,
   customerName: "",
   invoiceDate: "",
   invoiceNumber: "",
   reasonDetail: "",
   invoiceImpact: "",
-  placeDate: "",
+  place: "",
+  date: "",
+  adminName: "",
 };
+
+function formatTanggal(value) {
+  if (!value) {
+    return "";
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function getDocumentData(data) {
+  return {
+    ...data,
+    date: formatTanggal(data.date),
+    invoiceDate: formatTanggal(data.invoiceDate),
+  };
+}
 
 function InlineInput({ value, onChange, placeholder, minWidth = "80px" }) {
   const inputRef = useRef(null);
@@ -110,7 +149,15 @@ function BeritaAcaraEditor({ data, onChange }) {
             </select>
           </div>
 
-          <div>Nomor Berita Acara: BA/PT.DEE/RFPJ/2600001</div>
+          <div>
+            Nomor Berita Acara: BA/PT.DEE/RFPJ/
+            <InlineInput
+              value={data.baNumber}
+              placeholder="Nomor BA"
+              minWidth="80px"
+              onChange={(value) => onChange("baNumber", value)}
+            />
+          </div>
         </div>
 
         <div className="ba-document-content">
@@ -123,11 +170,12 @@ function BeritaAcaraEditor({ data, onChange }) {
               onChange={(value) => onChange("customerName", value)}
             />{" "}
             tanggal{" "}
-            <InlineInput
+            <input
+              type="date"
+              className="ba-date-input"
+              aria-label="Tanggal faktur"
               value={data.invoiceDate}
-              placeholder="Tanggal faktur"
-              minWidth="90px"
-              onChange={(value) => onChange("invoiceDate", value)}
+              onChange={(event) => onChange("invoiceDate", event.target.value)}
             />{" "}
             No. faktur{" "}
             <InlineInput
@@ -164,10 +212,18 @@ function BeritaAcaraEditor({ data, onChange }) {
         <div className="ba-document-footer">
           <div className="ba-place-date">
             <InlineInput
-              value={data.placeDate}
-              placeholder="Tempat, tanggal"
-              minWidth="180px"
-              onChange={(value) => onChange("placeDate", value)}
+              value={data.place}
+              placeholder="Tempat"
+              minWidth="120px"
+              onChange={(value) => onChange("place", value)}
+            />
+            {", "}
+            <input
+              type="date"
+              className="ba-date-input"
+              aria-label="Tanggal berita acara"
+              value={data.date}
+              onChange={(event) => onChange("date", event.target.value)}
             />
           </div>
 
@@ -175,22 +231,37 @@ function BeritaAcaraEditor({ data, onChange }) {
             <div className="ba-signature">
               <div>Dibuat Oleh.</div>
               <div className="ba-signature-space" />
+              <select
+                className="ba-inline-select"
+                aria-label="Nama admin pembuat"
+                value={data.adminName}
+                onChange={(event) => onChange("adminName", event.target.value)}
+              >
+                <option value="" disabled>
+                  Pilih nama admin
+                </option>
+
+                {ADMIN_OPTIONS.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
               <div>Admin</div>
-              <div>Nama Admin</div>
             </div>
 
             <div className="ba-signature">
               <div>Diketahui Oleh,</div>
               <div className="ba-signature-space" />
-              <div>Account Receivable</div>
               <div>Resa Anwar</div>
+              <div>Account Receivable</div>
             </div>
 
             <div className="ba-signature">
               <div>Diketahui Oleh,</div>
               <div className="ba-signature-space" />
-              <div>Tax Supervisor</div>
               <div>Adar Rusmana</div>
+              <div>Tax Supervisor</div>
             </div>
           </div>
         </div>
@@ -219,7 +290,7 @@ function BeritaAcaraPreview({ data, template }) {
           linebreaks: true,
         });
 
-        doc.render(data);
+        doc.render(getDocumentData(data));
 
         const blob = doc.getZip().generate({
           type: "blob",
@@ -309,6 +380,41 @@ export default function BeritaAcaraPage() {
     }));
   };
 
+  function handleDownload() {
+    if (!template) {
+      return;
+    }
+
+    try {
+      const zip = new PizZip(template);
+
+      const doc = new Docxtemplater(zip, {
+        paragraphLoop: true,
+        linebreaks: true,
+      });
+
+      doc.render(getDocumentData(data));
+
+      const blob = doc.getZip().generate({
+        type: "blob",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "berita-acara.docx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error("Gagal membuat dokumen:", error);
+    }
+  }
+
   return (
     <div className="berita-acara-page">
       <PageHeader
@@ -342,6 +448,14 @@ export default function BeritaAcaraPage() {
             );
           })}
         </div>
+        <button
+          type="button"
+          className="ba-download-button"
+          onClick={handleDownload}
+          disabled={!template}
+        >
+          Download Word
+        </button>
       </div>
 
       <div className={`ba-workspace ba-view-${viewMode}`}>

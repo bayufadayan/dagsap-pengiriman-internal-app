@@ -1,7 +1,7 @@
 .berita-acara-page .ba-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   margin-bottom: 16px;
 }
 
@@ -115,7 +115,7 @@
 }
 
 .berita-acara-page .ba-document-title {
-  margin: 0 0 16px;
+  margin: 0 0 28px;
   font-family: inherit;
   font-size: 16pt;
   font-weight: bold;
@@ -206,6 +206,7 @@
 .berita-acara-page .ba-signatures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* text-align: center; */
   gap: 16px;
 }
 
@@ -274,4 +275,56 @@
   .berita-acara-page .ba-pane {
     padding: 12px;
   }
+}
+
+.ba-download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid #1d5f98;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #1d5f98;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ba-download-button:hover:not(:disabled) {
+  background: #164d7e;
+}
+
+.ba-download-button:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
+.ba-download-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.berita-acara-page .ba-date-input {
+  max-width: 160px;
+  padding: 2px 4px;
+  border: 0;
+  border-bottom: 1px solid #999;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.berita-acara-page .ba-date-input:focus {
+  border-bottom-color: #1d5f98;
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
+.berita-acara-page .ba-date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
 }
