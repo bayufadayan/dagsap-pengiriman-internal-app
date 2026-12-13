@@ -49,15 +49,18 @@ export const getUserRolesAndLocation = async (user) => {
         ]
       : [];
 
-  return { 
-    roles, 
-    location, 
+  return {
+    roles,
+    location,
     driverAccess: driverAccess?.access_key ?? null,
     apps,
   };
 };
 
-export const buildUserInfo = (user, { roles, location, activeRole, driverAccess, apps }) => ({
+export const buildUserInfo = (
+  user,
+  { roles, location, activeRole, driverAccess, apps }
+) => ({
   id: user.id,
   employee_id: user.employee_id,
   name: user.name,

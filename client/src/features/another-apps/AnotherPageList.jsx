@@ -1,38 +1,38 @@
 import "./AnotherPageList.css";
 
-import { FileText } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
-
-const applications = [
-  {
-    id: 1,
-    name: "Berita Acara",
-    icon: FileText,
-    color: "#0d6efd",
-    url: "/apps/berita-acara",
-  },
-];
+import { useAuth } from "@/features/auth/context/AuthContext";
+import { otherAppsConfig } from "@/lib/constants/otherAppsConfig";
 
 export default function AnotherPageList() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [search, setSearch] = useState("");
 
-  const filteredApplications = applications.filter((app) =>
-    app.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const filteredApplications = (user?.apps ?? [])
+    .filter((app) => app.access)
+    .map((app) => {
+      const config = otherAppsConfig[app.code];
+
+      if (!config) return null;
+
+      return {
+        id: app.code,
+        ...config,
+      };
+    })
+    .filter((app) => app !== null)
+    .filter((app) => app.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <div className="another-apps-page">
       <PageHeader
         title="Aplikasi Lainnya"
         description="Kumpulan aplikasi internal Dagsap yang dapat diakses."
-        breadcrumbs={[
-          { label: "Dashboard", to: "/dashboard" },
-          { label: "Aplikasi Lain"},
-        ]}
+        breadcrumbs={[{ label: "Dashboard", to: "/dashboard" }, { label: "Aplikasi Lain" }]}
       />
 
       <div className="application-search mb-4">
