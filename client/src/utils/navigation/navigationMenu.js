@@ -5,6 +5,7 @@ import {
   Building2,
   Camera,
   ClipboardCheck,
+  FileCog,
   FileImage,
   History,
   House,
@@ -175,6 +176,12 @@ export const roleMenus = {
         path: "/admin/user-roles",
         icon: Tags,
         group: "Secondary Tables Management (A-Z)",
+      },
+      {
+        label: "Berita Acara Settings",
+        path: "/admin/ba-settings",
+        icon: FileCog,
+        group: "Other Apps",
       },
     ],
 

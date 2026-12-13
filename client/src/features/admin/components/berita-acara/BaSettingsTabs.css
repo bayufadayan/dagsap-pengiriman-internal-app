@@ -1,0 +1,68 @@
+.ba-settings__tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid #d5e0e9;
+  scrollbar-width: thin;
+}
+
+.ba-settings__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 0 0.75rem;
+  border: 0;
+  color: #6f8092;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ba-settings__tab::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: transparent;
+  content: "";
+}
+
+.ba-settings__tab:hover {
+  color: #17324f;
+}
+
+.ba-settings__tab--active {
+  color: #0f62d6;
+}
+
+.ba-settings__tab--active::after {
+  background: #0f62d6;
+}
+
+.ba-settings__tab:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid #1d5f98;
+  outline-offset: 3px;
+}
+
+.ba-settings__tab svg {
+  flex: none;
+}
+
+@media (max-width: 30rem) {
+  .ba-settings__tabs {
+    gap: 1.25rem;
+  }
+}

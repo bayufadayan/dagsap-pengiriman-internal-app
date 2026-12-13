@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
+import AdminBaSettingsPage from "@/features/admin/pages/berita-acara/AdminBaSettingsPage";
 import AdminBoxDetailPage from "@/features/admin/pages/AdminBoxDetailPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
 import AdminCodeSequenceDetailPage from "@/features/admin/pages/AdminCodeSequenceDetailPage";
@@ -103,6 +104,7 @@ export default function AppRoutes() {
               </Route>
 
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
+                <Route path="/admin/ba-settings" element={<AdminBaSettingsPage />} />
                 <Route path="/admin/updates" element={<AdminUpdatesPage />} />
                 <Route path="/admin/updates/new" element={<AdminUpdateEditorPage />} />
                 <Route path="/admin/updates/:id" element={<AdminUpdateDetailPage />} />
