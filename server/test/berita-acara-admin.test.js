@@ -16,6 +16,7 @@ import {
   createTypeSchema,
   idParamsSchema,
   patchMappingSchema,
+  replaceUserRolesSchema,
 } from '#modules/berita-acara/admin/ba-admin.validation';
 import { authenticate } from '#shared/middlewares/auth.middleware';
 import { errorHandler } from '#shared/middlewares/error.middleware';
@@ -63,6 +64,9 @@ test('validasi type, flow dan mapping menjaga format dan field sistem', () => {
   assert.equal(createMappingSchema.parse(mappingPayload).steps[0].ba_approval_flow_step_id, '5');
   assert.equal(createMappingSchema.safeParse({ ...mappingPayload, steps: [...mappingPayload.steps, ...mappingPayload.steps] }).success, false);
   assert.equal(patchMappingSchema.safeParse({}).success, false);
+  assert.equal(replaceUserRolesSchema.safeParse({ roles: ['creator', 'verificator'], expected_roles: [] }).success, true);
+  assert.equal(replaceUserRolesSchema.safeParse({ roles: ['creator', 'creator'], expected_roles: [] }).success, false);
+  assert.equal(replaceUserRolesSchema.safeParse({ roles: [], expected_roles: [] }).success, true);
   assert.equal(idParamsSchema.safeParse({ id: '18446744073709551616' }).success, false);
 });
 
@@ -217,6 +221,52 @@ test('role yang masih digunakan mapping tidak dapat dihapus', async () => {
   mock.method(repository.user, 'find', async () => ({ id: 'pic', is_active: true }));
   mock.method(repository.userRole, 'hasAssignments', async () => ({ id: '9' }));
   await assert.rejects(service.deleteUserRole(actor, item.id), (error) => error.statusCode === 409);
+});
+
+test('mengganti role user menyimpan dua role dalam satu transaksi', async () => {
+  mockTransaction();
+  mock.method(repository.user, 'find', async () => ({ id: 'user', is_active: true }));
+  const rows = [];
+  mock.method(repository.userRole, 'listForUser', async () => rows);
+  mock.method(repository.userRole, 'create', async (values) => {
+    const item = row({ id: String(rows.length + 1), ...values });
+    rows.push(item);
+    return item;
+  });
+  const result = await service.replaceUserRoles(actor, 'user', ['creator', 'verificator'], []);
+  assert.deepEqual(result.map((item) => item.role), ['creator', 'verificator']);
+  assert.equal(db.sequelize.transaction.mock.callCount(), 1);
+  assert.equal(db.AdminActionLog.create.mock.callCount(), 2);
+});
+
+test('role yang digunakan mapping menolak seluruh perubahan sebelum menghapus atau menambah', async () => {
+  mockTransaction();
+  const existing = row({ id: '1', user_id: 'user', role: 'verificator' });
+  mock.method(repository.user, 'find', async () => ({ id: 'user', is_active: true }));
+  mock.method(repository.userRole, 'listForUser', async () => [existing]);
+  mock.method(repository.userRole, 'hasAssignments', async () => ({ id: '9' }));
+  const remove = mock.method(repository.userRole, 'remove', async () => {});
+  const create = mock.method(repository.userRole, 'create', async () => {});
+  await assert.rejects(
+    service.replaceUserRoles(actor, 'user', ['creator'], ['verificator']),
+    (error) => error.statusCode === 409
+  );
+  assert.equal(remove.mock.callCount(), 0);
+  assert.equal(create.mock.callCount(), 0);
+});
+
+test('perubahan role dari admin lain tidak tertimpa data lama', async () => {
+  mockTransaction();
+  mock.method(repository.user, 'find', async () => ({ id: 'user', is_active: true }));
+  mock.method(repository.userRole, 'listForUser', async () => [row({ id: '1', user_id: 'user', role: 'creator' })]);
+  const remove = mock.method(repository.userRole, 'remove', async () => {});
+  const create = mock.method(repository.userRole, 'create', async () => {});
+  await assert.rejects(
+    service.replaceUserRoles(actor, 'user', ['verificator'], []),
+    (error) => error.statusCode === 409
+  );
+  assert.equal(remove.mock.callCount(), 0);
+  assert.equal(create.mock.callCount(), 0);
 });
 
 test('flow dan mapping yang digunakan tidak dapat mengganti step', async () => {

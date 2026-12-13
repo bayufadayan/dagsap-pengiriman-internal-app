@@ -80,6 +80,35 @@ export const deleteUserRole = (actor, id) => sequelize.transaction(async (transa
   await audit(actor, 'user_role.delete', 'ba_user_role', item, before, transaction);
 });
 
+export const replaceUserRoles = (actor, userId, roles, expectedRoles) => sequelize.transaction(async (transaction) => {
+  const user = requireItem(await repository.user.find(userId, transaction), 'User');
+  const current = await repository.userRole.listForUser(userId, transaction);
+  if (current.length !== expectedRoles.length || current.some((item) => !expectedRoles.includes(item.role))) {
+    throw new AppError('Role pengguna telah berubah. Muat ulang dan coba lagi', 409);
+  }
+  const removed = current.filter((item) => !roles.includes(item.role));
+  const added = roles.filter((role) => !current.some((item) => item.role === role));
+
+  if (added.length > 0 && !user.is_active) throw new AppError('User tidak aktif', 400);
+  for (const item of removed) {
+    if (await repository.userRole.hasAssignments(userId, item.role, transaction)) {
+      throw new AppError('Role masih digunakan dalam mapping PIC', 409);
+    }
+  }
+
+  for (const item of removed) {
+    const before = plain(item);
+    await repository.userRole.remove(item, transaction);
+    await audit(actor, 'user_role.delete', 'ba_user_role', item, before, transaction);
+  }
+  for (const role of added) {
+    const item = await repository.userRole.create({ user_id: userId, role }, transaction);
+    await audit(actor, 'user_role.create', 'ba_user_role', item, null, transaction);
+  }
+
+  return repository.userRole.listForUser(userId, transaction);
+});
+
 export const listTypes = () => repository.type.list();
 export const getType = async (id) => requireItem(await repository.type.find(id), 'Type BA');
 

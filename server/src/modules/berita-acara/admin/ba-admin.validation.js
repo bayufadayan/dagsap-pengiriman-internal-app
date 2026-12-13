@@ -39,6 +39,12 @@ export const emptyQuerySchema = z.object({}).strict();
 export const flowQuerySchema = z.object({ type_id: id.optional() }).strict();
 export const mappingQuerySchema = z.object({ flow_id: id.optional() }).strict();
 export const userRoleSchema = z.object({ user_id: z.string().trim().min(1).max(21), role }).strict();
+export const userIdParamsSchema = z.object({ userId: z.string().trim().min(1).max(21) }).strict();
+const userRoles = z.array(role).max(2).refine((items) => new Set(items).size === items.length, 'Role tidak boleh duplikat');
+export const replaceUserRolesSchema = z.object({
+  roles: userRoles,
+  expected_roles: userRoles,
+}).strict();
 export const createTypeSchema = z.object({ ...typeFields, status: status.optional() }).strict();
 export const patchTypeSchema = z.object(typeFields).partial().strict().refine(nonEmpty, 'Minimal satu field harus diubah');
 export const createFlowSchema = z.object({ ba_type_id: id, name, steps }).strict();

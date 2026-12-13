@@ -2,14 +2,12 @@ import "./BaSettingsPanel.css";
 
 import { Plus } from "lucide-react";
 
+import BaUserRolePanel from "./BaUserRolePanel";
+
 export default function BaSettingsPanel({ activeTab }) {
+  if (activeTab === "role") return <BaUserRolePanel />;
+
   const panels = {
-    role: {
-      title: "Role Pengguna",
-      description: "Atur akses creator dan verificator untuk Berita Acara.",
-      action: "Daftarkan Pengguna",
-      columns: ["Nama Pengguna", "Role", "Aksi"],
-    },
     type: {
       title: "Daftar Type",
       description: "Atur tipe, template, dan field Berita Acara.",

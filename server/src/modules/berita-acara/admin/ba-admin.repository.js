@@ -9,9 +9,13 @@ export const user = {
 };
 
 export const userRole = {
-  list: () => db.BaUserRole.findAll({ order: [['id', 'ASC']] }),
+  list: () => db.BaUserRole.findAll({
+    include: [{ association: 'user', attributes: ['id', 'name', 'employee_id', 'is_active'] }],
+    order: [['id', 'ASC']],
+  }),
   find: (id, transaction) => db.BaUserRole.findByPk(id, locked(transaction)),
   findForUser: (userId, role, transaction) => db.BaUserRole.findOne({ where: { user_id: userId, role }, ...locked(transaction) }),
+  listForUser: (userId, transaction) => db.BaUserRole.findAll({ where: { user_id: userId }, ...locked(transaction) }),
   hasAssignments: (userId, role, transaction) => db.BaPicMappingStep.findOne({
     where: { user_id: userId },
     include: [{ association: 'flowStep', where: { role }, required: true }],

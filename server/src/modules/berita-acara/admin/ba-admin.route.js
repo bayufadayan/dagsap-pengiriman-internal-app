@@ -16,6 +16,8 @@ import {
   patchFlowSchema,
   patchMappingSchema,
   patchTypeSchema,
+  replaceUserRolesSchema,
+  userIdParamsSchema,
   userRoleSchema,
 } from './ba-admin.validation.js';
 
@@ -24,6 +26,7 @@ const admin = [authenticate, authorize([ROLE.SUPER_ADMIN])];
 
 router.get('/user-roles', admin, validateQuery(emptyQuerySchema), controller.listUserRoles);
 router.post('/user-roles', admin, validateBody(userRoleSchema), controller.createUserRole);
+router.put('/user-roles/:userId', admin, validateParams(userIdParamsSchema), validateBody(replaceUserRolesSchema), controller.replaceUserRoles);
 router.delete('/user-roles/:id', admin, validateParams(idParamsSchema), controller.deleteUserRole);
 
 router.get('/types', admin, validateQuery(emptyQuerySchema), controller.listTypes);

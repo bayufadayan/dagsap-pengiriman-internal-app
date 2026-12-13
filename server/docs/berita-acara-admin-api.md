@@ -5,6 +5,7 @@ Semua route memakai prefix `/api/berita-acara`, token Bearer dan role SPID `supe
 | Method | Route | Fungsi |
 | --- | --- | --- |
 | GET, POST | `/user-roles` | Daftar dan tambah role BA |
+| PUT | `/user-roles/:userId` | Ganti seluruh role BA untuk satu user; array kosong menghapus semua role |
 | DELETE | `/user-roles/:id` | Hapus role BA |
 | GET, POST | `/types` | Daftar dan buat tipe |
 | GET, PATCH | `/types/:id` | Detail dan ubah tipe |
@@ -24,6 +25,14 @@ Contoh request:
 ```json
 { "user_id": "id_adul", "role": "verificator" }
 ```
+
+`PUT /user-roles/:userId`
+
+```json
+{ "roles": ["creator", "verificator"], "expected_roles": [] }
+```
+
+`expected_roles` berisi role yang terakhir dibaca. API mengembalikan 409 jika role telah berubah.
 
 `POST /types`
 

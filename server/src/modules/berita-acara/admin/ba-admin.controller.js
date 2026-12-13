@@ -15,6 +15,10 @@ export const baAdminControllers = {
     await service.deleteUserRole(req.user, req.validatedParams.id);
     return res.status(200).json({ success: true, message: 'Role BA berhasil dihapus', data: null });
   }),
+  replaceUserRoles: asyncHandler(async (req, res) => {
+    const data = await service.replaceUserRoles(req.user, req.validatedParams.userId, req.validatedBody.roles, req.validatedBody.expected_roles);
+    return res.status(200).json({ success: true, message: 'Role BA berhasil diperbarui', data });
+  }),
   listTypes: asyncHandler(async (req, res) => {
     const data = await service.listTypes();
     return res.status(200).json({ success: true, message: 'Daftar tipe BA berhasil diambil', data });
