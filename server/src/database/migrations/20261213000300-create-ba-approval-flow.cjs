@@ -4,7 +4,12 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('ba_approval_flow', {
-      id: { type: Sequelize.BIGINT.UNSIGNED, autoIncrement: true, allowNull: false, primaryKey: true },
+      id: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
       ba_type_id: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: false,
@@ -22,7 +27,6 @@ module.exports = {
       created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
       updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
     });
-
   },
 
   async down(queryInterface) {

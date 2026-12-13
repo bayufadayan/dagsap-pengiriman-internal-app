@@ -4,7 +4,12 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('ba_type', {
-      id: { type: Sequelize.BIGINT.UNSIGNED, autoIncrement: true, allowNull: false, primaryKey: true },
+      id: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
       code: { type: Sequelize.STRING(50), allowNull: false, unique: true },
       name: { type: Sequelize.STRING(100), allowNull: false },
       template_url: { type: Sequelize.STRING(500), allowNull: false },

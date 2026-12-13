@@ -4,7 +4,12 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('ba_pic_mapping_step', {
-      id: { type: Sequelize.BIGINT.UNSIGNED, autoIncrement: true, allowNull: false, primaryKey: true },
+      id: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
       ba_pic_mapping_id: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: false,
@@ -30,10 +35,14 @@ module.exports = {
       updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
     });
 
-    await queryInterface.addIndex('ba_pic_mapping_step', ['ba_pic_mapping_id', 'ba_approval_flow_step_id'], {
-      unique: true,
-      name: 'ba_pic_mapping_step_mapping_step_unique',
-    });
+    await queryInterface.addIndex(
+      'ba_pic_mapping_step',
+      ['ba_pic_mapping_id', 'ba_approval_flow_step_id'],
+      {
+        unique: true,
+        name: 'ba_pic_mapping_step_mapping_step_unique',
+      }
+    );
     await queryInterface.addIndex('ba_pic_mapping_step', ['user_id']);
   },
 
