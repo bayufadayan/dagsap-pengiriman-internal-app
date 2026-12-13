@@ -2,11 +2,12 @@ import "./BeritaAcaraPage.css";
 
 import { renderAsync } from "docx-preview";
 import Docxtemplater from "docxtemplater";
-import { Columns2, Eye, SquarePen } from "lucide-react";
+import { ChevronDown, Columns2, Eye, SquarePen, Star } from "lucide-react";
 import PizZip from "pizzip";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import { useAuth } from "@/features/auth/context/AuthContext";
 
 import templateUrl from "./berita-acara-template.docx?url";
 
@@ -96,6 +97,7 @@ function InlineInput({ value, onChange, placeholder, minWidth = "80px" }) {
       aria-label={placeholder}
       data-placeholder={placeholder}
       data-empty={!value}
+      data-field-filled={Boolean(value.trim())}
       style={{ "--field-width": minWidth }}
       onInput={(e) => {
         const element = e.currentTarget;
@@ -116,10 +118,14 @@ function InlineInput({ value, onChange, placeholder, minWidth = "80px" }) {
   );
 }
 
-function BeritaAcaraEditor({ data, onChange }) {
+function BeritaAcaraEditor({ data, onChange, favorites, onToggleFavorite, showFieldHints }) {
+  const sortedAdmins = [...ADMIN_OPTIONS].sort(
+    (a, b) => Number(favorites.includes(b)) - Number(favorites.includes(a)) || a.localeCompare(b, "id"),
+  );
+
   return (
     <div className="ba-paper-scale">
-      <article className="ba-paper">
+      <article className="ba-paper" data-show-field-hints={showFieldHints}>
         <h1 className="ba-document-title">Berita Acara</h1>
 
         <div className="ba-recipient">
@@ -133,6 +139,7 @@ function BeritaAcaraEditor({ data, onChange }) {
             Perihal: Permohonan Revisi Faktur Penjualan{" "}
             <select
               className="ba-inline-select"
+              data-field-filled={Boolean(data.reason)}
               aria-label="Perihal berita acara"
               value={data.reason}
               onChange={(e) => onChange("reason", e.target.value)}
@@ -173,6 +180,7 @@ function BeritaAcaraEditor({ data, onChange }) {
             <input
               type="date"
               className="ba-date-input"
+              data-field-filled={Boolean(data.invoiceDate)}
               aria-label="Tanggal faktur"
               value={data.invoiceDate}
               onChange={(event) => onChange("invoiceDate", event.target.value)}
@@ -221,6 +229,7 @@ function BeritaAcaraEditor({ data, onChange }) {
             <input
               type="date"
               className="ba-date-input"
+              data-field-filled={Boolean(data.date)}
               aria-label="Tanggal berita acara"
               value={data.date}
               onChange={(event) => onChange("date", event.target.value)}
@@ -231,22 +240,55 @@ function BeritaAcaraEditor({ data, onChange }) {
             <div className="ba-signature">
               <div>Dibuat Oleh.</div>
               <div className="ba-signature-space" />
-              <select
-                className="ba-inline-select"
-                aria-label="Nama admin pembuat"
-                value={data.adminName}
-                onChange={(event) => onChange("adminName", event.target.value)}
+              <details
+                className="ba-admin-dropdown"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.currentTarget.open = false;
+                    event.currentTarget.querySelector("summary")?.focus();
+                  }
+                }}
               >
-                <option value="" disabled>
-                  Pilih nama admin
-                </option>
-
-                {ADMIN_OPTIONS.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                <summary
+                  aria-label={`Nama admin pembuat: ${data.adminName || "Pilih nama admin"}`}
+                  data-field-filled={Boolean(data.adminName)}
+                >
+                  <span>{data.adminName || "Pilih nama admin"}</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </summary>
+                <div className="ba-admin-list" role="group" aria-label="Pilihan nama admin">
+                  {sortedAdmins.map((name) => (
+                    <div className="ba-admin-option" key={name}>
+                      <button
+                        type="button"
+                        className="ba-admin-name"
+                        onClick={(event) => {
+                          onChange("adminName", name);
+                          const dropdown = event.currentTarget.closest("details");
+                          dropdown.open = false;
+                          dropdown.querySelector("summary")?.focus();
+                        }}
+                      >
+                        {name}
+                      </button>
+                      <button
+                        type="button"
+                        className="ba-favorite-button"
+                        aria-label={`${favorites.includes(name) ? "Hapus" : "Tambahkan"} ${name} ${favorites.includes(name) ? "dari" : "ke"} favorit`}
+                        aria-pressed={favorites.includes(name)}
+                        onClick={() => onToggleFavorite(name)}
+                      >
+                        <Star size={16} fill={favorites.includes(name) ? "currentColor" : "none"} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </details>
               <div>Admin</div>
             </div>
 
@@ -340,9 +382,39 @@ function BeritaAcaraPreview({ data, template }) {
 
 export default function BeritaAcaraPage() {
   const [viewMode, setViewMode] = useState("split");
-  const [data, setData] = useState(INITIAL_DATA);
+  const [showFieldHints, setShowFieldHints] = useState(false);
+  const { user } = useAuth();
+  const userName = user?.name?.trim().toLowerCase();
+  const matchedAdmin = ADMIN_OPTIONS.find((name) => name.trim().toLowerCase() === userName);
+  const favoritesKey = `berita-acara:favorites:${user.id}`;
+
+  const [data, setData] = useState(() => ({
+    ...INITIAL_DATA,
+    adminName: matchedAdmin ?? "",
+  }));
+  const [favorites, setFavorites] = useState(() => {
+    let saved = [];
+
+    try {
+      const stored = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
+      if (Array.isArray(stored)) saved = stored.filter((name) => ADMIN_OPTIONS.includes(name));
+    } catch (error) {
+      console.error("Gagal membaca favorit admin:", error);
+    }
+
+    if (matchedAdmin && !saved.includes(matchedAdmin)) saved.push(matchedAdmin);
+    return saved;
+  });
   const [template, setTemplate] = useState(null);
   const [templateError, setTemplateError] = useState("");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+    } catch (error) {
+      console.error("Gagal menyimpan favorit admin:", error);
+    }
+  }, [favorites, favoritesKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -379,6 +451,14 @@ export default function BeritaAcaraPage() {
       [field]: value,
     }));
   };
+
+  function toggleFavorite(name) {
+    setFavorites((previous) =>
+      previous.includes(name)
+        ? previous.filter((favorite) => favorite !== name)
+        : [...previous, name],
+    );
+  }
 
   function handleDownload() {
     if (!template) {
@@ -454,6 +534,7 @@ export default function BeritaAcaraPage() {
           onClick={handleDownload}
           disabled={!template}
         >
+          <span className="ba-word-icon" aria-hidden="true">W</span>
           Download Word
         </button>
       </div>
@@ -464,10 +545,25 @@ export default function BeritaAcaraPage() {
             <div className="ba-panel-header">
               <SquarePen size={16} />
               <span>Editor</span>
+              <label className="ba-field-hints-toggle">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={showFieldHints}
+                  onChange={(event) => setShowFieldHints(event.target.checked)}
+                />
+                Tandai kolom
+              </label>
             </div>
 
             <div className="ba-pane">
-              <BeritaAcaraEditor data={data} onChange={handleChange} />
+              <BeritaAcaraEditor
+                data={data}
+                onChange={handleChange}
+                favorites={favorites}
+                onToggleFavorite={toggleFavorite}
+                showFieldHints={showFieldHints}
+              />
             </div>
           </section>
         )}
