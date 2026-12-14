@@ -1,14 +1,26 @@
 import "./BeritaAcaraPage.css";
 
 import { ClipboardCheck, Eye, FilePlus2, FileText, Info, Search, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { Link, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
-import { myBeritaAcara, verificationBeritaAcara } from "./beritaAcaraDummy";
+import { getBeritaAcaraRecords } from "./beritaAcaraApi";
+
+const statusLabels = {
+  draft: "Draft",
+  pending: "Menunggu Verifikasi",
+  approved: "Selesai",
+  rejected: "Ditolak",
+};
+const verificationLabels = {
+  pending: "Perlu Verifikasi",
+  approved: "Disetujui",
+  rejected: "Ditolak",
+};
 
 export default function BeritaAcaraPage() {
   const { user } = useAuth();
@@ -25,6 +37,55 @@ export default function BeritaAcaraPage() {
   const [status, setStatus] = useState(activeTab === "verification" ? "pending" : "all");
   const [selected, setSelected] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [myBeritaAcara, setMyBeritaAcara] = useState([]);
+  const [verificationBeritaAcara, setVerificationBeritaAcara] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!canCreate && !canVerify) return undefined;
+    const controller = new AbortController();
+    async function loadRecords() {
+      setLoading(true);
+      setError("");
+      try {
+        const [mine, verification] = await Promise.all([
+          canCreate ? getBeritaAcaraRecords("mine", { signal: controller.signal }) : [],
+          canVerify ? getBeritaAcaraRecords("verification", { signal: controller.signal }) : [],
+        ]);
+        if (controller.signal.aborted) return;
+        setMyBeritaAcara(
+          mine.map((record) => ({
+            id: record.id,
+            number: record.ba_number ?? "Nomor belum tersedia",
+            title: record.type?.name ?? "Berita Acara",
+            date: record.created_at?.slice(0, 10) ?? "",
+            status: record.status === "approved" ? "completed" : record.status,
+            statusLabel: statusLabels[record.status] ?? record.status,
+          })),
+        );
+        setVerificationBeritaAcara(
+          verification.map((approval) => ({
+            id: approval.id,
+            number: approval.record.ba_number ?? "Nomor belum tersedia",
+            title: approval.record.type?.name ?? "Berita Acara",
+            date: approval.record.created_at?.slice(0, 10) ?? "",
+            creator: approval.record.creator?.name ?? "-",
+            status: approval.status,
+            statusLabel: verificationLabels[approval.status] ?? approval.status,
+          })),
+        );
+      } catch (requestError) {
+        if (!controller.signal.aborted)
+          setError(requestError.response?.data?.message ?? "Daftar berita acara gagal dimuat.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadRecords();
+    return () => controller.abort();
+  }, [canCreate, canVerify, refresh]);
   const pendingCount = verificationBeritaAcara.filter((item) => item.status === "pending").length;
   const isVerification = activeTab === "verification";
   const rows = (isVerification ? verificationBeritaAcara : myBeritaAcara).filter(
@@ -88,7 +149,7 @@ export default function BeritaAcaraPage() {
                 onClick={() => changeTab("verification")}
               >
                 <ClipboardCheck size={17} aria-hidden="true" /> Perlu Verifikasi{" "}
-                <span className="ba-dashboard__count">{pendingCount}</span>
+                {!loading && !error && <span className="ba-dashboard__count">{pendingCount}</span>}
               </button>
             </div>
           )}
@@ -115,6 +176,7 @@ export default function BeritaAcaraPage() {
                   ) : (
                     <>
                       <option value="completed">Selesai</option>
+                      <option value="draft">Draft</option>
                       <option value="rejected">Ditolak</option>
                     </>
                   )}
@@ -145,7 +207,10 @@ export default function BeritaAcaraPage() {
                 </div>
               </label>
               {isVerification ? (
-                <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
+                !loading &&
+                !error && (
+                  <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
+                )
               ) : (
                 <Link className="ba-dashboard__create" to="/apps/berita-acara/create">
                   <FilePlus2 size={21} strokeWidth={2.25} aria-hidden="true" /> Buat Berita Acara
@@ -153,7 +218,22 @@ export default function BeritaAcaraPage() {
               )}
             </div>
             <div className="ba-dashboard__list">
-              {rows.length ? (
+              {loading ? (
+                <div className="ba-dashboard__empty" role="status">
+                  Memuat berita acara...
+                </div>
+              ) : error ? (
+                <div className="alert alert-danger" role="alert">
+                  {error}{" "}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger ms-2"
+                    onClick={() => setRefresh((value) => value + 1)}
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              ) : rows.length ? (
                 rows.map((item) => (
                   <article
                     className={`ba-dashboard__card ba-dashboard__card--${item.status}`}
@@ -196,19 +276,23 @@ export default function BeritaAcaraPage() {
                             <UserRound size={15} aria-hidden="true" /> Dibuat oleh {item.creator}
                           </span>
                         )}
-                        <span className={`ba-dashboard__status ba-dashboard__status--${item.status}`}>
+                        <span
+                          className={`ba-dashboard__status ba-dashboard__status--${item.status}`}
+                        >
                           {item.statusLabel}
                         </span>
                       </div>
                       <p className="ba-dashboard__date">
                         Dibuat pada{" "}
-                        {new Intl.DateTimeFormat("id-ID", {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                          timeZone: "UTC",
-                        }).format(new Date(`${item.date}T00:00:00Z`))}
+                        {item.date
+                          ? new Intl.DateTimeFormat("id-ID", {
+                              weekday: "long",
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                              timeZone: "UTC",
+                            }).format(new Date(`${item.date}T00:00:00Z`))
+                          : "-"}
                       </p>
                     </div>
                   </article>
@@ -267,7 +351,7 @@ export default function BeritaAcaraPage() {
           </Modal.Header>
           <Modal.Body>
             <strong>{preview.title}</strong>
-            <p className="text-muted mt-2 mb-0">Dokumen contoh belum tersedia.</p>
+            <p className="text-muted mt-2 mb-0">Tampilan dokumen belum tersedia.</p>
           </Modal.Body>
           <Modal.Footer>
             <button

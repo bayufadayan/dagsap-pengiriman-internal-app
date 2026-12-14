@@ -59,6 +59,7 @@ const pageTitles = {
   // Other Apps
   "/apps": "Aplikasi lain",
   "/apps/berita-acara": "Berita Acara",
+  "/apps/berita-acara/create": "Buat Berita Acara",
 
   // Preview
   "/preview": "Preview",

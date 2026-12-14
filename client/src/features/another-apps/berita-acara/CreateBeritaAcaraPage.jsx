@@ -2,12 +2,12 @@ import "./CreateBeritaAcaraPage.css";
 
 import { renderAsync } from "docx-preview";
 import Docxtemplater from "docxtemplater";
-import { ChevronDown, Columns2, Eye, SquarePen, Star } from "lucide-react";
+import { Columns2, Eye, SquarePen } from "lucide-react";
 import PizZip from "pizzip";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
-import { useAuth } from "@/features/auth/context/AuthContext";
 
 import templateUrl from "./berita-acara-template.docx?url";
 
@@ -18,18 +18,6 @@ const REASON_OPTIONS = [
   "Kesalahan Biaya Antar",
   "Update Biaya Antar",
   "Kesalahan Kuantitas Barang",
-];
-
-const ADMIN_OPTIONS = [
-  "Sabila",
-  "Isna Mutoharoh",
-  "Karlina Angelia",
-  "Nely Faoziyah",
-  "Eka Rosaliana",
-  "Suaslam Ramadhan",
-  "Ika Aprilia Rizka Azzahro",
-  "Dina Rosiana",
-  "Dyah Ratna Kunareswari",
 ];
 
 const VIEW_MODES = [
@@ -49,7 +37,6 @@ const INITIAL_DATA = {
   invoiceImpact: "",
   place: "",
   date: "",
-  adminName: "",
 };
 
 function formatTanggal(value) {
@@ -70,6 +57,7 @@ function formatTanggal(value) {
 function getDocumentData(data) {
   return {
     ...data,
+    adminName: "",
     date: formatTanggal(data.date),
     invoiceDate: formatTanggal(data.invoiceDate),
   };
@@ -118,11 +106,7 @@ function InlineInput({ value, onChange, placeholder, minWidth = "80px" }) {
   );
 }
 
-function BeritaAcaraEditor({ data, onChange, favorites, onToggleFavorite, showFieldHints }) {
-  const sortedAdmins = [...ADMIN_OPTIONS].sort(
-    (a, b) => Number(favorites.includes(b)) - Number(favorites.includes(a)) || a.localeCompare(b, "id"),
-  );
-
+function BeritaAcaraEditor({ data, onChange, showFieldHints }) {
   return (
     <div className="ba-paper-scale">
       <article className="ba-paper" data-show-field-hints={showFieldHints}>
@@ -240,55 +224,6 @@ function BeritaAcaraEditor({ data, onChange, favorites, onToggleFavorite, showFi
             <div className="ba-signature">
               <div>Dibuat Oleh.</div>
               <div className="ba-signature-space" />
-              <details
-                className="ba-admin-dropdown"
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget)) {
-                    event.currentTarget.open = false;
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    event.currentTarget.open = false;
-                    event.currentTarget.querySelector("summary")?.focus();
-                  }
-                }}
-              >
-                <summary
-                  aria-label={`Nama admin pembuat: ${data.adminName || "Pilih nama admin"}`}
-                  data-field-filled={Boolean(data.adminName)}
-                >
-                  <span>{data.adminName || "Pilih nama admin"}</span>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </summary>
-                <div className="ba-admin-list" role="group" aria-label="Pilihan nama admin">
-                  {sortedAdmins.map((name) => (
-                    <div className="ba-admin-option" key={name}>
-                      <button
-                        type="button"
-                        className="ba-admin-name"
-                        onClick={(event) => {
-                          onChange("adminName", name);
-                          const dropdown = event.currentTarget.closest("details");
-                          dropdown.open = false;
-                          dropdown.querySelector("summary")?.focus();
-                        }}
-                      >
-                        {name}
-                      </button>
-                      <button
-                        type="button"
-                        className="ba-favorite-button"
-                        aria-label={`${favorites.includes(name) ? "Hapus" : "Tambahkan"} ${name} ${favorites.includes(name) ? "dari" : "ke"} favorit`}
-                        aria-pressed={favorites.includes(name)}
-                        onClick={() => onToggleFavorite(name)}
-                      >
-                        <Star size={16} fill={favorites.includes(name) ? "currentColor" : "none"} aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </details>
               <div>Admin</div>
             </div>
 
@@ -381,40 +316,12 @@ function BeritaAcaraPreview({ data, template }) {
 }
 
 export default function CreateBeritaAcaraPage() {
+  const navigate = useNavigate();
   const [viewMode, setViewMode] = useState("split");
   const [showFieldHints, setShowFieldHints] = useState(false);
-  const { user } = useAuth();
-  const userName = user?.name?.trim().toLowerCase();
-  const matchedAdmin = ADMIN_OPTIONS.find((name) => name.trim().toLowerCase() === userName);
-  const favoritesKey = `berita-acara:favorites:${user.id}`;
-
-  const [data, setData] = useState(() => ({
-    ...INITIAL_DATA,
-    adminName: matchedAdmin ?? "",
-  }));
-  const [favorites, setFavorites] = useState(() => {
-    let saved = [];
-
-    try {
-      const stored = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
-      if (Array.isArray(stored)) saved = stored.filter((name) => ADMIN_OPTIONS.includes(name));
-    } catch (error) {
-      console.error("Gagal membaca favorit admin:", error);
-    }
-
-    if (matchedAdmin && !saved.includes(matchedAdmin)) saved.push(matchedAdmin);
-    return saved;
-  });
+  const [data, setData] = useState(INITIAL_DATA);
   const [template, setTemplate] = useState(null);
   const [templateError, setTemplateError] = useState("");
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(favoritesKey, JSON.stringify(favorites));
-    } catch (error) {
-      console.error("Gagal menyimpan favorit admin:", error);
-    }
-  }, [favorites, favoritesKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -451,14 +358,6 @@ export default function CreateBeritaAcaraPage() {
       [field]: value,
     }));
   };
-
-  function toggleFavorite(name) {
-    setFavorites((previous) =>
-      previous.includes(name)
-        ? previous.filter((favorite) => favorite !== name)
-        : [...previous, name],
-    );
-  }
 
   function handleDownload() {
     if (!template) {
@@ -498,15 +397,16 @@ export default function CreateBeritaAcaraPage() {
   return (
     <div className="berita-acara-page">
       <PageHeader
-        title="Berita Acara"
-        description="Buat berita acara secara praktis."
+        title="Buat Berita Acara"
+        description="Lengkapi informasi untuk membuat berita acara baru."
         breadcrumbs={[
           { label: "Dashboard", to: "/dashboard" },
           { label: "Aplikasi Lain", to: "/apps" },
-          { label: "Berita Acara" },
+          { label: "Berita Acara", to: "/apps/berita-acara" },
+          { label: "Buat" },
         ]}
         backLabel="Kembali"
-        onBack={() => window.history.back()}
+        onBack={() => navigate("/apps/berita-acara")}
       />
 
       <div className="ba-toolbar">
@@ -560,8 +460,6 @@ export default function CreateBeritaAcaraPage() {
               <BeritaAcaraEditor
                 data={data}
                 onChange={handleChange}
-                favorites={favorites}
-                onToggleFavorite={toggleFavorite}
                 showFieldHints={showFieldHints}
               />
             </div>

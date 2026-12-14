@@ -248,6 +248,10 @@
   color: #a32938;
   background: #fdecef;
 }
+.ba-dashboard__status--draft {
+  color: #52657b;
+  background: #edf2f6;
+}
 .ba-dashboard__empty {
   padding: 2rem 1rem;
   border: 1px dashed #d8e2eb;
