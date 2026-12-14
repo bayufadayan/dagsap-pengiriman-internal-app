@@ -4,6 +4,24 @@ export const findAllBaTypes = async () => {
   return db.BaType.findAll({ order: [['id', 'ASC']] });
 };
 
+export const findActiveBaTypes = async () => {
+  return db.BaType.findAll({
+    attributes: ['id', 'code', 'name'],
+    where: { status: 'active' },
+    order: [
+      ['name', 'ASC'],
+      ['id', 'ASC'],
+    ],
+  });
+};
+
+export const findActiveBaTypeById = async (id) => {
+  return db.BaType.findOne({
+    attributes: ['id', 'code', 'name', 'template_url', 'fields'],
+    where: { id, status: 'active' },
+  });
+};
+
 export const findBaTypeById = async (id, transaction) => {
   const options = transaction ? { transaction, lock: transaction.LOCK.UPDATE } : {};
   return db.BaType.findByPk(id, options);

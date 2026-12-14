@@ -1,0 +1,24 @@
+import { asyncHandler } from '#shared/utils/async-handler';
+
+import * as service from './ba-record.service.js';
+
+export const listAvailableBaTypesController = asyncHandler(async (req, res) => {
+  const data = await service.listAvailableBaTypes(req.user.id);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Daftar type BA berhasil diambil', data });
+});
+
+export const getAvailableBaTypeController = asyncHandler(async (req, res) => {
+  const data = await service.getAvailableBaType(req.user.id, req.validatedParams.id);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Detail type BA berhasil diambil', data });
+});
+
+export const listMyBaRecordsController = asyncHandler(async (req, res) => {
+  const data = await service.listMyBaRecords(req.user.id, req.validatedQuery.view);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Daftar berita acara berhasil diambil', data });
+});
