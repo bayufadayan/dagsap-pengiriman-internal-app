@@ -10,7 +10,7 @@ Semua route memakai prefix `/api/berita-acara`, token Bearer dan role SPID `supe
 | GET, POST | `/types` | Daftar dan buat tipe |
 | POST | `/types/template` | Upload template DOCX ke SDEE dan galeri file |
 | GET, PATCH | `/types/:id` | Detail dan ubah tipe |
-| GET | `/flows?type_id=:id` | Daftar flow; filter type opsional |
+| GET | `/flows?type_id=:id` | Daftar flow beserta steps berurutan; filter type opsional |
 | POST | `/flows` | Buat flow dan tahap |
 | GET, PATCH | `/flows/:id` | Detail dan ubah flow |
 | POST | `/flows/:id/set-default` | Pilih flow default untuk tipe |

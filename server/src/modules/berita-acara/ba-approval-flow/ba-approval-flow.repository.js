@@ -5,7 +5,8 @@ import db from '#database/models/index';
 export const findAllBaApprovalFlows = async (typeId) => {
   return db.BaApprovalFlow.findAll({
     where: typeId ? { ba_type_id: typeId } : {},
-    order: [['id', 'ASC']],
+    include: [{ association: 'steps' }],
+    order: [['id', 'ASC'], [{ model: db.BaApprovalFlowStep, as: 'steps' }, 'sequence', 'ASC']],
   });
 };
 

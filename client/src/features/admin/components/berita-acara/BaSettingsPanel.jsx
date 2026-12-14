@@ -4,12 +4,14 @@ import { Plus } from "lucide-react";
 
 import { baPanels } from "@/lib/constants/otherAppsConfig";
 
+import BaFlowPanel from "./BaFlowPanel";
 import BaTypePanel from "./BaTypePanel";
 import BaUserRolePanel from "./BaUserRolePanel";
 
 export default function BaSettingsPanel({ activeTab }) {
   if (activeTab === "role") return <BaUserRolePanel />;
   if (activeTab === "type") return <BaTypePanel />;
+  if (activeTab === "flow") return <BaFlowPanel />;
 
   const panel = baPanels[activeTab];
   const needsType = activeTab === "flow" || activeTab === "mapping";

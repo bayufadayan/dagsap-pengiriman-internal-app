@@ -1,0 +1,112 @@
+.ba-flow__modal-name {
+  margin: 0 0 1rem;
+  color: #53677c;
+}
+
+.ba-flow__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ba-flow__form-body {
+  display: grid;
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.ba-flow__form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ba-flow__form-heading {
+  margin-bottom: 0.75rem;
+}
+
+.ba-flow__hint {
+  margin: 0 0 0.75rem;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-flow__editor-table {
+  min-width: 600px;
+  margin-bottom: 0;
+}
+
+.ba-flow__editor-table th {
+  color: #17324f;
+  font-size: 0.825rem;
+  white-space: nowrap;
+}
+
+.ba-flow__editor-table td {
+  padding: 0.5rem;
+}
+
+.ba-flow__editor-table .form-control,
+.ba-flow__editor-table .form-select {
+  min-width: 8rem;
+}
+
+.ba-flow__order {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 3rem;
+}
+
+.ba-flow__drag {
+  display: inline-flex;
+  color: #53677c;
+  cursor: grab;
+}
+
+.ba-flow__drag:active {
+  cursor: grabbing;
+}
+
+.ba-flow__steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-flow__step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.5rem;
+  background: #f7fafd;
+}
+
+.ba-flow__step-number {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #1d5f98;
+  background: #e7f1fa;
+  font-weight: 600;
+}
+
+.ba-flow__step > div {
+  display: grid;
+  gap: 0.15rem;
+  color: #17324f;
+}
+
+.ba-flow__step > div span {
+  color: #53677c;
+  font-size: 0.825rem;
+}
