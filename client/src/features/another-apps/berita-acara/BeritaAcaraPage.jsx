@@ -1,8 +1,55 @@
+import "./BeritaAcaraPage.css";
+
+import { ClipboardCheck, Eye, FilePlus2, FileText, Info, Search, UserRound } from "lucide-react";
+import { useState } from "react";
+import Modal from "react-bootstrap/Modal";
+import { Link, useSearchParams } from "react-router-dom";
+
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import { useAuth } from "@/features/auth/context/AuthContext";
+
+import { myBeritaAcara, verificationBeritaAcara } from "./beritaAcaraDummy";
 
 export default function BeritaAcaraPage() {
+  const { user } = useAuth();
+  const app = user?.apps?.find((item) => item.code === "berita_acara" && item.access);
+  const canCreate = app?.roles?.includes("creator") ?? false;
+  const canVerify = app?.roles?.includes("verificator") ?? false;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab =
+    canVerify && (!canCreate || searchParams.get("tab") === "verification")
+      ? "verification"
+      : "mine";
+  const [query, setQuery] = useState("");
+  const [date, setDate] = useState("");
+  const [status, setStatus] = useState(activeTab === "verification" ? "pending" : "all");
+  const [selected, setSelected] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const pendingCount = verificationBeritaAcara.filter((item) => item.status === "pending").length;
+  const isVerification = activeTab === "verification";
+  const rows = (isVerification ? verificationBeritaAcara : myBeritaAcara).filter(
+    (item) =>
+      (!date || item.date === date) &&
+      (status === "all" ||
+        (status === "processed"
+          ? ["approved", "rejected"].includes(item.status)
+          : item.status === status)) &&
+      `${item.number} ${item.title} ${item.creator ?? ""}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+
+  function changeTab(tab) {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", tab);
+    setSearchParams(next);
+    setQuery("");
+    setDate("");
+    setStatus(tab === "verification" ? "pending" : "all");
+  }
+
   return (
-    <div>
+    <div className="ba-dashboard">
       <PageHeader
         title="Berita Acara"
         description="Kelola dan pantau berita acara Anda."
@@ -14,6 +61,225 @@ export default function BeritaAcaraPage() {
         backLabel="Kembali"
         onBack={() => window.history.back()}
       />
+      {!canCreate && !canVerify ? (
+        <div className="alert alert-secondary">Anda belum memiliki role Berita Acara.</div>
+      ) : (
+        <>
+          {canCreate && canVerify && (
+            <div className="ba-dashboard__tabs" role="tablist" aria-label="Daftar Berita Acara">
+              <button
+                type="button"
+                role="tab"
+                id="ba-tab-mine"
+                aria-selected={!isVerification}
+                aria-controls="ba-dashboard-panel"
+                className={!isVerification ? "active" : ""}
+                onClick={() => changeTab("mine")}
+              >
+                <FileText size={17} aria-hidden="true" /> BA Saya
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="ba-tab-verification"
+                aria-selected={isVerification}
+                aria-controls="ba-dashboard-panel"
+                className={isVerification ? "active" : ""}
+                onClick={() => changeTab("verification")}
+              >
+                <ClipboardCheck size={17} aria-hidden="true" /> Perlu Verifikasi{" "}
+                <span className="ba-dashboard__count">{pendingCount}</span>
+              </button>
+            </div>
+          )}
+          <section
+            id="ba-dashboard-panel"
+            role={canCreate && canVerify ? "tabpanel" : undefined}
+            aria-labelledby={canCreate && canVerify ? `ba-tab-${activeTab}` : undefined}
+            className="ba-dashboard__panel"
+          >
+            <div className="ba-dashboard__filters">
+              <label>
+                <span className="visually-hidden">Status</span>
+                <select
+                  className="form-select"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                >
+                  <option value="all">Semua Status</option>
+                  <option value="pending">
+                    {isVerification ? "Perlu Verifikasi" : "Menunggu Verifikasi"}
+                  </option>
+                  {isVerification ? (
+                    <option value="processed">Sudah Diproses</option>
+                  ) : (
+                    <>
+                      <option value="completed">Selesai</option>
+                      <option value="rejected">Ditolak</option>
+                    </>
+                  )}
+                </select>
+              </label>
+              <label>
+                <span className="visually-hidden">Tanggal</span>
+                <input
+                  className="form-control"
+                  type="date"
+                  value={date}
+                  onChange={(event) => setDate(event.target.value)}
+                />
+              </label>
+            </div>
+            <div className="ba-dashboard__toolbar">
+              <label className="ba-dashboard__search">
+                <span className="visually-hidden">Cari Berita Acara</span>
+                <div>
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    className="form-control"
+                    type="search"
+                    placeholder="Cari nomor atau judul BA"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </div>
+              </label>
+              {isVerification ? (
+                <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
+              ) : (
+                <Link className="ba-dashboard__create" to="/apps/berita-acara/create">
+                  <FilePlus2 size={21} strokeWidth={2.25} aria-hidden="true" /> Buat Berita Acara
+                </Link>
+              )}
+            </div>
+            <div className="ba-dashboard__list">
+              {rows.length ? (
+                rows.map((item) => (
+                  <article
+                    className={`ba-dashboard__card ba-dashboard__card--${item.status}`}
+                    key={item.id}
+                  >
+                    <div className="ba-dashboard__card-header">
+                      <div className="ba-dashboard__card-main">
+                        <span className="ba-dashboard__icon">
+                          <FileText size={20} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <span className="ba-dashboard__description">{item.title}</span>
+                          <h3>{item.number}</h3>
+                        </div>
+                      </div>
+                      <div className="ba-dashboard__card-actions">
+                        <button
+                          type="button"
+                          className="ba-dashboard__view"
+                          onClick={() => setPreview(item)}
+                        >
+                          <Eye size={16} aria-hidden="true" />
+                          Lihat BA
+                        </button>
+                        <button
+                          type="button"
+                          className="ba-dashboard__info"
+                          aria-label={`Informasi ${item.number}`}
+                          title="Informasi BA"
+                          onClick={() => setSelected(item)}
+                        >
+                          <Info size={19} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="ba-dashboard__card-footer">
+                      <div className="ba-dashboard__footer-meta">
+                        {isVerification && (
+                          <span className="ba-dashboard__creator">
+                            <UserRound size={15} aria-hidden="true" /> Dibuat oleh {item.creator}
+                          </span>
+                        )}
+                        <span className={`ba-dashboard__status ba-dashboard__status--${item.status}`}>
+                          {item.statusLabel}
+                        </span>
+                      </div>
+                      <p className="ba-dashboard__date">
+                        Dibuat pada{" "}
+                        {new Intl.DateTimeFormat("id-ID", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        }).format(new Date(`${item.date}T00:00:00Z`))}
+                      </p>
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <div className="ba-dashboard__empty">Tidak ada berita acara yang sesuai.</div>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+      {selected && (
+        <Modal show centered onHide={() => setSelected(null)}>
+          <Modal.Header closeButton>
+            <Modal.Title>Detail Berita Acara</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <dl className="ba-dashboard__details">
+              <dt>Nomor BA</dt>
+              <dd>{selected.number}</dd>
+              <dt>Judul</dt>
+              <dd>{selected.title}</dd>
+              <dt>Tanggal</dt>
+              <dd>{selected.date}</dd>
+              {selected.creator && (
+                <>
+                  <dt>Pembuat</dt>
+                  <dd>{selected.creator}</dd>
+                </>
+              )}
+              {selected.location && (
+                <>
+                  <dt>Lokasi</dt>
+                  <dd>{selected.location}</dd>
+                </>
+              )}
+              <dt>Status</dt>
+              <dd>{selected.statusLabel}</dd>
+            </dl>
+          </Modal.Body>
+          <Modal.Footer>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setSelected(null)}
+            >
+              Tutup
+            </button>
+          </Modal.Footer>
+        </Modal>
+      )}
+      {preview && (
+        <Modal show centered onHide={() => setPreview(null)}>
+          <Modal.Header closeButton>
+            <Modal.Title>Lihat Berita Acara</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <strong>{preview.title}</strong>
+            <p className="text-muted mt-2 mb-0">Dokumen contoh belum tersedia.</p>
+          </Modal.Body>
+          <Modal.Footer>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setPreview(null)}
+            >
+              Tutup
+            </button>
+          </Modal.Footer>
+        </Modal>
+      )}
     </div>
   );
 }

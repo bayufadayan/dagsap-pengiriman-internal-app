@@ -25,6 +25,7 @@ import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
 import AdminBaSettingsPage from "@/features/admin/pages/berita-acara/AdminBaSettingsPage";
 import AnotherAppsPage from "@/features/another-apps/AnotherAppsPage";
 import BeritaAcaraPage from "@/features/another-apps/berita-acara/BeritaAcaraPage";
+import CreateBeritaAcaraPage from "@/features/another-apps/berita-acara/CreateBeritaAcaraPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
@@ -83,6 +84,7 @@ export default function AppRoutes() {
 
               <Route path="/apps" element={<AnotherAppsPage />} />
               <Route path="/apps/berita-acara" element={<BeritaAcaraPage />} />
+              <Route path="/apps/berita-acara/create" element={<CreateBeritaAcaraPage />} />
 
               <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
                 <Route path="/dashboard/user" element={<UserDashboardPage />} />

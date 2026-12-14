@@ -1,0 +1,292 @@
+.ba-dashboard__sample {
+  color: #61758a;
+  font-size: 0.825rem;
+}
+
+.ba-dashboard__tabs {
+  display: flex;
+  gap: 1.75rem;
+  overflow-x: auto;
+  border-bottom: 1px solid #d8e2eb;
+  margin-bottom: 1rem;
+}
+
+.ba-dashboard__tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  padding: 0.6rem 0 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #667a8e;
+  font-weight: 600;
+}
+
+.ba-dashboard__tabs button.active {
+  color: #0f62d6;
+  border-bottom-color: #0f62d6;
+}
+
+.ba-dashboard__tabs button:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: -2px;
+}
+
+.ba-dashboard__count,
+.ba-dashboard__pending {
+  border-radius: 999px;
+  color: #8a5b00;
+  background: #fff3d6;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+}
+
+.ba-dashboard__toolbar,
+.ba-dashboard__card,
+.ba-dashboard__card-main,
+.ba-dashboard__card-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ba-dashboard__toolbar,
+.ba-dashboard__card {
+  justify-content: space-between;
+}
+.ba-dashboard__toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.ba-dashboard__card p {
+  margin: 0;
+  color: #61758a;
+  font-size: 0.85rem;
+}
+.ba-dashboard__create {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 3.125rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #2162bb;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ba-dashboard__create:hover,
+.ba-dashboard__create:focus-visible {
+  color: #fff;
+  background: #154f9e;
+}
+.ba-dashboard__create:focus-visible {
+  outline: 2px solid #154f9e;
+  outline-offset: 3px;
+}
+.ba-dashboard__create svg {
+  flex: none;
+}
+.ba-dashboard__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+.ba-dashboard__filters label {
+  flex: 0 1 180px;
+}
+.ba-dashboard__search {
+  flex: 1 1 260px;
+  max-width: 36rem;
+}
+.ba-dashboard__search > div {
+  position: relative;
+}
+.ba-dashboard__search svg {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #71869a;
+}
+.ba-dashboard__search input {
+  padding-left: 2.25rem;
+}
+.ba-dashboard__list {
+  display: grid;
+  gap: 0.75rem;
+}
+.ba-dashboard__card {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem 0.65rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.625rem;
+  background: #fff;
+}
+.ba-dashboard__card-header,
+.ba-dashboard__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+.ba-dashboard__card-footer {
+  padding-top: 0.5rem;
+  border-top: 1px solid #d8e2eb;
+}
+.ba-dashboard__footer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.ba-dashboard__creator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #61758a;
+  font-size: 0.8rem;
+}
+.ba-dashboard__card-main {
+  min-width: 0;
+}
+.ba-dashboard__icon {
+  display: grid;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #e7f1fa;
+}
+.ba-dashboard__description {
+  color: #61758a;
+  font-size: 0.75rem;
+}
+.ba-dashboard__card h3 {
+  margin: 0.2rem 0;
+  color: #17324f;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.ba-dashboard__card-actions {
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+.ba-dashboard__view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #a8bacb;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #fcfdff;
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+.ba-dashboard__view:hover {
+  border-color: #1d5f98;
+  background: #f5f9fc;
+}
+.ba-dashboard__view:focus-visible {
+  outline: 3px solid #1d5f98;
+  outline-offset: 2px;
+}
+.ba-dashboard__info {
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #a8c8e2;
+  border-radius: 50%;
+  color: #1d5f98;
+  background: #fff;
+}
+.ba-dashboard__info:hover {
+  background: #eaf3fa;
+}
+.ba-dashboard__info:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+.ba-dashboard__date {
+  font-size: 0.8rem !important;
+}
+.ba-dashboard__status {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+.ba-dashboard__status--pending {
+  color: #8a5b00;
+  background: #fff3d6;
+}
+.ba-dashboard__status--completed,
+.ba-dashboard__status--approved {
+  color: #197348;
+  background: #e4f5ec;
+}
+.ba-dashboard__status--rejected {
+  color: #a32938;
+  background: #fdecef;
+}
+.ba-dashboard__empty {
+  padding: 2rem 1rem;
+  border: 1px dashed #d8e2eb;
+  border-radius: 0.625rem;
+  color: #61758a;
+  text-align: center;
+}
+.ba-dashboard__details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+.ba-dashboard__details dd {
+  margin: 0;
+}
+
+@media (max-width: 576px) {
+  .ba-dashboard__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ba-dashboard__search {
+    flex-basis: auto;
+    max-width: none;
+  }
+  .ba-dashboard__create {
+    justify-content: center;
+  }
+  .ba-dashboard__card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ba-dashboard__card-actions {
+    justify-content: flex-start;
+  }
+  .ba-dashboard__card-footer {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
