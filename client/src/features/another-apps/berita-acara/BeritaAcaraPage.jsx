@@ -3,13 +3,15 @@ import "./BeritaAcaraPage.css";
 import { ClipboardCheck, Eye, FilePlus2, FileText, Info, Search, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
-import { getBeritaAcaraRecords } from "./beritaAcaraApi";
+import { getAvailableBaTypes, getBeritaAcaraRecords } from "./beritaAcaraApi";
+import SelectBaTypeModal from "./SelectBaTypeModal";
 
+const DEFAULT_BA_TYPE_CODE = "BA-001";
 const statusLabels = {
   draft: "Draft",
   pending: "Menunggu Verifikasi",
@@ -24,6 +26,7 @@ const verificationLabels = {
 
 export default function BeritaAcaraPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const app = user?.apps?.find((item) => item.code === "berita_acara" && item.access);
   const canCreate = app?.roles?.includes("creator") ?? false;
   const canVerify = app?.roles?.includes("verificator") ?? false;
@@ -37,6 +40,9 @@ export default function BeritaAcaraPage() {
   const [status, setStatus] = useState(activeTab === "verification" ? "pending" : "all");
   const [selected, setSelected] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [selectType, setSelectType] = useState(false);
+  const [openingCreate, setOpeningCreate] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [myBeritaAcara, setMyBeritaAcara] = useState([]);
   const [verificationBeritaAcara, setVerificationBeritaAcara] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -107,6 +113,37 @@ export default function BeritaAcaraPage() {
     setQuery("");
     setDate("");
     setStatus(tab === "verification" ? "pending" : "all");
+    setCreateError("");
+  }
+
+  async function openCreatePage() {
+    if (DEFAULT_BA_TYPE_CODE === null) {
+      setCreateError("");
+      setSelectType(true);
+      return;
+    }
+    setOpeningCreate(true);
+    setCreateError("");
+    try {
+      const types = await getAvailableBaTypes();
+      const type = types.find((item) => item.code === DEFAULT_BA_TYPE_CODE);
+      if (!type) {
+        setCreateError(
+          `Type ${DEFAULT_BA_TYPE_CODE} tidak ditemukan atau belum aktif. Hubungi admin.`,
+        );
+        return;
+      }
+      if (!type.is_ready) {
+        setCreateError(`${type.reason ?? "Pengaturan Type belum lengkap."} Hubungi admin.`);
+        return;
+      }
+      const params = new URLSearchParams({ type_id: String(type.id) });
+      navigate(`/apps/berita-acara/create?${params.toString()}`);
+    } catch (requestError) {
+      setCreateError(requestError.response?.data?.message ?? "Type Berita Acara gagal dimuat.");
+    } finally {
+      setOpeningCreate(false);
+    }
   }
 
   return (
@@ -212,11 +249,22 @@ export default function BeritaAcaraPage() {
                   <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
                 )
               ) : (
-                <Link className="ba-dashboard__create" to="/apps/berita-acara/create">
-                  <FilePlus2 size={21} strokeWidth={2.25} aria-hidden="true" /> Buat Berita Acara
-                </Link>
+                <button
+                  type="button"
+                  className="ba-dashboard__create"
+                  onClick={openCreatePage}
+                  disabled={openingCreate}
+                >
+                  <FilePlus2 size={21} strokeWidth={2.25} aria-hidden="true" />
+                  {openingCreate ? "Memuat Type..." : "Buat Berita Acara"}
+                </button>
               )}
             </div>
+            {createError && (
+              <div className="alert alert-danger" role="alert">
+                {createError}
+              </div>
+            )}
             <div className="ba-dashboard__list">
               {loading ? (
                 <div className="ba-dashboard__empty" role="status">
@@ -304,6 +352,7 @@ export default function BeritaAcaraPage() {
           </section>
         </>
       )}
+      {selectType && <SelectBaTypeModal onClose={() => setSelectType(false)} />}
       {selected && (
         <Modal show centered onHide={() => setSelected(null)}>
           <Modal.Header closeButton>
