@@ -2,6 +2,42 @@ import { Op } from 'sequelize';
 
 import db from '#database/models/index';
 
+export const createBaRecord = (data, transaction) =>
+  db.BaRecord.create(data, { transaction });
+
+export const createBaApprovals = (items, transaction) =>
+  db.BaApproval.bulkCreate(items, { transaction });
+
+export const findBaRecordById = (id, transaction) =>
+  db.BaRecord.findByPk(id, {
+    ...(transaction ? { transaction, lock: transaction.LOCK.UPDATE } : {}),
+  });
+
+export const findBaRecordDetail = (id) =>
+  db.BaRecord.findByPk(id, {
+    include: [
+      { association: 'type', attributes: ['id', 'code', 'name', 'template_url', 'fields'] },
+      { association: 'creator', attributes: ['id', 'name'] },
+      {
+        association: 'approvals',
+        include: [
+          { association: 'flowStep', attributes: ['id', 'sequence', 'label', 'role'] },
+        ],
+      },
+      {
+        association: 'mapping',
+        attributes: ['id'],
+        include: [
+          {
+            association: 'steps',
+            attributes: ['ba_approval_flow_step_id', 'user_id'],
+            include: [{ association: 'user', attributes: ['id', 'name'] }],
+          },
+        ],
+      },
+    ],
+  });
+
 export const findBaRecordsByCreator = (userId) =>
   db.BaRecord.findAll({
     where: { creator_id: userId },

@@ -11,7 +11,7 @@ export const getBaPicMappingDetail = async (item, transaction) => {
   return { ...toPlain(item), steps: steps.map(toPlain) };
 };
 
-export const validateBaMappingSteps = async (flowId, items, transaction) => {
+export const validateBaMappingSteps = async (flowId, items, transaction, creatorId) => {
   const flowSteps = await flowRepository.findBaApprovalFlowSteps(flowId, transaction);
   if (flowSteps.length === 0 || flowSteps.length !== items.length) {
     throw new AppError('Semua step flow harus memiliki satu PIC', 400);
@@ -26,12 +26,13 @@ export const validateBaMappingSteps = async (flowId, items, transaction) => {
       throw new AppError('Step mapping tidak sesuai dengan flow', 400);
     }
     assigned.add(String(step.id));
-    const user = await userRoleRepository.findUserById(item.user_id, transaction);
+    const userId = step.role === 'creator' && creatorId ? creatorId : item.user_id;
+    const user = await userRoleRepository.findUserById(userId, transaction);
     if (!user || !user.is_active)
       throw new AppError('PIC tidak ditemukan atau tidak aktif', 400);
     if (
       !(await userRoleRepository.findBaUserRoleByUserIdAndRole(
-        item.user_id,
+        userId,
         step.role,
         transaction
       ))

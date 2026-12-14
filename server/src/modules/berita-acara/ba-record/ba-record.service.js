@@ -1,3 +1,4 @@
+import sequelize from '#config/db.config';
 import { AppError } from '#shared/errors/app.error';
 
 import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
@@ -7,7 +8,111 @@ import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
 import * as repository from './ba-record.repository.js';
 
-export const getBaTypeReadiness = async (typeId) => {
+export const createBaRecord = (userId, data) =>
+  sequelize.transaction(async (transaction) => {
+    const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(
+      userId,
+      'creator',
+      transaction
+    );
+    if (!role) throw new AppError('Akses Berita Acara ditolak', 403);
+
+    const type = await typeRepository.findBaTypeById(data.ba_type_id, transaction);
+    if (!type || type.status !== 'active')
+      throw new AppError('Type BA tidak ditemukan atau tidak aktif', 400);
+    const fields = type.fields;
+    if (!Array.isArray(fields)) throw new AppError('Field Type BA tidak valid', 400);
+    const allowed = new Set(fields.map((field) => field.key));
+    if (Object.keys(data.field_values).some((key) => !allowed.has(key))) {
+      throw new AppError('Terdapat field yang tidak sesuai dengan Type BA', 400);
+    }
+    for (const field of fields) {
+      const value = data.field_values[field.key];
+      if (
+        value === undefined ||
+        value === null ||
+        (typeof value === 'string' && !value.trim())
+      ) {
+        if (field.required) throw new AppError(`Field ${field.label} wajib diisi`, 400);
+        continue;
+      }
+      if (
+        (field.type === 'number' &&
+          (typeof value !== 'number' || !Number.isFinite(value))) ||
+        (['string', 'textarea', 'date'].includes(field.type) && typeof value !== 'string')
+      ) {
+        throw new AppError(`Tipe field ${field.label} tidak sesuai`, 400);
+      }
+      if (field.type === 'date') {
+        const date = new Date(`${value}T00:00:00Z`);
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+          Number.isNaN(date.getTime()) ||
+          date.toISOString().slice(0, 10) !== value
+        ) {
+          throw new AppError(`Tanggal ${field.label} tidak valid`, 400);
+        }
+      }
+    }
+
+    const defaultFlow = await flowRepository.findDefaultBaApprovalFlowByTypeId(
+      type.id,
+      transaction
+    );
+    if (!defaultFlow) throw new AppError('Flow default belum tersedia', 400);
+    const flow = await flowRepository.findBaApprovalFlowById(defaultFlow.id, transaction);
+    if (!flow?.is_default || flow.status !== 'active')
+      throw new AppError('Flow default belum aktif', 400);
+    const defaultMapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
+      flow.id,
+      transaction
+    );
+    if (!defaultMapping) throw new AppError('Mapping PIC default belum tersedia', 400);
+    const mapping = await mappingRepository.findBaPicMappingById(
+      defaultMapping.id,
+      transaction
+    );
+    if (!mapping?.is_default || mapping.status !== 'active')
+      throw new AppError('Mapping PIC default belum aktif', 400);
+    const assignments = await mappingRepository.findBaPicMappingSteps(
+      mapping.id,
+      transaction
+    );
+    await validateBaMappingSteps(flow.id, assignments, transaction, userId);
+    const steps = await flowRepository.findBaApprovalFlowSteps(flow.id, transaction);
+    if (
+      !steps.length ||
+      steps[0].role !== 'creator' ||
+      steps.slice(1).some((step) => step.role !== 'verificator')
+    ) {
+      throw new AppError('Flow harus dimulai Creator dan dilanjutkan Verificator', 400);
+    }
+    const record = await repository.createBaRecord(
+      {
+        ba_type_id: type.id,
+        ba_approval_flow_id: flow.id,
+        ba_pic_mapping_id: mapping.id,
+        creator_id: userId,
+        ba_number: data.ba_number,
+        field_values: data.field_values,
+        status: steps.length > 1 ? 'pending' : 'approved',
+      },
+      transaction
+    );
+    const now = new Date();
+    await repository.createBaApprovals(
+      steps.map((step, index) => ({
+        ba_record_id: record.id,
+        ba_approval_flow_step_id: step.id,
+        status: index === 0 ? 'approved' : index === 1 ? 'pending' : 'waiting',
+        decided_at: index === 0 ? now : null,
+      })),
+      transaction
+    );
+    return record;
+  });
+
+export const getBaTypeReadiness = async (typeId, userId) => {
   const flow = await flowRepository.findDefaultBaApprovalFlowByTypeId(typeId);
   if (!flow || flow.status !== 'active') {
     return { is_ready: false, reason: 'Flow default belum aktif atau belum tersedia.' };
@@ -21,7 +126,7 @@ export const getBaTypeReadiness = async (typeId) => {
   }
   const steps = await mappingRepository.findBaPicMappingSteps(mapping.id);
   try {
-    await validateBaMappingSteps(flow.id, steps);
+    await validateBaMappingSteps(flow.id, steps, undefined, userId);
   } catch (error) {
     if (error instanceof AppError && error.statusCode === 400) {
       return {
@@ -45,7 +150,7 @@ export const listAvailableBaTypes = async (userId) => {
       id: type.id,
       code: type.code,
       name: type.name,
-      ...(await getBaTypeReadiness(type.id)),
+      ...(await getBaTypeReadiness(type.id, userId)),
     }))
   );
 };
@@ -63,7 +168,61 @@ export const getAvailableBaType = async (userId, typeId) => {
     name: type.name,
     template_url: type.template_url,
     fields: type.fields,
-    ...(await getBaTypeReadiness(type.id)),
+    ...(await getBaTypeReadiness(type.id, userId)),
+  };
+};
+
+export const getBaRecordDetail = async (userId, id) => {
+  const roles = await userRoleRepository.findByUserId(userId);
+  const record = await repository.findBaRecordDetail(id);
+  if (!record) throw new AppError('Berita acara tidak ditemukan', 404);
+
+  const isCreator =
+    roles.some((item) => item.role === 'creator') && record.creator_id === userId;
+  const isAssigned =
+    roles.some((item) => item.role === 'verificator') &&
+    (record.approvals ?? []).some(
+      (approval) =>
+        approval.flowStep?.role === 'verificator' &&
+        ['pending', 'approved', 'rejected'].includes(approval.status) &&
+        (approval.status !== 'pending' || record.status === 'pending') &&
+        (record.mapping?.steps ?? []).some(
+          (step) =>
+            String(step.ba_approval_flow_step_id) ===
+              String(approval.ba_approval_flow_step_id) && step.user_id === userId
+        )
+    );
+  if (!isCreator && !isAssigned) throw new AppError('Akses Berita Acara ditolak', 403);
+
+  const approvals = [...(record.approvals ?? [])]
+    .sort((a, b) => (a.flowStep?.sequence ?? 0) - (b.flowStep?.sequence ?? 0))
+    .map((approval) => {
+      const assignment = (record.mapping?.steps ?? []).find(
+        (step) =>
+          String(step.ba_approval_flow_step_id) ===
+          String(approval.ba_approval_flow_step_id)
+      );
+      return {
+        id: approval.id,
+        status: approval.status,
+        decided_at: approval.decided_at,
+        step: approval.flowStep,
+        pic:
+          approval.flowStep?.role === 'creator'
+            ? record.creator
+            : (assignment?.user ?? null),
+      };
+    });
+  return {
+    id: record.id,
+    ba_number: record.ba_number,
+    status: record.status,
+    field_values: record.field_values,
+    created_at: record.created_at,
+    updated_at: record.updated_at,
+    type: record.type,
+    creator: record.creator,
+    approvals,
   };
 };
 

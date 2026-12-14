@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { afterEach, mock, test } from 'node:test';
+
+import db from '#database/models/index';
+import { decideBaApproval } from '#modules/berita-acara/ba-approval/ba-approval.service';
+import {
+  createBaRecord,
+  getBaRecordDetail,
+} from '#modules/berita-acara/ba-record/ba-record.service';
+import { createBaRecordSchema } from '#modules/berita-acara/ba-record/ba-record.validation';
+
+afterEach(() => mock.restoreAll());
+
+const transaction = { LOCK: { UPDATE: 'UPDATE' } };
+const model = (values) => ({
+  ...values,
+  async update(data) {
+    Object.assign(this, data);
+    return this;
+  },
+});
+
+function mockCreate() {
+  mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
+  mock.method(db.BaUserRole, 'findOne', async () => ({ role: 'creator' }));
+  mock.method(db.User, 'findByPk', async () => ({ is_active: true }));
+  mock.method(db.BaType, 'findByPk', async () => ({
+    id: '1',
+    status: 'active',
+    fields: [{ key: 'customer', label: 'Customer', type: 'string', required: true }],
+  }));
+  mock.method(db.BaApprovalFlow, 'findOne', async () => ({ id: '2' }));
+  mock.method(db.BaApprovalFlow, 'findByPk', async () => ({
+    id: '2',
+    status: 'active',
+    is_default: true,
+  }));
+  mock.method(db.BaPicMapping, 'findOne', async () => ({ id: '3' }));
+  mock.method(db.BaPicMapping, 'findByPk', async () => ({
+    id: '3',
+    status: 'active',
+    is_default: true,
+  }));
+  mock.method(db.BaPicMappingStep, 'findAll', async () => [
+    { ba_approval_flow_step_id: '4', user_id: 'old_creator' },
+    { ba_approval_flow_step_id: '5', user_id: 'pic' },
+  ]);
+  mock.method(db.BaApprovalFlowStep, 'findAll', async () => [
+    { id: '4', sequence: 1, role: 'creator' },
+    { id: '5', sequence: 2, role: 'verificator' },
+  ]);
+  mock.method(db.BaRecord, 'create', async (values) => ({ id: '6', ...values }));
+  mock.method(db.BaApproval, 'bulkCreate', async (items) => items);
+}
+
+test('Creator login mengajukan BA dan giliran pertama diberikan ke verifikator', async () => {
+  mockCreate();
+  const result = await createBaRecord('bayu', {
+    ba_type_id: '1',
+    ba_number: 'BA-001',
+    field_values: { customer: 'Dagsap' },
+  });
+  assert.equal(result.creator_id, 'bayu');
+  assert.equal(result.status, 'pending');
+  assert.equal(result.ba_pic_mapping_id, '3');
+  const approvals = db.BaApproval.bulkCreate.mock.calls[0].arguments[0];
+  assert.deepEqual(
+    approvals.map((item) => item.status),
+    ['approved', 'pending']
+  );
+  const checkedUsers = db.User.findByPk.mock.calls.map((call) => call.arguments[0]);
+  assert.ok(checkedUsers.includes('bayu'));
+  assert.ok(!checkedUsers.includes('old_creator'));
+});
+
+test('field wajib, field asing, dan nomor BA kosong ditolak', async () => {
+  mockCreate();
+  await assert.rejects(
+    createBaRecord('bayu', { ba_type_id: '1', ba_number: 'BA-001', field_values: {} }),
+    /wajib diisi/
+  );
+  await assert.rejects(
+    createBaRecord('bayu', {
+      ba_type_id: '1',
+      ba_number: 'BA-001',
+      field_values: { customer: 'A', lain: 'B' },
+    }),
+    /tidak sesuai/
+  );
+  assert.equal(
+    createBaRecordSchema.safeParse({ ba_type_id: 1, ba_number: '', field_values: {} })
+      .success,
+    false
+  );
+});
+
+test('hanya creator atau PIC yang sudah mendapatkan giliran dapat melihat detail', async () => {
+  mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'verificator' }]);
+  mock.method(db.BaRecord, 'findByPk', async () => ({
+    id: '1',
+    creator_id: 'creator',
+    status: 'pending',
+    approvals: [
+      {
+        id: '2',
+        status: 'waiting',
+        ba_approval_flow_step_id: '3',
+        flowStep: { role: 'verificator', sequence: 2 },
+      },
+    ],
+    mapping: { steps: [{ ba_approval_flow_step_id: '3', user_id: 'pic' }] },
+  }));
+  await assert.rejects(getBaRecordDetail('pic', '1'), (error) => error.statusCode === 403);
+});
+
+function mockDecision({
+  decision = 'approved',
+  assigned = true,
+  approvalStatus = 'pending',
+  hasNext = true,
+} = {}) {
+  mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
+  mock.method(db.BaUserRole, 'findOne', async () => ({ role: 'verificator' }));
+  const record = model({ id: '1', status: 'pending', ba_pic_mapping_id: '8' });
+  const approval = model({
+    id: '2',
+    ba_record_id: '1',
+    ba_approval_flow_step_id: '3',
+    status: approvalStatus,
+  });
+  const current = { ...approval, flowStep: { id: '3', sequence: 2, role: 'verificator' } };
+  const next = model({
+    id: '4',
+    status: 'waiting',
+    flowStep: { id: '5', sequence: 3, role: 'verificator' },
+  });
+  mock.method(db.BaRecord, 'findByPk', async () => record);
+  mock.method(db.BaApproval, 'findByPk', async () => approval);
+  mock.method(db.BaPicMappingStep, 'findOne', async () => (assigned ? {} : null));
+  mock.method(db.BaApproval, 'findAll', async () => [
+    { status: 'approved', flowStep: { sequence: 1 } },
+    current,
+    ...(hasNext ? [next] : []),
+  ]);
+  return { record, approval, next, decision };
+}
+
+test('approve berpindah ke step berikutnya atau menyelesaikan BA', async () => {
+  const fixture = mockDecision();
+  await decideBaApproval('pic', '2', 'approved');
+  assert.equal(fixture.approval.status, 'approved');
+  assert.equal(fixture.next.status, 'pending');
+  assert.equal(fixture.record.status, 'pending');
+  mock.restoreAll();
+  const last = mockDecision({ hasNext: false });
+  await decideBaApproval('pic', '2', 'approved');
+  assert.equal(last.record.status, 'approved');
+});
+
+test('reject langsung menghentikan BA dan PIC lain ditolak', async () => {
+  const fixture = mockDecision();
+  await decideBaApproval('pic', '2', 'rejected');
+  assert.equal(fixture.record.status, 'rejected');
+  assert.equal(fixture.next.status, 'waiting');
+  mock.restoreAll();
+  mockDecision({ assigned: false });
+  await assert.rejects(
+    decideBaApproval('other', '2', 'approved'),
+    (error) => error.statusCode === 403
+  );
+});
+
+test('approval yang bukan giliran atau sudah diproses ditolak', async () => {
+  mockDecision({ approvalStatus: 'waiting' });
+  await assert.rejects(
+    decideBaApproval('pic', '2', 'approved'),
+    (error) => error.statusCode === 409
+  );
+});
+
+test('detail menunjukkan Creator yang mengajukan, bukan Creator pada mapping', async () => {
+  mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'creator' }]);
+  mock.method(db.BaRecord, 'findByPk', async () => ({
+    id: '1',
+    creator_id: 'bayu',
+    creator: { id: 'bayu', name: 'Bayu' },
+    status: 'pending',
+    approvals: [
+      {
+        id: '2',
+        status: 'approved',
+        ba_approval_flow_step_id: '3',
+        flowStep: { role: 'creator', sequence: 1 },
+      },
+    ],
+    mapping: {
+      steps: [
+        {
+          ba_approval_flow_step_id: '3',
+          user_id: 'old',
+          user: { id: 'old', name: 'Lama' },
+        },
+      ],
+    },
+  }));
+  const detail = await getBaRecordDetail('bayu', '1');
+  assert.equal(detail.approvals[0].pic.id, 'bayu');
+});
