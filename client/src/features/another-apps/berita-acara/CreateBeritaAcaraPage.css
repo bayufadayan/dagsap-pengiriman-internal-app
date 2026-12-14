@@ -29,7 +29,9 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .berita-acara-page .ba-view-button:hover {
@@ -65,11 +67,39 @@
 .berita-acara-page .ba-panel-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--bs-border-color);
   font-size: 13px;
   font-weight: 600;
+}
+
+.berita-acara-page .ba-input-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #52657b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.berita-acara-page .ba-panel-header > span + .ba-input-mode {
+  margin-left: auto;
+}
+
+.berita-acara-page .ba-input-mode select {
+  padding: 5px 28px 5px 8px;
+  border: 1px solid #cbd8e4;
+  border-radius: 6px;
+  color: #17324f;
+  background-color: #fff;
+  font: inherit;
+}
+
+.berita-acara-page .ba-input-mode select:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
 }
 
 .berita-acara-page .ba-field-hints-toggle {
@@ -129,6 +159,45 @@
 
 /* Document paper */
 
+.berita-acara-page .ba-form {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid #d8e2eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.berita-acara-page .ba-form__heading {
+  margin-bottom: 20px;
+}
+
+.berita-acara-page .ba-form__heading h2 {
+  margin: 0 0 4px;
+  color: #17324f;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.berita-acara-page .ba-form__heading p {
+  margin: 0;
+  color: #61758a;
+  font-size: 0.825rem;
+}
+
+.berita-acara-page .ba-form__fields {
+  display: grid;
+  gap: 16px;
+}
+
+.berita-acara-page .ba-form__fields label {
+  display: grid;
+  gap: 6px;
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .berita-acara-page .ba-paper-scale {
   width: 210mm;
   margin-inline: auto;
@@ -140,7 +209,6 @@
 }
 
 @media (max-width: 576px) {
-
   .berita-acara-page .ba-paper-scale,
   .berita-acara-page .ba-view-split .ba-paper-scale {
     zoom: 0.65;
@@ -323,48 +391,30 @@
   }
 }
 
-.ba-download-button {
+.berita-acara-page .ba-submit-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.5rem;
   padding: 0.625rem 1rem;
-  border: 1px solid #185abd;
+  border: 1px solid #198754;
   border-radius: 0.5rem;
   color: #fff;
-  background: #185abd;
+  background: #198754;
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.ba-download-button:hover:not(:disabled) {
-  background: #124a9d;
+.berita-acara-page .ba-submit-button:hover {
+  background: #157347;
 }
 
-.ba-word-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 0.2rem;
-  color: #185abd;
-  background: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.ba-download-button:focus-visible {
-  outline: 2px solid #1d5f98;
+.berita-acara-page .ba-submit-button:focus-visible {
+  outline: 2px solid #198754;
   outline-offset: 2px;
-}
-
-.ba-download-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .berita-acara-page .ba-date-input {

@@ -2,7 +2,7 @@ import "./CreateBeritaAcaraPage.css";
 
 import { renderAsync } from "docx-preview";
 import Docxtemplater from "docxtemplater";
-import { Columns2, Eye, SquarePen } from "lucide-react";
+import { Columns2, Eye, Send, SquarePen } from "lucide-react";
 import PizZip from "pizzip";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -247,6 +247,108 @@ function BeritaAcaraEditor({ data, onChange, showFieldHints }) {
   );
 }
 
+function BeritaAcaraForm({ data, onChange }) {
+  return (
+    <div className="ba-form">
+      <div className="ba-form__heading">
+        <h2>Informasi Berita Acara</h2>
+        <p>Isi kolom berikut untuk melengkapi dokumen.</p>
+      </div>
+      <div className="ba-form__fields">
+        <label>
+          Perihal
+          <select
+            className="form-select"
+            value={data.reason}
+            onChange={(event) => onChange("reason", event.target.value)}
+          >
+            <option value="">Pilih perihal</option>
+            {REASON_OPTIONS.map((reason) => (
+              <option key={reason} value={reason}>
+                {reason}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Nomor BA
+          <input
+            className="form-control"
+            placeholder="Contoh: 2600001"
+            value={data.baNumber}
+            onChange={(event) => onChange("baNumber", event.target.value)}
+          />
+        </label>
+        <label>
+          Nama konsumen
+          <input
+            className="form-control"
+            placeholder="Contoh: PT Maju Bersama"
+            value={data.customerName}
+            onChange={(event) => onChange("customerName", event.target.value)}
+          />
+        </label>
+        <label>
+          Tanggal faktur
+          <input
+            className="form-control"
+            type="date"
+            value={data.invoiceDate}
+            onChange={(event) => onChange("invoiceDate", event.target.value)}
+          />
+        </label>
+        <label>
+          Nomor faktur
+          <input
+            className="form-control"
+            placeholder="Contoh: INV-001"
+            value={data.invoiceNumber}
+            onChange={(event) => onChange("invoiceNumber", event.target.value)}
+          />
+        </label>
+        <label>
+          Keterangan kesalahan
+          <textarea
+            className="form-control"
+            rows={2}
+            placeholder="Contoh: Harga pada faktur tidak sesuai"
+            value={data.reasonDetail}
+            onChange={(event) => onChange("reasonDetail", event.target.value)}
+          />
+        </label>
+        <label>
+          Dampak perubahan faktur
+          <textarea
+            className="form-control"
+            rows={2}
+            placeholder="Contoh: Perlu revisi nilai penagihan"
+            value={data.invoiceImpact}
+            onChange={(event) => onChange("invoiceImpact", event.target.value)}
+          />
+        </label>
+        <label>
+          Tempat
+          <input
+            className="form-control"
+            placeholder="Contoh: Bogor"
+            value={data.place}
+            onChange={(event) => onChange("place", event.target.value)}
+          />
+        </label>
+        <label>
+          Tanggal berita acara
+          <input
+            className="form-control"
+            type="date"
+            value={data.date}
+            onChange={(event) => onChange("date", event.target.value)}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 function BeritaAcaraPreview({ data, template }) {
   const previewRef = useRef(null);
   const [error, setError] = useState("");
@@ -318,6 +420,7 @@ function BeritaAcaraPreview({ data, template }) {
 export default function CreateBeritaAcaraPage() {
   const navigate = useNavigate();
   const [viewMode, setViewMode] = useState("split");
+  const [inputMode, setInputMode] = useState("document");
   const [showFieldHints, setShowFieldHints] = useState(false);
   const [data, setData] = useState(INITIAL_DATA);
   const [template, setTemplate] = useState(null);
@@ -359,41 +462,6 @@ export default function CreateBeritaAcaraPage() {
     }));
   };
 
-  function handleDownload() {
-    if (!template) {
-      return;
-    }
-
-    try {
-      const zip = new PizZip(template);
-
-      const doc = new Docxtemplater(zip, {
-        paragraphLoop: true,
-        linebreaks: true,
-      });
-
-      doc.render(getDocumentData(data));
-
-      const blob = doc.getZip().generate({
-        type: "blob",
-        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      });
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-
-      link.href = url;
-      link.download = "berita-acara.docx";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) {
-      console.error("Gagal membuat dokumen:", error);
-    }
-  }
-
   return (
     <div className="berita-acara-page">
       <PageHeader
@@ -428,14 +496,9 @@ export default function CreateBeritaAcaraPage() {
             );
           })}
         </div>
-        <button
-          type="button"
-          className="ba-download-button"
-          onClick={handleDownload}
-          disabled={!template}
-        >
-          <span className="ba-word-icon" aria-hidden="true">W</span>
-          Download Word
+        <button type="button" className="ba-submit-button">
+          <Send size={17} aria-hidden="true" />
+          Ajukan
         </button>
       </div>
 
@@ -445,23 +508,36 @@ export default function CreateBeritaAcaraPage() {
             <div className="ba-panel-header">
               <SquarePen size={16} />
               <span>Editor</span>
-              <label className="ba-field-hints-toggle">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={showFieldHints}
-                  onChange={(event) => setShowFieldHints(event.target.checked)}
-                />
-                Tandai kolom
+              {inputMode === "document" && (
+                <label className="ba-field-hints-toggle">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={showFieldHints}
+                    onChange={(event) => setShowFieldHints(event.target.checked)}
+                  />
+                  Tandai kolom
+                </label>
+              )}
+              <label className="ba-input-mode">
+                Mode Pengisian
+                <select value={inputMode} onChange={(event) => setInputMode(event.target.value)}>
+                  <option value="document">Dokumen</option>
+                  <option value="form">Formulir</option>
+                </select>
               </label>
             </div>
 
             <div className="ba-pane">
-              <BeritaAcaraEditor
-                data={data}
-                onChange={handleChange}
-                showFieldHints={showFieldHints}
-              />
+              {inputMode === "form" ? (
+                <BeritaAcaraForm data={data} onChange={handleChange} />
+              ) : (
+                <BeritaAcaraEditor
+                  data={data}
+                  onChange={handleChange}
+                  showFieldHints={showFieldHints}
+                />
+              )}
             </div>
           </section>
         )}
