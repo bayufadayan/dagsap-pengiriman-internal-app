@@ -1,21 +1,15 @@
-import { FileText, ListOrdered, UserRoundCog, UsersRound } from "lucide-react";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import BaSettingsPanel from "@/features/admin/components/berita-acara/BaSettingsPanel";
 import BaSettingsTabs from "@/features/admin/components/berita-acara/BaSettingsTabs";
+import { baTabs } from "@/lib/constants/otherAppsConfig";
 
 export default function AdminBaSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabs = [
-    { id: "role", label: "Role", icon: UserRoundCog },
-    { id: "type", label: "Type", icon: FileText },
-    { id: "flow", label: "Flow", icon: ListOrdered },
-    { id: "mapping", label: "Mapping PIC", icon: UsersRound },
-  ];
   const requestedTab = searchParams.get("tab");
-  const activeTab = tabs.some((tab) => tab.id === requestedTab) ? requestedTab : "role";
+  const activeTab = baTabs.some((tab) => tab.id === requestedTab) ? requestedTab : "role";
 
   useEffect(() => {
     if (requestedTab === activeTab) return;
@@ -41,7 +35,7 @@ export default function AdminBaSettingsPage() {
           { label: "Berita Acara Settings" },
         ]}
       />
-      <BaSettingsTabs tabs={tabs} activeTab={activeTab} onChange={handleTabChange} />
+      <BaSettingsTabs tabs={baTabs} activeTab={activeTab} onChange={handleTabChange} />
       <BaSettingsPanel activeTab={activeTab} />
     </div>
   );

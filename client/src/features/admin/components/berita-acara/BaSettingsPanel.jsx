@@ -2,32 +2,14 @@ import "./BaSettingsPanel.css";
 
 import { Plus } from "lucide-react";
 
+import { baPanels } from "@/lib/constants/otherAppsConfig";
+
 import BaUserRolePanel from "./BaUserRolePanel";
 
 export default function BaSettingsPanel({ activeTab }) {
   if (activeTab === "role") return <BaUserRolePanel />;
 
-  const panels = {
-    type: {
-      title: "Daftar Type",
-      description: "Atur tipe, template, dan field Berita Acara.",
-      action: "Tambah Type",
-      columns: ["Code", "Name", "Template URL", "Fields", "Status", "Aksi"],
-    },
-    flow: {
-      title: "Flow Verifikasi",
-      description: "Atur urutan dan role pada setiap tahap verifikasi.",
-      action: "Buat Flow",
-      columns: ["Nama Flow", "Step Approval", "Status", "Default", "Aksi"],
-    },
-    mapping: {
-      title: "Mapping PIC",
-      description: "Tentukan PIC untuk setiap tahap pada flow.",
-      action: "Buat Mapping PIC",
-      columns: ["Nama Mapping", "PIC per Step", "Status", "Default", "Aksi"],
-    },
-  };
-  const panel = panels[activeTab];
+  const panel = baPanels[activeTab];
   const needsType = activeTab === "flow" || activeTab === "mapping";
 
   return (
