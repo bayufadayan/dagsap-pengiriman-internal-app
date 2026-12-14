@@ -4,10 +4,12 @@ import { Plus } from "lucide-react";
 
 import { baPanels } from "@/lib/constants/otherAppsConfig";
 
+import BaTypePanel from "./BaTypePanel";
 import BaUserRolePanel from "./BaUserRolePanel";
 
 export default function BaSettingsPanel({ activeTab }) {
   if (activeTab === "role") return <BaUserRolePanel />;
+  if (activeTab === "type") return <BaTypePanel />;
 
   const panel = baPanels[activeTab];
   const needsType = activeTab === "flow" || activeTab === "mapping";
@@ -54,7 +56,11 @@ export default function BaSettingsPanel({ activeTab }) {
         <table className="table align-middle ba-settings__table">
           <thead>
             <tr>
-              {panel.columns.map((column) => <th key={column} scope="col">{column}</th>)}
+              {panel.columns.map((column) => (
+                <th key={column} scope="col">
+                  {column}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

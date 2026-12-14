@@ -1,0 +1,524 @@
+import Docxtemplater from "docxtemplater";
+import { FileText, LockKeyhole, Upload } from "lucide-react";
+import PizZip from "pizzip";
+import { useRef, useState } from "react";
+import Modal from "react-bootstrap/Modal";
+
+import { createBaType, updateBaType, uploadBaTypeTemplate } from "@/features/admin/api/baTypeApi";
+
+const fieldTypes = [
+  ["string", "Text"],
+  ["number", "Number"],
+  ["date", "Date"],
+  ["textarea", "Textarea"],
+];
+
+function getLabelFromKey(key) {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((word) => `${word[0].toUpperCase()}${word.slice(1)}`)
+    .join(" ");
+}
+
+async function extractTemplateKeys(file) {
+  const zip = new PizZip(await file.arrayBuffer());
+  const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
+  const paths = Object.keys(zip.files).filter((path) =>
+    /^word\/(document|header\d+|footer\d+|footnotes|endnotes)\.xml$/.test(path),
+  );
+  const text = paths.map((path) => doc.getFullText(path)).join(" ");
+  return [
+    ...new Set([...text.matchAll(/\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}/g)].map((match) => match[1])),
+  ];
+}
+
+function formatFileSize(size) {
+  return size < 1024 * 1024
+    ? `${(size / 1024).toFixed(0)} KB`
+    : `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export default function BaTypeModal({ type, onClose, onSaved }) {
+  const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
+  const [name, setName] = useState(type?.name ?? "");
+  const templateInputRef = useRef(null);
+  const [templateFile, setTemplateFile] = useState(null);
+  const [uploadedTemplate, setUploadedTemplate] = useState(null);
+  const [templateFeedback, setTemplateFeedback] = useState(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [fields, setFields] = useState(
+    (type?.fields ?? []).map((field) => ({ ...field, rowId: crypto.randomUUID() })),
+  );
+  const [status, setStatus] = useState(type?.status ?? "draft");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  function updateField(rowId, fieldName, value) {
+    setFields((current) =>
+      current.map((field) => (field.rowId === rowId ? { ...field, [fieldName]: value } : field)),
+    );
+  }
+
+  function addField() {
+    setFields((current) => [
+      ...current,
+      {
+        rowId: crypto.randomUUID(),
+        key: "",
+        label: "",
+        type: "string",
+        required: false,
+      },
+    ]);
+  }
+
+  async function selectTemplate(event) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) return;
+
+    setTemplateFile(file);
+    setUploadedTemplate(null);
+    setTemplateFeedback(null);
+    setError("");
+
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      setTemplateFeedback({ tone: "warning", message: "Pilih file template berformat .docx." });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setTemplateFeedback({ tone: "warning", message: "Ukuran template maksimal 10 MB." });
+      return;
+    }
+
+    setIsExtracting(true);
+    try {
+      const keys = await extractTemplateKeys(file);
+      const hasBaNumber = keys.includes("ba_number");
+      const hasBaNumberAlias = keys.includes("baNumber");
+      const fieldKeys = keys.filter((key) => key !== "ba_number" && key !== "baNumber");
+      setFields((current) => {
+        const existingFields = new Map(current.map((field) => [field.key, field]));
+        const newFields = fieldKeys
+          .filter((key) => !existingFields.has(key))
+          .map((key) => ({
+            rowId: crypto.randomUUID(),
+            key,
+            label: getLabelFromKey(key),
+            type: "string",
+            required: false,
+          }));
+        return [...current, ...newFields];
+      });
+
+      if (hasBaNumberAlias) {
+        setTemplateFeedback({
+          tone: "warning",
+          message:
+            "Placeholder {baNumber} berbeda dari key sistem. Gunakan {ba_number} di template Word.",
+        });
+      } else if (hasBaNumber && fieldKeys.length === 0) {
+        setTemplateFeedback({
+          tone: "success",
+          message: "Placeholder {ba_number} dikenali sebagai field sistem.",
+        });
+      } else if (fieldKeys.length === 0) {
+        setTemplateFeedback({
+          tone: "warning",
+          message:
+            "Tidak ada placeholder field yang ditemukan. Kamu bisa menambah field secara manual.",
+        });
+      } else {
+        setTemplateFeedback({
+          tone: "success",
+          message: "Placeholder ditemukan; Key baru dan Label diisi otomatis.",
+        });
+      }
+    } catch {
+      setTemplateFeedback({
+        tone: "warning",
+        message: "Placeholder belum bisa dibaca. Kamu tetap bisa mengisi field secara manual.",
+      });
+    } finally {
+      setIsExtracting(false);
+    }
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setError("");
+
+    if (!type && !templateFile) {
+      setError("Pilih template Word berformat .docx terlebih dahulu.");
+      return;
+    }
+    if (templateFile && !templateFile.name.toLowerCase().endsWith(".docx")) {
+      setError("Template harus berformat .docx.");
+      return;
+    }
+    if (templateFile && templateFile.size > 10 * 1024 * 1024) {
+      setError("Ukuran template maksimal 10 MB.");
+      return;
+    }
+
+    const cleanFields = fields.map((field) => ({
+      key: field.key.trim(),
+      label: field.label.trim(),
+      type: field.type,
+      required: field.required,
+    }));
+    if (cleanFields.some((field) => !field.key || !field.label)) {
+      setError("Lengkapi key dan label pada setiap field.");
+      return;
+    }
+    if (cleanFields.some((field) => !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(field.key))) {
+      setError(
+        "Key field harus diawali huruf atau underscore dan hanya berisi huruf, angka, atau underscore.",
+      );
+      return;
+    }
+    if (cleanFields.some((field) => field.key === "ba_number")) {
+      setError("Key ba_number dikelola oleh sistem dan tidak dapat ditambahkan.");
+      return;
+    }
+    if (new Set(cleanFields.map((field) => field.key)).size !== cleanFields.length) {
+      setError("Key field tidak boleh duplikat.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let imageManagementId = uploadedTemplate?.image_management_id;
+      if (templateFile && !imageManagementId) {
+        const payload = new FormData();
+        payload.append("file", templateFile);
+        const result = await uploadBaTypeTemplate(payload);
+        imageManagementId = result?.image_management_id;
+        if (!imageManagementId)
+          throw new Error("Template terunggah, tetapi ID file tidak ditemukan.");
+        setUploadedTemplate(result);
+      }
+
+      const payload = { code: code.trim(), name: name.trim(), fields: cleanFields, status };
+      if (imageManagementId) payload.image_management_id = imageManagementId;
+      if (type) await updateBaType(type.id, payload);
+      else await createBaType(payload);
+      onSaved();
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ?? requestError.message ?? "Type gagal disimpan.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      show
+      centered
+      size="lg"
+      scrollable
+      backdrop="static"
+      onHide={saving ? undefined : onClose}
+    >
+      <form className="ba-type-modal__form" onSubmit={save}>
+        <Modal.Header closeButton={!saving}>
+          <Modal.Title>{type ? "Edit Type" : "Tambah Type"}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="ba-type-modal__body">
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="ba-type-modal__section">
+            <div className="row g-3">
+              <div className="col-md-5">
+                <label className="form-label" htmlFor="ba-type-code">
+                  Code *
+                </label>
+                <input
+                  id="ba-type-code"
+                  className="form-control"
+                  required
+                  maxLength={50}
+                  placeholder="Contoh: BA-FAT"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                />
+              </div>
+              <div className="col-md-7">
+                <label className="form-label" htmlFor="ba-type-name">
+                  Nama Type *
+                </label>
+                <input
+                  id="ba-type-name"
+                  className="form-control"
+                  required
+                  maxLength={100}
+                  placeholder="Contoh: Berita Acara FAT"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              <div className="col-12">
+                <label className="form-label" htmlFor="ba-type-template">
+                  Template Word {!type && "*"}
+                </label>
+                <input
+                  ref={templateInputRef}
+                  id="ba-type-template"
+                  className="visually-hidden"
+                  type="file"
+                  accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  aria-label="Pilih template Word DOCX"
+                  disabled={saving || isExtracting}
+                  onChange={selectTemplate}
+                />
+                {templateFile ? (
+                  <div className="ba-type-modal__template-file">
+                    <span className="ba-type-modal__template-icon">
+                      <FileText size={20} aria-hidden="true" />
+                    </span>
+                    <div className="ba-type-modal__template-details">
+                      <strong title={templateFile.name}>{templateFile.name}</strong>
+                      <span>
+                        {formatFileSize(templateFile.size)} ·{" "}
+                        {uploadedTemplate
+                          ? "Template terunggah"
+                          : isExtracting
+                            ? "Membaca placeholder..."
+                            : "DOCX"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-primary"
+                      disabled={saving || isExtracting}
+                      onClick={() => templateInputRef.current?.click()}
+                    >
+                      Ganti File
+                    </button>
+                  </div>
+                ) : (
+                  <div className="ba-type-modal__template-select">
+                    <button
+                      type="button"
+                      className="ba-type-modal__template-dropzone"
+                      disabled={saving || isExtracting}
+                      onClick={() => templateInputRef.current?.click()}
+                    >
+                      {type?.template_url ? (
+                        <FileText size={22} aria-hidden="true" />
+                      ) : (
+                        <Upload size={22} aria-hidden="true" />
+                      )}
+                      <span>
+                        <strong>
+                          {type?.template_url ? "Ganti template Word" : "Pilih file template Word"}
+                        </strong>
+                        <small>
+                          {type?.template_url
+                            ? "DOCX · Maksimal 10 MB"
+                            : "Klik untuk memilih · DOCX · Maksimal 10 MB"}
+                        </small>
+                      </span>
+                    </button>
+                    {type?.template_url && (
+                      <a href={type.template_url} target="_blank" rel="noopener noreferrer">
+                        Buka template tersimpan
+                      </a>
+                    )}
+                  </div>
+                )}
+                {templateFeedback && (
+                  <p
+                    className={`ba-type-modal__template-feedback ba-type-modal__template-feedback--${templateFeedback.tone}`}
+                    aria-live="polite"
+                  >
+                    {templateFeedback.message}
+                  </p>
+                )}
+                {!templateFeedback && !templateFile && !type && (
+                  <p className="ba-type-modal__hint">DOCX · Maksimal 10 MB</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="ba-type-modal__section">
+            <div className="ba-type-modal__section-heading">
+              <div>
+                <h3>Fields Template</h3>
+                <p>Key digunakan untuk mencocokkan placeholder pada template Word.</p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-primary"
+                onClick={addField}
+                disabled={saving}
+              >
+                Tambah Field
+              </button>
+            </div>
+
+            <div className="table-responsive">
+              <table className="table align-middle ba-type-modal__fields-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Key</th>
+                    <th scope="col">Label</th>
+                    <th scope="col">Tipe</th>
+                    <th scope="col">Wajib</th>
+                    <th scope="col">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="ba-type-modal__system-field">
+                    <td>
+                      <input
+                        className="form-control"
+                        value="ba_number"
+                        readOnly
+                        aria-label="Key sistem"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="form-control"
+                        value="Nomor BA"
+                        readOnly
+                        aria-label="Label sistem"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="form-control"
+                        value="Text"
+                        readOnly
+                        aria-label="Tipe sistem"
+                      />
+                    </td>
+                    <td className="text-muted">Otomatis</td>
+                    <td>
+                      <span className="ba-type-modal__system-badge">
+                        <LockKeyhole size={15} aria-hidden="true" />
+                        Sistem
+                      </span>
+                    </td>
+                  </tr>
+                  {fields.map((field, index) => (
+                    <tr key={field.rowId}>
+                      <td>
+                        <input
+                          className="form-control"
+                          aria-label={`Key field ${index + 1}`}
+                          required
+                          maxLength={100}
+                          placeholder="Contoh: customer_name"
+                          value={field.key}
+                          onChange={(event) => updateField(field.rowId, "key", event.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="form-control"
+                          aria-label={`Label field ${index + 1}`}
+                          required
+                          maxLength={100}
+                          placeholder="Contoh: Nama Customer"
+                          value={field.label}
+                          onChange={(event) =>
+                            updateField(field.rowId, "label", event.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <select
+                          className="form-select"
+                          aria-label={`Tipe field ${index + 1}`}
+                          value={field.type}
+                          onChange={(event) => updateField(field.rowId, "type", event.target.value)}
+                        >
+                          {fieldTypes.map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="text-center">
+                        <input
+                          className="form-check-input mt-0"
+                          type="checkbox"
+                          aria-label={`Field ${field.key || index + 1} wajib diisi`}
+                          checked={field.required}
+                          onChange={(event) =>
+                            updateField(field.rowId, "required", event.target.checked)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger"
+                          aria-label={`Hapus field ${field.label || field.key || "baru"}`}
+                          disabled={saving}
+                          onClick={() =>
+                            setFields((current) =>
+                              current.filter((item) => item.rowId !== field.rowId),
+                            )
+                          }
+                        >
+                          Hapus
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <label className="form-label" htmlFor="ba-type-status">
+              Status
+            </label>
+            <select
+              id="ba-type-status"
+              className="form-select"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="draft">Draft</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
+            Batal
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={saving || isExtracting}>
+            {isExtracting
+              ? "Membaca DOCX..."
+              : saving
+                ? "Menyimpan..."
+                : type
+                  ? "Simpan Perubahan"
+                  : "Simpan Type"}
+          </button>
+        </Modal.Footer>
+      </form>
+    </Modal>
+  );
+}

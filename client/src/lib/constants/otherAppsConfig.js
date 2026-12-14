@@ -12,7 +12,7 @@ export const baPanels = {
     title: "Daftar Type",
     description: "Atur tipe, template, dan field Berita Acara.",
     action: "Tambah Type",
-    columns: ["Code", "Name", "Template URL", "Fields", "Status", "Aksi"],
+    columns: ["Code", "Nama Type", "Template", "Fields", "Status", "Aksi"],
   },
   flow: {
     title: "Flow Verifikasi",
