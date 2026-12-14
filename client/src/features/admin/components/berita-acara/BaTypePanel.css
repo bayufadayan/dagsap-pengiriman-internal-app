@@ -15,8 +15,56 @@
   font-weight: 600;
 }
 
-.ba-type__template-link {
-  color: #0f62d6;
+.ba-type__template-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  height: 1.875rem;
+  padding: 0 0.65rem;
+  overflow: hidden;
+  border: 1px solid #cdd8e3;
+  border-radius: 0.4rem;
+  color: #52677d;
+  background: #f8fafc;
+  line-height: normal;
+  text-decoration: none;
+  vertical-align: middle;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.ba-type__template-attachment:hover {
+  border-color: #aebfd0;
+  color: #17324f;
+  background: #eef3f8;
+}
+
+.ba-type__template-attachment:focus-visible {
+  outline: 3px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type__template-word-icon {
+  display: grid;
+  flex: none;
+  width: 1rem;
+  height: 1.1rem;
+  place-items: center;
+  border-radius: 0.15rem;
+  color: #fff;
+  background: #1d5fae;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ba-type__template-name {
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ba-type-modal__body {
@@ -59,16 +107,6 @@
 .ba-type-modal__hint {
   margin: 0.35rem 0 0;
   color: #53677c;
-  font-size: 0.825rem;
-}
-
-.ba-type-modal__template-select {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-}
-
-.ba-type-modal__template-select > a {
   font-size: 0.825rem;
 }
 
@@ -131,15 +169,39 @@
   background: #f7fafd;
 }
 
-.ba-type-modal__template-icon {
+.ba-type-modal__template-attachment {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ba-type-modal__template-attachment:hover .ba-type-modal__template-details strong {
+  color: #0f62d6;
+  text-decoration: underline;
+}
+
+.ba-type-modal__template-attachment:focus-visible {
+  border-radius: 0.35rem;
+  outline: 3px solid #1d72b8;
+  outline-offset: 3px;
+}
+
+.ba-type-modal__word-icon {
   display: grid;
   flex: none;
-  width: 2.75rem;
+  width: 2.5rem;
   height: 2.75rem;
   place-items: center;
   border-radius: 0.5rem;
-  color: #1d72b8;
-  background: #e7f1fa;
+  color: #fff;
+  background: #185abd;
+  box-shadow: inset -0.35rem 0 #124a9b;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .ba-type-modal__template-details {

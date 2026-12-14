@@ -12,6 +12,15 @@ import BaTypeModal from "./BaTypeModal";
 
 const statusLabels = { draft: "Draft", active: "Aktif", inactive: "Nonaktif" };
 
+function getTemplateFileName(templateUrl) {
+  try {
+    const fileName = new URL(templateUrl, window.location.origin).pathname.split("/").pop();
+    return fileName ? decodeURIComponent(fileName) : "Template Word.docx";
+  } catch {
+    return "Template Word.docx";
+  }
+}
+
 export default function BaTypePanel() {
   const { showToast } = useToast();
   const [types, setTypes] = useState([]);
@@ -56,19 +65,26 @@ export default function BaTypePanel() {
       headerName: "Template",
       minWidth: 170,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data?.template_url ? (
+      cellRenderer: (params) => {
+        if (!params.data?.template_url) return "-";
+
+        const fileName = getTemplateFileName(params.data.template_url);
+        return (
           <a
-            className="ba-type__template-link"
+            className="ba-type__template-attachment"
             href={params.data.template_url}
             target="_blank"
             rel="noopener noreferrer"
+            title={fileName}
+            aria-label={`Buka template Word ${fileName}`}
           >
-            Buka template
+            <span className="ba-type__template-word-icon" aria-hidden="true">
+              W
+            </span>
+            <span className="ba-type__template-name">{fileName}</span>
           </a>
-        ) : (
-          "-"
-        ),
+        );
+      },
     },
     {
       headerName: "Fields",

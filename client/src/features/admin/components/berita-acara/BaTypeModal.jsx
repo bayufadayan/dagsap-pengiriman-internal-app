@@ -1,7 +1,7 @@
 import Docxtemplater from "docxtemplater";
-import { FileText, LockKeyhole, Upload } from "lucide-react";
+import { LockKeyhole, Upload } from "lucide-react";
 import PizZip from "pizzip";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 import { createBaType, updateBaType, uploadBaTypeTemplate } from "@/features/admin/api/baTypeApi";
@@ -40,11 +40,21 @@ function formatFileSize(size) {
     : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getTemplateFileName(templateUrl) {
+  try {
+    const fileName = new URL(templateUrl, window.location.origin).pathname.split("/").pop();
+    return fileName ? decodeURIComponent(fileName) : "Template Word.docx";
+  } catch {
+    return "Template Word.docx";
+  }
+}
+
 export default function BaTypeModal({ type, onClose, onSaved }) {
   const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
   const [name, setName] = useState(type?.name ?? "");
   const templateInputRef = useRef(null);
   const [templateFile, setTemplateFile] = useState(null);
+  const [templatePreviewUrl, setTemplatePreviewUrl] = useState("");
   const [uploadedTemplate, setUploadedTemplate] = useState(null);
   const [templateFeedback, setTemplateFeedback] = useState(null);
   const [isExtracting, setIsExtracting] = useState(false);
@@ -54,6 +64,12 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
   const [status, setStatus] = useState(type?.status ?? "draft");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (templatePreviewUrl) URL.revokeObjectURL(templatePreviewUrl);
+    };
+  }, [templatePreviewUrl]);
 
   function updateField(rowId, fieldName, value) {
     setFields((current) =>
@@ -79,6 +95,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     if (!file) return;
 
     setTemplateFile(file);
+    setTemplatePreviewUrl(URL.createObjectURL(file));
     setUploadedTemplate(null);
     setTemplateFeedback(null);
     setError("");
@@ -214,6 +231,26 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     }
   }
 
+  const templateAttachment = templateFile
+    ? {
+        href: uploadedTemplate?.image_url || templatePreviewUrl,
+        fileName: templateFile.name,
+        description: `${formatFileSize(templateFile.size)} · ${
+          uploadedTemplate
+            ? "Template terunggah"
+            : isExtracting
+              ? "Membaca placeholder..."
+              : "DOCX"
+        }`,
+      }
+    : type?.template_url
+      ? {
+          href: type.template_url,
+          fileName: getTemplateFileName(type.template_url),
+          description: "Template Word tersimpan",
+        }
+      : null;
+
   return (
     <Modal
       show
@@ -278,22 +315,26 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                   disabled={saving || isExtracting}
                   onChange={selectTemplate}
                 />
-                {templateFile ? (
+                {templateAttachment ? (
                   <div className="ba-type-modal__template-file">
-                    <span className="ba-type-modal__template-icon">
-                      <FileText size={20} aria-hidden="true" />
-                    </span>
-                    <div className="ba-type-modal__template-details">
-                      <strong title={templateFile.name}>{templateFile.name}</strong>
-                      <span>
-                        {formatFileSize(templateFile.size)} ·{" "}
-                        {uploadedTemplate
-                          ? "Template terunggah"
-                          : isExtracting
-                            ? "Membaca placeholder..."
-                            : "DOCX"}
+                    <a
+                      className="ba-type-modal__template-attachment"
+                      href={templateAttachment.href || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={templateFile && !uploadedTemplate ? templateFile.name : undefined}
+                      aria-label={`Buka file ${templateAttachment.fileName}`}
+                    >
+                      <span className="ba-type-modal__word-icon" aria-hidden="true">
+                        W
                       </span>
-                    </div>
+                      <span className="ba-type-modal__template-details">
+                        <strong title={templateAttachment.fileName}>
+                          {templateAttachment.fileName}
+                        </strong>
+                        <span>{templateAttachment.description}</span>
+                      </span>
+                    </a>
                     <button
                       type="button"
                       className="btn btn-sm btn-outline-primary"
@@ -304,35 +345,18 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                     </button>
                   </div>
                 ) : (
-                  <div className="ba-type-modal__template-select">
-                    <button
-                      type="button"
-                      className="ba-type-modal__template-dropzone"
-                      disabled={saving || isExtracting}
-                      onClick={() => templateInputRef.current?.click()}
-                    >
-                      {type?.template_url ? (
-                        <FileText size={22} aria-hidden="true" />
-                      ) : (
-                        <Upload size={22} aria-hidden="true" />
-                      )}
-                      <span>
-                        <strong>
-                          {type?.template_url ? "Ganti template Word" : "Pilih file template Word"}
-                        </strong>
-                        <small>
-                          {type?.template_url
-                            ? "DOCX · Maksimal 10 MB"
-                            : "Klik untuk memilih · DOCX · Maksimal 10 MB"}
-                        </small>
-                      </span>
-                    </button>
-                    {type?.template_url && (
-                      <a href={type.template_url} target="_blank" rel="noopener noreferrer">
-                        Buka template tersimpan
-                      </a>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    className="ba-type-modal__template-dropzone"
+                    disabled={saving || isExtracting}
+                    onClick={() => templateInputRef.current?.click()}
+                  >
+                    <Upload size={22} aria-hidden="true" />
+                    <span>
+                      <strong>Pilih file template Word</strong>
+                      <small>Klik untuk memilih · DOCX · Maksimal 10 MB</small>
+                    </span>
+                  </button>
                 )}
                 {templateFeedback && (
                   <p
