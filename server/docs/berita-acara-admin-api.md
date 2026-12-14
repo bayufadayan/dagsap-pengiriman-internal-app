@@ -69,7 +69,7 @@ Contoh request:
 }
 ```
 
-Untuk menyiapkan default, buat type, flow dan mapping; lalu panggil `set-default` pada mapping dan sesudah itu pada flow. Aksi tersebut sekaligus mengaktifkan mapping atau flow yang dipilih. Mapping harus mencakup setiap step dan setiap PIC harus aktif serta memiliki role BA yang sesuai. Versi mapping ditentukan backend.
+Flow baru otomatis menjadi default jika type belum memiliki flow default. Flow default baru harus berstatus draft sampai mapping default aktif dan lengkap. Flow lain dapat dibuat dengan status `draft`, `active`, atau `inactive`. Setelah mapping default ditetapkan dan lengkap, flow default menjadi aktif. Default flow juga dapat dipindahkan melalui `set-default`; flow tanpa mapping default aktif tetap draft. Mapping harus mencakup setiap step dan setiap PIC harus aktif serta memiliki role BA yang sesuai. Versi mapping ditentukan backend.
 
 Pada PATCH, kirim hanya field yang diubah. Untuk mengganti template Type, upload DOCX baru lalu kirim `image_management_id`; URL template diambil dari file tersebut. Pengiriman `steps` mengganti seluruh step; flow yang sudah punya mapping dan mapping yang sudah digunakan record tidak dapat mengganti step. Role yang masih digunakan mapping tidak bisa dihapus. Type, flow, dan mapping memiliki status `draft`, `active`, atau `inactive`; default tidak bisa langsung dinonaktifkan.
 

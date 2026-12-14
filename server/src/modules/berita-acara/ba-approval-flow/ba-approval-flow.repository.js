@@ -6,13 +6,23 @@ export const findAllBaApprovalFlows = async (typeId) => {
   return db.BaApprovalFlow.findAll({
     where: typeId ? { ba_type_id: typeId } : {},
     include: [{ association: 'steps' }],
-    order: [['id', 'ASC'], [{ model: db.BaApprovalFlowStep, as: 'steps' }, 'sequence', 'ASC']],
+    order: [
+      ['id', 'ASC'],
+      [{ model: db.BaApprovalFlowStep, as: 'steps' }, 'sequence', 'ASC'],
+    ],
   });
 };
 
 export const findBaApprovalFlowById = async (id, transaction) => {
   const options = transaction ? { transaction, lock: transaction.LOCK.UPDATE } : {};
   return db.BaApprovalFlow.findByPk(id, options);
+};
+
+export const findDefaultBaApprovalFlowByTypeId = async (typeId, transaction) => {
+  return db.BaApprovalFlow.findOne({
+    where: { ba_type_id: typeId, is_default: true },
+    transaction,
+  });
 };
 
 export const createBaApprovalFlow = async (data, transaction) => {

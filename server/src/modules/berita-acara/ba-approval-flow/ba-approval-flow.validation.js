@@ -25,7 +25,9 @@ const steps = z
 
 export const idParamsSchema = z.object({ id }).strict();
 export const flowQuerySchema = z.object({ type_id: id.optional() }).strict();
-export const createFlowSchema = z.object({ ba_type_id: id, name, steps }).strict();
+export const createFlowSchema = z
+  .object({ ba_type_id: id, name, steps, status: status.optional() })
+  .strict();
 export const patchFlowSchema = z
   .object({ name, status, steps })
   .partial()

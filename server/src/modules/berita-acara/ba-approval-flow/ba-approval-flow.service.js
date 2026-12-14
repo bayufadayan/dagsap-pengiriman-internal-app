@@ -25,8 +25,23 @@ export const createBaApprovalFlow = (actor, data) =>
       await typeRepository.findBaTypeById(data.ba_type_id, transaction),
       'Type BA'
     );
+    const defaultFlow = await repository.findDefaultBaApprovalFlowByTypeId(
+      data.ba_type_id,
+      transaction
+    );
+    if (!defaultFlow && data.status && data.status !== 'draft') {
+      throw new AppError(
+        'Flow default baru harus berstatus draft sampai mapping default aktif',
+        400
+      );
+    }
     const item = await repository.createBaApprovalFlow(
-      { ba_type_id: data.ba_type_id, name: data.name },
+      {
+        ba_type_id: data.ba_type_id,
+        name: data.name,
+        is_default: !defaultFlow,
+        status: data.status ?? 'draft',
+      },
       transaction
     );
     await repository.createBaApprovalFlowSteps(item.id, data.steps, transaction);
@@ -54,8 +69,22 @@ export const patchBaApprovalFlow = (actor, id, data) =>
       await repository.findBaApprovalFlowById(id, transaction),
       'Flow BA'
     );
-    if (item.is_default && data.status && data.status !== 'active') {
+    if (item.is_default && data.status === 'inactive') {
       throw new AppError('Flow default tidak dapat dinonaktifkan', 409);
+    }
+    if (item.is_default && data.status === 'active') {
+      const mapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
+        item.id,
+        transaction
+      );
+      if (!mapping || mapping.status !== 'active') {
+        throw new AppError('Flow default memerlukan mapping default yang aktif', 400);
+      }
+      const mappingSteps = await mappingRepository.findBaPicMappingSteps(
+        mapping.id,
+        transaction
+      );
+      await validateBaMappingSteps(item.id, mappingSteps, transaction);
     }
     if (
       data.steps &&
@@ -100,21 +129,18 @@ export const setDefaultBaApprovalFlow = (actor, id) =>
       item.id,
       transaction
     );
-    if (!defaultMapping || defaultMapping.status !== 'active') {
-      throw new AppError('Flow harus memiliki mapping default yang aktif', 400);
+    let status = 'draft';
+    if (defaultMapping && defaultMapping.status === 'active') {
+      const steps = await mappingRepository.findBaPicMappingSteps(
+        defaultMapping.id,
+        transaction
+      );
+      await validateBaMappingSteps(item.id, steps, transaction);
+      status = 'active';
     }
-    const steps = await mappingRepository.findBaPicMappingSteps(
-      defaultMapping.id,
-      transaction
-    );
-    await validateBaMappingSteps(item.id, steps, transaction);
     const before = toPlain(item);
     await repository.clearDefaultBaApprovalFlows(item.ba_type_id, item.id, transaction);
-    await repository.updateBaApprovalFlow(
-      item,
-      { is_default: true, status: 'active' },
-      transaction
-    );
+    await repository.updateBaApprovalFlow(item, { is_default: true, status }, transaction);
     await auditBaAdminAction(
       actor,
       'flow.set_default',

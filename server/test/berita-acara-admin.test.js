@@ -230,6 +230,27 @@ test('mapping default harus lengkap dan tetap default saat dipilih ulang', async
   assert.equal(result.steps.length, 1);
 });
 
+test('mapping default mengaktifkan flow default setelah validasi', async () => {
+  mockTransaction();
+  mockValidSteps();
+  const flow = row({ id: '2', is_default: true, status: 'draft' });
+  const item = row({ id: '3', ba_approval_flow_id: '2' });
+  mock.method(flowRepository, 'findBaApprovalFlowById', async () => flow);
+  mock.method(mappingRepository, 'findBaPicMappingById', async () => item);
+  mock.method(mappingRepository, 'findBaPicMappingSteps', async () => [
+    { ba_approval_flow_step_id: '5', user_id: 'pic' },
+  ]);
+  mock.method(mappingRepository, 'clearDefaultBaPicMappings', async () => {});
+  mock.method(mappingRepository, 'updateBaPicMapping', async (target, values) =>
+    Object.assign(target, values)
+  );
+  mock.method(flowRepository, 'updateBaApprovalFlow', async (target, values) =>
+    Object.assign(target, values)
+  );
+  await mappingService.setDefaultBaPicMapping(actor, item.id);
+  assert.equal(flow.status, 'active');
+});
+
 test('mapping menolak step asing dan PIC yang tidak memiliki role', async () => {
   mockTransaction();
   mock.method(flowRepository, 'findBaApprovalFlowById', async () => row({ id: '2' }));
@@ -254,16 +275,20 @@ test('mapping menolak step asing dan PIC yang tidak memiliki role', async () => 
   );
 });
 
-test('flow default memerlukan mapping default yang aktif', async () => {
+test('flow tanpa mapping default dapat dipilih sebagai default dalam draft', async () => {
   mockTransaction();
   const item = row({ id: '2', ba_type_id: '1', is_default: false });
   mock.method(flowRepository, 'findBaApprovalFlowById', async () => item);
   mock.method(typeRepository, 'findBaTypeById', async () => type);
   mock.method(mappingRepository, 'findDefaultBaPicMappingByFlowId', async () => null);
-  await assert.rejects(
-    flowService.setDefaultBaApprovalFlow(actor, item.id),
-    (error) => error.statusCode === 400
+  mock.method(flowRepository, 'clearDefaultBaApprovalFlows', async () => {});
+  mock.method(flowRepository, 'updateBaApprovalFlow', async (target, values) =>
+    Object.assign(target, values)
   );
+  mock.method(flowRepository, 'findBaApprovalFlowSteps', async () => []);
+  const result = await flowService.setDefaultBaApprovalFlow(actor, item.id);
+  assert.equal(result.is_default, true);
+  assert.equal(result.status, 'draft');
 });
 
 test('flow default dipilih ulang tanpa menghapus default miliknya', async () => {
@@ -320,6 +345,7 @@ test('membuat mapping menggunakan versi berikutnya dan mencatat step dalam audit
 test('membuat flow beserta step dan menyimpannya dalam audit', async () => {
   mockTransaction();
   mock.method(typeRepository, 'findBaTypeById', async () => type);
+  mock.method(flowRepository, 'findDefaultBaApprovalFlowByTypeId', async () => null);
   mock.method(flowRepository, 'createBaApprovalFlow', async (values) =>
     row({ id: '2', ...values })
   );
@@ -335,8 +361,28 @@ test('membuat flow beserta step dan menyimpannya dalam audit', async () => {
     steps: input,
   });
   assert.deepEqual(result.steps, input);
+  assert.equal(result.is_default, true);
   const auditValues = db.AdminActionLog.create.mock.calls[0].arguments[0];
   assert.deepEqual(auditValues.after_data.steps, input);
+});
+
+test('flow baru tidak menggantikan default yang sudah ada', async () => {
+  mockTransaction();
+  mock.method(typeRepository, 'findBaTypeById', async () => type);
+  mock.method(flowRepository, 'findDefaultBaApprovalFlowByTypeId', async () => ({
+    id: '1',
+  }));
+  mock.method(flowRepository, 'createBaApprovalFlow', async (values) =>
+    row({ id: '2', ...values })
+  );
+  mock.method(flowRepository, 'createBaApprovalFlowSteps', async () => {});
+  mock.method(flowRepository, 'findBaApprovalFlowSteps', async () => []);
+  const result = await flowService.createBaApprovalFlow(actor, {
+    ba_type_id: '1',
+    name: 'Flow',
+    steps: [],
+  });
+  assert.equal(result.is_default, false);
 });
 
 test('role yang masih digunakan mapping tidak dapat dihapus', async () => {

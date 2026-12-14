@@ -5,9 +5,10 @@ import Modal from "react-bootstrap/Modal";
 import { createBaApprovalFlow, updateBaApprovalFlow } from "@/features/admin/api/baApprovalFlowApi";
 import { getBaTypes } from "@/features/admin/api/baTypeApi";
 
-export default function BaFlowModal({ flow, onClose, onSaved }) {
-  const [typeId, setTypeId] = useState(flow ? String(flow.ba_type_id) : "");
+export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved }) {
+  const [typeId, setTypeId] = useState(flow ? String(flow.ba_type_id) : initialTypeId);
   const [name, setName] = useState(flow?.name ?? "");
+  const [status, setStatus] = useState(flow?.status ?? "draft");
   const [steps, setSteps] = useState(
     flow
       ? flow.steps.map((step) => ({ ...step, rowId: crypto.randomUUID() }))
@@ -71,6 +72,7 @@ export default function BaFlowModal({ flow, onClose, onSaved }) {
     try {
       if (flow) {
         const payload = { name: name.trim() };
+        if (status !== flow.status) payload.status = status;
         if (
           JSON.stringify(cleanSteps.map(({ label, role }) => ({ label, role }))) !==
           JSON.stringify(originalSteps)
@@ -78,7 +80,12 @@ export default function BaFlowModal({ flow, onClose, onSaved }) {
           payload.steps = cleanSteps;
         await updateBaApprovalFlow(flow.id, payload);
       } else {
-        await createBaApprovalFlow({ ba_type_id: typeId, name: name.trim(), steps: cleanSteps });
+        await createBaApprovalFlow({
+          ba_type_id: typeId,
+          name: name.trim(),
+          status,
+          steps: cleanSteps,
+        });
       }
       onSaved();
     } catch (requestError) {
@@ -146,6 +153,27 @@ export default function BaFlowModal({ flow, onClose, onSaved }) {
               disabled={saving}
               onChange={(event) => setName(event.target.value)}
             />
+          </div>
+          <div>
+            <label className="form-label" htmlFor="ba-flow-status">
+              Status
+            </label>
+            <select
+              id="ba-flow-status"
+              className="form-select"
+              value={status}
+              disabled={saving}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="draft">Draft</option>
+              <option value="active">Aktif</option>
+              <option value="inactive" disabled={Boolean(flow?.is_default)}>
+                Nonaktif
+              </option>
+            </select>
+            <p className="ba-flow__hint mt-2 mb-0">
+              Flow default baru berstatus Draft sampai mapping default aktif.
+            </p>
           </div>
           <div>
             <div className="ba-flow__form-heading">

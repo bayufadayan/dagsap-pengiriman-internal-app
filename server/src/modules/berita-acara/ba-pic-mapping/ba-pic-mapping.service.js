@@ -143,6 +143,9 @@ export const setDefaultBaPicMapping = (actor, id) =>
       { is_default: true, status: 'active' },
       transaction
     );
+    if (flow.is_default) {
+      await flowRepository.updateBaApprovalFlow(flow, { status: 'active' }, transaction);
+    }
     await auditBaAdminAction(
       actor,
       'mapping.set_default',

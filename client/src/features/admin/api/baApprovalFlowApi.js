@@ -14,3 +14,8 @@ export async function updateBaApprovalFlow(id, payload) {
   const response = await api.patch(`/berita-acara/flows/${encodeURIComponent(id)}`, payload);
   return response.data.data;
 }
+
+export async function setDefaultBaApprovalFlow(id) {
+  const response = await api.post(`/berita-acara/flows/${encodeURIComponent(id)}/set-default`);
+  return response.data.data;
+}
