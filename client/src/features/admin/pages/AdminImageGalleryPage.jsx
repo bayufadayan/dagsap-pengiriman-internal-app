@@ -46,12 +46,12 @@ export default function AdminImageGalleryPage() {
   }
 
   return <div className="admin-master admin-support">
-    <PageHeader title="Galeri Foto" description="Tinjau gambar, pemilik, dan referensi operasional. Gambar yang sudah digunakan dilindungi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Galeri Foto" }]} />
+    <PageHeader title="Galeri File" description="Tinjau file, pemilik, dan referensi operasional. File yang sudah digunakan dilindungi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Galeri File" }]} />
     <section className="admin-master__panel">
       <div className="admin-master__table-top"><h2>Seluruh gambar</h2><div className="admin-gallery__upload-actions"><button type="button" className="btn btn-outline-primary" onClick={() => setShowManualUpload(true)}>Upload Manual</button><button type="button" className="btn btn-primary" onClick={() => setShowUpload(true)}>Upload gambar</button></div></div>
       <form className="admin-master__filters" onSubmit={search}>
         <label>Nama file<input className="form-control" placeholder="Cari nama file" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <label>Jenis<select className="form-select" value={sourceType} onChange={(event) => setSourceType(event.target.value)}><option value="">Semua jenis</option><option value="manual">Manual</option><option value="shipment_item">Shipment Item</option><option value="delivery_proof">Delivery Proof</option><option value="executive_pickup_proof">Executive Pickup Proof</option></select></label>
+        <label>Jenis<select className="form-select" value={sourceType} onChange={(event) => setSourceType(event.target.value)}><option value="">Semua jenis</option><option value="manual">Manual</option><option value="shipment_item">Shipment Item</option><option value="delivery_proof">Delivery Proof</option><option value="executive_pickup_proof">Executive Pickup Proof</option><option value="ba_template">Template BA</option></select></label>
         <label>Status<select className="form-select" value={deleted} onChange={(event) => setDeleted(event.target.value)}><option value="">Semua</option><option value="false">Aktif</option><option value="true">Dihapus</option></select></label>
         <label>Dari<input className="form-control" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
         <label>Sampai<input className="form-control" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></label>

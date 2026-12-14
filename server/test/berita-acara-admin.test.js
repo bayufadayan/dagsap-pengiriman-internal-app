@@ -67,12 +67,12 @@ test('validasi type, flow dan mapping menjaga format dan field sistem', () => {
   const typePayload = {
     code: 'BA_FAT',
     name: 'BA FAT',
-    template_url: 'https://example.test/template.docx',
+    image_management_id: 1,
     fields: [{ key: 'customer_name', label: 'Customer', type: 'string', required: true }],
   };
   assert.equal(createTypeSchema.safeParse(typePayload).success, true);
   assert.equal(
-    createTypeSchema.safeParse({ ...typePayload, template_url: 'bukan-url' }).success,
+    createTypeSchema.safeParse({ ...typePayload, image_management_id: 'bukan-id' }).success,
     false
   );
   assert.equal(

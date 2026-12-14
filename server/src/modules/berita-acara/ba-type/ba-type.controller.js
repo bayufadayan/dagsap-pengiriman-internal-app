@@ -21,6 +21,13 @@ export const createBaTypeController = asyncHandler(async (req, res) => {
   return res.status(201).json({ success: true, message: 'Tipe BA berhasil dibuat', data });
 });
 
+export const uploadBaTypeTemplateController = asyncHandler(async (req, res) => {
+  const data = await service.uploadBaTypeTemplate(req.user, req.file);
+  return res
+    .status(201)
+    .json({ success: true, message: 'Template BA berhasil diupload', data });
+});
+
 export const patchBaTypeController = asyncHandler(async (req, res) => {
   const data = await service.patchBaType(
     req.user,

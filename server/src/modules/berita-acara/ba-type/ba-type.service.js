@@ -1,4 +1,13 @@
+import { randomUUID } from 'node:crypto';
+
 import sequelize from '#config/db.config';
+import * as imageManagementRepository from '#modules/image-management/image-management.repository';
+import {
+  BA_TEMPLATE_MIME_TYPE,
+  FILE_SOURCE_TYPE,
+  MAX_MANUAL_FILE_SIZE,
+} from '#modules/upload/upload.constant';
+import { AppError } from '#shared/errors/app.error';
 
 import { auditBaAdminAction, requireItem, toPlain } from '../ba-admin.helper.js';
 import * as repository from './ba-type.repository.js';
@@ -11,16 +20,192 @@ export const getBaType = async (id) => {
 
 export const createBaType = (actor, data) =>
   sequelize.transaction(async (transaction) => {
-    const item = await repository.createBaType(data, transaction);
-    await auditBaAdminAction(actor, 'type.create', 'ba_type', item, null, transaction);
+    const image = await imageManagementRepository.findAvailableImageForAttachment(
+      data.image_management_id,
+      FILE_SOURCE_TYPE.BA_TEMPLATE,
+      actor.id,
+      transaction
+    );
+    if (!image)
+      throw new AppError('File template tidak ditemukan atau sudah digunakan', 400);
+
+    const item = await repository.createBaType(
+      {
+        code: data.code,
+        name: data.name,
+        fields: data.fields,
+        template_url: image.image_url,
+        ...(data.status !== undefined && { status: data.status }),
+      },
+      transaction
+    );
+    const attachedCount = await imageManagementRepository.attachImageToSource({
+      imageId: image.id,
+      sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
+      sourceRowId: item.id,
+      userId: actor.id,
+      transaction,
+    });
+    if (attachedCount !== 1) {
+      throw new AppError('File template tidak lagi tersedia', 409);
+    }
+    await auditBaAdminAction(actor, 'type.create', 'ba_type', item, null, transaction, {
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      template_file_name: image.file_name,
+      fields: item.fields,
+      status: item.status,
+    });
     return item;
   });
+
+export const uploadBaTypeTemplate = async (actor, file) => {
+  if (!file) throw new AppError('Pilih file template DOCX untuk diupload', 400);
+  if (file.buffer.length > MAX_MANUAL_FILE_SIZE) {
+    throw new AppError('Ukuran template maksimal 10 MB', 413);
+  }
+  if (
+    file.mimetype !== BA_TEMPLATE_MIME_TYPE ||
+    !file.originalname.toLowerCase().endsWith('.docx') ||
+    file.buffer.subarray(0, 2).toString() !== 'PK'
+  ) {
+    throw new AppError('Template harus berupa file DOCX yang valid', 400);
+  }
+  if (
+    !process.env.SDEE_UPLOAD_URL ||
+    !process.env.SDEE_VIEW_URL ||
+    !process.env.SDEE_VIEW_TOKEN
+  ) {
+    throw new AppError('Konfigurasi server upload belum lengkap', 500);
+  }
+
+  const fileName = `ba-template-${randomUUID()}.docx`;
+  const formData = new FormData();
+  formData.append(
+    'file',
+    new Blob([file.buffer], { type: BA_TEMPLATE_MIME_TYPE }),
+    fileName
+  );
+
+  let response;
+  try {
+    response = await fetch(process.env.SDEE_UPLOAD_URL, {
+      method: 'POST',
+      body: formData,
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch {
+    throw new AppError('Gagal menghubungi server penyimpanan. Coba lagi.', 502);
+  }
+
+  const result = await response.json().catch(() => null);
+  const storedFile = result?.data?.file;
+  if (!response.ok || result?.status !== 'success' || typeof storedFile !== 'string') {
+    throw new AppError('Server penyimpanan menolak upload template', 502);
+  }
+  if (storedFile.length > 255 || !/^[a-zA-Z0-9_-]+\.docx$/.test(storedFile)) {
+    throw new AppError('Nama file dari server penyimpanan tidak valid', 502);
+  }
+
+  const imageUrl = `${process.env.SDEE_VIEW_URL.replace(/\/+$/, '')}/${encodeURIComponent(storedFile)}?token=${encodeURIComponent(process.env.SDEE_VIEW_TOKEN)}`;
+  if (imageUrl.length > 500)
+    throw new AppError('URL template melebihi batas penyimpanan', 502);
+  const uploadedFileSize = Number(result.data.size);
+  // SDEE cannot join the database transaction; a failed DB write may leave an orphaned file.
+  const image = await sequelize.transaction(async (transaction) => {
+    const savedImage = await imageManagementRepository.createImage(
+      {
+        source_type: FILE_SOURCE_TYPE.BA_TEMPLATE,
+        source_row_id: null,
+        uploaded_by_id: actor.id,
+        image_url: imageUrl,
+        file_name: storedFile,
+        external_full_path:
+          typeof result.data.fullPath === 'string' ? result.data.fullPath : null,
+        mime_type: BA_TEMPLATE_MIME_TYPE,
+        file_size: Number.isFinite(uploadedFileSize) ? uploadedFileSize : file.size,
+        deleted_at: null,
+      },
+      transaction
+    );
+    await auditBaAdminAction(
+      actor,
+      'type_template.upload',
+      'image_management',
+      savedImage,
+      null,
+      transaction,
+      {
+        id: savedImage.id,
+        file_name: savedImage.file_name,
+        source_type: FILE_SOURCE_TYPE.BA_TEMPLATE,
+      }
+    );
+    return savedImage;
+  });
+
+  return {
+    image_management_id: image.id,
+    image_url: image.image_url,
+    file_name: image.file_name,
+    mime_type: image.mime_type,
+    file_size: image.file_size,
+  };
+};
 
 export const patchBaType = (actor, id, data) =>
   sequelize.transaction(async (transaction) => {
     const item = requireItem(await repository.findBaTypeById(id, transaction), 'Type BA');
     const before = toPlain(item);
-    await repository.updateBaType(item, data, transaction);
-    await auditBaAdminAction(actor, 'type.update', 'ba_type', item, before, transaction);
+    delete before.template_url;
+    const updates = { ...data };
+    delete updates.image_management_id;
+    let templateFileName;
+
+    if (data.image_management_id) {
+      const image = await imageManagementRepository.findAvailableImageForAttachment(
+        data.image_management_id,
+        FILE_SOURCE_TYPE.BA_TEMPLATE,
+        actor.id,
+        transaction
+      );
+      if (!image)
+        throw new AppError('File template tidak ditemukan atau sudah digunakan', 400);
+      templateFileName = image.file_name;
+      updates.template_url = image.image_url;
+      await repository.updateBaType(item, updates, transaction);
+      const attachedCount = await imageManagementRepository.attachImageToSource({
+        imageId: image.id,
+        sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
+        sourceRowId: item.id,
+        userId: actor.id,
+        transaction,
+      });
+      if (attachedCount !== 1) {
+        throw new AppError('File template tidak lagi tersedia', 409);
+      }
+      await imageManagementRepository.detachImagesFromSource({
+        sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
+        sourceRowId: item.id,
+        keepImageId: image.id,
+        transaction,
+      });
+    } else {
+      await repository.updateBaType(item, updates, transaction);
+    }
+
+    const after = toPlain(item);
+    delete after.template_url;
+    if (templateFileName) after.template_file_name = templateFileName;
+    await auditBaAdminAction(
+      actor,
+      'type.update',
+      'ba_type',
+      item,
+      before,
+      transaction,
+      after
+    );
     return item;
   });

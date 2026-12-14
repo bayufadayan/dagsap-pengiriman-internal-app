@@ -13,7 +13,9 @@ import {
   getBaTypeController,
   listBaTypesController,
   patchBaTypeController,
+  uploadBaTypeTemplateController,
 } from './ba-type.controller.js';
+import { uploadBaTypeTemplateMiddleware } from './ba-type.upload.middleware.js';
 import {
   createTypeSchema,
   emptyQuerySchema,
@@ -25,6 +27,12 @@ const router = express.Router();
 const admin = [authenticate, authorize([ROLE.SUPER_ADMIN])];
 
 router.get('/', admin, validateQuery(emptyQuerySchema), listBaTypesController);
+router.post(
+  '/template',
+  admin,
+  uploadBaTypeTemplateMiddleware,
+  uploadBaTypeTemplateController
+);
 router.post('/', admin, validateBody(createTypeSchema), createBaTypeController);
 router.get('/:id', admin, validateParams(idParamsSchema), getBaTypeController);
 router.patch(

@@ -20,39 +20,32 @@ const fields = z
     (items) => new Set(items.map((item) => item.key)).size === items.length,
     'Key field tidak boleh duplikat'
   );
-const typeFields = {
-  code: z.string().trim().min(1).max(50),
-  name,
-  template_url: z
-    .url()
-    .max(500)
-    .refine(
-      (value) =>
-        URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol),
-      'URL harus menggunakan HTTP atau HTTPS'
-    ),
-  fields,
-  status: z.enum(['draft', 'active', 'inactive']),
-};
+const id = z
+  .union([z.string().regex(/^[1-9]\d*$/, 'ID tidak valid'), z.number().int().positive()])
+  .transform(String)
+  .refine((value) => BigInt(value) <= 18446744073709551615n, 'ID tidak valid');
+const status = z.enum(['draft', 'active', 'inactive']);
 
-export const idParamsSchema = z
-  .object({
-    id: z
-      .union([
-        z.string().regex(/^[1-9]\d*$/, 'ID tidak valid'),
-        z.number().int().positive(),
-      ])
-      .transform(String)
-      .refine((value) => BigInt(value) <= 18446744073709551615n, 'ID tidak valid'),
-  })
-  .strict();
+export const idParamsSchema = z.object({ id }).strict();
 
 export const emptyQuerySchema = z.object({}).strict();
 export const createTypeSchema = z
-  .object({ ...typeFields, status: typeFields.status.optional() })
+  .object({
+    code: z.string().trim().min(1).max(50),
+    name,
+    image_management_id: id,
+    fields,
+    status: status.optional(),
+  })
   .strict();
 export const patchTypeSchema = z
-  .object(typeFields)
+  .object({
+    code: z.string().trim().min(1).max(50),
+    name,
+    image_management_id: id,
+    fields,
+    status,
+  })
   .partial()
   .strict()
   .refine((value) => Object.keys(value).length > 0, 'Minimal satu field harus diubah');

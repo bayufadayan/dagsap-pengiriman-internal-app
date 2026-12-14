@@ -17,7 +17,7 @@ export default function AdminImageDetailPage() {
   const [retry, setRetry] = useState(0);
 
   const { data: image, loading, error } = useAdminDetail(getAdminImage, id, retry, "Gambar gagal dimuat.");
-  const canPreview = image?.source_type !== "manual" || image?.mime_type?.startsWith("image/");
+  const canPreview = image?.mime_type?.startsWith("image/");
 
   async function removeImage(event) {
     event.preventDefault();
@@ -32,7 +32,7 @@ export default function AdminImageDetailPage() {
   }
 
   return <div className="admin-master admin-support">
-    <PageHeader title={`Detail Gambar #${id}`} description="Informasi file dan penggunaan dalam proses pengiriman." breadcrumbs={[{ label: "Galeri Foto", to: "/admin/image-gallery" }, { label: "Detail" }]} />
+    <PageHeader title={`Detail File #${id}`} description="Informasi file dan referensi penggunaannya." breadcrumbs={[{ label: "Galeri File", to: "/admin/image-gallery" }, { label: "Detail" }]} />
     {loading && <section className="admin-master__panel" role="status">Memuat detail gambar...</section>}
     {error && !loading && <section className="alert alert-danger" role="alert">{error} <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => setRetry((value) => value + 1)}>Coba lagi</button></section>}
     {image && !loading && !error && <>
@@ -49,6 +49,7 @@ export default function AdminImageDetailPage() {
           {image.source?.shipment_id && <div><dt>Shipment</dt><dd><Link to={`/admin/shipments/${image.source.shipment_id}`}>Lihat shipment</Link></dd></div>}
           {image.source?.kind === "delivery_proof" && <div><dt>Bukti pengiriman</dt><dd><Link to={`/admin/delivery-proofs/${image.source.id}`}>Lihat bukti</Link></dd></div>}
           {image.source?.kind === "driver_trip" && <div><dt>Driver Trip</dt><dd><Link to={`/admin/driver-trips/${image.source.id}`}>{image.source.name}</Link></dd></div>}
+          {image.source?.kind === "ba_type" && <div><dt>Type BA</dt><dd>{image.source.name} ({image.source.code})</dd></div>}
         </dl>
       </section>
       {image.can_delete && <section className="admin-master__panel"><h2>Soft-delete gambar</h2><p className="text-muted small">Hanya gambar yang belum dipakai yang bisa dinonaktifkan. File fisik tidak dihapus dari server penyimpanan.</p><form className="admin-support__form" onSubmit={removeImage}>{actionError && <p className="alert alert-danger" role="alert">{actionError}</p>}<label>Alasan (minimal 10 karakter)<textarea className="form-control" rows={3} required minLength={10} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label><button type="submit" className="btn btn-outline-danger align-self-start" disabled={saving}>{saving ? "Memproses..." : "Hapus dari galeri"}</button></form></section>}

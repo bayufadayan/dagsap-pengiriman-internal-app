@@ -4,6 +4,13 @@ export const IMAGE_SOURCE_TYPE = Object.freeze({
   EXECUTIVE_PICKUP_PROOF: 'executive_pickup_proof',
 });
 
+export const FILE_SOURCE_TYPE = Object.freeze({
+  BA_TEMPLATE: 'ba_template',
+});
+
+export const BA_TEMPLATE_MIME_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 export const ALLOWED_IMAGE_MIME_TYPES = [
   'image/jpeg',
   'image/jpg',
@@ -19,6 +26,7 @@ export const IMAGE_MIME_EXTENSION = Object.freeze({
 });
 
 export const ALLOWED_IMAGE_SOURCE_TYPES = Object.values(IMAGE_SOURCE_TYPE);
+export const ALLOWED_FILE_SOURCE_TYPES = Object.values(FILE_SOURCE_TYPE);
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 export const MAX_IMAGE_FILES = 10;
 export const MAX_DELETE_IMAGES = 50;

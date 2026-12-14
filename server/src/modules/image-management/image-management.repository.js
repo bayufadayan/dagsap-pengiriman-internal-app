@@ -11,6 +11,50 @@ export const bulkCreateImages = async (images, transaction) => {
   });
 };
 
+export const createImage = async (image, transaction) => {
+  return ImageManagement.create(image, { transaction });
+};
+
+export const findAvailableImageForAttachment = async (
+  imageId,
+  sourceType,
+  userId,
+  transaction
+) => {
+  return ImageManagement.findOne({
+    where: {
+      id: imageId,
+      source_type: sourceType,
+      source_row_id: null,
+      uploaded_by_id: userId,
+      deleted_at: null,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+};
+
+export const detachImagesFromSource = async ({
+  sourceType,
+  sourceRowId,
+  keepImageId,
+  transaction,
+}) => {
+  const [updatedCount] = await ImageManagement.update(
+    { source_row_id: null },
+    {
+      where: {
+        source_type: sourceType,
+        source_row_id: String(sourceRowId),
+        id: { [Op.ne]: keepImageId },
+      },
+      transaction,
+    }
+  );
+
+  return updatedCount;
+};
+
 export const findActiveImagesByIdsAndUserId = async (imageIds, userId) => {
   return ImageManagement.findAll({
     where: {
@@ -63,4 +107,3 @@ export const attachImageToSource = async ({
 
   return updatedCount;
 };
-

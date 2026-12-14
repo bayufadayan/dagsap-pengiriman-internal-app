@@ -8,6 +8,7 @@ Semua route memakai prefix `/api/berita-acara`, token Bearer dan role SPID `supe
 | PUT | `/user-roles/:userId` | Ganti seluruh role BA untuk satu user; array kosong menghapus semua role |
 | DELETE | `/user-roles/:id` | Hapus role BA |
 | GET, POST | `/types` | Daftar dan buat tipe |
+| POST | `/types/template` | Upload template DOCX ke SDEE dan galeri file |
 | GET, PATCH | `/types/:id` | Detail dan ubah tipe |
 | GET | `/flows?type_id=:id` | Daftar flow; filter type opsional |
 | POST | `/flows` | Buat flow dan tahap |
@@ -34,13 +35,15 @@ Contoh request:
 
 `expected_roles` berisi role yang terakhir dibaca. API mengembalikan 409 jika role telah berubah.
 
+`POST /types/template` memakai `multipart/form-data` dengan satu field `file` berformat DOCX (maksimal 10 MB). Response berisi `image_management_id` dan `image_url`; gunakan ID tersebut pada `POST /types` atau `PATCH /types/:id` agar file tertaut ke Type. `source_type` akan tercatat sebagai `ba_template`.
+
 `POST /types`
 
 ```json
 {
   "code": "BA_FAT",
   "name": "Berita Acara FAT",
-  "template_url": "https://example.com/ba-fat.docx",
+  "image_management_id": 1,
   "fields": [{ "key": "customer_name", "label": "Customer", "type": "string", "required": true }],
   "status": "draft"
 }
@@ -68,6 +71,6 @@ Contoh request:
 
 Untuk menyiapkan default, buat type, flow dan mapping; lalu panggil `set-default` pada mapping dan sesudah itu pada flow. Aksi tersebut sekaligus mengaktifkan mapping atau flow yang dipilih. Mapping harus mencakup setiap step dan setiap PIC harus aktif serta memiliki role BA yang sesuai. Versi mapping ditentukan backend.
 
-Pada PATCH, kirim hanya field yang diubah. Pengiriman `steps` mengganti seluruh step; flow yang sudah punya mapping dan mapping yang sudah digunakan record tidak dapat mengganti step. Role yang masih digunakan mapping tidak bisa dihapus. Type, flow, dan mapping memiliki status `draft`, `active`, atau `inactive`; default tidak bisa langsung dinonaktifkan.
+Pada PATCH, kirim hanya field yang diubah. Untuk mengganti template Type, upload DOCX baru lalu kirim `image_management_id`; URL template diambil dari file tersebut. Pengiriman `steps` mengganti seluruh step; flow yang sudah punya mapping dan mapping yang sudah digunakan record tidak dapat mengganti step. Role yang masih digunakan mapping tidak bisa dihapus. Type, flow, dan mapping memiliki status `draft`, `active`, atau `inactive`; default tidak bisa langsung dinonaktifkan.
 
 Field template menerima tipe `string`, `number`, `date`, atau `textarea`. Key `ba_number` disediakan sistem dan tidak boleh didaftarkan sebagai field input.
