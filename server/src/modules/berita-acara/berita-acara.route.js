@@ -1,0 +1,15 @@
+import express from 'express';
+
+import baApprovalFlowRoutes from './ba-approval-flow/ba-approval-flow.route.js';
+import baPicMappingRoutes from './ba-pic-mapping/ba-pic-mapping.route.js';
+import baTypeRoutes from './ba-type/ba-type.route.js';
+import baUserRoleRoutes from './ba-user-role/ba-user-role.route.js';
+
+const router = express.Router();
+
+router.use('/user-roles', baUserRoleRoutes);
+router.use('/types', baTypeRoutes);
+router.use('/flows', baApprovalFlowRoutes);
+router.use('/mappings', baPicMappingRoutes);
+
+export default router;

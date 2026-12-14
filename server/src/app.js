@@ -11,7 +11,7 @@ import sequelize from '#config/db.config';
 import logger from '#config/logger.config';
 import adminRoutes from '#modules/admin/admin.route';
 import authRoutes from '#modules/auth/auth.route';
-import beritaAcaraAdminRoutes from '#modules/berita-acara/admin/ba-admin.route';
+import beritaAcaraRoutes from '#modules/berita-acara/berita-acara.route';
 import boxRoutes from '#modules/box/box.route';
 import courierRoutes from '#modules/courier/courier.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
@@ -83,7 +83,7 @@ app.get('/ping', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-app.use('/api/berita-acara', beritaAcaraAdminRoutes);
+app.use('/api/berita-acara', beritaAcaraRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/updates', updateRoutes);
 app.use('/api/locations', locationRoutes);

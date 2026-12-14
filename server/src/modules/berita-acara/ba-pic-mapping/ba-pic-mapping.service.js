@@ -1,0 +1,155 @@
+import sequelize from '#config/db.config';
+import { AppError } from '#shared/errors/app.error';
+
+import { auditBaAdminAction, requireItem, toPlain } from '../ba-admin.helper.js';
+import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
+import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
+import * as repository from './ba-pic-mapping.repository.js';
+
+export const getBaPicMappingDetail = async (item, transaction) => {
+  const steps = await repository.findBaPicMappingSteps(item.id, transaction);
+  return { ...toPlain(item), steps: steps.map(toPlain) };
+};
+
+export const validateBaMappingSteps = async (flowId, items, transaction) => {
+  const flowSteps = await flowRepository.findBaApprovalFlowSteps(flowId, transaction);
+  if (flowSteps.length === 0 || flowSteps.length !== items.length) {
+    throw new AppError('Semua step flow harus memiliki satu PIC', 400);
+  }
+
+  const assigned = new Set();
+  for (const item of items) {
+    const step = flowSteps.find(
+      (entry) => String(entry.id) === String(item.ba_approval_flow_step_id)
+    );
+    if (!step || assigned.has(String(step.id))) {
+      throw new AppError('Step mapping tidak sesuai dengan flow', 400);
+    }
+    assigned.add(String(step.id));
+    const user = await userRoleRepository.findUserById(item.user_id, transaction);
+    if (!user || !user.is_active)
+      throw new AppError('PIC tidak ditemukan atau tidak aktif', 400);
+    if (
+      !(await userRoleRepository.findBaUserRoleByUserIdAndRole(
+        item.user_id,
+        step.role,
+        transaction
+      ))
+    ) {
+      throw new AppError('Role PIC tidak sesuai dengan step flow', 400);
+    }
+  }
+};
+
+export const listBaPicMappings = (flowId) => repository.findAllBaPicMappings(flowId);
+
+export const getBaPicMapping = async (id) => {
+  const item = requireItem(await repository.findBaPicMappingById(id), 'Mapping PIC');
+  return getBaPicMappingDetail(item);
+};
+
+export const createBaPicMapping = (actor, data) =>
+  sequelize.transaction(async (transaction) => {
+    const flow = requireItem(
+      await flowRepository.findBaApprovalFlowById(data.ba_approval_flow_id, transaction),
+      'Flow BA'
+    );
+    await validateBaMappingSteps(flow.id, data.steps, transaction);
+    const latest = await repository.findLatestBaPicMappingByFlowId(flow.id, transaction);
+    const version = latest ? Number(latest.version) + 1 : 1;
+    if (version > 2147483647)
+      throw new AppError('Nomor versi mapping sudah mencapai batas', 409);
+    const item = await repository.createBaPicMapping(
+      { ba_approval_flow_id: flow.id, name: data.name, version },
+      transaction
+    );
+    await repository.createBaPicMappingSteps(item.id, data.steps, transaction);
+    const detail = await getBaPicMappingDetail(item, transaction);
+    await auditBaAdminAction(
+      actor,
+      'mapping.create',
+      'ba_pic_mapping',
+      item,
+      null,
+      transaction,
+      detail
+    );
+    return detail;
+  });
+
+export const patchBaPicMapping = (actor, id, data) =>
+  sequelize.transaction(async (transaction) => {
+    const existing = requireItem(await repository.findBaPicMappingById(id), 'Mapping PIC');
+    requireItem(
+      await flowRepository.findBaApprovalFlowById(
+        existing.ba_approval_flow_id,
+        transaction
+      ),
+      'Flow BA'
+    );
+    const item = requireItem(
+      await repository.findBaPicMappingById(id, transaction),
+      'Mapping PIC'
+    );
+    if (item.is_default && data.status && data.status !== 'active') {
+      throw new AppError('Mapping default tidak dapat dinonaktifkan', 409);
+    }
+    if (data.steps && (await repository.countBaPicMappingRecords(item.id, transaction))) {
+      throw new AppError('Mapping sudah digunakan; buat mapping baru', 409);
+    }
+    if (data.steps)
+      await validateBaMappingSteps(item.ba_approval_flow_id, data.steps, transaction);
+
+    const before = await getBaPicMappingDetail(item, transaction);
+    const { steps, ...updates } = data;
+    await repository.updateBaPicMapping(item, updates, transaction);
+    if (steps) {
+      await repository.deleteBaPicMappingSteps(item.id, transaction);
+      await repository.createBaPicMappingSteps(item.id, steps, transaction);
+    }
+    const detail = await getBaPicMappingDetail(item, transaction);
+    await auditBaAdminAction(
+      actor,
+      'mapping.update',
+      'ba_pic_mapping',
+      item,
+      before,
+      transaction,
+      detail
+    );
+    return detail;
+  });
+
+export const setDefaultBaPicMapping = (actor, id) =>
+  sequelize.transaction(async (transaction) => {
+    const existing = requireItem(await repository.findBaPicMappingById(id), 'Mapping PIC');
+    const flow = requireItem(
+      await flowRepository.findBaApprovalFlowById(
+        existing.ba_approval_flow_id,
+        transaction
+      ),
+      'Flow BA'
+    );
+    const item = requireItem(
+      await repository.findBaPicMappingById(id, transaction),
+      'Mapping PIC'
+    );
+    const steps = await repository.findBaPicMappingSteps(item.id, transaction);
+    await validateBaMappingSteps(flow.id, steps, transaction);
+    const before = toPlain(item);
+    await repository.clearDefaultBaPicMappings(flow.id, item.id, transaction);
+    await repository.updateBaPicMapping(
+      item,
+      { is_default: true, status: 'active' },
+      transaction
+    );
+    await auditBaAdminAction(
+      actor,
+      'mapping.set_default',
+      'ba_pic_mapping',
+      item,
+      before,
+      transaction
+    );
+    return getBaPicMappingDetail(item, transaction);
+  });
