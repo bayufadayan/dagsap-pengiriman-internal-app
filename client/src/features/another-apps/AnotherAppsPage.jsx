@@ -1,14 +1,13 @@
-import "./AnotherPageList.css";
+import "./AnotherAppsPage.css";
 
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { otherAppsConfig } from "@/lib/constants/otherAppsConfig";
 
-export default function AnotherPageList() {
-  const navigate = useNavigate();
+export default function AnotherAppsPage() {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
 
@@ -53,29 +52,21 @@ export default function AnotherPageList() {
       <div className="applications-grid">
         {filteredApplications.map((app) => {
           const Icon = app.icon;
+          const Card = app.url ? Link : "div";
 
           return (
-            <button
+            <Card
               key={app.id}
-              type="button"
               className="application-card"
-              aria-disabled={!app.url}
-              onClick={() => {
-                if (app.url) navigate(app.url);
-              }}
+              {...(app.url ? { to: app.url } : { "aria-disabled": true })}
+              style={{ "--application-color": app.color }}
             >
-              <div
-                className="application-icon"
-                style={{
-                  color: app.color,
-                  backgroundColor: `${app.color}15`,
-                }}
-              >
-                <Icon size={32} strokeWidth={1.8} />
+              <div className="application-icon">
+                <Icon size={44} strokeWidth={1.7} />
               </div>
 
               <span className="application-name">{app.name}</span>
-            </button>
+            </Card>
           );
         })}
       </div>

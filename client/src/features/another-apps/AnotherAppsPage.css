@@ -1,0 +1,67 @@
+.another-apps-page .applications-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 140px));
+  gap: 12px;
+}
+
+.another-apps-page .application-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 130px;
+  padding: 14px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.another-apps-page .application-card:not([aria-disabled="true"]):hover {
+  color: var(--bs-body-color);
+  background: var(--bs-tertiary-bg);
+  border-color: var(--bs-border-color);
+}
+
+.another-apps-page .application-card[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+.another-apps-page .application-card:focus-visible {
+  outline: 3px solid var(--application-color);
+  outline-offset: 3px;
+}
+
+.another-apps-page .application-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 20px;
+  color: #fff;
+  background: var(--application-color);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--application-color) 25%, transparent);
+}
+
+.another-apps-page .application-name {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.another-apps-page .application-search {
+  width: 100%;
+  max-width: 480px;
+}
+
+.another-apps-page .application-search .form-label {
+  font-size: 14px;
+  font-weight: 500;
+}

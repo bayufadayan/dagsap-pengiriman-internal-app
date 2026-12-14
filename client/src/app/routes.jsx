@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
-import AdminBaSettingsPage from "@/features/admin/pages/berita-acara/AdminBaSettingsPage";
 import AdminBoxDetailPage from "@/features/admin/pages/AdminBoxDetailPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
 import AdminCodeSequenceDetailPage from "@/features/admin/pages/AdminCodeSequenceDetailPage";
@@ -23,7 +22,8 @@ import AdminTripsPage from "@/features/admin/pages/AdminTripsPage";
 import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
 import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
-import AnotherPageList from "@/features/another-apps/AnotherPageList";
+import AdminBaSettingsPage from "@/features/admin/pages/berita-acara/AdminBaSettingsPage";
+import AnotherAppsPage from "@/features/another-apps/AnotherAppsPage";
 import BeritaAcaraPage from "@/features/another-apps/berita-acara/BeritaAcaraPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
@@ -81,7 +81,7 @@ export default function AppRoutes() {
               <Route path="/preview/shipment-detail" element={<PreviewShipmentDetailPage />} />
               <Route path="/preview/dasboard-users" element={<PreviewDashboardUserPage />} />
 
-              <Route path="/apps" element={<AnotherPageList />} />
+              <Route path="/apps" element={<AnotherAppsPage />} />
               <Route path="/apps/berita-acara" element={<BeritaAcaraPage />} />
 
               <Route element={<ProtectedRoute allowedRoles={["user"]} />}>

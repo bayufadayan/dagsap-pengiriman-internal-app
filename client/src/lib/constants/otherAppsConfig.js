@@ -1,4 +1,4 @@
-import { FileText, ListOrdered, UserRoundCog, UsersRound } from "lucide-react";
+import { FileSignature, FileText, ListOrdered, UserRoundCog, UsersRound } from "lucide-react";
 
 export const baTabs = [
   { id: "role", label: "Role", icon: UserRoundCog },
@@ -31,8 +31,8 @@ export const baPanels = {
 export const otherAppsConfig = {
   berita_acara: {
     name: "Berita Acara",
-    icon: FileText,
-    color: "#0d6efd",
+    icon: FileSignature,
+    color: "#185ABD",
     url: "/apps/berita-acara",
   },
 };
