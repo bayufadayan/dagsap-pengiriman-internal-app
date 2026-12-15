@@ -4,38 +4,38 @@ export default (sequelize, DataTypes) => {
   class BarRecordSection extends Model {
     static associate(models) {
       BarRecordSection.belongsTo(models.BarRecord, {
-        foreignKey: 'bar_record_id',
+        foreignKey: 'record_id',
         as: 'record',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
       });
       BarRecordSection.belongsTo(models.BarSection, {
-        foreignKey: 'bar_section_id',
+        foreignKey: 'section_id',
         as: 'section',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
       });
-      BarRecordSection.hasOne(models.BarResponseSection, {
-        foreignKey: 'bar_record_section_id',
-        as: 'responseSection',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
+      BarRecordSection.belongsTo(models.BarRole, {
+        foreignKey: 'response_role_id',
+        as: 'responseRole',
+      });
+      BarRecordSection.belongsTo(models.BarRecordResponse, {
+        foreignKey: 'response_id',
+        as: 'response',
       });
     }
   }
-
   BarRecordSection.init(
     {
       id: {
         type: DataTypes.INTEGER,
         autoIncrement: true,
-        allowNull: false,
         primaryKey: true,
+        allowNull: false,
       },
-      bar_record_id: { type: DataTypes.INTEGER, allowNull: false },
-      bar_section_id: { type: DataTypes.INTEGER, allowNull: false },
+      record_id: { type: DataTypes.INTEGER, allowNull: false },
+      section_id: { type: DataTypes.INTEGER, allowNull: false },
+      response_role_id: { type: DataTypes.INTEGER, allowNull: false },
+      response_id: { type: DataTypes.INTEGER, allowNull: true },
       report: { type: DataTypes.TEXT, allowNull: true },
       recommendation: { type: DataTypes.TEXT, allowNull: true },
+      sort_order: { type: DataTypes.INTEGER, allowNull: false },
     },
     {
       sequelize,
@@ -45,9 +45,8 @@ export default (sequelize, DataTypes) => {
       timestamps: true,
       createdAt: 'created_at',
       updatedAt: 'updated_at',
-      indexes: [{ unique: true, fields: ['bar_record_id', 'bar_section_id'] }],
+      indexes: [{ unique: true, fields: ['record_id', 'section_id'] }],
     }
   );
-
   return BarRecordSection;
 };
