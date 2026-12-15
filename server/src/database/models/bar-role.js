@@ -9,9 +9,9 @@ export default (sequelize, DataTypes) => {
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });
-      BarRole.hasMany(models.BarSection, {
-        foreignKey: 'bar_role_id',
-        as: 'sections',
+      BarRole.hasMany(models.BarTypeSection, {
+        foreignKey: 'response_role_id',
+        as: 'typeSections',
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });

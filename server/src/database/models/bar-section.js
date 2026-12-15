@@ -3,21 +3,9 @@ import { Model } from 'sequelize';
 export default (sequelize, DataTypes) => {
   class BarSection extends Model {
     static associate(models) {
-      BarSection.belongsTo(models.BarRole, {
-        foreignKey: 'bar_role_id',
-        as: 'role',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
-      });
       BarSection.hasMany(models.BarTypeSection, {
-        foreignKey: 'bar_section_id',
+        foreignKey: 'section_id',
         as: 'typeSections',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
-      });
-      BarSection.hasMany(models.BarRecordSection, {
-        foreignKey: 'bar_section_id',
-        as: 'recordSections',
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });
@@ -33,7 +21,7 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
       },
       name: { type: DataTypes.STRING(100), allowNull: false },
-      bar_role_id: { type: DataTypes.INTEGER, allowNull: false },
+      is_active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     },
     {
       sequelize,

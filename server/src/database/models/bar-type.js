@@ -4,14 +4,8 @@ export default (sequelize, DataTypes) => {
   class BarType extends Model {
     static associate(models) {
       BarType.hasMany(models.BarTypeSection, {
-        foreignKey: 'bar_type_id',
+        foreignKey: 'type_id',
         as: 'typeSections',
-        onDelete: 'RESTRICT',
-        onUpdate: 'CASCADE',
-      });
-      BarType.hasMany(models.BarRecord, {
-        foreignKey: 'bar_type_id',
-        as: 'records',
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });
@@ -26,7 +20,9 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
+      code: { type: DataTypes.STRING(50), allowNull: false, unique: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
+      is_active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     },
     {
       sequelize,

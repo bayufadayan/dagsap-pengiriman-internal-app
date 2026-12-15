@@ -4,14 +4,20 @@ export default (sequelize, DataTypes) => {
   class BarTypeSection extends Model {
     static associate(models) {
       BarTypeSection.belongsTo(models.BarType, {
-        foreignKey: 'bar_type_id',
+        foreignKey: 'type_id',
         as: 'type',
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });
       BarTypeSection.belongsTo(models.BarSection, {
-        foreignKey: 'bar_section_id',
+        foreignKey: 'section_id',
         as: 'section',
+        onDelete: 'RESTRICT',
+        onUpdate: 'CASCADE',
+      });
+      BarTypeSection.belongsTo(models.BarRole, {
+        foreignKey: 'response_role_id',
+        as: 'responseRole',
         onDelete: 'RESTRICT',
         onUpdate: 'CASCADE',
       });
@@ -26,9 +32,10 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      bar_type_id: { type: DataTypes.INTEGER, allowNull: false },
-      bar_section_id: { type: DataTypes.INTEGER, allowNull: false },
-      sequence: { type: DataTypes.INTEGER, allowNull: false },
+      type_id: { type: DataTypes.INTEGER, allowNull: false },
+      section_id: { type: DataTypes.INTEGER, allowNull: false },
+      response_role_id: { type: DataTypes.INTEGER, allowNull: false },
+      sort_order: { type: DataTypes.INTEGER, allowNull: false },
     },
     {
       sequelize,
@@ -38,7 +45,10 @@ export default (sequelize, DataTypes) => {
       timestamps: true,
       createdAt: 'created_at',
       updatedAt: 'updated_at',
-      indexes: [{ unique: true, fields: ['bar_type_id', 'bar_section_id'] }],
+      indexes: [
+        { unique: true, fields: ['type_id', 'section_id'] },
+        { unique: true, fields: ['type_id', 'sort_order'] },
+      ],
     }
   );
 

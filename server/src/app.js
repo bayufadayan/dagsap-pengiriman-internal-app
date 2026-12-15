@@ -13,6 +13,7 @@ import adminRoutes from '#modules/admin/admin.route';
 import authRoutes from '#modules/auth/auth.route';
 import beritaAcaraRoutes from '#modules/berita-acara/berita-acara.route';
 import boxRoutes from '#modules/box/box.route';
+import branchAuditReportsRoutes from '#modules/branch-audit-reports/branch-audit-reports.route';
 import courierRoutes from '#modules/courier/courier.route';
 import dashboardRoutes from '#modules/dashboard/dashboard.route';
 import driverRoutes from '#modules/driver/driver.route';
@@ -84,6 +85,7 @@ app.get('/ping', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/berita-acara', beritaAcaraRoutes);
+app.use('/api/bar', branchAuditReportsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/updates', updateRoutes);
 app.use('/api/locations', locationRoutes);
