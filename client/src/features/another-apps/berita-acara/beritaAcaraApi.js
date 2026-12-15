@@ -5,6 +5,38 @@ export async function getAvailableBaTypes(options = {}) {
   return response.data.data;
 }
 
+export async function getAvailableBaType(id, options = {}) {
+  const response = await api.get(
+    `/berita-acara/records/available-types/${encodeURIComponent(id)}`,
+    options,
+  );
+  return response.data.data;
+}
+
+export async function createBeritaAcaraRecord(payload) {
+  const response = await api.post("/berita-acara/records", payload);
+  return response.data.data;
+}
+
+export async function getBeritaAcaraRecord(id, options = {}) {
+  const response = await api.get(`/berita-acara/records/${encodeURIComponent(id)}`, options);
+  return response.data.data;
+}
+
+export async function approveBeritaAcara(approvalId) {
+  const response = await api.post(
+    `/berita-acara/approvals/${encodeURIComponent(approvalId)}/approve`,
+  );
+  return response.data.data;
+}
+
+export async function rejectBeritaAcara(approvalId) {
+  const response = await api.post(
+    `/berita-acara/approvals/${encodeURIComponent(approvalId)}/reject`,
+  );
+  return response.data.data;
+}
+
 export async function getBeritaAcaraRecords(view, options = {}) {
   const response = await api.get("/berita-acara/records", { ...options, params: { view } });
   return response.data.data;

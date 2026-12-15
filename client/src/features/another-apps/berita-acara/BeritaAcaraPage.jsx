@@ -3,7 +3,7 @@ import "./BeritaAcaraPage.css";
 import { ClipboardCheck, Eye, FilePlus2, FileText, Info, Search, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -26,6 +26,7 @@ const verificationLabels = {
 
 export default function BeritaAcaraPage() {
   const { user } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const app = user?.apps?.find((item) => item.code === "berita_acara" && item.access);
   const canCreate = app?.roles?.includes("creator") ?? false;
@@ -39,7 +40,6 @@ export default function BeritaAcaraPage() {
   const [date, setDate] = useState("");
   const [status, setStatus] = useState(activeTab === "verification" ? "pending" : "all");
   const [selected, setSelected] = useState(null);
-  const [preview, setPreview] = useState(null);
   const [selectType, setSelectType] = useState(false);
   const [openingCreate, setOpeningCreate] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -64,6 +64,7 @@ export default function BeritaAcaraPage() {
         setMyBeritaAcara(
           mine.map((record) => ({
             id: record.id,
+            recordId: record.id,
             number: record.ba_number ?? "Nomor belum tersedia",
             title: record.type?.name ?? "Berita Acara",
             date: record.created_at?.slice(0, 10) ?? "",
@@ -74,6 +75,7 @@ export default function BeritaAcaraPage() {
         setVerificationBeritaAcara(
           verification.map((approval) => ({
             id: approval.id,
+            recordId: approval.record.id,
             number: approval.record.ba_number ?? "Nomor belum tersedia",
             title: approval.record.type?.name ?? "Berita Acara",
             date: approval.record.created_at?.slice(0, 10) ?? "",
@@ -301,7 +303,11 @@ export default function BeritaAcaraPage() {
                         <button
                           type="button"
                           className="ba-dashboard__view"
-                          onClick={() => setPreview(item)}
+                          onClick={() =>
+                            navigate(`/apps/berita-acara/${item.recordId}`, {
+                              state: { from: `${location.pathname}${location.search}` },
+                            })
+                          }
                         >
                           <Eye size={16} aria-hidden="true" />
                           Lihat BA
@@ -387,26 +393,6 @@ export default function BeritaAcaraPage() {
               type="button"
               className="btn btn-outline-secondary"
               onClick={() => setSelected(null)}
-            >
-              Tutup
-            </button>
-          </Modal.Footer>
-        </Modal>
-      )}
-      {preview && (
-        <Modal show centered onHide={() => setPreview(null)}>
-          <Modal.Header closeButton>
-            <Modal.Title>Lihat Berita Acara</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <strong>{preview.title}</strong>
-            <p className="text-muted mt-2 mb-0">Tampilan dokumen belum tersedia.</p>
-          </Modal.Body>
-          <Modal.Footer>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => setPreview(null)}
             >
               Tutup
             </button>
