@@ -4,6 +4,7 @@ import { afterEach, mock, test } from 'node:test';
 import db from '#database/models/index';
 import {
   completeRecord,
+  getRecord,
   saveResponse,
   submitRecord,
 } from '#modules/branch-audit-reports/bar-record/bar-record.service';
@@ -70,4 +71,21 @@ test('hanya auditor pemilik dapat melakukan final submit', async () => {
   );
   mock.method(db.BarUserRole, 'findAll', async () => [{ role: { code: 'auditor' } }]);
   await assert.rejects(completeRecord('andre', 1), /Akses auditor ditolak/);
+});
+
+test('PIC hanya melihat section yang sesuai dan dapat merespons jika belum ditanggapi', async () => {
+  mock.method(db.BarRecord, 'findByPk', async () => ({
+    auditor_id: 'bayu', status: 'WAITING_RESPONSE',
+    get: () => ({ id: 1, status: 'WAITING_RESPONSE' }),
+  }));
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, role: { code: 'pic_stock' } }]);
+  mock.method(db.BarRecordSection, 'findAll', async () => [
+    { id: 1, response_role_id: 1, response_id: null },
+    { id: 2, response_role_id: 2, response_id: null },
+  ]);
+  mock.method(db.BarRecordResponse, 'findAll', async () => []);
+
+  const result = await getRecord('andre', 1);
+  assert.deepEqual(result.sections.map((item) => item.id), [1]);
+  assert.equal(result.can_respond, true);
 });

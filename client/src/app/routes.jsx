@@ -28,6 +28,8 @@ import AnotherAppsPage from "@/features/another-apps/AnotherAppsPage";
 import BaRecordDetailPage from "@/features/another-apps/berita-acara/BaRecordDetailPage";
 import BeritaAcaraPage from "@/features/another-apps/berita-acara/BeritaAcaraPage";
 import CreateBeritaAcaraPage from "@/features/another-apps/berita-acara/CreateBeritaAcaraPage";
+import AuditReportDetailPage from "@/features/another-apps/laporan-audit/AuditReportDetailPage";
+import AuditReportPage from "@/features/another-apps/laporan-audit/AuditReportPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import DashboardRedirect from "@/features/dashboard/components/DashboardRedirect";
 import CourierDashboardPage from "@/features/dashboard/pages/CourierDashboard";
@@ -88,6 +90,8 @@ export default function AppRoutes() {
               <Route path="/apps/berita-acara" element={<BeritaAcaraPage />} />
               <Route path="/apps/berita-acara/create" element={<CreateBeritaAcaraPage />} />
               <Route path="/apps/berita-acara/:id" element={<BaRecordDetailPage />} />
+              <Route path="/apps/laporan-audit" element={<AuditReportPage />} />
+              <Route path="/apps/laporan-audit/:id" element={<AuditReportDetailPage />} />
 
               <Route element={<ProtectedRoute allowedRoles={["user"]} />}>
                 <Route path="/dashboard/user" element={<UserDashboardPage />} />

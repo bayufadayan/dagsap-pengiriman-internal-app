@@ -195,12 +195,17 @@ export const getRecord = async (userId, id) => {
   const review = isAuditor || isReviewer ? await repository.findRecordReview(id) : null;
   const visibleSections = isAuditor || isReviewer ? sections : ownSections;
   const visibleResponseIds = visibleSections.map((section) => section.response_id);
+  const ownResponse = responses.find((item) => item.user_id === userId);
   return {
     ...record.get({ plain: true }),
     sections: visibleSections,
+    can_respond:
+      record.status === 'WAITING_RESPONSE' &&
+      !ownResponse?.submitted_at &&
+      ownSections.some((section) => !section.response_id),
     responses: responses.filter((item) =>
       isAuditor || isReviewer
-        ? item.submitted_at
+        ? item.submitted_at || item.user_id === userId
         : item.user_id === userId ||
           (item.submitted_at && visibleResponseIds.includes(item.id))
     ),

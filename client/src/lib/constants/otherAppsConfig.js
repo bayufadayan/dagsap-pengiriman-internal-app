@@ -44,5 +44,6 @@ export const otherAppsConfig = {
     name: "Laporan Audit",
     icon: ClipboardCheck,
     color: "#198754",
+    url: "/apps/laporan-audit",
   },
 };

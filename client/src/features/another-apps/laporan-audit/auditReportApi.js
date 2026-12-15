@@ -1,0 +1,41 @@
+import api from "@/lib/api/client";
+
+export async function getAuditTypes(options = {}) {
+  const response = await api.get("/bar/records/available-types", options);
+  return response.data.data;
+}
+
+export async function getAuditRecords(view, locationId, options = {}) {
+  const response = await api.get("/bar/records", {
+    ...options,
+    params: { view, ...(locationId && { location_id: locationId }) },
+  });
+  return response.data.data;
+}
+
+export async function createAuditRecord(typeId) {
+  const response = await api.post("/bar/records", { type_id: typeId });
+  return response.data.data;
+}
+
+export async function getAuditRecord(id, options = {}) {
+  const response = await api.get(`/bar/records/${encodeURIComponent(id)}`, options);
+  return response.data.data;
+}
+
+export async function updateAuditRecord(id, payload) {
+  const response = await api.patch(`/bar/records/${encodeURIComponent(id)}`, payload);
+  return response.data.data;
+}
+
+export async function auditRecordAction(id, action, payload) {
+  const response = await api.post(`/bar/records/${encodeURIComponent(id)}/${action}`, payload);
+  return response.data.data;
+}
+
+export async function saveAuditResponse(id, responseText) {
+  const response = await api.put(`/bar/records/${encodeURIComponent(id)}/response`, {
+    response: responseText,
+  });
+  return response.data.data;
+}
