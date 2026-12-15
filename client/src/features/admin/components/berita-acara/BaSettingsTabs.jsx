@@ -1,6 +1,6 @@
 import "./BaSettingsTabs.css";
 
-export default function BaSettingsTabs({ tabs, activeTab, onChange }) {
+export default function BaSettingsTabs({ tabs, activeTab, onChange, idPrefix = "ba-settings", label = "Pengaturan Berita Acara" }) {
   function handleKeyDown(event, currentIndex) {
     let nextIndex = currentIndex;
 
@@ -19,12 +19,12 @@ export default function BaSettingsTabs({ tabs, activeTab, onChange }) {
     event.preventDefault();
     onChange(tabs[nextIndex].id);
     window.requestAnimationFrame(() => {
-      document.getElementById(`ba-settings-tab-${tabs[nextIndex].id}`)?.focus();
+      document.getElementById(`${idPrefix}-tab-${tabs[nextIndex].id}`)?.focus();
     });
   }
 
   return (
-    <div className="ba-settings__tabs mb-3" role="tablist" aria-label="Pengaturan Berita Acara">
+    <div className="ba-settings__tabs mb-3" role="tablist" aria-label={label}>
       {tabs.map((tab, index) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
@@ -32,11 +32,11 @@ export default function BaSettingsTabs({ tabs, activeTab, onChange }) {
         return (
           <button
             key={tab.id}
-            id={`ba-settings-tab-${tab.id}`}
+            id={`${idPrefix}-tab-${tab.id}`}
             type="button"
             role="tab"
             aria-selected={isActive}
-            aria-controls={`ba-settings-panel-${tab.id}`}
+            aria-controls={`${idPrefix}-panel-${tab.id}`}
             tabIndex={isActive ? 0 : -1}
             className={`ba-settings__tab${isActive ? " ba-settings__tab--active" : ""}`}
             onClick={() => onChange(tab.id)}

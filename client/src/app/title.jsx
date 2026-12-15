@@ -55,6 +55,7 @@ const pageTitles = {
   "/admin/pickup-cancellations/:id": "Detail Pembatalan Pickup",
   "/admin/user-roles": "Role User",
   "/admin/ba-settings": "Pengaturan Berita Acara",
+  "/admin/bar-settings": "Pengaturan Laporan Audit",
 
   // Other Apps
   "/apps": "Aplikasi lain",

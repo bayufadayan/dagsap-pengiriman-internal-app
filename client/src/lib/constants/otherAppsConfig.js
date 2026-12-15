@@ -7,6 +7,11 @@ export const baTabs = [
   { id: "mapping", label: "Mapping PIC", icon: UsersRound },
 ];
 
+export const barTabs = [
+  { id: "access", label: "Access", icon: UserRoundCog },
+  { id: "type", label: "Type Config", icon: FileText },
+];
+
 export const baPanels = {
   type: {
     title: "Daftar Type",

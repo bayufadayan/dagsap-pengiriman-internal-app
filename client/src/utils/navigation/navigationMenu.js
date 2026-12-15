@@ -183,6 +183,12 @@ export const roleMenus = {
         icon: FileCog,
         group: "Other Apps",
       },
+      {
+        label: "Audit Report Settings",
+        path: "/admin/bar-settings",
+        icon: ClipboardCheck,
+        group: "Other Apps",
+      },
     ],
 
     actions: [],

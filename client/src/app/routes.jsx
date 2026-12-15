@@ -23,6 +23,7 @@ import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
 import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
 import AdminBaSettingsPage from "@/features/admin/pages/berita-acara/AdminBaSettingsPage";
+import AdminBarSettingsPage from "@/features/admin/pages/laporan-audit/AdminBarSettingsPage";
 import AnotherAppsPage from "@/features/another-apps/AnotherAppsPage";
 import BaRecordDetailPage from "@/features/another-apps/berita-acara/BaRecordDetailPage";
 import BeritaAcaraPage from "@/features/another-apps/berita-acara/BeritaAcaraPage";
@@ -109,6 +110,7 @@ export default function AppRoutes() {
 
               <Route element={<ProtectedRoute allowedRoles={["super_admin"]} />}>
                 <Route path="/admin/ba-settings" element={<AdminBaSettingsPage />} />
+                <Route path="/admin/bar-settings" element={<AdminBarSettingsPage />} />
                 <Route path="/admin/updates" element={<AdminUpdatesPage />} />
                 <Route path="/admin/updates/new" element={<AdminUpdateEditorPage />} />
                 <Route path="/admin/updates/:id" element={<AdminUpdateDetailPage />} />
