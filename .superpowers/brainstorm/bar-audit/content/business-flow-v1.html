@@ -1,0 +1,45 @@
+<h2>BAR Business Flow · Versi Awal</h2>
+<p class="subtitle">Draft PIC tidak mengunci section. Section baru dianggap selesai saat submit pertama berhasil.</p>
+
+<div style="display:grid;grid-template-columns:1fr 56px 1fr 56px 1fr;align-items:stretch;gap:10px;margin:24px 0">
+  <div style="background:#fff;border:1px solid #d6e2ee;border-radius:12px;padding:18px;color:#17324f;box-shadow:0 3px 12px #18344d10">
+    <div style="font-size:12px;color:#1769aa;font-weight:700;letter-spacing:.08em">TAHAP 1</div>
+    <h3 style="margin:8px 0">Auditor</h3>
+    <p style="margin:0 0 10px">Buat draft: nomor, cabang, periode, type.</p>
+    <ul style="padding-left:18px;margin:0">
+      <li>Sistem snapshot section, urutan, dan role PIC.</li>
+      <li>Isi report + recommendation tiap section.</li>
+      <li>Submit: semua wajib terisi; laporan lalu terkunci.</li>
+    </ul>
+    <div style="margin-top:14px;padding:8px 10px;background:#edf5fb;border-radius:7px;font-size:12px"><b>Status:</b> Draft → In Progress</div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:center;font-size:26px;color:#66839d">→</div>
+  <div style="background:#fff;border:1px solid #d6e2ee;border-radius:12px;padding:18px;color:#17324f;box-shadow:0 3px 12px #18344d10">
+    <div style="font-size:12px;color:#1769aa;font-weight:700;letter-spacing:.08em">TAHAP 2</div>
+    <h3 style="margin:8px 0">PIC per Role</h3>
+    <p style="margin:0 0 10px">Semua pemegang role terkait dapat melihat laporan lengkap.</p>
+    <ul style="padding-left:18px;margin:0">
+      <li>Setiap PIC punya draft pribadi; draft tidak mengunci section.</li>
+      <li>Saat submit, sistem cek ulang section yang masih terbuka.</li>
+      <li>Submit pertama mengunci section itu; PIC lain dapat mengisi section lain yang masih terbuka.</li>
+    </ul>
+    <div style="margin-top:14px;padding:8px 10px;background:#edf5fb;border-radius:7px;font-size:12px"><b>Status:</b> PIC Response → semua section selesai</div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:center;font-size:26px;color:#66839d">→</div>
+  <div style="background:#fff;border:1px solid #d6e2ee;border-radius:12px;padding:18px;color:#17324f;box-shadow:0 3px 12px #18344d10">
+    <div style="font-size:12px;color:#1769aa;font-weight:700;letter-spacing:.08em">TAHAP 3</div>
+    <h3 style="margin:8px 0">PIC Auditor</h3>
+    <p style="margin:0 0 10px">Semua PIC Auditor dapat melihat laporan dan punya draft sendiri.</p>
+    <ul style="padding-left:18px;margin:0">
+      <li>Submit pertama menyelesaikan final review.</li>
+      <li>Submit lain setelah selesai mendapat konflik.</li>
+      <li>Laporan masuk riwayat cabang dan siap dicetak.</li>
+    </ul>
+    <div style="margin-top:14px;padding:8px 10px;background:#eaf6ef;border-radius:7px;font-size:12px"><b>Status:</b> Completed</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div style="padding:14px 16px;background:#f1f6fa;border-radius:10px;color:#17324f"><b>Snapshot laporan</b><br><span style="font-size:13px">Perubahan mapping section/role berlaku untuk laporan baru. Perubahan user-role langsung memengaruhi inbox yang masih terbuka.</span></div>
+  <div style="padding:14px 16px;background:#f1f6fa;border-radius:10px;color:#17324f"><b>History</b><br><span style="font-size:13px">Semua user dengan akses BAR dapat melihat laporan selesai berdasarkan cabang.</span></div>
+</div>
