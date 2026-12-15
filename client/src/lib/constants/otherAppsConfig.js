@@ -1,4 +1,4 @@
-import { FileSignature, FileText, ListOrdered, UserRoundCog, UsersRound } from "lucide-react";
+import { ClipboardCheck, FileSignature, FileText, ListOrdered, UserRoundCog, UsersRound } from "lucide-react";
 
 export const baTabs = [
   { id: "role", label: "Role", icon: UserRoundCog },
@@ -34,5 +34,10 @@ export const otherAppsConfig = {
     icon: FileSignature,
     color: "#185ABD",
     url: "/apps/berita-acara",
+  },
+  branch_audit_reports: {
+    name: "Laporan Audit",
+    icon: ClipboardCheck,
+    color: "#198754",
   },
 };

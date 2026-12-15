@@ -1,4 +1,5 @@
 import * as baUserRoleRepository from '#modules/berita-acara/ba-user-role/ba-user-role.repository';
+import * as barUserRoleRepository from '#modules/branch-audit-reports/bar-user-role/bar-user-role.repository';
 import * as driverAccessRepository from '#modules/driver-access/driver-access.repository';
 import * as locationRepository from '#modules/location/location.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
@@ -23,7 +24,7 @@ export const setRefreshTokenCookie = (res, token) => {
 
 // --------- SERVICE HELPER ---------
 export const getUserRolesAndLocation = async (user) => {
-  const [location, userRoles, driverAccess, baUserRoles] = await Promise.all([
+  const [location, userRoles, driverAccess, baUserRoles, barUserRoles] = await Promise.all([
     locationRepository.findById(user.default_location_id, {
       attributes: ['id', 'name', 'code', 'pickup_method'],
     }),
@@ -33,21 +34,27 @@ export const getUserRolesAndLocation = async (user) => {
       DRIVER_ACCESS.EXECUTIVE_DRIVER
     ),
     baUserRoleRepository.findByUserId(user.id),
+    barUserRoleRepository.findByUserId(user.id),
   ]);
 
   const additionalRoles = userRoles.map((item) => item.role);
   const roles = [...new Set([user.role, ...additionalRoles])];
 
-  const apps =
-    baUserRoles.length > 0
-      ? [
-          {
-            code: 'berita_acara',
-            access: true,
-            roles: baUserRoles.map((item) => item.role),
-          },
-        ]
-      : [];
+  const apps = [];
+  if (baUserRoles.length > 0) {
+    apps.push({
+      code: 'berita_acara',
+      access: true,
+      roles: baUserRoles.map((item) => item.role),
+    });
+  }
+  if (barUserRoles.length > 0) {
+    apps.push({
+      code: 'branch_audit_reports',
+      access: true,
+      roles: barUserRoles.map((item) => item.role.code),
+    });
+  }
 
   return {
     roles,
