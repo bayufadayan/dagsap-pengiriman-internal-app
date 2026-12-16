@@ -106,6 +106,7 @@ export default function BaRecordDetailPage() {
         loadedRecord = true;
         setRecord(detail);
 
+        if (!detail.type?.is_document_template) return;
         if (!detail.type?.template_url) {
           setTemplateError("Template Word untuk Type ini belum tersedia.");
           return;
@@ -189,7 +190,8 @@ export default function BaRecordDetailPage() {
   const backTo = location.state?.from ?? "/apps/berita-acara";
   const status = recordStatusLabels[record?.status] ?? record?.status ?? "-";
   const templateLoaded = Boolean(template);
-  const showFieldFallback = Boolean(templateError || documentRenderError);
+  const showFieldFallback = Boolean(record && !record.type?.is_document_template) ||
+    Boolean(templateError || documentRenderError);
 
   return (
     <div className="berita-acara-page ba-record-detail">
@@ -250,7 +252,7 @@ export default function BaRecordDetailPage() {
             <section className="ba-record-detail__panel">
               <div className="ba-record-detail__panel-heading">
                 <FileText size={18} aria-hidden="true" />
-                <h2>Dokumen Berita Acara</h2>
+                <h2>{record.type?.is_document_template ? "Dokumen Berita Acara" : "Isi Berita Acara"}</h2>
               </div>
               <div className="ba-pane ba-record-detail__document">
                 {templateLoaded ? (
@@ -261,11 +263,11 @@ export default function BaRecordDetailPage() {
                     steps={approvalDocument.steps}
                     onError={handleDocumentError}
                   />
-                ) : (
+                ) : record.type?.is_document_template ? (
                   <div className="ba-record-detail__document-error" role="status">
                     {templateError || "Memuat dokumen..."}
                   </div>
-                )}
+                ) : null}
                 {showFieldFallback && <RecordFieldValues record={record} />}
               </div>
             </section>

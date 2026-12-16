@@ -275,6 +275,8 @@ export default function CreateBeritaAcaraPage() {
         if (controller.signal.aborted) return;
 
         setType(selectedType);
+        setInputMode(selectedType.is_document_template ? "document" : "form");
+        setViewMode(selectedType.is_document_template ? "split" : "editor");
         if (!Array.isArray(selectedType.fields)) {
           throw new Error("Konfigurasi field pada Type Berita Acara tidak valid.");
         }
@@ -285,6 +287,7 @@ export default function CreateBeritaAcaraPage() {
         setFieldValues(initialValues);
 
         if (!selectedType.is_ready) return;
+        if (!selectedType.is_document_template) return;
         if (!selectedType.template_url) {
           throw new Error("Template Word belum tersedia pada type ini.");
         }
@@ -354,7 +357,7 @@ export default function CreateBeritaAcaraPage() {
     }
   }
 
-  const canShowEditor = type?.is_ready && template;
+  const canShowEditor = type?.is_ready && (!type.is_document_template || template);
 
   return (
     <div className="berita-acara-page">
@@ -398,7 +401,7 @@ export default function CreateBeritaAcaraPage() {
             <strong>{type.name}</strong>
           </div>
           <div className="ba-toolbar">
-            <div className="ba-view-switcher" role="group" aria-label="Mode tampilan">
+            {type.is_document_template && <div className="ba-view-switcher" role="group" aria-label="Mode tampilan">
               {VIEW_MODES.map((mode) => {
                 const Icon = mode.icon;
                 return (
@@ -414,7 +417,7 @@ export default function CreateBeritaAcaraPage() {
                   </button>
                 );
               })}
-            </div>
+            </div>}
             <button type="submit" className="ba-submit-button" disabled={submitting}>
               <Send size={17} aria-hidden="true" />
               {submitting ? "Mengajukan..." : "Ajukan"}
@@ -428,7 +431,7 @@ export default function CreateBeritaAcaraPage() {
           )}
 
           <div className={`ba-workspace ba-view-${viewMode}`}>
-            {viewMode !== "preview" && (
+            {(!type.is_document_template || viewMode !== "preview") && (
               <section className="ba-panel">
                 <div className="ba-panel-header">
                   <SquarePen size={16} />
@@ -444,13 +447,13 @@ export default function CreateBeritaAcaraPage() {
                       Tandai kolom
                     </label>
                   )}
-                  <label className="ba-input-mode">
+                  {type.is_document_template && <label className="ba-input-mode">
                     Mode Pengisian
                     <select value={inputMode} onChange={(event) => setInputMode(event.target.value)}>
                       <option value="document">Dokumen</option>
                       <option value="form">Formulir</option>
                     </select>
-                  </label>
+                  </label>}
                 </div>
 
                 <div className="ba-pane">
@@ -491,7 +494,7 @@ export default function CreateBeritaAcaraPage() {
               </section>
             )}
 
-            {viewMode !== "editor" && (
+            {type.is_document_template && viewMode !== "editor" && (
               <section className="ba-panel">
                 <div className="ba-panel-header">
                   <Eye size={16} />

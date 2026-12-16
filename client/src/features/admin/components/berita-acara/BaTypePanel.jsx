@@ -125,10 +125,13 @@ export default function BaTypePanel() {
     },
   ];
 
-  function handleSaved() {
+  function handleSaved(warning) {
     setEditing(null);
     setRefresh((value) => value + 1);
-    showToast({ message: "Type Berita Acara berhasil disimpan.", variant: "success" });
+    showToast({
+      message: warning || "Type Berita Acara berhasil disimpan.",
+      variant: warning ? "warning" : "success",
+    });
   }
 
   return (

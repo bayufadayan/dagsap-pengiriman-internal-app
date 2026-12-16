@@ -17,7 +17,7 @@ export const findActiveBaTypes = async () => {
 
 export const findActiveBaTypeById = async (id) => {
   return db.BaType.findOne({
-    attributes: ['id', 'code', 'name', 'template_url', 'fields'],
+    attributes: ['id', 'code', 'name', 'is_document_template', 'template_path', 'template_url', 'fields'],
     where: { id, status: 'active' },
   });
 };
@@ -34,3 +34,6 @@ export const createBaType = async (data, transaction) => {
 export const updateBaType = async (item, data, transaction) => {
   return item.update(data, { transaction });
 };
+
+export const isTemplatePathUsed = (path, transaction) =>
+  db.BaType.count({ where: { template_path: path }, transaction });

@@ -36,15 +36,21 @@ export const createTypeSchema = z
   .object({
     code: z.string().trim().min(1).max(50),
     name,
-    image_management_id: id,
+    is_document_template: z.boolean().default(false),
+    image_management_id: id.optional(),
     fields,
     status: status.optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => value.is_document_template === Boolean(value.image_management_id),
+    'Template Word wajib diisi saat mode dokumen aktif'
+  );
 export const patchTypeSchema = z
   .object({
     code: z.string().trim().min(1).max(50),
     name,
+    is_document_template: z.boolean(),
     image_management_id: id,
     fields,
     status,

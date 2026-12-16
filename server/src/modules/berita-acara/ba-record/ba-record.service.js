@@ -177,6 +177,7 @@ export const getAvailableBaType = async (userId, typeId) => {
     id: type.id,
     code: type.code,
     name: type.name,
+    is_document_template: type.is_document_template,
     template_url: type.template_url,
     fields: type.fields,
     ...(await getBaTypeReadiness(type.id, userId, true)),

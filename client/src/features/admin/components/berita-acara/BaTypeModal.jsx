@@ -56,12 +56,14 @@ function getTemplateFileName(templateUrl) {
 export default function BaTypeModal({ type, onClose, onSaved }) {
   const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
   const [name, setName] = useState(type?.name ?? "");
+  const [useDocument, setUseDocument] = useState(type?.is_document_template ?? false);
   const templateInputRef = useRef(null);
   const [templateFile, setTemplateFile] = useState(null);
   const [templatePreviewUrl, setTemplatePreviewUrl] = useState("");
   const [uploadedTemplate, setUploadedTemplate] = useState(null);
   const [templateFeedback, setTemplateFeedback] = useState(null);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [templateKeys, setTemplateKeys] = useState(null);
   const [fields, setFields] = useState(
     (type?.fields ?? []).map((field) => ({ ...field, rowId: crypto.randomUUID() })),
   );
@@ -94,6 +96,17 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     ]);
   }
 
+  function changeDocumentMode(checked) {
+    setUseDocument(checked);
+    if (!checked) {
+      setTemplateFile(null);
+      setTemplatePreviewUrl("");
+      setUploadedTemplate(null);
+      setTemplateFeedback(null);
+      setTemplateKeys(null);
+    }
+  }
+
   async function selectTemplate(event) {
     const file = event.target.files?.[0] ?? null;
     if (!file) return;
@@ -102,6 +115,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     setTemplatePreviewUrl(URL.createObjectURL(file));
     setUploadedTemplate(null);
     setTemplateFeedback(null);
+    setTemplateKeys(null);
     setError("");
 
     if (!file.name.toLowerCase().endsWith(".docx")) {
@@ -119,6 +133,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       const hasBaNumber = keys.includes("ba_number");
       const hasBaNumberAlias = keys.includes("baNumber");
       const fieldKeys = keys.filter((key) => !isSystemField(key) && key !== "baNumber");
+      setTemplateKeys(fieldKeys);
       setFields((current) => {
         const existingFields = new Map(current.map((field) => [field.key, field]));
         const newFields = fieldKeys
@@ -170,8 +185,12 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     event.preventDefault();
     setError("");
 
-    if (!type && !templateFile) {
+    if (useDocument && !templateFile && !type?.template_path) {
       setError("Pilih template Word berformat .docx terlebih dahulu.");
+      return;
+    }
+    if (useDocument && templateFile && templateKeys === null) {
+      setError("Template Word belum berhasil dibaca. Pilih file yang valid.");
       return;
     }
     if (templateFile && !templateFile.name.toLowerCase().endsWith(".docx")) {
@@ -211,7 +230,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     setSaving(true);
     try {
       let imageManagementId = uploadedTemplate?.image_management_id;
-      if (templateFile && !imageManagementId) {
+      if (useDocument && templateFile && !imageManagementId) {
         const payload = new FormData();
         payload.append("file", templateFile);
         const result = await uploadBaTypeTemplate(payload);
@@ -221,11 +240,13 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
         setUploadedTemplate(result);
       }
 
-      const payload = { code: code.trim(), name: name.trim(), fields: cleanFields, status };
-      if (imageManagementId) payload.image_management_id = imageManagementId;
-      if (type) await updateBaType(type.id, payload);
-      else await createBaType(payload);
-      onSaved();
+      const payload = {
+        code: code.trim(), name: name.trim(), fields: cleanFields, status,
+        is_document_template: useDocument,
+      };
+      if (useDocument && imageManagementId) payload.image_management_id = imageManagementId;
+      const result = type ? await updateBaType(type.id, payload) : await createBaType(payload);
+      onSaved(result?.cleanup_warning);
     } catch (requestError) {
       setError(
         requestError.response?.data?.message ?? requestError.message ?? "Type gagal disimpan.",
@@ -254,6 +275,9 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
           description: "Template Word tersimpan",
         }
       : null;
+  const missingKeys = templateKeys === null
+    ? []
+    : (type?.fields ?? []).map((field) => field.key).filter((key) => !templateKeys.includes(key));
 
   return (
     <Modal
@@ -306,6 +330,19 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                 />
               </div>
               <div className="col-12">
+                <label className="form-check form-switch">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    checked={useDocument}
+                    disabled={saving || isExtracting}
+                    onChange={(event) => changeDocumentMode(event.target.checked)}
+                  />
+                  <span className="form-check-label">Gunakan Template Dokumen</span>
+                </label>
+              </div>
+              {useDocument && <div className="col-12">
                 <label className="form-label" htmlFor="ba-type-template">
                   Template Word {!type && "*"}
                 </label>
@@ -370,6 +407,12 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                     {templateFeedback.message}
                   </p>
                 )}
+                {missingKeys.length > 0 && (
+                  <p className="ba-type-modal__template-feedback ba-type-modal__template-feedback--warning" role="status">
+                    Key lama tidak ditemukan di template baru: {missingKeys.join(", ")}.
+                    Periksa Fields Template dan hapus jika sudah tidak diperlukan.
+                  </p>
+                )}
                 {!templateFeedback && !templateFile && !type && (
                   <p className="ba-type-modal__hint">DOCX · Maksimal 10 MB</p>
                 )}
@@ -377,7 +420,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                   Letakkan {"{signature_grid}"} pada baris tersendiri di bawah tanggal.
                   Kolom tanda tangan mengikuti jumlah step Flow.
                 </p>
-              </div>
+              </div>}
             </div>
           </div>
 

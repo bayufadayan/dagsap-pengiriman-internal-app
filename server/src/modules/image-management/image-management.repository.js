@@ -82,6 +82,13 @@ export const markImagesAsDeleted = async (imageIds, deletedAt) => {
   );
 };
 
+export const findActiveImagesBySource = (sourceType, sourceRowId, transaction) =>
+  ImageManagement.findAll({
+    where: { source_type: sourceType, source_row_id: String(sourceRowId), deleted_at: null },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+
 export const attachImageToSource = async ({
   imageId,
   sourceType,

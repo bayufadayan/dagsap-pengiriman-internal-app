@@ -7,6 +7,7 @@ import {
   FILE_SOURCE_TYPE,
   MAX_MANUAL_FILE_SIZE,
 } from '#modules/upload/upload.constant';
+import { deleteImageFromSdee } from '#modules/upload/upload.service';
 import { AppError } from '#shared/errors/app.error';
 
 import { auditBaAdminAction, requireItem, toPlain } from '../ba-admin.helper.js';
@@ -20,13 +21,12 @@ export const getBaType = async (id) => {
 
 export const createBaType = (actor, data) =>
   sequelize.transaction(async (transaction) => {
-    const image = await imageManagementRepository.findAvailableImageForAttachment(
-      data.image_management_id,
-      FILE_SOURCE_TYPE.BA_TEMPLATE,
-      actor.id,
-      transaction
-    );
-    if (!image)
+    const image = data.is_document_template
+      ? await imageManagementRepository.findAvailableImageForAttachment(
+          data.image_management_id, FILE_SOURCE_TYPE.BA_TEMPLATE, actor.id, transaction
+        )
+      : null;
+    if (data.is_document_template && !image)
       throw new AppError('File template tidak ditemukan atau sudah digunakan', 400);
 
     const item = await repository.createBaType(
@@ -34,26 +34,27 @@ export const createBaType = (actor, data) =>
         code: data.code,
         name: data.name,
         fields: data.fields,
-        template_url: image.image_url,
+        is_document_template: data.is_document_template,
+        template_path: image?.file_name ?? null,
         ...(data.status !== undefined && { status: data.status }),
       },
       transaction
     );
-    const attachedCount = await imageManagementRepository.attachImageToSource({
-      imageId: image.id,
-      sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
-      sourceRowId: item.id,
-      userId: actor.id,
-      transaction,
-    });
-    if (attachedCount !== 1) {
-      throw new AppError('File template tidak lagi tersedia', 409);
+    if (image) {
+      const attachedCount = await imageManagementRepository.attachImageToSource({
+        imageId: image.id,
+        sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
+        sourceRowId: item.id,
+        userId: actor.id,
+        transaction,
+      });
+      if (attachedCount !== 1) throw new AppError('File template tidak lagi tersedia', 409);
     }
     await auditBaAdminAction(actor, 'type.create', 'ba_type', item, null, transaction, {
       id: item.id,
       code: item.code,
       name: item.name,
-      template_file_name: image.file_name,
+      template_file_name: image?.file_name ?? null,
       fields: item.fields,
       status: item.status,
     });
@@ -154,15 +155,18 @@ export const uploadBaTypeTemplate = async (actor, file) => {
   };
 };
 
-export const patchBaType = (actor, id, data) =>
-  sequelize.transaction(async (transaction) => {
+export const patchBaType = async (actor, id, data) => {
+  const { item, oldImages } = await sequelize.transaction(async (transaction) => {
     const item = requireItem(await repository.findBaTypeById(id, transaction), 'Type BA');
     const before = toPlain(item);
     delete before.template_url;
     const updates = { ...data };
     delete updates.image_management_id;
     let templateFileName;
+    const useDocument = data.is_document_template ?? item.is_document_template;
 
+    if (!useDocument && data.image_management_id)
+      throw new AppError('Aktifkan mode dokumen untuk memakai template Word', 400);
     if (data.image_management_id) {
       const image = await imageManagementRepository.findAvailableImageForAttachment(
         data.image_management_id,
@@ -173,7 +177,7 @@ export const patchBaType = (actor, id, data) =>
       if (!image)
         throw new AppError('File template tidak ditemukan atau sudah digunakan', 400);
       templateFileName = image.file_name;
-      updates.template_url = image.image_url;
+      updates.template_path = image.file_name;
       await repository.updateBaType(item, updates, transaction);
       const attachedCount = await imageManagementRepository.attachImageToSource({
         imageId: image.id,
@@ -185,13 +189,10 @@ export const patchBaType = (actor, id, data) =>
       if (attachedCount !== 1) {
         throw new AppError('File template tidak lagi tersedia', 409);
       }
-      await imageManagementRepository.detachImagesFromSource({
-        sourceType: FILE_SOURCE_TYPE.BA_TEMPLATE,
-        sourceRowId: item.id,
-        keepImageId: image.id,
-        transaction,
-      });
     } else {
+      if (!useDocument) updates.template_path = null;
+      if (useDocument && !item.template_path)
+        throw new AppError('Template Word wajib diisi saat mode dokumen aktif', 400);
       await repository.updateBaType(item, updates, transaction);
     }
 
@@ -207,5 +208,24 @@ export const patchBaType = (actor, id, data) =>
       transaction,
       after
     );
-    return item;
+    const images = await imageManagementRepository.findActiveImagesBySource(
+      FILE_SOURCE_TYPE.BA_TEMPLATE, item.id, transaction
+    );
+    return { item, oldImages: images.filter((image) => image.file_name !== item.template_path) };
   });
+
+  let cleanupWarning = false;
+  for (const image of oldImages) {
+    try {
+      if (await repository.isTemplatePathUsed(image.file_name)) continue;
+      await deleteImageFromSdee(image);
+      await imageManagementRepository.markImagesAsDeleted([image.id], new Date());
+    } catch {
+      cleanupWarning = true;
+    }
+  }
+  return {
+    ...toPlain(item),
+    ...(cleanupWarning && { cleanup_warning: 'Type tersimpan. File lama belum berhasil dihapus dari SDEE; simpan ulang untuk mencoba lagi.' }),
+  };
+};

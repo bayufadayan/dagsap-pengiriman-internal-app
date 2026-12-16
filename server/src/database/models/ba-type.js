@@ -28,7 +28,19 @@ export default (sequelize, DataTypes) => {
       },
       code: { type: DataTypes.STRING(50), allowNull: false, unique: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
-      template_url: { type: DataTypes.STRING(500), allowNull: false },
+      is_document_template: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      template_path: { type: DataTypes.STRING(500), allowNull: true },
+      template_url: {
+        type: DataTypes.VIRTUAL,
+        get() {
+          const path = this.getDataValue('template_path');
+          const base = process.env.SDEE_VIEW_URL;
+          const token = process.env.SDEE_VIEW_TOKEN;
+          if (!path || !base || !token) return null;
+          const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+          return `${base.replace(/\/+$/, '')}/${encodedPath}?token=${encodeURIComponent(token)}`;
+        },
+      },
       fields: { type: DataTypes.JSON, allowNull: false },
       status: {
         type: DataTypes.ENUM('draft', 'active', 'inactive'),

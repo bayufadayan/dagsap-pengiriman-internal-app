@@ -6,6 +6,7 @@ import { AppError } from '#shared/errors/app.error';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_IMAGE_SOURCE_TYPES,
+  FILE_SOURCE_TYPE,
   IMAGE_MIME_EXTENSION,
   IMAGE_SOURCE_TYPE,
   MAX_DELETE_IMAGES,
@@ -134,14 +135,18 @@ export const uploadImagesService = async ({ files, sourceType, uploadedById, tra
   return result;
 };
 
-const deleteImageFromSdee = async (image) => {
-  const deleteUrl = `${process.env.SDEE_DELETE_URL}/${encodeURIComponent(image.file_name)}`;
+export const deleteImageFromSdee = async (image) => {
+  if (!process.env.SDEE_DELETE_URL) {
+    throw new AppError('Konfigurasi server penghapusan file belum lengkap', 500);
+  }
+  const deleteUrl = `${process.env.SDEE_DELETE_URL.replace(/\/+$/, '')}/${encodeURIComponent(image.file_name)}`;
 
   let response;
 
   try {
     response = await fetch(deleteUrl, {
       method: 'DELETE',
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     throw new AppError(
@@ -152,7 +157,8 @@ const deleteImageFromSdee = async (image) => {
 
   const responseData = await response.json().catch(() => null);
 
-  if (!response.ok) {
+  if (response.status === 404) return;
+  if (!response.ok || responseData?.status === 'error') {
     throw new AppError(
       responseData?.message || `Gagal menghapus file "${image.file_name}"`,
       502
@@ -192,6 +198,9 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
 
   if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE)) {
     throw new AppError('Tanda tangan profil tidak dapat dihapus melalui upload gambar', 409);
+  }
+  if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BA_TEMPLATE)) {
+    throw new AppError('Template BA dikelola melalui pengaturan Type BA', 409);
   }
 
   if (images.length === 0) {

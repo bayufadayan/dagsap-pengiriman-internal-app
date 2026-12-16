@@ -16,7 +16,7 @@ export const findBaRecordById = (id, transaction) =>
 export const findBaRecordDetail = (id) =>
   db.BaRecord.findByPk(id, {
     include: [
-      { association: 'type', attributes: ['id', 'code', 'name', 'template_url', 'fields'] },
+      { association: 'type', attributes: ['id', 'code', 'name', 'is_document_template', 'template_path', 'template_url', 'fields'] },
       { association: 'creator', attributes: ['id', 'name'] },
       {
         association: 'approvals',
