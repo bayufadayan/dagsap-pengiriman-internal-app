@@ -1,4 +1,5 @@
 import sequelize from '#config/db.config';
+import { findSignatureById } from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
 import * as recordRepository from '../ba-record/ba-record.repository.js';
@@ -45,9 +46,17 @@ export const decideBaApproval = (userId, approvalId, decision) =>
     );
     if (earlier.some((item) => item.status !== 'approved'))
       throw new AppError('Step sebelumnya belum selesai', 409);
+    let signatureUrl = null;
+    if (decision === 'approved') {
+      const user = await findSignatureById(userId, transaction);
+      if (!user?.is_active || !user.signature_url) {
+        throw new AppError('Isi tanda tangan di Profil sebelum menyetujui BA.', 400);
+      }
+      signatureUrl = user.signature_url;
+    }
     await repository.updateBaApproval(
       approval,
-      { status: decision, decided_at: new Date() },
+      { status: decision, decided_at: new Date(), signature_url: signatureUrl },
       transaction
     );
     if (decision === 'rejected') {

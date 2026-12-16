@@ -1,4 +1,5 @@
 import sequelize from '#config/db.config';
+import { findSignatureById } from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
 import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
@@ -87,6 +88,10 @@ export const createBaRecord = (userId, data) =>
     ) {
       throw new AppError('Flow harus dimulai Creator dan dilanjutkan Verificator', 400);
     }
+    const creator = await findSignatureById(userId, transaction);
+    if (!creator?.is_active || !creator.signature_url) {
+      throw new AppError('Isi tanda tangan di Profil sebelum mengajukan BA.', 400);
+    }
     const record = await repository.createBaRecord(
       {
         ba_type_id: type.id,
@@ -106,13 +111,14 @@ export const createBaRecord = (userId, data) =>
         ba_approval_flow_step_id: step.id,
         status: index === 0 ? 'approved' : index === 1 ? 'pending' : 'waiting',
         decided_at: index === 0 ? now : null,
+        signature_url: index === 0 ? creator.signature_url : null,
       })),
       transaction
     );
     return record;
   });
 
-export const getBaTypeReadiness = async (typeId, userId) => {
+export const getBaTypeReadiness = async (typeId, userId, includeSteps = false) => {
   const flow = await flowRepository.findDefaultBaApprovalFlowByTypeId(typeId);
   if (!flow || flow.status !== 'active') {
     return { is_ready: false, reason: 'Flow default belum aktif atau belum tersedia.' };
@@ -136,7 +142,12 @@ export const getBaTypeReadiness = async (typeId, userId) => {
     }
     throw error;
   }
-  return { is_ready: true, reason: null };
+  const result = { is_ready: true, reason: null };
+  if (includeSteps) {
+    const flowSteps = await flowRepository.findBaApprovalFlowSteps(flow.id);
+    result.approval_steps = flowSteps.map(({ role, label }) => ({ role, label }));
+  }
+  return result;
 };
 
 export const listAvailableBaTypes = async (userId) => {
@@ -168,7 +179,7 @@ export const getAvailableBaType = async (userId, typeId) => {
     name: type.name,
     template_url: type.template_url,
     fields: type.fields,
-    ...(await getBaTypeReadiness(type.id, userId)),
+    ...(await getBaTypeReadiness(type.id, userId, true)),
   };
 };
 
@@ -206,6 +217,7 @@ export const getBaRecordDetail = async (userId, id) => {
         id: approval.id,
         status: approval.status,
         decided_at: approval.decided_at,
+        signature_url: approval.status === 'approved' ? approval.signature_url ?? null : null,
         step: approval.flowStep,
         pic:
           approval.flowStep?.role === 'creator'

@@ -1,9 +1,9 @@
 import { Op } from 'sequelize';
 
 import db from '#database/models/index';
-import { FILE_SOURCE_TYPE } from '#modules/upload/upload.constant';
+import { FILE_SOURCE_TYPE, IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 
-const { ImageManagement, DeliveryProof, AdminDeliveryProofReview, CodeSequence, Location, Shipment, ShipmentItem, Box, DriverTrip, BaType } = db;
+const { ImageManagement, DeliveryProof, AdminDeliveryProofReview, CodeSequence, Location, Shipment, ShipmentItem, Box, DriverTrip, BaType, User } = db;
 
 export const listImages = async ({ page, limit, q, source_type, uploaded_by_id, is_deleted, from, to, sort_by, sort_order }) => {
   const where = {};
@@ -56,6 +56,10 @@ export const getImageSource = async (image) => {
   if (image.source_type === FILE_SOURCE_TYPE.BA_TEMPLATE) {
     const type = await BaType.findByPk(image.source_row_id, { attributes: ['id', 'code', 'name'] });
     return type ? { kind: 'ba_type', id: type.id, code: type.code, name: type.name } : null;
+  }
+  if (image.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE) {
+    const user = await User.findByPk(image.source_row_id, { attributes: ['id', 'name'] });
+    return user ? { kind: 'user', id: user.id, name: user.name } : null;
   }
   return null;
 };

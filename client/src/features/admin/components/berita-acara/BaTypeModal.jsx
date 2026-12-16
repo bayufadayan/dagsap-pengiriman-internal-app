@@ -13,6 +13,10 @@ const fieldTypes = [
   ["textarea", "Textarea"],
 ];
 
+function isSystemField(key) {
+  return /^(ba_number|signature_grid|creator_(signature|name)|verificator_\d+_(signature|name))$/.test(key);
+}
+
 function getLabelFromKey(key) {
   return key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -114,7 +118,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       const keys = await extractTemplateKeys(file);
       const hasBaNumber = keys.includes("ba_number");
       const hasBaNumberAlias = keys.includes("baNumber");
-      const fieldKeys = keys.filter((key) => key !== "ba_number" && key !== "baNumber");
+      const fieldKeys = keys.filter((key) => !isSystemField(key) && key !== "baNumber");
       setFields((current) => {
         const existingFields = new Map(current.map((field) => [field.key, field]));
         const newFields = fieldKeys
@@ -195,8 +199,8 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       );
       return;
     }
-    if (cleanFields.some((field) => field.key === "ba_number")) {
-      setError("Key ba_number dikelola oleh sistem dan tidak dapat ditambahkan.");
+    if (cleanFields.some((field) => isSystemField(field.key))) {
+      setError("Key sistem tidak dapat ditambahkan sebagai field manual.");
       return;
     }
     if (new Set(cleanFields.map((field) => field.key)).size !== cleanFields.length) {
@@ -369,6 +373,10 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                 {!templateFeedback && !templateFile && !type && (
                   <p className="ba-type-modal__hint">DOCX · Maksimal 10 MB</p>
                 )}
+                <p className="ba-type-modal__hint">
+                  Letakkan {"{signature_grid}"} pada baris tersendiri di bawah tanggal.
+                  Kolom tanda tangan mengikuti jumlah step Flow.
+                </p>
               </div>
             </div>
           </div>

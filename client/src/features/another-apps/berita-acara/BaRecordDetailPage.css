@@ -187,6 +187,7 @@
 }
 
 .ba-record-detail__step-content {
+  min-width: 0;
   display: grid;
   align-content: start;
   gap: 3px;
@@ -202,6 +203,14 @@
 .ba-record-detail__step-content small {
   color: #61758a;
   font-size: 0.77rem;
+}
+
+.ba-record-detail__signature {
+  width: 8rem;
+  height: 3.5rem;
+  margin-top: 0.35rem;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .ba-record-detail__step.is-current .ba-record-detail__step-content strong {

@@ -34,6 +34,7 @@ export default (sequelize, DataTypes) => {
         defaultValue: 'waiting',
       },
       decided_at: { type: DataTypes.DATE, allowNull: true },
+      signature_url: { type: DataTypes.TEXT, allowNull: true },
     },
     {
       sequelize,

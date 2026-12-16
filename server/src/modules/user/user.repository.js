@@ -16,7 +16,7 @@ export const findByIdentifier = async (identifier) => {
 };
 
 export const findById = async (id) => {
-  const user = await User.findByPk(id);
+  const user = await User.findByPk(id, { attributes: { exclude: ['signature_url'] } });
 
   return user;
 };
@@ -208,7 +208,7 @@ export const findAndCount = async ({
     where,
 
     attributes: {
-      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+      exclude: ['password', 'reset_password_token', 'reset_password_expires', 'signature_url'],
     },
 
     include: [
@@ -233,7 +233,7 @@ export const findAndCount = async ({
 export const findDetailById = async (id) => {
   const user = await User.findByPk(id, {
     attributes: {
-      exclude: ['password', 'reset_password_token', 'reset_password_expires'],
+      exclude: ['password', 'reset_password_token', 'reset_password_expires', 'signature_url'],
     },
 
     include: [
@@ -320,6 +320,20 @@ export const updateNavigationModeById = async (id, navigationMode) => {
   await User.update({ navigation_mode: navigationMode }, { where: { id: id } });
 };
 
+export const findActiveUserForUpdate = (id, transaction) =>
+  User.findOne({
+    where: { id, is_active: true },
+    attributes: ['id'],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+
+export const updateSignatureById = (id, signatureUrl, transaction) =>
+  User.update({ signature_url: signatureUrl }, { where: { id }, transaction });
+
+export const findSignatureById = (id, transaction) =>
+  User.findByPk(id, { attributes: ['signature_url', 'is_active'], transaction });
+
 export const updatePrimaryRoleById = async (id, primaryRole, transaction) => {
   await User.update(
     { role: primaryRole },
@@ -354,6 +368,7 @@ export const findAllByIds = (ids) => {
     where: {
       id: ids,
     },
+    attributes: { exclude: ['signature_url'] },
   });
 };
 
@@ -366,6 +381,7 @@ export const findProfileById = (id) => {
       'employee_id',
       'phone',
       'position',
+      'signature_url',
       'role',
       'navigation_mode',
     ],

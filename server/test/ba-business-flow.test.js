@@ -23,7 +23,7 @@ const model = (values) => ({
 function mockCreate() {
   mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
   mock.method(db.BaUserRole, 'findOne', async () => ({ role: 'creator' }));
-  mock.method(db.User, 'findByPk', async () => ({ is_active: true }));
+  mock.method(db.User, 'findByPk', async () => ({ is_active: true, signature_url: 'https://example.test/bayu.png' }));
   mock.method(db.BaType, 'findByPk', async () => ({
     id: '1',
     status: 'active',
@@ -68,6 +68,9 @@ test('Creator login mengajukan BA dan giliran pertama diberikan ke verifikator',
     approvals.map((item) => item.status),
     ['approved', 'pending']
   );
+  assert.deepEqual(approvals.map((item) => item.signature_url), [
+    'https://example.test/bayu.png', null,
+  ]);
   const checkedUsers = db.User.findByPk.mock.calls.map((call) => call.arguments[0]);
   assert.ok(checkedUsers.includes('bayu'));
   assert.ok(!checkedUsers.includes('old_creator'));
@@ -91,6 +94,15 @@ test('field wajib, field asing, dan nomor BA kosong ditolak', async () => {
     createBaRecordSchema.safeParse({ ba_type_id: 1, ba_number: '', field_values: {} })
       .success,
     false
+  );
+});
+
+test('Creator wajib memiliki tanda tangan sebelum mengajukan', async () => {
+  mockCreate();
+  db.User.findByPk.mock.mockImplementation(async () => ({ is_active: true, signature_url: null }));
+  await assert.rejects(
+    createBaRecord('bayu', { ba_type_id: '1', ba_number: 'BA-001', field_values: { customer: 'A' } }),
+    /tanda tangan di Profil/
   );
 });
 
@@ -121,6 +133,7 @@ function mockDecision({
 } = {}) {
   mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
   mock.method(db.BaUserRole, 'findOne', async () => ({ role: 'verificator' }));
+  mock.method(db.User, 'findByPk', async () => ({ is_active: true, signature_url: 'https://example.test/pic.png' }));
   const record = model({ id: '1', status: 'pending', ba_pic_mapping_id: '8' });
   const approval = model({
     id: '2',
@@ -149,6 +162,7 @@ test('approve berpindah ke step berikutnya atau menyelesaikan BA', async () => {
   const fixture = mockDecision();
   await decideBaApproval('pic', '2', 'approved');
   assert.equal(fixture.approval.status, 'approved');
+  assert.equal(fixture.approval.signature_url, 'https://example.test/pic.png');
   assert.equal(fixture.next.status, 'pending');
   assert.equal(fixture.record.status, 'pending');
   mock.restoreAll();
@@ -168,6 +182,12 @@ test('reject langsung menghentikan BA dan PIC lain ditolak', async () => {
     decideBaApproval('other', '2', 'approved'),
     (error) => error.statusCode === 403
   );
+});
+
+test('Verificator wajib memiliki tanda tangan sebelum menyetujui', async () => {
+  mockDecision();
+  db.User.findByPk.mock.mockImplementation(async () => ({ is_active: true, signature_url: null }));
+  await assert.rejects(decideBaApproval('pic', '2', 'approved'), /tanda tangan di Profil/);
 });
 
 test('approval yang bukan giliran atau sudah diproses ditolak', async () => {

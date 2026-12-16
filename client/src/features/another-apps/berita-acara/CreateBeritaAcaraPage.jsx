@@ -112,7 +112,7 @@ function replaceDocumentFields(container, fields, values, onChange) {
     .map((field) => field.label);
 }
 
-function BaDocumentEditor({ template, fields, baNumber, valuesRef, onChange, showFieldHints }) {
+function BaDocumentEditor({ template, fields, steps, baNumber, valuesRef, onChange, showFieldHints }) {
   const documentRef = useRef(null);
   const [error, setError] = useState("");
   const [missingFields, setMissingFields] = useState([]);
@@ -123,7 +123,7 @@ function BaDocumentEditor({ template, fields, baNumber, valuesRef, onChange, sho
     async function renderEditor() {
       try {
         setError("");
-        const container = await renderBaDocument(template, getEditorData(fields));
+        const container = await renderBaDocument(template, getEditorData(fields), {}, steps);
         if (cancelled) return;
 
         const missing = replaceDocumentFields(
@@ -147,7 +147,7 @@ function BaDocumentEditor({ template, fields, baNumber, valuesRef, onChange, sho
     return () => {
       cancelled = true;
     };
-  }, [fields, onChange, showFieldHints, template, valuesRef]);
+  }, [fields, onChange, showFieldHints, steps, template, valuesRef]);
 
   useEffect(() => {
     documentRef.current
@@ -477,6 +477,7 @@ export default function CreateBeritaAcaraPage() {
                         />
                       </label>
                       <BaDocumentEditor
+                        steps={type.approval_steps}
                         template={template}
                         fields={type.fields ?? []}
                         baNumber={baNumber}
@@ -500,6 +501,7 @@ export default function CreateBeritaAcaraPage() {
                   <BaWordPreview
                     template={template}
                     data={getBaDocumentData(type.fields ?? [], fieldValues, baNumber)}
+                    steps={type.approval_steps}
                   />
                 </div>
               </section>

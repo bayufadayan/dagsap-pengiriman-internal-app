@@ -3,6 +3,7 @@ import z from 'zod';
 import {
   ALLOWED_FILE_SOURCE_TYPES,
   ALLOWED_IMAGE_SOURCE_TYPES,
+  IMAGE_SOURCE_TYPE,
 } from '#modules/upload/upload.constant';
 import { CODE_SEQUENCE_TYPE } from '#shared/constants/enum.constants';
 
@@ -23,6 +24,7 @@ export const imagesQuery = z.object({
   q: z.string().trim().max(100).optional(),
   source_type: z.enum([
     ...ALLOWED_IMAGE_SOURCE_TYPES,
+    IMAGE_SOURCE_TYPE.USER_SIGNATURE,
     ...ALLOWED_FILE_SOURCE_TYPES,
     'manual',
   ]).optional(),

@@ -7,6 +7,7 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_IMAGE_SOURCE_TYPES,
   IMAGE_MIME_EXTENSION,
+  IMAGE_SOURCE_TYPE,
   MAX_DELETE_IMAGES,
 } from './upload.constant.js';
 
@@ -67,7 +68,10 @@ export const uploadImagesService = async ({ files, sourceType, uploadedById, tra
     throw new AppError('Minimal upload satu gambar', 400);
   }
 
-  if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
+  if (
+    !ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType) &&
+    sourceType !== IMAGE_SOURCE_TYPE.USER_SIGNATURE
+  ) {
     throw new AppError('Source type upload tidak valid', 400);
   }
 
@@ -185,6 +189,10 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
     uniqueImageIds,
     userId
   );
+
+  if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE)) {
+    throw new AppError('Tanda tangan profil tidak dapat dihapus melalui upload gambar', 409);
+  }
 
   if (images.length === 0) {
     throw new AppError('Gambar tidak ditemukan atau sudah dihapus', 404);

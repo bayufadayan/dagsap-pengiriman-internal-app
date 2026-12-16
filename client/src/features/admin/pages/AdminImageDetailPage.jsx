@@ -50,6 +50,7 @@ export default function AdminImageDetailPage() {
           {image.source?.kind === "delivery_proof" && <div><dt>Bukti pengiriman</dt><dd><Link to={`/admin/delivery-proofs/${image.source.id}`}>Lihat bukti</Link></dd></div>}
           {image.source?.kind === "driver_trip" && <div><dt>Driver Trip</dt><dd><Link to={`/admin/driver-trips/${image.source.id}`}>{image.source.name}</Link></dd></div>}
           {image.source?.kind === "ba_type" && <div><dt>Type BA</dt><dd>{image.source.name} ({image.source.code})</dd></div>}
+          {image.source?.kind === "user" && <div><dt>Pengguna</dt><dd><Link to={`/admin/users/${image.source.id}`}>{image.source.name}</Link></dd></div>}
         </dl>
       </section>
       {image.can_delete && <section className="admin-master__panel"><h2>Soft-delete gambar</h2><p className="text-muted small">Hanya gambar yang belum dipakai yang bisa dinonaktifkan. File fisik tidak dihapus dari server penyimpanan.</p><form className="admin-support__form" onSubmit={removeImage}>{actionError && <p className="alert alert-danger" role="alert">{actionError}</p>}<label>Alasan (minimal 10 karakter)<textarea className="form-control" rows={3} required minLength={10} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} /></label><button type="submit" className="btn btn-outline-danger align-self-start" disabled={saving}>{saving ? "Memproses..." : "Hapus dari galeri"}</button></form></section>}

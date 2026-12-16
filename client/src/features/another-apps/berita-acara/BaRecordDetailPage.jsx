@@ -10,6 +10,7 @@ import useToast from "@/components/ui/toast/useToast";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
 import { canUserDecideBaApproval } from "./baApprovalAccess";
+import { getBaApprovalDocumentData } from "./baDocumentSignatures";
 import { getBaDocumentData } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
 import {
@@ -143,16 +144,18 @@ export default function BaRecordDetailPage() {
   const currentApproval = record?.approvals?.find((approval) => approval.status === "pending");
   const canAct = canUserDecideBaApproval(record, currentApproval, user?.id, canVerify);
 
+  const approvalDocument = useMemo(
+    () => getBaApprovalDocumentData(record?.approvals),
+    [record?.approvals],
+  );
   const documentData = useMemo(
     () =>
       record
-        ? getBaDocumentData(
-            record.type?.fields ?? [],
-            record.field_values ?? {},
-            record.ba_number,
-          )
+        ? { ...getBaDocumentData(
+            record.type?.fields ?? [], record.field_values ?? {}, record.ba_number,
+          ), ...approvalDocument.names }
         : {},
-    [record],
+    [record, approvalDocument],
   );
 
   const handleDocumentError = useCallback((error) => {
@@ -254,6 +257,8 @@ export default function BaRecordDetailPage() {
                   <BaWordPreview
                     template={template}
                     data={documentData}
+                    signatures={approvalDocument.signatures}
+                    steps={approvalDocument.steps}
                     onError={handleDocumentError}
                   />
                 ) : (
@@ -294,6 +299,13 @@ export default function BaRecordDetailPage() {
                         <span>{approval.pic?.name ?? "PIC belum ditentukan"}</span>
                         <small>{approvalStatusLabels[approval.status] ?? approval.status}</small>
                         {approval.decided_at && <small>{formatDate(approval.decided_at)}</small>}
+                        {approval.status === "approved" && approval.signature_url && (
+                          <img
+                            className="ba-record-detail__signature"
+                            src={approval.signature_url}
+                            alt={`Tanda tangan ${approval.pic?.name ?? "PIC"}`}
+                          />
+                        )}
                       </div>
                     </li>
                   );

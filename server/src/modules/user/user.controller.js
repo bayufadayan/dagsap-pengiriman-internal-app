@@ -7,6 +7,7 @@ import {
   getUsersService,
   replaceUserRolesService,
   updateMyNavigationModeService,
+  updateMySignatureService,
   updateUserService,
 } from './user.service.js';
 
@@ -88,6 +89,16 @@ export const getMyProfileController = asyncHandler(async (req, res) => {
   return res.status(200).json({
     success: true,
     message: 'Profil berhasil diambil',
+    data,
+  });
+});
+
+export const updateMySignatureController = asyncHandler(async (req, res) => {
+  const data = await updateMySignatureService(req.user.id, req.files);
+
+  return res.status(200).json({
+    success: true,
+    message: 'Tanda tangan berhasil disimpan',
     data,
   });
 });

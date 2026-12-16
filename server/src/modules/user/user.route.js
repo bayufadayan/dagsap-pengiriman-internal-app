@@ -5,6 +5,7 @@ import {
   updateUserRolesSchema,
   updateUserSchema,
 } from '#modules/admin/master/master.validation';
+import { uploadImagesMiddleware } from '#modules/upload/upload.middleware';
 import { ALL_ROLES } from '#shared/constants/access-role.constants';
 import { ROLE } from '#shared/constants/enum.constants';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware';
@@ -19,6 +20,7 @@ import {
   getUserByIdController,
   getUsersController,
   updateMyNavigationModeController,
+  updateMySignatureController,
 } from './user.controller.js';
 import {
   getUserByIdParamsSchema,
@@ -30,6 +32,7 @@ const router = express.Router();
 
 router.use(authenticate);
 router.get('/me/profile', getMyProfileController);
+router.put('/me/signature', uploadImagesMiddleware, updateMySignatureController);
 router.patch(
   '/me/navigation-mode',
   validateBody(updateMyNavigationModeBodySchema),

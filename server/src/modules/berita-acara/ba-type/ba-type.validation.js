@@ -8,7 +8,10 @@ const field = z
       .trim()
       .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/)
       .max(100)
-      .refine((value) => value !== 'ba_number', 'ba_number adalah field sistem'),
+      .refine(
+        (value) => !/^(ba_number|signature_grid|creator_(signature|name)|verificator_\d+_(signature|name))$/.test(value),
+        'Key adalah field sistem'
+      ),
     label: name,
     type: z.enum(['string', 'number', 'date', 'textarea']),
     required: z.boolean(),

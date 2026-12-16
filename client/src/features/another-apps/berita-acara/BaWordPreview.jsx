@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { renderBaDocument } from "./baWordDocument";
 
-export default function BaWordPreview({ template, data, onError }) {
+export default function BaWordPreview({ template, data, signatures, steps, onError }) {
   const documentRef = useRef(null);
   const [error, setError] = useState("");
 
@@ -13,7 +13,7 @@ export default function BaWordPreview({ template, data, onError }) {
     const timeout = setTimeout(async () => {
       try {
         setError("");
-        const container = await renderBaDocument(template, data);
+        const container = await renderBaDocument(template, data, signatures, steps);
         if (!cancelled) {
           documentRef.current?.replaceChildren(...container.childNodes);
           onError?.(null);
@@ -21,7 +21,9 @@ export default function BaWordPreview({ template, data, onError }) {
       } catch (renderError) {
         console.error(renderError);
         if (!cancelled) {
-          setError("Gagal menampilkan preview dokumen.");
+          setError(renderError.message?.includes("Tanda tangan")
+            ? renderError.message
+            : "Gagal menampilkan preview dokumen.");
           onError?.(renderError);
         }
       }
@@ -31,7 +33,7 @@ export default function BaWordPreview({ template, data, onError }) {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [data, onError, template]);
+  }, [data, onError, signatures, steps, template]);
 
   return (
     <div className="ba-preview">

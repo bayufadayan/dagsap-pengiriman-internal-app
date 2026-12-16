@@ -23,6 +23,7 @@ import getInitials from "@/utils/getInitials";
 import { getMyProfile } from "../api/profileApi";
 import ProfileDetailItem from "../components/ProfileDetailItem";
 import ProfileLoadingSkeleton from "../components/ProfileLoadingSkeleton";
+import ProfileSignatureCard from "../components/ProfileSignatureCard";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -205,6 +206,13 @@ export default function ProfilePage() {
                 <div className="profile-page__location-empty">Lokasi default belum ditentukan.</div>
               )}
             </section>
+
+            <ProfileSignatureCard
+              signatureUrl={profile?.signature_url}
+              onSaved={(signatureUrl) =>
+                setProfile((current) => ({ ...current, signature_url: signatureUrl }))
+              }
+            />
           </div>
         </>
       )}

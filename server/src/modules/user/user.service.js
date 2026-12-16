@@ -1,6 +1,12 @@
 import sequelize from '#config/db.config';
 import * as driverAccessRepository from '#modules/driver-access/driver-access.repository';
+import {
+  attachImageToSource,
+  detachImagesFromSource,
+} from '#modules/image-management/image-management.repository';
 import * as locationRepository from '#modules/location/location.repository';
+import { IMAGE_SOURCE_TYPE, MAX_IMAGE_SIZE } from '#modules/upload/upload.constant';
+import { uploadImagesService } from '#modules/upload/upload.service';
 import * as userRepository from '#modules/user/user.repository';
 import * as userRoleRepository from '#modules/user-role/user-role.repository';
 import { DRIVER_ACCESS } from '#shared/constants/enum.constants';
@@ -182,6 +188,7 @@ export const getMyProfileService = async (userId) => {
     employee_id: user.employee_id,
     phone: user.phone,
     position: user.position,
+    signature_url: user.signature_url,
     location: user.defaultLocation
       ? {
           id: user.defaultLocation.id,
@@ -193,4 +200,60 @@ export const getMyProfileService = async (userId) => {
     roles: roles,
     driver_access: driverAccess?.access_key ?? null,
   };
+};
+
+export const updateMySignatureService = async (userId, files) => {
+  if (!Array.isArray(files) || files.length !== 1 || files[0].fieldname !== 'file') {
+    throw new AppError('Upload satu tanda tangan menggunakan field file', 400);
+  }
+
+  const file = files[0];
+  const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
+  if (
+    file.mimetype !== 'image/png' ||
+    file.buffer.length < 45 ||
+    file.buffer.length > MAX_IMAGE_SIZE ||
+    !file.buffer.subarray(0, 8).equals(pngHeader) ||
+    file.buffer.readUInt32BE(8) !== 13 ||
+    file.buffer.toString('ascii', 12, 16) !== 'IHDR' ||
+    file.buffer.toString('ascii', file.buffer.length - 8, file.buffer.length - 4) !== 'IEND'
+  ) {
+    throw new AppError('Tanda tangan harus berupa file PNG yang valid', 400);
+  }
+
+  const width = file.buffer.readUInt32BE(16);
+  const height = file.buffer.readUInt32BE(20);
+  if (!width || width !== height || width > 2048) {
+    throw new AppError('Ukuran tanda tangan harus persegi, maksimal 2048 piksel', 400);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const images = await uploadImagesService({
+      files,
+      sourceType: IMAGE_SOURCE_TYPE.USER_SIGNATURE,
+      uploadedById: userId,
+      transaction,
+    });
+    const user = await userRepository.findActiveUserForUpdate(userId, transaction);
+    if (!user) throw new AppError('Akun tidak ditemukan atau tidak aktif', 403);
+
+    const image = images.file;
+    const attached = await attachImageToSource({
+      imageId: image.image_management_id,
+      sourceType: IMAGE_SOURCE_TYPE.USER_SIGNATURE,
+      sourceRowId: userId,
+      userId,
+      transaction,
+    });
+    if (attached !== 1) throw new AppError('Tanda tangan gagal dihubungkan', 409);
+
+    await detachImagesFromSource({
+      sourceType: IMAGE_SOURCE_TYPE.USER_SIGNATURE,
+      sourceRowId: userId,
+      keepImageId: image.image_management_id,
+      transaction,
+    });
+    await userRepository.updateSignatureById(userId, image.image_url, transaction);
+    return { signature_url: image.image_url };
+  });
 };
