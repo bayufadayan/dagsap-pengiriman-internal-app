@@ -245,6 +245,20 @@
   background: #f2f7fb;
 }
 
+.ba-type-modal__select-options {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f7f9fb;
+}
+
+.ba-type-modal__select-options > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .ba-type-modal__system-field .form-control {
   background: #f2f7fb;
   color: #17324f;

@@ -1,6 +1,6 @@
 import "./BeritaAcaraPage.css";
 
-import { ClipboardCheck, Eye, FilePlus2, FileText, Info, Search, UserRound } from "lucide-react";
+import { ClipboardCheck, Eye, FilePlus2, FileText, History, Info, Search, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -40,6 +40,7 @@ export default function BeritaAcaraPage() {
   const [date, setDate] = useState("");
   const [status, setStatus] = useState(activeTab === "verification" ? "pending" : "all");
   const [selected, setSelected] = useState(null);
+  const [showVerificationHistory, setShowVerificationHistory] = useState(false);
   const [selectType, setSelectType] = useState(false);
   const [openingCreate, setOpeningCreate] = useState(false);
   const [createError, setCreateError] = useState("");
@@ -68,8 +69,12 @@ export default function BeritaAcaraPage() {
             number: record.ba_number ?? "Nomor belum tersedia",
             title: record.type?.name ?? "Berita Acara",
             date: record.created_at?.slice(0, 10) ?? "",
+            pendingPic: record.pending_verificator,
             status: record.status === "approved" ? "completed" : record.status,
-            statusLabel: statusLabels[record.status] ?? record.status,
+            statusLabel:
+              record.status === "pending" && record.pending_verificator
+                ? `${statusLabels.pending} · ${record.pending_verificator}`
+                : statusLabels[record.status] ?? record.status,
           })),
         );
         setVerificationBeritaAcara(
@@ -80,8 +85,13 @@ export default function BeritaAcaraPage() {
             title: approval.record.type?.name ?? "Berita Acara",
             date: approval.record.created_at?.slice(0, 10) ?? "",
             creator: approval.record.creator?.name ?? "-",
+            stepLabel: approval.step?.label ?? "Verifikasi",
             status: approval.status,
-            statusLabel: verificationLabels[approval.status] ?? approval.status,
+            decidedAt: approval.decided_at,
+            statusLabel:
+              approval.status === "rejected" && !approval.decided_at
+                ? "Ditolak otomatis"
+                : verificationLabels[approval.status] ?? approval.status,
           })),
         );
       } catch (requestError) {
@@ -95,15 +105,18 @@ export default function BeritaAcaraPage() {
     return () => controller.abort();
   }, [canCreate, canVerify, refresh]);
   const pendingCount = verificationBeritaAcara.filter((item) => item.status === "pending").length;
+  const verificationHistory = verificationBeritaAcara
+    .filter((item) => item.decidedAt && ["approved", "rejected"].includes(item.status))
+    .sort((first, second) => new Date(second.decidedAt) - new Date(first.decidedAt));
   const isVerification = activeTab === "verification";
   const rows = (isVerification ? verificationBeritaAcara : myBeritaAcara).filter(
     (item) =>
       (!date || item.date === date) &&
       (status === "all" ||
         (status === "processed"
-          ? ["approved", "rejected"].includes(item.status)
+          ? Boolean(item.decidedAt)
           : item.status === status)) &&
-      `${item.number} ${item.title} ${item.creator ?? ""}`
+      `${item.number} ${item.title} ${item.creator ?? ""} ${item.pendingPic ?? ""}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -248,7 +261,16 @@ export default function BeritaAcaraPage() {
               {isVerification ? (
                 !loading &&
                 !error && (
-                  <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
+                  <div className="ba-dashboard__verification-actions">
+                    <span className="ba-dashboard__pending">{pendingCount} perlu verifikasi</span>
+                    <button
+                      type="button"
+                      className="ba-dashboard__history-button"
+                      onClick={() => setShowVerificationHistory(true)}
+                    >
+                      <History size={16} aria-hidden="true" /> Riwayat verifikasi
+                    </button>
+                  </div>
                 )
               ) : (
                 <button
@@ -359,6 +381,66 @@ export default function BeritaAcaraPage() {
         </>
       )}
       {selectType && <SelectBaTypeModal onClose={() => setSelectType(false)} />}
+      <Modal
+        show={showVerificationHistory}
+        centered
+        size="lg"
+        onHide={() => setShowVerificationHistory(false)}
+      >
+        <Modal.Header closeButton>
+          <Modal.Title>Riwayat Verifikasi</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {verificationHistory.length ? (
+            <ul className="ba-dashboard__history-list">
+              {verificationHistory.map((item) => (
+                <li key={item.id} className="ba-dashboard__history-item">
+                  <div>
+                    <strong>{item.number}</strong>
+                    <span>{item.title}</span>
+                    <small>Tahap {item.stepLabel}</small>
+                    <small>Dibuat oleh {item.creator}</small>
+                    <small>
+                      Diproses {new Intl.DateTimeFormat("id-ID", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }).format(new Date(item.decidedAt))}
+                    </small>
+                  </div>
+                  <span className={`ba-dashboard__status ba-dashboard__status--${item.status}`}>
+                    {verificationLabels[item.status] ?? item.status}
+                  </span>
+                  <button
+                    type="button"
+                    className="ba-dashboard__view"
+                    onClick={() => {
+                      setShowVerificationHistory(false);
+                      navigate(`/apps/berita-acara/${item.recordId}`, {
+                        state: { from: `${location.pathname}${location.search}` },
+                      });
+                    }}
+                  >
+                    <Eye size={16} aria-hidden="true" /> Lihat BA
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="ba-dashboard__empty">
+              Belum ada BA yang pernah kamu verifikasi.
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => setShowVerificationHistory(false)}
+          >
+            Tutup
+          </button>
+        </Modal.Footer>
+      </Modal>
       {selected && (
         <Modal show centered onHide={() => setSelected(null)}>
           <Modal.Header closeButton>

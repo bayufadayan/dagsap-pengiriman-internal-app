@@ -14,6 +14,7 @@ const steps = z
         sequence: z.number().int().positive(),
         label: name,
         role,
+        position: z.string().trim().max(100).optional().default(''),
       })
       .strict()
   )

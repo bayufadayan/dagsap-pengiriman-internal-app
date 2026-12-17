@@ -86,20 +86,52 @@ export const patchBaApprovalFlow = (actor, id, data) =>
       );
       await validateBaMappingSteps(item.id, mappingSteps, transaction);
     }
-    if (
+    const currentSteps = data.steps
+      ? await repository.findBaApprovalFlowSteps(item.id, transaction)
+      : [];
+    const hasMappings = data.steps
+      ? await repository.countBaApprovalFlowMappings(item.id, transaction)
+      : false;
+    const hasRecords = data.steps
+      ? await repository.countBaApprovalFlowRecords(item.id, transaction)
+      : false;
+    const structureChanged =
       data.steps &&
-      ((await repository.countBaApprovalFlowMappings(item.id, transaction)) ||
-        (await repository.countBaApprovalFlowRecords(item.id, transaction)))
-    ) {
+      (currentSteps.length !== data.steps.length ||
+        currentSteps.some(
+          (step, index) =>
+            step.sequence !== data.steps[index]?.sequence ||
+            step.label !== data.steps[index]?.label ||
+            step.role !== data.steps[index]?.role
+        ));
+    const positionsChanged =
+      data.steps &&
+      currentSteps.some(
+        (step, index) =>
+          (step.position ?? '') !== (data.steps[index]?.position ?? '')
+      );
+    if ((hasMappings || hasRecords) && structureChanged) {
       throw new AppError('Step flow sudah digunakan; buat flow baru', 409);
+    }
+    if (hasRecords && positionsChanged) {
+      throw new AppError('Posisi step tidak dapat diubah setelah BA dibuat', 409);
     }
 
     const before = await getBaApprovalFlowDetail(item, transaction);
     const { steps, ...updates } = data;
     await repository.updateBaApprovalFlow(item, updates, transaction);
     if (steps) {
-      await repository.deleteBaApprovalFlowSteps(item.id, transaction);
-      await repository.createBaApprovalFlowSteps(item.id, steps, transaction);
+      if (hasMappings || hasRecords) {
+        if (positionsChanged) {
+          await repository.updateBaApprovalFlowStepPositions(
+            currentSteps.map((step, index) => ({ id: step.id, position: steps[index].position })),
+            transaction
+          );
+        }
+      } else {
+        await repository.deleteBaApprovalFlowSteps(item.id, transaction);
+        await repository.createBaApprovalFlowSteps(item.id, steps, transaction);
+      }
     }
     const detail = await getBaApprovalFlowDetail(item, transaction);
     await auditBaAdminAction(

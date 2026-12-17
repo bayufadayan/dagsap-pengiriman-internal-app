@@ -78,6 +78,20 @@ test('validasi type, flow dan mapping menjaga format dan field sistem', () => {
   assert.equal(createTypeSchema.safeParse({
     code: 'BA_DOC', name: 'BA Dokumen', is_document_template: true, fields: [],
   }).success, false);
+  assert.equal(createTypeSchema.safeParse({
+    ...typePayload,
+    fields: [{
+      key: 'decision', label: 'Keputusan', type: 'select', required: true,
+      options: ['Setuju', 'Tolak'],
+    }],
+  }).success, true);
+  assert.equal(createTypeSchema.safeParse({
+    ...typePayload,
+    fields: [{
+      key: 'decision', label: 'Keputusan', type: 'select', required: true,
+      options: ['Setuju', 'Setuju'],
+    }],
+  }).success, false);
   assert.equal(
     createTypeSchema.safeParse({ ...typePayload, image_management_id: 'bukan-id' }).success,
     false
@@ -99,9 +113,24 @@ test('validasi type, flow dan mapping menjaga format dan field sistem', () => {
   const flowPayload = {
     ba_type_id: 1,
     name: 'Flow',
-    steps: [{ sequence: 1, label: 'Verifikasi', role: 'verificator' }],
+    steps: [{ sequence: 1, label: 'Verifikasi', role: 'verificator', position: 'Manager Finance' }],
   };
   assert.equal(createFlowSchema.parse(flowPayload).ba_type_id, '1');
+  assert.equal(createFlowSchema.parse(flowPayload).steps[0].position, 'Manager Finance');
+  assert.equal(
+    createFlowSchema.parse({
+      ...flowPayload,
+      steps: [{ sequence: 1, label: 'Verifikasi', role: 'verificator' }],
+    }).steps[0].position,
+    ''
+  );
+  assert.equal(
+    createFlowSchema.safeParse({
+      ...flowPayload,
+      steps: [{ ...flowPayload.steps[0], position: 'x'.repeat(101) }],
+    }).success,
+    false
+  );
   assert.equal(
     createFlowSchema.safeParse({
       ...flowPayload,
@@ -114,6 +143,10 @@ test('validasi type, flow dan mapping menjaga format dan field sistem', () => {
     name: 'PIC',
     steps: [{ ba_approval_flow_step_id: 5, user_id: 'user' }],
   };
+  assert.equal(
+    createMappingSchema.safeParse({ ...mappingPayload, steps: [] }).success,
+    true
+  );
   assert.equal(
     createMappingSchema.parse(mappingPayload).steps[0].ba_approval_flow_step_id,
     '5'
@@ -361,7 +394,7 @@ test('membuat flow beserta step dan menyimpannya dalam audit', async () => {
     savedSteps = items;
   });
   mock.method(flowRepository, 'findBaApprovalFlowSteps', async () => savedSteps);
-  const input = [{ sequence: 1, label: 'Verifikasi', role: 'verificator' }];
+  const input = [{ sequence: 1, label: 'Verifikasi', role: 'verificator', position: 'Manager Finance' }];
   const result = await flowService.createBaApprovalFlow(actor, {
     ba_type_id: '1',
     name: 'Flow',

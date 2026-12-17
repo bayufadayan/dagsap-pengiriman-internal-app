@@ -6,6 +6,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import useToast from "@/components/ui/toast/useToast";
+import { getMyProfile } from "@/features/profile/api/profileApi";
+import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import { createBaRecordPayload, getBaRecordFormError } from "./baRecordForm";
 import { getBaDocumentData, renderBaDocument } from "./baWordDocument";
@@ -31,10 +33,7 @@ function replaceDocumentFields(container, fields, values, onChange) {
   const markerFields = new Map(
     [
       ["__BA_SYSTEM_BA_NUMBER__", { key: "ba_number", label: "Nomor BA", required: true }],
-      ...fields.map((field) => [
-        `__BA_FIELD_${field.key}__`,
-        { key: field.key, label: field.label, required: field.required },
-      ]),
+      ...fields.map((field) => [`__BA_FIELD_${field.key}__`, field]),
     ],
   );
   const textNodes = [];
@@ -59,41 +58,75 @@ function replaceDocumentFields(container, fields, values, onChange) {
       }
 
       fragment.append(document.createTextNode(text.slice(cursor, match.index)));
-      const input = document.createElement("span");
-      input.className = field.key === "ba_number" ? "ba-inline-output" : "ba-inline-input";
-      if (field.key !== "ba_number") {
-        input.contentEditable = "plaintext-only";
+      const isSystemField = field.key === "ba_number";
+      const isSelect = field.type === "select";
+      const isDate = field.type === "date";
+      const input = document.createElement(isSelect ? "select" : isDate ? "input" : "span");
+      input.className = isSystemField
+        ? "ba-inline-output"
+        : isSelect
+          ? "ba-inline-select"
+          : isDate
+            ? "ba-inline-date"
+            : "ba-inline-input";
+      if (isSelect) {
+        input.required = Boolean(field.required);
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = `Pilih ${field.label.toLowerCase()}`;
+        input.append(placeholder);
+        for (const option of field.options ?? []) {
+          const element = document.createElement("option");
+          element.value = option;
+          element.textContent = option;
+          input.append(element);
+        }
+      } else if (isDate) {
+        input.type = "date";
+        input.required = Boolean(field.required);
+      } else {
+        input.contentEditable = isSystemField ? "false" : "plaintext-only";
         input.spellcheck = false;
-        input.setAttribute("role", "textbox");
+        if (!isSystemField) input.setAttribute("role", "textbox");
       }
       input.setAttribute(
         "aria-label",
-        field.required ? `${field.label}, wajib diisi` : field.label,
+        isSystemField
+          ? "Nomor BA dibuat otomatis saat diajukan"
+          : field.required
+            ? `${field.label}, wajib diisi`
+            : field.label,
       );
       input.dataset.baFieldKey = field.key;
-      input.dataset.placeholder = field.required ? `${field.label} *` : field.label;
-      input.textContent = values[field.key] ?? "";
-      input.dataset.empty = String(!input.textContent);
-      input.dataset.fieldFilled = String(Boolean(input.textContent.trim()));
-      if (field.key !== "ba_number") {
-        input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") event.preventDefault();
-        });
-        input.addEventListener("input", () => {
-          const value = input.textContent ?? "";
-          input.dataset.empty = String(!value);
-          input.dataset.fieldFilled = String(Boolean(value.trim()));
-          container
-            .querySelectorAll(`[data-ba-field-key="${field.key}"]`)
-            .forEach((element) => {
-              if (element === input) return;
-              element.textContent = value;
-              element.dataset.empty = String(!value);
-              element.dataset.fieldFilled = String(Boolean(value.trim()));
-            });
-          onChange(field.key, value);
-        });
-      }
+      input.dataset.placeholder = isSystemField
+        ? "Otomatis saat diajukan"
+        : field.required
+          ? `${field.label} *`
+          : field.label;
+      if (isSelect || isDate) input.value = values[field.key] ?? "";
+      else input.textContent = values[field.key] ?? "";
+      input.dataset.empty = String(isSelect || isDate ? !input.value : !input.textContent);
+      input.dataset.fieldFilled = String(Boolean(
+        isSelect || isDate ? input.value : input.textContent.trim(),
+      ));
+      if (!isSystemField && !isSelect && !isDate) input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") event.preventDefault();
+      });
+      if (!isSystemField) input.addEventListener(isSelect || isDate ? "change" : "input", () => {
+        const value = isSelect || isDate ? input.value : input.textContent ?? "";
+        input.dataset.empty = String(!value);
+        input.dataset.fieldFilled = String(Boolean(value.trim()));
+        container
+          .querySelectorAll(`[data-ba-field-key="${field.key}"]`)
+          .forEach((element) => {
+            if (element === input) return;
+            if (element.tagName === "SELECT" || element.type === "date") element.value = value;
+            else element.textContent = value;
+            element.dataset.empty = String(!value);
+            element.dataset.fieldFilled = String(Boolean(value.trim()));
+          });
+        onChange(field.key, value);
+      });
       fragment.append(input);
       foundFields.add(field.key);
       cursor = match.index + marker.length;
@@ -112,7 +145,7 @@ function replaceDocumentFields(container, fields, values, onChange) {
     .map((field) => field.label);
 }
 
-function BaDocumentEditor({ template, fields, steps, baNumber, valuesRef, onChange, showFieldHints }) {
+function BaDocumentEditor({ template, fields, steps, valuesRef, onChange, showFieldHints }) {
   const documentRef = useRef(null);
   const [error, setError] = useState("");
   const [missingFields, setMissingFields] = useState([]);
@@ -149,16 +182,6 @@ function BaDocumentEditor({ template, fields, steps, baNumber, valuesRef, onChan
     };
   }, [fields, onChange, showFieldHints, steps, template, valuesRef]);
 
-  useEffect(() => {
-    documentRef.current
-      ?.querySelectorAll('[data-ba-field-key="ba_number"]')
-      .forEach((element) => {
-        element.textContent = baNumber;
-        element.dataset.empty = String(!baNumber);
-        element.dataset.fieldFilled = String(Boolean(baNumber.trim()));
-      });
-  }, [baNumber]);
-
   return (
     <div>
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
@@ -186,9 +209,16 @@ function BaFieldInput({ field, value, onChange }) {
 
   return (
     <label htmlFor={fieldId}>
-      {field.label} {field.required && <span className="text-danger">*</span>}
+      <span>
+        {field.label} {field.required && <span className="text-danger">*</span>}
+      </span>
       {field.type === "textarea" ? (
         <textarea {...inputProps} rows={3} />
+      ) : field.type === "select" ? (
+        <select {...inputProps} className="form-select">
+          <option value="">Pilih {field.label.toLowerCase()}</option>
+          {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
       ) : (
         <input
           {...inputProps}
@@ -200,26 +230,14 @@ function BaFieldInput({ field, value, onChange }) {
   );
 }
 
-function BeritaAcaraForm({ type, fields, baNumber, fieldValues, onBaNumberChange, onChange }) {
+function BeritaAcaraForm({ type, fields, fieldValues, onChange }) {
   return (
     <div className="ba-form">
       <div className="ba-form__heading">
         <h2>{type.name}</h2>
-        <p>Isi nomor BA dan kolom yang dibutuhkan.</p>
+        <p>Isi kolom yang dibutuhkan.</p>
       </div>
       <div className="ba-form__fields">
-        <label htmlFor="ba-record-number">
-          Nomor BA <span className="text-danger">*</span>
-          <input
-            id="ba-record-number"
-            className="form-control"
-            maxLength={100}
-            required
-            value={baNumber}
-            onChange={(event) => onBaNumberChange(event.target.value)}
-            placeholder="Contoh: BA/2026/001"
-          />
-        </label>
         {fields.map((field) => (
           <BaFieldInput
             key={field.key}
@@ -243,14 +261,15 @@ export default function CreateBeritaAcaraPage() {
   const [loadError, setLoadError] = useState("");
   const [type, setType] = useState(null);
   const [template, setTemplate] = useState(null);
-  const [baNumber, setBaNumber] = useState("");
   const [fieldValues, setFieldValues] = useState({});
   const [viewMode, setViewMode] = useState("split");
   const [inputMode, setInputMode] = useState("document");
   const [showFieldHints, setShowFieldHints] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const valuesRef = useRef({ ba_number: "" });
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [pendingSignatureSubmit, setPendingSignatureSubmit] = useState(false);
+  const valuesRef = useRef({});
 
   useEffect(() => {
     const controller = new AbortController();
@@ -260,9 +279,8 @@ export default function CreateBeritaAcaraPage() {
       setLoadError("");
       setType(null);
       setTemplate(null);
-      setBaNumber("");
       setFieldValues({});
-      valuesRef.current = { ba_number: "" };
+      valuesRef.current = {};
 
       if (!/^[1-9]\d*$/.test(typeId)) {
         setLoadError("Type Berita Acara belum dipilih. Kembali dan pilih type terlebih dahulu.");
@@ -283,7 +301,7 @@ export default function CreateBeritaAcaraPage() {
         const initialValues = Object.fromEntries(
           selectedType.fields.map((field) => [field.key, ""]),
         );
-        valuesRef.current = { ba_number: "", ...initialValues };
+        valuesRef.current = { ...initialValues, ba_number: selectedType.next_ba_number };
         setFieldValues(initialValues);
 
         if (!selectedType.is_ready) return;
@@ -320,30 +338,18 @@ export default function CreateBeritaAcaraPage() {
 
   const handleChange = useCallback((field, value) => {
     valuesRef.current = { ...valuesRef.current, [field]: value };
-    if (field === "ba_number") {
-      setBaNumber(value);
-      return;
-    }
     setFieldValues((previous) => ({ ...previous, [field]: value }));
   }, []);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setSubmitError("");
-    const fields = type?.fields ?? [];
-    const validationError = getBaRecordFormError(baNumber, fields, fieldValues);
-    if (validationError) {
-      setSubmitError(validationError);
-      return;
-    }
-
+  async function submitRecord() {
     setSubmitting(true);
+    setSubmitError("");
     try {
-      await createBeritaAcaraRecord(
-        createBaRecordPayload(typeId, baNumber, fields, fieldValues),
+      const record = await createBeritaAcaraRecord(
+        createBaRecordPayload(typeId, type?.fields ?? [], fieldValues),
       );
       showToast({
-        message: "Berita acara berhasil diajukan.",
+        message: `Berita acara ${record.ba_number} berhasil diajukan.`,
         variant: "success",
       });
       navigate("/apps/berita-acara");
@@ -355,6 +361,41 @@ export default function CreateBeritaAcaraPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitError("");
+    const fields = type?.fields ?? [];
+    const validationError = getBaRecordFormError(fields, fieldValues);
+    if (validationError) {
+      setSubmitError(validationError);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const profile = await getMyProfile();
+      if (!profile.signature_url) {
+        setPendingSignatureSubmit(true);
+        setShowSignatureModal(true);
+        return;
+      }
+    } catch (requestError) {
+      setSubmitError(requestError.response?.data?.message ?? "Profil gagal diperiksa.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+
+    await submitRecord();
+  }
+
+  function handleSignatureSaved() {
+    setShowSignatureModal(false);
+    if (!pendingSignatureSubmit) return;
+    setPendingSignatureSubmit(false);
+    submitRecord();
   }
 
   const canShowEditor = type?.is_ready && (!type.is_document_template || template);
@@ -396,10 +437,14 @@ export default function CreateBeritaAcaraPage() {
         </div>
       ) : canShowEditor ? (
         <form onSubmit={handleSubmit} noValidate>
-          <div className="ba-type-summary">
+          {/* <div className="ba-type-summary">
             <span>{type.code}</span>
             <strong>{type.name}</strong>
-          </div>
+          </div> */}
+          {/* <div className="alert alert-info py-2 px-3 mb-2" role="note">
+            Nomor BA <strong>{type.next_ba_number}</strong> adalah kandidat dan dapat berubah
+            jika pengajuan lain lebih dulu menggunakan nomor ini.
+          </div> */}
           <div className="ba-toolbar">
             {type.is_document_template && <div className="ba-view-switcher" role="group" aria-label="Mode tampilan">
               {VIEW_MODES.map((mode) => {
@@ -461,34 +506,18 @@ export default function CreateBeritaAcaraPage() {
                     <BeritaAcaraForm
                       type={type}
                       fields={type.fields ?? []}
-                      baNumber={baNumber}
                       fieldValues={fieldValues}
-                      onBaNumberChange={(value) => handleChange("ba_number", value.slice(0, 100))}
                       onChange={handleChange}
                     />
                   ) : (
-                    <>
-                      <label className="ba-form__number">
-                        Nomor BA <span className="text-danger">*</span>
-                        <input
-                          className="form-control"
-                          maxLength={100}
-                          required
-                          value={baNumber}
-                          onChange={(event) => handleChange("ba_number", event.target.value)}
-                          placeholder="Contoh: BA/2026/001"
-                        />
-                      </label>
-                      <BaDocumentEditor
-                        steps={type.approval_steps}
-                        template={template}
-                        fields={type.fields ?? []}
-                        baNumber={baNumber}
-                        valuesRef={valuesRef}
-                        onChange={handleChange}
-                        showFieldHints={showFieldHints}
-                      />
-                    </>
+                    <BaDocumentEditor
+                      steps={type.approval_steps}
+                      template={template}
+                      fields={type.fields ?? []}
+                      valuesRef={valuesRef}
+                      onChange={handleChange}
+                      showFieldHints={showFieldHints}
+                    />
                   )}
                 </div>
               </section>
@@ -503,7 +532,11 @@ export default function CreateBeritaAcaraPage() {
                 <div className="ba-pane">
                   <BaWordPreview
                     template={template}
-                    data={getBaDocumentData(type.fields ?? [], fieldValues, baNumber)}
+                    data={getBaDocumentData(
+                      type.fields ?? [],
+                      fieldValues,
+                      type.next_ba_number,
+                    )}
                     steps={type.approval_steps}
                   />
                 </div>
@@ -512,6 +545,15 @@ export default function CreateBeritaAcaraPage() {
           </div>
         </form>
       ) : null}
+      {showSignatureModal && (
+        <ProfileSignatureModal
+          onClose={() => {
+            setShowSignatureModal(false);
+            setPendingSignatureSubmit(false);
+          }}
+          onSaved={handleSignatureSaved}
+        />
+      )}
     </div>
   );
 }

@@ -45,7 +45,10 @@ Contoh request:
   "name": "Berita Acara FAT",
   "is_document_template": true,
   "image_management_id": 1,
-  "fields": [{ "key": "customer_name", "label": "Customer", "type": "string", "required": true }],
+  "fields": [
+    { "key": "customer_name", "label": "Customer", "type": "string", "required": true },
+    { "key": "decision", "label": "Keputusan", "type": "select", "required": true, "options": ["Setuju", "Tolak"] }
+  ],
   "status": "draft"
 }
 ```
@@ -56,7 +59,7 @@ Contoh request:
 {
   "ba_type_id": 1,
   "name": "Flow FAT",
-  "steps": [{ "sequence": 1, "label": "Verifikasi", "role": "verificator" }]
+  "steps": [{ "sequence": 1, "label": "Verifikasi", "role": "verificator", "position": "Manager Finance" }]
 }
 ```
 
@@ -72,10 +75,12 @@ Contoh request:
 
 Flow baru otomatis menjadi default jika type belum memiliki flow default. Flow default baru harus berstatus draft sampai mapping default aktif dan lengkap. Flow lain dapat dibuat dengan status `draft`, `active`, atau `inactive`. Setelah mapping default ditetapkan dan lengkap, flow default menjadi aktif. Default flow juga dapat dipindahkan melalui `set-default`; flow tanpa mapping default aktif tetap draft. Mapping harus mencakup setiap step dan setiap PIC harus aktif serta memiliki role BA yang sesuai. Versi mapping ditentukan backend.
 
+Mapping hanya menetapkan PIC untuk step Verifikator. Step Creator otomatis memakai user yang sedang login saat BA dibuat. `position` pada step flow bersifat opsional dan muncul di bawah nama penandatangan pada dokumen BA. Posisi boleh diubah setelah mapping dibuat selama belum ada BA yang memakai flow tersebut. Posisi flow terkunci setelah BA dibuat agar dokumen lama tetap konsisten.
+
 Untuk Type formulir, kirim `is_document_template: false` tanpa `image_management_id`. Untuk Type dokumen, kirim `is_document_template: true` dan ID hasil upload. API menyimpan `template_path` dan membentuk `template_url` dari konfigurasi SDEE.
 
 Pada PATCH, kirim hanya field yang diubah. Untuk mengganti template Type, upload DOCX baru lalu kirim `image_management_id`. Semua BA membaca template Type terbaru. File lama dihapus dari SDEE setelah perubahan tersimpan jika path tidak dipakai Type lain. Jika penghapusan gagal, respons menyertakan `cleanup_warning` dan penyimpanan Type berikutnya mencoba lagi.
 
 Pengiriman `steps` mengganti seluruh step; flow yang sudah punya mapping dan mapping yang sudah digunakan record tidak dapat mengganti step. Role yang masih digunakan mapping tidak bisa dihapus. Type, flow, dan mapping memiliki status `draft`, `active`, atau `inactive`; default tidak bisa langsung dinonaktifkan.
 
-Field template menerima tipe `string`, `number`, `date`, atau `textarea`. Key `ba_number` disediakan sistem dan tidak boleh didaftarkan sebagai field input.
+Field template menerima tipe `string`, `number`, `date`, `select`, atau `textarea`. Field `select` wajib menyertakan array `options` berisi nilai unik. Key `ba_number` disediakan sistem dan tidak boleh didaftarkan sebagai field input.

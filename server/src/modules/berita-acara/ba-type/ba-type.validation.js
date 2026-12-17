@@ -13,10 +13,19 @@ const field = z
         'Key adalah field sistem'
       ),
     label: name,
-    type: z.enum(['string', 'number', 'date', 'textarea']),
+    type: z.enum(['string', 'number', 'date', 'select', 'textarea']),
+    options: z.array(z.string().trim().min(1).max(100)).optional(),
     required: z.boolean(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) =>
+      value.type === 'select'
+        ? Boolean(value.options?.length) &&
+          new Set(value.options).size === value.options.length
+        : value.options === undefined,
+    'Opsi wajib unik dan hanya digunakan untuk field dropdown'
+  );
 const fields = z
   .array(field)
   .refine(

@@ -1,7 +1,7 @@
 import Docxtemplater from "docxtemplater";
 import { LockKeyhole, Upload } from "lucide-react";
 import PizZip from "pizzip";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 import { createBaType, updateBaType, uploadBaTypeTemplate } from "@/features/admin/api/baTypeApi";
@@ -10,6 +10,7 @@ const fieldTypes = [
   ["string", "Text"],
   ["number", "Number"],
   ["date", "Date"],
+  ["select", "Dropdown"],
   ["textarea", "Textarea"],
 ];
 
@@ -65,7 +66,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
   const [isExtracting, setIsExtracting] = useState(false);
   const [templateKeys, setTemplateKeys] = useState(null);
   const [fields, setFields] = useState(
-    (type?.fields ?? []).map((field) => ({ ...field, rowId: crypto.randomUUID() })),
+    (type?.fields ?? []).map((field) => ({ ...field, options: field.options ?? [], rowId: crypto.randomUUID() })),
   );
   const [status, setStatus] = useState(type?.status ?? "draft");
   const [saving, setSaving] = useState(false);
@@ -83,6 +84,14 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     );
   }
 
+  function updateOption(rowId, optionIndex, value) {
+    setFields((current) => current.map((field) => (
+      field.rowId === rowId
+        ? { ...field, options: field.options.map((option, index) => index === optionIndex ? value : option) }
+        : field
+    )));
+  }
+
   function addField() {
     setFields((current) => [
       ...current,
@@ -91,6 +100,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
         key: "",
         label: "",
         type: "string",
+        options: [],
         required: false,
       },
     ]);
@@ -207,6 +217,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       label: field.label.trim(),
       type: field.type,
       required: field.required,
+      ...(field.type === "select" && { options: field.options.map((option) => option.trim()) }),
     }));
     if (cleanFields.some((field) => !field.key || !field.label)) {
       setError("Lengkapi key dan label pada setiap field.");
@@ -220,6 +231,12 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     }
     if (cleanFields.some((field) => isSystemField(field.key))) {
       setError("Key sistem tidak dapat ditambahkan sebagai field manual.");
+      return;
+    }
+    if (cleanFields.some((field) => field.type === "select" &&
+      (!field.options.length || field.options.some((option) => !option) ||
+        new Set(field.options).size !== field.options.length))) {
+      setError("Dropdown wajib memiliki opsi yang terisi dan tidak boleh duplikat.");
       return;
     }
     if (new Set(cleanFields.map((field) => field.key)).size !== cleanFields.length) {
@@ -486,6 +503,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                     </td>
                   </tr>
                   {fields.map((field, index) => (
+                    <Fragment key={field.rowId}>
                     <tr key={field.rowId}>
                       <td>
                         <input
@@ -552,6 +570,44 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                         </button>
                       </td>
                     </tr>
+                    {field.type === "select" && (
+                      <tr key={`${field.rowId}-options`}>
+                        <td colSpan={5}>
+                          <div className="ba-type-modal__select-options">
+                            <strong>Opsi Dropdown</strong>
+                            {field.options.map((option, optionIndex) => (
+                              <div key={`${field.rowId}-option-${optionIndex}`}>
+                                <input
+                                  className="form-control"
+                                  aria-label={`Opsi ${optionIndex + 1} untuk ${field.label || field.key || "field"}`}
+                                  maxLength={100}
+                                  placeholder="Contoh: Disetujui"
+                                  value={option}
+                                  onChange={(event) => updateOption(field.rowId, optionIndex, event.target.value)}
+                                />
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-danger"
+                                  disabled={saving}
+                                  onClick={() => updateField(field.rowId, "options", field.options.filter((_, i) => i !== optionIndex))}
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            ))}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-primary align-self-start"
+                              disabled={saving}
+                              onClick={() => updateField(field.rowId, "options", [...field.options, ""])}
+                            >
+                              Tambah Opsi
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

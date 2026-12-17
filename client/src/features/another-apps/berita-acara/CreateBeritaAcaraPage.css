@@ -229,15 +229,6 @@
   font-weight: 600;
 }
 
-.berita-acara-page .ba-form__number {
-  display: grid;
-  gap: 6px;
-  margin: 0 auto 16px;
-  color: #17324f;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .berita-acara-page .ba-docx-content {
   width: 210mm;
   margin-inline: auto;
@@ -261,7 +252,9 @@
 /* Inline input */
 
 .berita-acara-page .ba-inline-input,
-.berita-acara-page .ba-inline-output {
+.berita-acara-page .ba-inline-output,
+.berita-acara-page .ba-inline-select,
+.berita-acara-page .ba-inline-date {
   display: inline;
   padding: 0 3px;
   border: none;
@@ -275,6 +268,19 @@
   overflow-wrap: anywhere;
   cursor: text;
   outline: none;
+}
+
+.berita-acara-page .ba-inline-select {
+  max-width: 12rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.berita-acara-page .ba-inline-date {
+  width: 9.5rem;
+  max-width: 100%;
+  cursor: pointer;
 }
 
 .berita-acara-page .ba-inline-output {
@@ -296,7 +302,8 @@
   pointer-events: none;
 }
 
-.berita-acara-page .ba-inline-input:focus {
+.berita-acara-page .ba-inline-input:focus,
+.berita-acara-page .ba-inline-output:focus {
   border-bottom: 1px solid var(--bs-primary);
 }
 

@@ -1,3 +1,5 @@
+import "./ProfileSignatureModal.css";
+
 import { PenLine, RotateCcw, Save } from "lucide-react";
 import { useRef, useState } from "react";
 import { Modal } from "react-bootstrap";

@@ -60,6 +60,17 @@ export const decideBaApproval = (userId, approvalId, decision) =>
       transaction
     );
     if (decision === 'rejected') {
+      for (const laterApproval of approvals.filter(
+        (item) =>
+          item.flowStep.sequence > current.flowStep.sequence &&
+          ['waiting', 'pending'].includes(item.status)
+      )) {
+        await repository.updateBaApproval(
+          laterApproval,
+          { status: 'rejected' },
+          transaction
+        );
+      }
       await repository.updateBaRecord(record, { status: 'rejected' }, transaction);
     } else {
       const next = approvals.find(

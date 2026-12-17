@@ -85,6 +85,38 @@
   font-weight: 600;
 }
 
+.ba-record-detail__download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  margin-left: auto;
+  padding: 6px 10px;
+  border: 1px solid #c8d7e5;
+  border-radius: 6px;
+  color: #1d5f98;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ba-record-detail__download:hover:not(:disabled) {
+  border-color: #1d5f98;
+  background: #f3f8fc;
+}
+
+.ba-record-detail__download:disabled {
+  color: #8292a3;
+  background: #f4f6f8;
+  cursor: not-allowed;
+}
+
+.ba-record-detail__download:focus-visible {
+  outline: 2px solid #1d5f98;
+  outline-offset: 2px;
+}
+
 .ba-record-detail__document {
   min-height: 520px;
 }

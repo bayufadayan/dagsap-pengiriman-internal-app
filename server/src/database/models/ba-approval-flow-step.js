@@ -35,6 +35,7 @@ export default (sequelize, DataTypes) => {
       ba_approval_flow_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
       sequence: { type: DataTypes.INTEGER, allowNull: false },
       label: { type: DataTypes.STRING(100), allowNull: false },
+      position: { type: DataTypes.STRING(100), allowNull: true },
       role: { type: DataTypes.ENUM('creator', 'verificator'), allowNull: false },
     },
     {

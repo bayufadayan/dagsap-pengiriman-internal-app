@@ -12,7 +12,7 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
   const [steps, setSteps] = useState(
     flow
       ? flow.steps.map((step) => ({ ...step, rowId: crypto.randomUUID() }))
-      : [{ rowId: crypto.randomUUID(), label: "Creator", role: "creator" }],
+      : [{ rowId: crypto.randomUUID(), label: "Creator", role: "creator", position: "" }],
   );
   const draggedStep = useRef(null);
   const [types, setTypes] = useState([]);
@@ -61,20 +61,25 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
       sequence: index + 1,
       label: step.label.trim(),
       role: step.role,
+      position: (step.position ?? "").trim(),
     }));
     if (!name.trim() || !typeId || cleanSteps.some((step) => !step.label)) {
       setError("Lengkapi type, nama flow, dan label setiap step.");
       return;
     }
 
-    const originalSteps = flow?.steps.map(({ label, role }) => ({ label, role }));
+    const originalSteps = flow?.steps.map(({ label, role, position }) => ({
+      label,
+      role,
+      position: position ?? "",
+    }));
     setSaving(true);
     try {
       if (flow) {
         const payload = { name: name.trim() };
         if (status !== flow.status) payload.status = status;
         if (
-          JSON.stringify(cleanSteps.map(({ label, role }) => ({ label, role }))) !==
+          JSON.stringify(cleanSteps.map(({ label, role, position }) => ({ label, role, position }))) !==
           JSON.stringify(originalSteps)
         )
           payload.steps = cleanSteps;
@@ -185,7 +190,7 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
                 onClick={() =>
                   setSteps((current) => [
                     ...current,
-                    { rowId: crypto.randomUUID(), label: "", role: "verificator" },
+                    { rowId: crypto.randomUUID(), label: "", role: "verificator", position: "" },
                   ])
                 }
               >
@@ -202,6 +207,7 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
                     <th scope="col">Urutan</th>
                     <th scope="col">Label *</th>
                     <th scope="col">Role *</th>
+                    <th scope="col">Posisi</th>
                     <th scope="col">Aksi</th>
                   </tr>
                 </thead>
@@ -265,6 +271,17 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
                           <option value="creator">Creator</option>
                           <option value="verificator">Verifikator</option>
                         </select>
+                      </td>
+                      <td>
+                        <input
+                          aria-label={`Posisi step ${index + 1}`}
+                          className="form-control"
+                          maxLength={100}
+                          placeholder="Contoh: Manager Finance"
+                          value={step.position ?? ""}
+                          disabled={saving}
+                          onChange={(event) => updateStep(index, "position", event.target.value)}
+                        />
                       </td>
                       <td>
                         {index > 0 && (

@@ -222,7 +222,7 @@ export default function BaMappingPanel() {
       <div className="ba-settings__panel-heading">
         <div>
           <h2>Mapping PIC</h2>
-          <p>Tentukan PIC untuk setiap tahap pada flow.</p>
+          <p>Tentukan PIC Verifikator untuk setiap tahap pada flow.</p>
         </div>
         <button
           type="button"
@@ -317,7 +317,7 @@ export default function BaMappingPanel() {
       {viewing && (
         <Modal show centered scrollable onHide={() => setViewing(null)}>
           <Modal.Header closeButton>
-            <Modal.Title>PIC per Step</Modal.Title>
+            <Modal.Title>PIC Verifikator per Step</Modal.Title>
           </Modal.Header>
           <Modal.Body>
             <p className="ba-flow__modal-name">{viewing.name}</p>
@@ -329,26 +329,33 @@ export default function BaMappingPanel() {
               </div>
             ) : (
               detail && (
-                <ol className="ba-flow__steps">
-                  {(detailFlow?.steps ?? []).map((step) => {
-                    const assignment = detail.steps.find(
-                      (item) => String(item.ba_approval_flow_step_id) === String(step.id),
-                    );
-                    const user = roles.find((entry) => entry.user_id === assignment?.user_id)?.user;
-                    return (
-                      <li className="ba-flow__step" key={step.id}>
-                        <span className="ba-flow__step-number">{step.sequence}</span>
-                        <div>
-                          <strong>{step.label}</strong>
-                          <span>
-                            {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} ·{" "}
-                            {step.role === "creator" ? "Creator" : "Verifikator"}
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                (detailFlow?.steps ?? []).some((step) => step.role === "verificator") ? (
+                  <ol className="ba-flow__steps">
+                    {(detailFlow?.steps ?? [])
+                      .filter((step) => step.role === "verificator")
+                      .map((step) => {
+                        const assignment = detail.steps.find(
+                          (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+                        );
+                        const user = roles.find((entry) => entry.user_id === assignment?.user_id)?.user;
+                        return (
+                          <li className="ba-flow__step" key={step.id}>
+                            <span className="ba-flow__step-number">{step.sequence}</span>
+                            <div>
+                              <strong>{step.label}</strong>
+                              <span>
+                                {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} · Verifikator
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                  </ol>
+                ) : (
+                  <p className="text-muted mb-0">
+                    Flow ini hanya memiliki step Creator. User yang membuat BA otomatis menjadi Creator.
+                  </p>
+                )
               )
             )}
           </Modal.Body>

@@ -58,6 +58,13 @@ export const createBaApprovalFlowSteps = async (flowId, items, transaction) => {
   );
 };
 
+export const updateBaApprovalFlowStepPositions = (items, transaction) =>
+  Promise.all(
+    items.map(({ id, position }) =>
+      db.BaApprovalFlowStep.update({ position }, { where: { id }, transaction })
+    )
+  );
+
 export const deleteBaApprovalFlowSteps = async (flowId, transaction) => {
   return db.BaApprovalFlowStep.destroy({
     where: { ba_approval_flow_id: flowId },

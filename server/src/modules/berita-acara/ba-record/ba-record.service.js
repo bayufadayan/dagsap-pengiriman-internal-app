@@ -9,7 +9,25 @@ import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
 import * as repository from './ba-record.repository.js';
 
-export const createBaRecord = (userId, data) =>
+const getNextBaNumber = async (transaction) => {
+  const yearPrefix = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+    .format(new Date())
+    .slice(-2);
+  const numbers = await repository.findBaNumbersByYearPrefix(yearPrefix, transaction);
+  const sequence = numbers.reduce((latest, { ba_number }) => {
+    const match = new RegExp(`^${yearPrefix}(\\d{5})$`).exec(ba_number);
+    return match ? Math.max(latest, Number(match[1])) : latest;
+  }, 0);
+  if (sequence >= 99999) {
+    throw new AppError('Nomor BA tahun ini sudah mencapai batas 99999.', 409);
+  }
+  return `${yearPrefix}${String(sequence + 1).padStart(5, '0')}`;
+};
+
+const createBaRecordAttempt = (userId, data) =>
   sequelize.transaction(async (transaction) => {
     const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(
       userId,
@@ -40,9 +58,13 @@ export const createBaRecord = (userId, data) =>
       if (
         (field.type === 'number' &&
           (typeof value !== 'number' || !Number.isFinite(value))) ||
-        (['string', 'textarea', 'date'].includes(field.type) && typeof value !== 'string')
+        (['string', 'textarea', 'date', 'select'].includes(field.type) &&
+          typeof value !== 'string')
       ) {
         throw new AppError(`Tipe field ${field.label} tidak sesuai`, 400);
+      }
+      if (field.type === 'select' && !field.options?.includes(value)) {
+        throw new AppError(`Pilihan ${field.label} tidak valid`, 400);
       }
       if (field.type === 'date') {
         const date = new Date(`${value}T00:00:00Z`);
@@ -79,7 +101,7 @@ export const createBaRecord = (userId, data) =>
       mapping.id,
       transaction
     );
-    await validateBaMappingSteps(flow.id, assignments, transaction, userId);
+    await validateBaMappingSteps(flow.id, assignments, transaction);
     const steps = await flowRepository.findBaApprovalFlowSteps(flow.id, transaction);
     if (
       !steps.length ||
@@ -92,13 +114,14 @@ export const createBaRecord = (userId, data) =>
     if (!creator?.is_active || !creator.signature_url) {
       throw new AppError('Isi tanda tangan di Profil sebelum mengajukan BA.', 400);
     }
+    const baNumber = await getNextBaNumber(transaction);
     const record = await repository.createBaRecord(
       {
         ba_type_id: type.id,
         ba_approval_flow_id: flow.id,
         ba_pic_mapping_id: mapping.id,
         creator_id: userId,
-        ba_number: data.ba_number,
+        ba_number: baNumber,
         field_values: data.field_values,
         status: steps.length > 1 ? 'pending' : 'approved',
       },
@@ -118,6 +141,23 @@ export const createBaRecord = (userId, data) =>
     return record;
   });
 
+export const createBaRecord = async (userId, data) => {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await createBaRecordAttempt(userId, data);
+    } catch (error) {
+      const isBaNumberConflict =
+        error.name === 'SequelizeUniqueConstraintError' &&
+        (error.fields?.ba_number !== undefined ||
+          error.errors?.some(({ path }) => path === 'ba_number'));
+      if (!isBaNumberConflict) throw error;
+      if (attempt === 4) {
+        throw new AppError('Nomor BA gagal dibuat. Silakan ajukan kembali.', 409);
+      }
+    }
+  }
+};
+
 export const getBaTypeReadiness = async (typeId, userId, includeSteps = false) => {
   const flow = await flowRepository.findDefaultBaApprovalFlowByTypeId(typeId);
   if (!flow || flow.status !== 'active') {
@@ -130,9 +170,11 @@ export const getBaTypeReadiness = async (typeId, userId, includeSteps = false) =
       reason: 'Mapping PIC default belum aktif atau belum tersedia.',
     };
   }
-  const steps = await mappingRepository.findBaPicMappingSteps(mapping.id);
+  const steps = includeSteps
+    ? await mappingRepository.findBaPicMappingStepsWithUsers(mapping.id)
+    : await mappingRepository.findBaPicMappingSteps(mapping.id);
   try {
-    await validateBaMappingSteps(flow.id, steps, undefined, userId);
+    await validateBaMappingSteps(flow.id, steps);
   } catch (error) {
     if (error instanceof AppError && error.statusCode === 400) {
       return {
@@ -145,7 +187,19 @@ export const getBaTypeReadiness = async (typeId, userId, includeSteps = false) =
   const result = { is_ready: true, reason: null };
   if (includeSteps) {
     const flowSteps = await flowRepository.findBaApprovalFlowSteps(flow.id);
-    result.approval_steps = flowSteps.map(({ role, label }) => ({ role, label }));
+    const currentUser = await userRoleRepository.findUserById(userId);
+    const namesByStep = new Map(
+      steps.map((step) => [String(step.ba_approval_flow_step_id), step.user?.name ?? ''])
+    );
+    result.approval_steps = flowSteps.map((step) => ({
+      role: step.role,
+      label: step.label,
+      position: step.position,
+      name:
+        step.role === 'creator'
+          ? currentUser?.name ?? ''
+          : namesByStep.get(String(step.id)) ?? '',
+    }));
   }
   return result;
 };
@@ -173,6 +227,7 @@ export const getAvailableBaType = async (userId, typeId) => {
   }
   const type = await typeRepository.findActiveBaTypeById(typeId);
   if (!type) throw new AppError('Type BA tidak ditemukan atau tidak aktif', 404);
+  const readiness = await getBaTypeReadiness(type.id, userId, true);
   return {
     id: type.id,
     code: type.code,
@@ -180,7 +235,8 @@ export const getAvailableBaType = async (userId, typeId) => {
     is_document_template: type.is_document_template,
     template_url: type.template_url,
     fields: type.fields,
-    ...(await getBaTypeReadiness(type.id, userId, true)),
+    ...readiness,
+    ...(readiness.is_ready ? { next_ba_number: await getNextBaNumber() } : {}),
   };
 };
 
@@ -245,7 +301,28 @@ export const listMyBaRecords = async (userId, view) => {
   if (!roles.some((item) => item.role === requiredRole)) {
     throw new AppError('Akses Berita Acara ditolak', 403);
   }
-  if (view === 'mine') return repository.findBaRecordsByCreator(userId);
+  if (view === 'mine') {
+    const records = await repository.findBaRecordsByCreator(userId);
+    return records.map((record) => {
+      const data = typeof record.get === 'function' ? record.get({ plain: true }) : record;
+      const currentApproval = data.approvals?.find(
+        (approval) => approval.status === 'pending' && approval.flowStep?.role === 'verificator'
+      );
+      const currentPic = data.mapping?.steps?.find(
+        (step) =>
+          String(step.ba_approval_flow_step_id) ===
+          String(currentApproval?.ba_approval_flow_step_id)
+      );
+      return {
+        id: data.id,
+        ba_number: data.ba_number,
+        status: data.status,
+        created_at: data.created_at,
+        type: data.type,
+        pending_verificator: currentPic?.user?.name ?? null,
+      };
+    });
+  }
 
   const approvals = await repository.findBaVerificationsByUser(userId);
   return approvals

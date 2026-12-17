@@ -21,9 +21,14 @@ export default function BaWordPreview({ template, data, signatures, steps, onErr
       } catch (renderError) {
         console.error(renderError);
         if (!cancelled) {
-          setError(renderError.message?.includes("Tanda tangan")
-            ? renderError.message
-            : "Gagal menampilkan preview dokumen.");
+          const reason = String(renderError.message ?? "Kesalahan tidak diketahui").slice(0, 180);
+          setError(
+            reason.includes("Tanda tangan")
+              ? reason
+              : import.meta.env.DEV
+                ? `Gagal menampilkan preview dokumen. ${reason}`
+                : "Gagal menampilkan preview dokumen.",
+          );
           onError?.(renderError);
         }
       }

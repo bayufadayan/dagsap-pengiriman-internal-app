@@ -35,6 +35,7 @@ export default function BaMappingModal({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const flow = flows.find((item) => String(item.id) === flowId);
+  const verifierSteps = flow?.steps.filter((step) => step.role === "verificator") ?? [];
 
   useEffect(() => {
     if (!mapping) return undefined;
@@ -63,11 +64,11 @@ export default function BaMappingModal({
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    if (!flow || !flow.steps.length || flow.steps.some((step) => !assignments[String(step.id)])) {
-      setError("Pilih flow dan PIC untuk setiap step.");
+    if (!flow || !flow.steps.length || verifierSteps.some((step) => !assignments[String(step.id)])) {
+      setError("Pilih flow dan PIC untuk setiap step Verifikator.");
       return;
     }
-    const steps = flow.steps.map((step) => ({
+    const steps = verifierSteps.map((step) => ({
       ba_approval_flow_step_id: String(step.id),
       user_id: assignments[String(step.id)],
     }));
@@ -76,7 +77,7 @@ export default function BaMappingModal({
       if (mapping) {
         const payload = { name: name.trim() };
         if (status !== mapping.status) payload.status = status;
-        if (flow.steps.some((step) => assignments[String(step.id)] !== original[String(step.id)]))
+        if (verifierSteps.some((step) => assignments[String(step.id)] !== original[String(step.id)]))
           payload.steps = steps;
         await updateBaPicMapping(mapping.id, payload);
       } else {
@@ -197,14 +198,19 @@ export default function BaMappingModal({
           )}
           {flow && (
             <div>
-              <strong>PIC per Step</strong>
+              <strong>PIC per Step Verifikator</strong>
+              <p className="text-muted mt-1 mb-0">
+                Step Creator otomatis menggunakan user yang sedang membuat BA.
+              </p>
               {loading ? (
                 <p className="text-muted mt-2">Memuat PIC...</p>
-              ) : flow.steps.length === 0 ? (
-                <p className="text-muted mt-2">Flow belum memiliki step.</p>
+              ) : verifierSteps.length === 0 ? (
+                <p className="text-muted mt-2">
+                  Flow ini tidak memiliki step Verifikator.
+                </p>
               ) : (
                 <div className="d-flex flex-column gap-3 mt-3">
-                  {flow.steps.map((step) => {
+                  {verifierSteps.map((step) => {
                     const stepId = String(step.id);
                     const options = roles
                       .filter((entry) => entry.role === step.role && entry.user?.is_active)
@@ -216,7 +222,7 @@ export default function BaMappingModal({
                     return (
                       <MySearchSelectField
                         key={stepId}
-                        label={`${step.sequence}. ${step.label} (${step.role === "creator" ? "Creator" : "Verifikator"})`}
+                        label={`${step.sequence}. ${step.label} (Verifikator)`}
                         options={options}
                         value={
                           selected ??

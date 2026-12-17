@@ -1,6 +1,6 @@
 import "./BaRecordDetailPage.css";
 
-import { CalendarDays, Check, CircleCheck, Clock3, FileText, UserRound, X } from "lucide-react";
+import { CalendarDays, Check, CircleCheck, Clock3, Download, FileText, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -8,6 +8,8 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import useToast from "@/components/ui/toast/useToast";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { getMyProfile } from "@/features/profile/api/profileApi";
+import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import { canUserDecideBaApproval } from "./baApprovalAccess";
 import { getBaApprovalDocumentData } from "./baDocumentSignatures";
@@ -32,18 +34,18 @@ const approvalStatusLabels = {
   rejected: "Ditolak",
 };
 
-function formatDate(value) {
+function formatDate(value, includeTime = value?.includes("T")) {
   if (!value) return "-";
 
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "long",
-    timeStyle: value.includes("T") ? "short" : undefined,
+    ...(includeTime ? { timeStyle: "short" } : {}),
   }).format(new Date(value));
 }
 
 function formatFieldValue(field, value) {
   if (value === null || value === undefined || value === "") return "-";
-  if (field?.type === "date") return formatDate(`${value}T00:00:00`);
+  if (field?.type === "date") return formatDate(`${String(value).slice(0, 10)}T00:00:00`, false);
   return String(value);
 }
 
@@ -83,9 +85,12 @@ export default function BaRecordDetailPage() {
   const [loadError, setLoadError] = useState("");
   const [templateError, setTemplateError] = useState("");
   const [documentRenderError, setDocumentRenderError] = useState(false);
+  const [documentRendered, setDocumentRendered] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [pendingSignatureDecision, setPendingSignatureDecision] = useState("");
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -96,6 +101,7 @@ export default function BaRecordDetailPage() {
       setLoadError("");
       setTemplateError("");
       setDocumentRenderError(false);
+      setDocumentRendered(false);
       setRecord(null);
       setTemplate(null);
       let loadedRecord = false;
@@ -161,10 +167,11 @@ export default function BaRecordDetailPage() {
 
   const handleDocumentError = useCallback((error) => {
     setDocumentRenderError(Boolean(error));
-  }, [setDocumentRenderError]);
+    setDocumentRendered(!error);
+  }, [setDocumentRenderError, setDocumentRendered]);
 
-  async function decideApproval(decision) {
-    if (!currentApproval || actionLoading) return;
+  async function saveApprovalDecision(decision) {
+    if (!currentApproval) return;
     setActionLoading(true);
     setActionError("");
 
@@ -187,9 +194,107 @@ export default function BaRecordDetailPage() {
     }
   }
 
+  async function decideApproval(decision) {
+    if (!currentApproval || actionLoading) return;
+    if (decision !== "approved") {
+      await saveApprovalDecision(decision);
+      return;
+    }
+
+    setActionLoading(true);
+    setActionError("");
+    try {
+      const profile = await getMyProfile();
+      if (!profile.signature_url) {
+        setPendingSignatureDecision(decision);
+        setShowSignatureModal(true);
+        return;
+      }
+    } catch (requestError) {
+      const message = requestError.response?.data?.message ?? "Profil gagal diperiksa.";
+      setActionError(message);
+      showToast({ message, variant: "error" });
+      return;
+    } finally {
+      setActionLoading(false);
+    }
+
+    await saveApprovalDecision(decision);
+  }
+
+  function handleSignatureSaved() {
+    setShowSignatureModal(false);
+    if (!pendingSignatureDecision) return;
+    const decision = pendingSignatureDecision;
+    setPendingSignatureDecision("");
+    saveApprovalDecision(decision);
+  }
+
+  function downloadPdf() {
+    const preview = document.querySelector(".ba-record-detail__document .ba-docx-content");
+    const fields = document.querySelector(".ba-record-detail__document .ba-record-detail__values");
+    const printable = preview?.querySelector("section.ba-docx") ? preview : fields;
+
+    if (!printable) {
+      showToast({ message: "Dokumen berita acara belum siap untuk dicetak.", variant: "error" });
+      return;
+    }
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      showToast({ message: "Browser memblokir jendela cetak PDF.", variant: "error" });
+      return;
+    }
+
+    const styles = [...document.head.querySelectorAll('link[rel="stylesheet"], style')]
+      .map((style) => style.outerHTML)
+      .join("\n");
+    let printRequested = false;
+    const requestPrint = () => {
+      if (printRequested || printWindow.closed) return;
+      printRequested = true;
+      try {
+        printWindow.focus();
+        printWindow.print();
+      } catch {
+        showToast({ message: "Dialog cetak PDF gagal dibuka.", variant: "error" });
+      }
+    };
+
+    printWindow.addEventListener("load", () => window.setTimeout(requestPrint, 500), { once: true });
+    window.setTimeout(requestPrint, 1500);
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="id">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>Berita Acara</title>
+          ${styles}
+          <style>
+            @page { margin: 0; }
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+            .ba-docx-content { width: auto !important; margin: 0 !important; zoom: 1 !important; }
+            .ba-docx-content .ba-docx-wrapper { padding: 0 !important; background: #fff !important; }
+            .ba-docx-content section.ba-docx { margin: 0 auto !important; box-shadow: none !important; break-after: page; }
+            .ba-docx-content section.ba-docx:last-child { break-after: auto; }
+            .ba-record-detail__values { margin: 0 !important; }
+          </style>
+        </head>
+        <body><main class="berita-acara-page ba-record-detail">${printable.outerHTML}</main></body>
+      </html>`);
+    printWindow.document.close();
+    printWindow.document.title = record.ba_number || "Berita Acara";
+  }
+
   const backTo = location.state?.from ?? "/apps/berita-acara";
   const status = recordStatusLabels[record?.status] ?? record?.status ?? "-";
   const templateLoaded = Boolean(template);
+  const canDownloadPdf = record?.status === "approved" && (
+    !record.type?.is_document_template ||
+    (templateLoaded && documentRendered && !templateError && !documentRenderError)
+  );
   const showFieldFallback = Boolean(record && !record.type?.is_document_template) ||
     Boolean(templateError || documentRenderError);
 
@@ -253,6 +358,15 @@ export default function BaRecordDetailPage() {
               <div className="ba-record-detail__panel-heading">
                 <FileText size={18} aria-hidden="true" />
                 <h2>{record.type?.is_document_template ? "Dokumen Berita Acara" : "Isi Berita Acara"}</h2>
+                <button
+                  type="button"
+                  className="ba-record-detail__download"
+                  disabled={!canDownloadPdf}
+                  title={canDownloadPdf ? "Pilih Simpan sebagai PDF pada dialog cetak." : "PDF tersedia setelah berita acara selesai."}
+                  onClick={downloadPdf}
+                >
+                  <Download size={16} aria-hidden="true" /> Unduh PDF
+                </button>
               </div>
               <div className="ba-pane ba-record-detail__document">
                 {templateLoaded ? (
@@ -299,7 +413,11 @@ export default function BaRecordDetailPage() {
                       <div className="ba-record-detail__step-content">
                         <strong>{approval.step?.label ?? `Step ${index + 1}`}</strong>
                         <span>{approval.pic?.name ?? "PIC belum ditentukan"}</span>
-                        <small>{approvalStatusLabels[approval.status] ?? approval.status}</small>
+                        <small>
+                          {approval.status === "rejected" && !approval.decided_at
+                            ? "Ditolak otomatis"
+                            : approvalStatusLabels[approval.status] ?? approval.status}
+                        </small>
                         {approval.decided_at && <small>{formatDate(approval.decided_at)}</small>}
                         {approval.status === "approved" && approval.signature_url && (
                           <img
@@ -383,6 +501,15 @@ export default function BaRecordDetailPage() {
           </button>
         </Modal.Footer>
       </Modal>
+      {showSignatureModal && (
+        <ProfileSignatureModal
+          onClose={() => {
+            setShowSignatureModal(false);
+            setPendingSignatureDecision("");
+          }}
+          onSaved={handleSignatureSaved}
+        />
+      )}
     </div>
   );
 }

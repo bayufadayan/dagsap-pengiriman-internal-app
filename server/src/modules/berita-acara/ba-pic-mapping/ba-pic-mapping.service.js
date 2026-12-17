@@ -7,17 +7,30 @@ import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js'
 import * as repository from './ba-pic-mapping.repository.js';
 
 export const getBaPicMappingDetail = async (item, transaction) => {
-  const steps = await repository.findBaPicMappingSteps(item.id, transaction);
-  return { ...toPlain(item), steps: steps.map(toPlain) };
+  const [steps, flowSteps] = await Promise.all([
+    repository.findBaPicMappingSteps(item.id, transaction),
+    flowRepository.findBaApprovalFlowSteps(item.ba_approval_flow_id, transaction),
+  ]);
+  const verifierStepIds = new Set(
+    flowSteps
+      .filter((step) => step.role === 'verificator')
+      .map((step) => String(step.id))
+  );
+  return {
+    ...toPlain(item),
+    steps: steps
+      .filter((step) => verifierStepIds.has(String(step.ba_approval_flow_step_id)))
+      .map(toPlain),
+  };
 };
 
-export const validateBaMappingSteps = async (flowId, items, transaction, creatorId) => {
+export const validateBaMappingSteps = async (flowId, items, transaction) => {
   const flowSteps = await flowRepository.findBaApprovalFlowSteps(flowId, transaction);
-  if (flowSteps.length === 0 || flowSteps.length !== items.length) {
-    throw new AppError('Semua step flow harus memiliki satu PIC', 400);
-  }
+  const verifierSteps = flowSteps.filter((step) => step.role === 'verificator');
+  if (flowSteps.length === 0) throw new AppError('Flow belum memiliki step', 400);
 
   const assigned = new Set();
+  const verifierAssignments = [];
   for (const item of items) {
     const step = flowSteps.find(
       (entry) => String(entry.id) === String(item.ba_approval_flow_step_id)
@@ -26,7 +39,9 @@ export const validateBaMappingSteps = async (flowId, items, transaction, creator
       throw new AppError('Step mapping tidak sesuai dengan flow', 400);
     }
     assigned.add(String(step.id));
-    const userId = step.role === 'creator' && creatorId ? creatorId : item.user_id;
+    if (step.role === 'creator') continue;
+
+    const userId = item.user_id;
     const user = await userRoleRepository.findUserById(userId, transaction);
     if (!user || !user.is_active)
       throw new AppError('PIC tidak ditemukan atau tidak aktif', 400);
@@ -39,7 +54,12 @@ export const validateBaMappingSteps = async (flowId, items, transaction, creator
     ) {
       throw new AppError('Role PIC tidak sesuai dengan step flow', 400);
     }
+    verifierAssignments.push(item);
   }
+  if (verifierSteps.some((step) => !assigned.has(String(step.id)))) {
+    throw new AppError('Semua step verifikator harus memiliki satu PIC', 400);
+  }
+  return verifierAssignments;
 };
 
 export const listBaPicMappings = (flowId) => repository.findAllBaPicMappings(flowId);
@@ -55,7 +75,7 @@ export const createBaPicMapping = (actor, data) =>
       await flowRepository.findBaApprovalFlowById(data.ba_approval_flow_id, transaction),
       'Flow BA'
     );
-    await validateBaMappingSteps(flow.id, data.steps, transaction);
+    const steps = await validateBaMappingSteps(flow.id, data.steps, transaction);
     const latest = await repository.findLatestBaPicMappingByFlowId(flow.id, transaction);
     const version = latest ? Number(latest.version) + 1 : 1;
     if (version > 2147483647)
@@ -64,7 +84,7 @@ export const createBaPicMapping = (actor, data) =>
       { ba_approval_flow_id: flow.id, name: data.name, version },
       transaction
     );
-    await repository.createBaPicMappingSteps(item.id, data.steps, transaction);
+    await repository.createBaPicMappingSteps(item.id, steps, transaction);
     const detail = await getBaPicMappingDetail(item, transaction);
     await auditBaAdminAction(
       actor,
@@ -98,15 +118,16 @@ export const patchBaPicMapping = (actor, id, data) =>
     if (data.steps && (await repository.countBaPicMappingRecords(item.id, transaction))) {
       throw new AppError('Mapping sudah digunakan; buat mapping baru', 409);
     }
-    if (data.steps)
-      await validateBaMappingSteps(item.ba_approval_flow_id, data.steps, transaction);
+    const validatedSteps = data.steps
+      ? await validateBaMappingSteps(item.ba_approval_flow_id, data.steps, transaction)
+      : undefined;
 
     const before = await getBaPicMappingDetail(item, transaction);
     const { steps, ...updates } = data;
     await repository.updateBaPicMapping(item, updates, transaction);
     if (steps) {
       await repository.deleteBaPicMappingSteps(item.id, transaction);
-      await repository.createBaPicMappingSteps(item.id, steps, transaction);
+      await repository.createBaPicMappingSteps(item.id, validatedSteps, transaction);
     }
     const detail = await getBaPicMappingDetail(item, transaction);
     await auditBaAdminAction(

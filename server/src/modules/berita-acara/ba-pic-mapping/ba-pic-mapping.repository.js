@@ -54,6 +54,13 @@ export const findBaPicMappingSteps = async (mappingId, transaction) => {
   });
 };
 
+export const findBaPicMappingStepsWithUsers = async (mappingId) => {
+  return db.BaPicMappingStep.findAll({
+    where: { ba_pic_mapping_id: mappingId },
+    include: [{ association: 'user', attributes: ['id', 'name'] }],
+  });
+};
+
 export const createBaPicMappingSteps = async (mappingId, items, transaction) => {
   return db.BaPicMappingStep.bulkCreate(
     items.map((item) => ({ ...item, ba_pic_mapping_id: mappingId })),

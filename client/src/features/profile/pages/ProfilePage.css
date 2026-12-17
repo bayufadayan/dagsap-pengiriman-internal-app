@@ -128,8 +128,7 @@
   background: #fff;
 }
 
-.profile-page__signature-button,
-.profile-signature-modal .btn {
+.profile-page__signature-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -140,46 +139,6 @@
   margin: 0.75rem 0 0;
   color: #18734a;
   font-size: 0.8rem;
-}
-
-.profile-signature-modal__title {
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.profile-signature-modal__body p {
-  margin: 0 0 0.75rem;
-  color: #52657b;
-  font-size: 0.85rem;
-}
-
-.profile-signature-modal__canvas {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
-.profile-signature-modal__hint {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 0.4rem;
-  width: max-content;
-  color: #71869a;
-  font-size: 0.75rem;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.profile-signature-modal__canvas canvas {
-  box-sizing: content-box;
-  display: block;
-  border: 1px solid #b9cad9;
-  border-radius: 0.625rem;
-  background: #fff;
-  touch-action: none;
 }
 
 .profile-page__resources {

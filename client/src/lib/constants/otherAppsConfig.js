@@ -27,7 +27,7 @@ export const baPanels = {
   },
   mapping: {
     title: "Mapping PIC",
-    description: "Tentukan PIC untuk setiap tahap pada flow.",
+    description: "Tentukan PIC Verifikator untuk setiap tahap pada flow.",
     action: "Buat Mapping PIC",
     columns: ["Nama Mapping", "PIC per Step", "Status", "Default", "Aksi"],
   },

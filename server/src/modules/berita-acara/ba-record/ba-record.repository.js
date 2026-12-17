@@ -5,6 +5,13 @@ import db from '#database/models/index';
 export const createBaRecord = (data, transaction) =>
   db.BaRecord.create(data, { transaction });
 
+export const findBaNumbersByYearPrefix = (yearPrefix, transaction) =>
+  db.BaRecord.findAll({
+    attributes: ['ba_number'],
+    where: { ba_number: { [Op.like]: `${yearPrefix}%` } },
+    transaction,
+  });
+
 export const createBaApprovals = (items, transaction) =>
   db.BaApproval.bulkCreate(items, { transaction });
 
@@ -21,7 +28,7 @@ export const findBaRecordDetail = (id) =>
       {
         association: 'approvals',
         include: [
-          { association: 'flowStep', attributes: ['id', 'sequence', 'label', 'role'] },
+          { association: 'flowStep', attributes: ['id', 'sequence', 'label', 'position', 'role'] },
         ],
       },
       {
@@ -42,7 +49,34 @@ export const findBaRecordsByCreator = (userId) =>
   db.BaRecord.findAll({
     where: { creator_id: userId },
     attributes: ['id', 'ba_number', 'status', 'created_at'],
-    include: [{ association: 'type', attributes: ['name'] }],
+    include: [
+      { association: 'type', attributes: ['name'] },
+      {
+        association: 'approvals',
+        attributes: ['ba_approval_flow_step_id', 'status'],
+        where: { status: 'pending' },
+        required: false,
+        include: [
+          {
+            association: 'flowStep',
+            attributes: ['id', 'role'],
+            where: { role: 'verificator' },
+            required: true,
+          },
+        ],
+      },
+      {
+        association: 'mapping',
+        attributes: ['id'],
+        include: [
+          {
+            association: 'steps',
+            attributes: ['ba_approval_flow_step_id'],
+            include: [{ association: 'user', attributes: ['name'] }],
+          },
+        ],
+      },
+    ],
     order: [
       ['created_at', 'DESC'],
       ['id', 'DESC'],

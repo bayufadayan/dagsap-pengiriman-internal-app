@@ -28,6 +28,36 @@ test('BA Saya hanya diambil untuk creator yang login', async () => {
   );
 });
 
+test('BA Saya menampilkan PIC pada step verifikasi yang sedang pending', async () => {
+  mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'creator' }]);
+  const record = {
+    id: 1,
+    ba_number: '2600001',
+    status: 'pending',
+    created_at: '2026-12-17T01:59:00.000Z',
+    type: { name: 'Berita Acara Revisi Faktur' },
+    approvals: [{
+      ba_approval_flow_step_id: 2,
+      status: 'pending',
+      flowStep: { role: 'verificator' },
+    }],
+    mapping: {
+      steps: [{ ba_approval_flow_step_id: 2, user: { name: 'Ani Wijaya Akundummy' } }],
+    },
+  };
+  let options;
+  mock.method(db.BaRecord, 'findAll', async (query) => {
+    options = query;
+    return [record];
+  });
+
+  const [result] = await listMyBaRecords('bayu', 'mine');
+  assert.equal(result.pending_verificator, 'Ani Wijaya Akundummy');
+  assert.equal(result.ba_number, '2600001');
+  assert.ok(options.include.some((item) => item.association === 'approvals'));
+  assert.ok(options.include.some((item) => item.association === 'mapping'));
+});
+
 test('verifikasi hanya mengembalikan step yang ditugaskan dan masih berlaku', async () => {
   mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'verificator' }]);
   const record = {

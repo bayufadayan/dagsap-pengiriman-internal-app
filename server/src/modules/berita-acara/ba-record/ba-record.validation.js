@@ -10,7 +10,7 @@ export const createBaRecordSchema = z
       .union([z.string().regex(/^[1-9]\d*$/), z.number().int().positive()])
       .transform(String)
       .refine((value) => BigInt(value) <= 18446744073709551615n, 'ID tidak valid'),
-    ba_number: z.string().trim().min(1).max(100),
+    ba_number: z.string().trim().max(100).optional(),
     field_values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
   })
   .strict();

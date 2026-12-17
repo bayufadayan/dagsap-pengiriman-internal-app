@@ -14,7 +14,6 @@ const mappingSteps = z
       })
       .strict()
   )
-  .min(1)
   .refine(
     (items) =>
       new Set(items.map((item) => item.ba_approval_flow_step_id)).size === items.length,
