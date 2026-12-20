@@ -440,7 +440,7 @@ export default function BaRecordDetailPage() {
                   {actionError && <div className="alert alert-danger" role="alert">{actionError}</div>}
                   <p>
                     <CircleCheck size={16} aria-hidden="true" />
-                    Ini giliran verifikasi kamu.
+                    Apakah Anda menyetujui Berita Acara ini?
                   </p>
                   <div>
                     <button
