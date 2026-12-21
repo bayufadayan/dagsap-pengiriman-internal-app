@@ -1,10 +1,10 @@
 import "../berita-acara/BeritaAcaraPage.css";
 import "../../admin/pages/AdminMasterPage.css";
 
-import { Download, Paperclip, Trash2 } from "lucide-react";
+import { Download, Paperclip, Printer, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import ShipmentLocationSelect from "@/components/shared/create-shipment-modal/ShipmentLocationSelect";
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -19,11 +19,13 @@ import {
   updateAuditRecord,
   uploadAuditAttachment,
 } from "./auditReportApi";
+import { downloadAuditReportPdf, printAuditReportPdf } from "./auditReportPdf";
 
 export default function AuditReportDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const routeLocation = useLocation();
   const roles =
     user?.apps?.find((app) => app.code === "branch_audit_reports" && app.access)?.roles ?? [];
   const [record, setRecord] = useState(null);
@@ -40,6 +42,7 @@ export default function AuditReportDetailPage() {
   const [confirm, setConfirm] = useState("");
   const [pendingAttachment, setPendingAttachment] = useState(null);
   const [refresh, setRefresh] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,6 +70,25 @@ export default function AuditReportDetailPage() {
     load();
     return () => controller.abort();
   }, [id, refresh, user?.id]);
+
+  useEffect(() => {
+    if (loading || !record) return;
+    const match = /^#bar-attachment-([1-9]\d*)$/.exec(routeLocation.hash);
+    if (match) document.getElementById(`bar-attachment-${match[1]}`)?.scrollIntoView({ block: "center" });
+  }, [loading, record, routeLocation.hash]);
+
+  async function exportPdf(action) {
+    setExporting(true);
+    setError("");
+    try {
+      if (action === "print") await printAuditReportPdf(record);
+      else await downloadAuditReportPdf(record);
+    } catch (exportError) {
+      setError(exportError.message || "PDF laporan gagal dibuat. Coba lagi.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const isOwner = record?.auditor_id === user?.id && roles.includes("auditor");
   const canEdit = isOwner && record?.status === "DRAFT";
@@ -241,6 +263,18 @@ export default function AuditReportDetailPage() {
                   {statusLabels[record.status] ?? record.status}
                 </span>
               </div>
+              {record.can_export_pdf && (
+                <div className="d-flex flex-wrap justify-content-end gap-2 mb-3">
+                  <button type="button" className="btn btn-outline-primary" disabled={exporting}
+                    onClick={() => exportPdf("print")}>
+                    <Printer size={16} className="me-2" aria-hidden="true" /> Print
+                  </button>
+                  <button type="button" className="btn btn-primary" disabled={exporting}
+                    onClick={() => exportPdf("download")}>
+                    <Download size={16} className="me-2" aria-hidden="true" /> Download PDF
+                  </button>
+                </div>
+              )}
               {canEdit ? (
                 <div className="row g-3">
                   <div className="col-md-6">
@@ -379,7 +413,7 @@ export default function AuditReportDetailPage() {
                           </div>
                           {canEdit && <small className="text-muted">PDF, JPG, Word, Excel · Maksimal 10 MB per file</small>}
                           {section.attachments?.map((attachment) => (
-                            <div key={attachment.id} className="d-flex align-items-center gap-2 mt-2">
+                            <div key={attachment.id} id={`bar-attachment-${attachment.id}`} className="d-flex align-items-center gap-2 mt-2">
                               <span className="text-break flex-grow-1">{attachment.file_name}</span>
                               <button type="button" className="btn btn-sm btn-outline-primary"
                                 aria-label={`Unduh ${attachment.file_name}`}

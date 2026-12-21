@@ -23,7 +23,10 @@ export const findRecord = (id, transaction) =>
 export const findRecordSections = (recordId, transaction) =>
   db.BarRecordSection.findAll({
     where: { record_id: recordId },
-    include: [{ association: 'section', attributes: ['id', 'name'] }],
+    include: [
+      { association: 'section', attributes: ['id', 'name'] },
+      { association: 'responseRole', attributes: ['id', 'code', 'name'] },
+    ],
     order: [['sort_order', 'ASC']],
     transaction,
   });

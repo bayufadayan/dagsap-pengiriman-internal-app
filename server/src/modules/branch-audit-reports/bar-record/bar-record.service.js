@@ -1,5 +1,6 @@
 import sequelize from '#config/db.config';
 import * as imageRepository from '#modules/image-management/image-management.repository';
+import { findSignatureById } from '#modules/user/user.repository';
 import { FILE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 import { AppError } from '#shared/errors/app.error';
 
@@ -172,7 +173,11 @@ export const completeRecord = (userId, id) =>
       throw new AppError('Akses auditor ditolak', 403);
     if (record.status !== 'WAITING_FINAL_SUBMIT')
       throw new AppError('Laporan belum siap diselesaikan', 409);
-    await record.update({ status: 'COMPLETED', completed_at: new Date() }, { transaction });
+    const auditor = await findSignatureById(userId, transaction);
+    await record.update({
+      status: 'COMPLETED', completed_at: new Date(),
+      auditor_signature_url: auditor?.signature_url ?? null,
+    }, { transaction });
     return record;
   });
 
@@ -204,8 +209,12 @@ export const getRecord = async (userId, id) => {
     : [];
   const visibleResponseIds = visibleSections.map((section) => section.response_id);
   const ownResponse = responses.find((item) => item.user_id === userId);
+  const canExportPdf = record.status === 'COMPLETED' && (isAuditor || isReviewer);
+  const { auditor_signature_url: signatureUrl, ...recordData } = record.get({ plain: true });
   return {
-    ...record.get({ plain: true }),
+    ...recordData,
+    ...(canExportPdf && { auditor_signature_url: signatureUrl ?? null }),
+    can_export_pdf: canExportPdf,
     sections: visibleSections.map((section) => ({
       ...(typeof section.get === 'function' ? section.get({ plain: true }) : section),
       attachments: images

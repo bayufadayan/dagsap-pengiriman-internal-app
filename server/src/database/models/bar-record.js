@@ -43,6 +43,7 @@ export default (sequelize, DataTypes) => {
       },
       submitted_at: { type: DataTypes.DATE, allowNull: true },
       completed_at: { type: DataTypes.DATE, allowNull: true },
+      auditor_signature_url: { type: DataTypes.TEXT, allowNull: true },
     },
     {
       sequelize,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
 
 import db from '#database/models/index';
+import { hasImageReferences } from '#modules/admin/support/support.repository';
 import {
   completeRecord,
   getRecord,
@@ -93,4 +94,54 @@ test('PIC hanya melihat section yang sesuai dan dapat merespons jika belum ditan
   assert.deepEqual(result.sections.map((item) => item.id), [1]);
   assert.deepEqual(result.sections[0].attachments.map((item) => item.file_name), ['bukti.pdf']);
   assert.equal(result.can_respond, true);
+  assert.equal(result.can_export_pdf, false);
+});
+
+test('PDF hanya tersedia untuk laporan selesai dengan akses penuh', async () => {
+  let status = 'DRAFT';
+  let code = 'auditor';
+  mock.method(db.BarRecord, 'findByPk', async () => ({
+    auditor_id: 'bayu', status, get: () => ({ id: 1, status }),
+  }));
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, role: { code } }]);
+  mock.method(db.BarRecordSection, 'findAll', async () => [{ id: 1, response_role_id: 1 }]);
+  mock.method(db.BarRecordResponse, 'findAll', async () => []);
+  mock.method(db.BarRecordReview, 'findOne', async () => null);
+  mock.method(db.ImageManagement, 'findAll', async () => []);
+  assert.equal((await getRecord('bayu', 1)).can_export_pdf, false);
+  status = 'COMPLETED';
+  assert.equal((await getRecord('bayu', 1)).can_export_pdf, true);
+  code = 'pic_stock';
+  assert.equal((await getRecord('andre', 1)).can_export_pdf, false);
+  code = 'pic_auditor';
+  assert.equal((await getRecord('radit', 1)).can_export_pdf, true);
+});
+
+test('final submit menyimpan snapshot tanda tangan auditor bila tersedia', async () => {
+  const record = model({ auditor_id: 'bayu', status: 'WAITING_FINAL_SUBMIT' });
+  mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
+  mock.method(db.BarRecord, 'findByPk', async () => record);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ role: { code: 'auditor' } }]);
+  const signature = mock.method(db.User, 'findByPk', async () => ({ signature_url: 'https://example.test/sign.png' }));
+  await completeRecord('bayu', 1);
+  assert.equal(record.auditor_signature_url, 'https://example.test/sign.png');
+  assert.equal(signature.mock.callCount(), 1);
+});
+
+test('final submit tetap berjalan tanpa tanda tangan', async () => {
+  const record = model({ auditor_id: 'bayu', status: 'WAITING_FINAL_SUBMIT' });
+  mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
+  mock.method(db.BarRecord, 'findByPk', async () => record);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ role: { code: 'auditor' } }]);
+  mock.method(db.User, 'findByPk', async () => ({ signature_url: null }));
+  await completeRecord('bayu', 1);
+  assert.equal(record.status, 'COMPLETED');
+  assert.equal(record.auditor_signature_url, null);
+});
+
+test('tanda tangan lama yang dipakai laporan BAR tidak dapat dihapus dari galeri', async () => {
+  const count = mock.method(db.BarRecord, 'count', async () => 1);
+  const image = { source_type: 'user_signature', source_row_id: null, image_url: 'https://example.test/sign.png' };
+  assert.equal(await hasImageReferences(image, transaction), true);
+  assert.deepEqual(count.mock.calls[0].arguments[0].where, { auditor_signature_url: image.image_url });
 });
