@@ -1,6 +1,33 @@
+import { AppError } from '#shared/errors/app.error';
 import { asyncHandler } from '#shared/utils/async-handler';
 
 import * as service from './bar-record.service.js';
+import * as attachments from './bar-record-attachments.service.js';
+
+export const uploadAttachmentController = asyncHandler(async (req, res) => {
+  const { id, sectionId } = req.validatedParams;
+  const data = await attachments.uploadBarAttachment(req.user.id, id, sectionId, req.file);
+  return res.status(201).json({ success: true, data });
+});
+
+export const deleteAttachmentController = asyncHandler(async (req, res) => {
+  const { id, sectionId, attachmentId } = req.validatedParams;
+  await attachments.deleteBarAttachment(req.user.id, id, sectionId, attachmentId);
+  return res.json({ success: true });
+});
+
+export const downloadAttachmentController = asyncHandler(async (req, res) => {
+  const { id, sectionId, attachmentId } = req.validatedParams;
+  const record = await service.getRecord(req.user.id, id);
+  if (!record.sections.some((section) => String(section.id) === String(sectionId)))
+    throw new AppError('Akses section ditolak', 403);
+  const file = await attachments.downloadBarAttachment(sectionId, attachmentId);
+  res.attachment(file.fileName);
+  res.set('Content-Type', file.mimeType);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, no-store');
+  return res.send(file.buffer);
+});
 
 export const listAvailableTypesController = asyncHandler(async (req, res) => {
   const data = await service.listAvailableTypes(req.user.id);

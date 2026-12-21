@@ -8,6 +8,7 @@ export const IMAGE_SOURCE_TYPE = Object.freeze({
 
 export const FILE_SOURCE_TYPE = Object.freeze({
   BA_TEMPLATE: 'ba_template',
+  BAR_SECTION_ATTACHMENT: 'bar_section_attachment',
 });
 
 export const BA_TEMPLATE_MIME_TYPE =

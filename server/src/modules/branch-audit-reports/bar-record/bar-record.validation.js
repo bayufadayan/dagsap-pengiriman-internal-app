@@ -9,6 +9,12 @@ const section = z
   .strict();
 
 export const idParamsSchema = z.object({ id }).strict();
+export const sectionParamsSchema = z.object({ id, sectionId: id }).strict();
+export const attachmentParamsSchema = z.object({
+  id,
+  sectionId: id,
+  attachmentId: z.string().regex(/^[1-9]\d{0,19}$/, 'ID lampiran tidak valid'),
+}).strict();
 export const createRecordSchema = z
   .object({
     type_id: id,

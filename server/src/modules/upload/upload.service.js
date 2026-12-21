@@ -209,6 +209,9 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
   if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BA_TEMPLATE)) {
     throw new AppError('Template BA dikelola melalui pengaturan Type BA', 409);
   }
+  if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BAR_SECTION_ATTACHMENT)) {
+    throw new AppError('Lampiran BAR dikelola melalui laporan audit', 409);
+  }
   if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.BA_ATTACHMENT)) {
     throw new AppError('Lampiran BA tidak dapat dihapus melalui upload gambar', 409);
   }

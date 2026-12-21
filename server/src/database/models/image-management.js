@@ -40,6 +40,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(255),
         allowNull: false,
       },
+      original_file_name: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
       external_full_path: {
         type: DataTypes.TEXT,
         allowNull: true,

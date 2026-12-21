@@ -10,6 +10,8 @@ import {
 import {
   completeRecordController,
   createRecordController,
+  deleteAttachmentController,
+  downloadAttachmentController,
   getRecordController,
   listAvailableTypesController,
   listRecordsController,
@@ -18,13 +20,17 @@ import {
   submitResponseController,
   submitReviewController,
   updateRecordController,
+  uploadAttachmentController,
 } from './bar-record.controller.js';
+import { uploadBarAttachmentMiddleware } from './bar-record.upload.middleware.js';
 import {
+  attachmentParamsSchema,
   createRecordSchema,
   idParamsSchema,
   listRecordsSchema,
   responseSchema,
   reviewSchema,
+  sectionParamsSchema,
   updateRecordSchema,
 } from './bar-record.validation.js';
 
@@ -33,6 +39,22 @@ router.use(authenticate);
 router.get('/available-types', listAvailableTypesController);
 router.get('/', validateQuery(listRecordsSchema), listRecordsController);
 router.post('/', validateBody(createRecordSchema), createRecordController);
+router.post(
+  '/:id/sections/:sectionId/attachments',
+  validateParams(sectionParamsSchema),
+  uploadBarAttachmentMiddleware,
+  uploadAttachmentController
+);
+router.get(
+  '/:id/sections/:sectionId/attachments/:attachmentId',
+  validateParams(attachmentParamsSchema),
+  downloadAttachmentController
+);
+router.delete(
+  '/:id/sections/:sectionId/attachments/:attachmentId',
+  validateParams(attachmentParamsSchema),
+  deleteAttachmentController
+);
 router.get('/:id', validateParams(idParamsSchema), getRecordController);
 router.patch(
   '/:id',

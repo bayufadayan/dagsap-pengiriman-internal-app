@@ -1,4 +1,6 @@
 import sequelize from '#config/db.config';
+import * as imageRepository from '#modules/image-management/image-management.repository';
+import { FILE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 import { AppError } from '#shared/errors/app.error';
 
 import * as repository from './bar-record.repository.js';
@@ -194,11 +196,27 @@ export const getRecord = async (userId, id) => {
   const responses = await repository.findRecordResponses(id);
   const review = isAuditor || isReviewer ? await repository.findRecordReview(id) : null;
   const visibleSections = isAuditor || isReviewer ? sections : ownSections;
+  const images = visibleSections.length
+    ? await imageRepository.listActiveImagesBySources(
+        FILE_SOURCE_TYPE.BAR_SECTION_ATTACHMENT,
+        visibleSections.map((section) => section.id)
+      )
+    : [];
   const visibleResponseIds = visibleSections.map((section) => section.response_id);
   const ownResponse = responses.find((item) => item.user_id === userId);
   return {
     ...record.get({ plain: true }),
-    sections: visibleSections,
+    sections: visibleSections.map((section) => ({
+      ...(typeof section.get === 'function' ? section.get({ plain: true }) : section),
+      attachments: images
+        .filter((image) => String(image.source_row_id) === String(section.id))
+        .map((image) => ({
+          id: image.id,
+          file_name: image.original_file_name ?? image.file_name,
+          mime_type: image.mime_type,
+          file_size: image.file_size,
+        })),
+    })),
     can_respond:
       record.status === 'WAITING_RESPONSE' &&
       !ownResponse?.submitted_at &&

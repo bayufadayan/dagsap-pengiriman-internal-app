@@ -1,6 +1,7 @@
 import "../berita-acara/BeritaAcaraPage.css";
 import "../../admin/pages/AdminMasterPage.css";
 
+import { Download, Paperclip, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useNavigate, useParams } from "react-router-dom";
@@ -11,9 +12,12 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 
 import {
   auditRecordAction,
+  deleteAuditAttachment,
+  downloadAuditAttachment,
   getAuditRecord,
   saveAuditResponse,
   updateAuditRecord,
+  uploadAuditAttachment,
 } from "./auditReportApi";
 
 export default function AuditReportDetailPage() {
@@ -34,6 +38,7 @@ export default function AuditReportDetailPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [pendingAttachment, setPendingAttachment] = useState(null);
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
@@ -134,6 +139,57 @@ export default function AuditReportDetailPage() {
         section.id === sectionId ? { ...section, [field]: value } : section,
       ),
     );
+  }
+
+  async function addAttachments(sectionId, files) {
+    setSaving(true);
+    setError("");
+    const failures = [];
+    for (const file of files) {
+      try {
+        const attachment = await uploadAuditAttachment(id, sectionId, file);
+        setSections((current) => current.map((section) => section.id === sectionId
+          ? { ...section, attachments: [...(section.attachments ?? []), attachment] }
+          : section));
+      } catch (requestError) {
+        failures.push(`${file.name}: ${requestError.response?.data?.message ?? "Gagal diunggah"}`);
+      }
+    }
+    if (failures.length) setError(failures.join("; "));
+    setSaving(false);
+  }
+
+  async function removeAttachment() {
+    if (!pendingAttachment) return;
+    const { sectionId, attachmentId } = pendingAttachment;
+    setSaving(true);
+    setError("");
+    try {
+      await deleteAuditAttachment(id, sectionId, attachmentId);
+      setSections((current) => current.map((section) => section.id === sectionId
+        ? { ...section, attachments: section.attachments.filter((item) => item.id !== attachmentId) }
+        : section));
+    } catch (requestError) {
+      setError(requestError.response?.data?.message ?? "Lampiran gagal dihapus.");
+    } finally {
+      setPendingAttachment(null);
+      setSaving(false);
+    }
+  }
+
+  async function openAttachment(sectionId, attachment) {
+    setError("");
+    try {
+      const blob = await downloadAuditAttachment(id, sectionId, attachment.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = attachment.file_name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setError("Lampiran gagal diunduh. Coba lagi.");
+    }
   }
 
   const confirmations = {
@@ -299,6 +355,48 @@ export default function AuditReportDetailPage() {
                           )}
                         </>
                       )}
+                      {(canEdit || section.attachments?.length > 0) && (
+                        <div className="mt-3 pt-3 border-top">
+                          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <strong><Paperclip size={16} aria-hidden="true" /> Dokumen Pendukung</strong>
+                            {canEdit && (
+                              <label className={`btn btn-sm btn-outline-primary ${saving ? "disabled" : ""}`}>
+                                Tambah Lampiran
+                                <input
+                                  className="visually-hidden"
+                                  type="file"
+                                  accept=".pdf,.jpg,.jpeg,.doc,.docx,.xls,.xlsx"
+                                  multiple
+                                  disabled={saving}
+                                  onChange={(event) => {
+                                    const files = Array.from(event.target.files ?? []);
+                                    event.target.value = "";
+                                    if (files.length) addAttachments(section.id, files);
+                                  }}
+                                />
+                              </label>
+                            )}
+                          </div>
+                          {canEdit && <small className="text-muted">PDF, JPG, Word, Excel · Maksimal 10 MB per file</small>}
+                          {section.attachments?.map((attachment) => (
+                            <div key={attachment.id} className="d-flex align-items-center gap-2 mt-2">
+                              <span className="text-break flex-grow-1">{attachment.file_name}</span>
+                              <button type="button" className="btn btn-sm btn-outline-primary"
+                                aria-label={`Unduh ${attachment.file_name}`}
+                                onClick={() => openAttachment(section.id, attachment)}>
+                                <Download size={16} aria-hidden="true" />
+                              </button>
+                              {canEdit && (
+                                <button type="button" className="btn btn-sm btn-outline-danger" disabled={saving}
+                                  aria-label={`Hapus ${attachment.file_name}`}
+                                  onClick={() => setPendingAttachment({ sectionId: section.id, attachmentId: attachment.id })}>
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -433,6 +531,20 @@ export default function AuditReportDetailPage() {
             >
               {saving ? "Memproses..." : "Ya, Lanjutkan"}
             </button>
+          </Modal.Footer>
+        </Modal>
+      )}
+      {pendingAttachment && (
+        <Modal show centered onHide={saving ? undefined : () => setPendingAttachment(null)}>
+          <Modal.Header closeButton={!saving}>
+            <Modal.Title>Hapus Lampiran</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>Dokumen pendukung ini akan dihapus dari laporan dan penyimpanan.</Modal.Body>
+          <Modal.Footer>
+            <button type="button" className="btn btn-outline-secondary" disabled={saving}
+              onClick={() => setPendingAttachment(null)}>Batal</button>
+            <button type="button" className="btn btn-danger" disabled={saving}
+              onClick={removeAttachment}>{saving ? "Menghapus..." : "Hapus"}</button>
           </Modal.Footer>
         </Modal>
       )}

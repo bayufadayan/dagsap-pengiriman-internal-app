@@ -84,8 +84,13 @@ test('PIC hanya melihat section yang sesuai dan dapat merespons jika belum ditan
     { id: 2, response_role_id: 2, response_id: null },
   ]);
   mock.method(db.BarRecordResponse, 'findAll', async () => []);
+  mock.method(db.ImageManagement, 'findAll', async () => [
+    { id: 10, source_row_id: '1', original_file_name: 'bukti.pdf', mime_type: 'application/pdf' },
+    { id: 11, source_row_id: '2', original_file_name: 'rahasia.pdf', mime_type: 'application/pdf' },
+  ]);
 
   const result = await getRecord('andre', 1);
   assert.deepEqual(result.sections.map((item) => item.id), [1]);
+  assert.deepEqual(result.sections[0].attachments.map((item) => item.file_name), ['bukti.pdf']);
   assert.equal(result.can_respond, true);
 });

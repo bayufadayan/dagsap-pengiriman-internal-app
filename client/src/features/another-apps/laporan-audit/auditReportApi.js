@@ -39,3 +39,22 @@ export async function saveAuditResponse(id, responseText) {
   });
   return response.data.data;
 }
+
+export async function uploadAuditAttachment(id, sectionId, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await api.post(`/bar/records/${id}/sections/${sectionId}/attachments`, form);
+  return response.data.data;
+}
+
+export async function deleteAuditAttachment(id, sectionId, attachmentId) {
+  await api.delete(`/bar/records/${id}/sections/${sectionId}/attachments/${attachmentId}`);
+}
+
+export async function downloadAuditAttachment(id, sectionId, attachmentId) {
+  const response = await api.get(
+    `/bar/records/${id}/sections/${sectionId}/attachments/${attachmentId}`,
+    { responseType: "blob" },
+  );
+  return response.data;
+}
