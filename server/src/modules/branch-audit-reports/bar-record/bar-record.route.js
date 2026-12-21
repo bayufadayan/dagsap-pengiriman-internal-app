@@ -1,5 +1,10 @@
 import express from 'express';
 
+import {
+  listRecordEmailsController,
+  sendRecordEmailController,
+} from '#modules/branch-audit-reports/bar-record-email/bar-record-email.controller';
+import { recordEmailSchema } from '#modules/branch-audit-reports/bar-record-email/bar-record-email.validation';
 import { authenticate } from '#shared/middlewares/auth.middleware';
 import {
   validateBody,
@@ -39,6 +44,8 @@ router.use(authenticate);
 router.get('/available-types', listAvailableTypesController);
 router.get('/', validateQuery(listRecordsSchema), listRecordsController);
 router.post('/', validateBody(createRecordSchema), createRecordController);
+router.get('/:id/emails', validateParams(idParamsSchema), listRecordEmailsController);
+router.post('/:id/emails', validateParams(idParamsSchema), validateBody(recordEmailSchema), sendRecordEmailController);
 router.post(
   '/:id/sections/:sectionId/attachments',
   validateParams(sectionParamsSchema),

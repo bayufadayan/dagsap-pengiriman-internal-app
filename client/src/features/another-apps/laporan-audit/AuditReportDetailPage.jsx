@@ -1,7 +1,7 @@
 import "../berita-acara/BeritaAcaraPage.css";
 import "../../admin/pages/AdminMasterPage.css";
 
-import { Download, Paperclip, Printer, Trash2 } from "lucide-react";
+import { Download, History, Mail, Paperclip, Printer, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -20,6 +20,8 @@ import {
   uploadAuditAttachment,
 } from "./auditReportApi";
 import { downloadAuditReportPdf, printAuditReportPdf } from "./auditReportPdf";
+import BarEmailHistoryModal from "./BarEmailHistoryModal";
+import BarEmailModal from "./BarEmailModal";
 
 export default function AuditReportDetailPage() {
   const { id } = useParams();
@@ -43,6 +45,7 @@ export default function AuditReportDetailPage() {
   const [pendingAttachment, setPendingAttachment] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [exporting, setExporting] = useState(false);
+  const [emailModal, setEmailModal] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,6 +97,7 @@ export default function AuditReportDetailPage() {
   const canEdit = isOwner && record?.status === "DRAFT";
   const canReview = roles.includes("pic_auditor") && record?.status === "WAITING_REVIEW";
   const canComplete = isOwner && record?.status === "WAITING_FINAL_SUBMIT";
+  const canEmail = record?.status === "COMPLETED" && (isOwner || roles.includes("pic_auditor"));
   const statusLabels = {
     DRAFT: "Draft",
     WAITING_RESPONSE: "Menunggu Tanggapan PIC",
@@ -263,16 +267,24 @@ export default function AuditReportDetailPage() {
                   {statusLabels[record.status] ?? record.status}
                 </span>
               </div>
-              {record.can_export_pdf && (
+              {(record.can_export_pdf || canEmail) && (
                 <div className="d-flex flex-wrap justify-content-end gap-2 mb-3">
-                  <button type="button" className="btn btn-outline-primary" disabled={exporting}
+                  {record.can_export_pdf && <button type="button" className="btn btn-outline-primary" disabled={exporting}
                     onClick={() => exportPdf("print")}>
                     <Printer size={16} className="me-2" aria-hidden="true" /> Print
-                  </button>
-                  <button type="button" className="btn btn-primary" disabled={exporting}
+                  </button>}
+                  {record.can_export_pdf && <button type="button" className="btn btn-primary" disabled={exporting}
                     onClick={() => exportPdf("download")}>
                     <Download size={16} className="me-2" aria-hidden="true" /> Download PDF
-                  </button>
+                  </button>}
+                  {canEmail && <>
+                    <button type="button" className="btn btn-outline-primary" onClick={() => setEmailModal("history")}>
+                      <History size={16} className="me-2" aria-hidden="true" /> Riwayat Email
+                    </button>
+                    <button type="button" className="btn btn-primary" onClick={() => setEmailModal("compose")}>
+                      <Mail size={16} className="me-2" aria-hidden="true" /> Kirim Email
+                    </button>
+                  </>}
                 </div>
               )}
               {canEdit ? (
@@ -541,6 +553,13 @@ export default function AuditReportDetailPage() {
             )}
           </>
         )
+      )}
+      {emailModal === "compose" && record && (
+        <BarEmailModal record={record} senderName={user?.name} onClose={() => setEmailModal("")}
+          onSent={() => { setEmailModal(""); setNotice("Email diterima server SMTP."); }} />
+      )}
+      {emailModal === "history" && record && (
+        <BarEmailHistoryModal recordId={record.id} onClose={() => setEmailModal("")} />
       )}
       {confirm && (
         <Modal show centered onHide={saving ? undefined : () => setConfirm("")}>

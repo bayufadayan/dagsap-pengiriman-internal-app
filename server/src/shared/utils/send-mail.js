@@ -26,5 +26,5 @@ export const sendMail = async (options) => {
     html: options.message,
   };
 
-  await transporter.sendMail(mailOptions);
+  return transporter.sendMail(mailOptions);
 };

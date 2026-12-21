@@ -23,6 +23,16 @@ export async function getAuditRecord(id, options = {}) {
   return response.data.data;
 }
 
+export async function getAuditRecordEmails(id) {
+  const response = await api.get(`/bar/records/${encodeURIComponent(id)}/emails`);
+  return response.data.data;
+}
+
+export async function sendAuditRecordEmail(id, payload) {
+  const response = await api.post(`/bar/records/${encodeURIComponent(id)}/emails`, payload);
+  return response.data.data;
+}
+
 export async function updateAuditRecord(id, payload) {
   const response = await api.patch(`/bar/records/${encodeURIComponent(id)}`, payload);
   return response.data.data;
