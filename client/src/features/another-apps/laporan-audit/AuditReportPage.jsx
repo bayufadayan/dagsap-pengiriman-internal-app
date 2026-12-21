@@ -1,6 +1,7 @@
 import "../berita-acara/BeritaAcaraPage.css";
+import "./AuditReportPage.css";
 
-import { ClipboardCheck, FilePlus2, FileText, Search } from "lucide-react";
+import { CalendarDays, ClipboardCheck, FilePlus2, FileText, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -10,6 +11,7 @@ import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
 import { createAuditRecord, getAuditRecords, getAuditTypes } from "./auditReportApi";
+import { auditStatusLabels, formatAuditPeriod, getAuditStatusClass } from "./auditReportUi";
 
 export default function AuditReportPage() {
   const { user } = useAuth();
@@ -39,9 +41,11 @@ export default function AuditReportPage() {
   const [typeLoading, setTypeLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [typeError, setTypeError] = useState("");
+  const [reload, setReload] = useState(0);
+  const locationId = activeTab === "history" ? location?.id : null;
 
   useEffect(() => {
-    if (!activeTab || (activeTab === "history" && !location)) return undefined;
+    if (!activeTab || (activeTab === "history" && !locationId)) return undefined;
     const controller = new AbortController();
     async function load() {
       setLoading(true);
@@ -49,7 +53,7 @@ export default function AuditReportPage() {
       try {
         const data = await getAuditRecords(
           activeTab,
-          activeTab === "history" ? location.id : null,
+          locationId,
           { signal: controller.signal },
         );
         if (!controller.signal.aborted) setRecords(data);
@@ -62,7 +66,7 @@ export default function AuditReportPage() {
     }
     load();
     return () => controller.abort();
-  }, [activeTab, location]);
+  }, [activeTab, locationId, reload]);
 
   async function openTypeModal() {
     setSelectType(true);
@@ -92,13 +96,6 @@ export default function AuditReportPage() {
     }
   }
 
-  const labels = {
-    DRAFT: "Draft",
-    WAITING_RESPONSE: "Menunggu Tanggapan PIC",
-    WAITING_REVIEW: "Menunggu Review",
-    WAITING_FINAL_SUBMIT: "Menunggu Final Submit",
-    COMPLETED: "Selesai",
-  };
   const rows = records.filter((record) =>
     `${record.type?.name ?? ""} ${record.location?.name ?? ""} ${record.id}`
       .toLowerCase()
@@ -106,7 +103,7 @@ export default function AuditReportPage() {
   );
 
   return (
-    <div className="ba-dashboard">
+    <div className="ba-dashboard bar-audit">
       <PageHeader
         title="Laporan Audit"
         description="Kelola dan pantau laporan audit cabang."
@@ -120,13 +117,12 @@ export default function AuditReportPage() {
         <div className="alert alert-secondary">Anda belum memiliki akses laporan audit.</div>
       ) : (
         <>
-          <div className="ba-dashboard__tabs" role="tablist" aria-label="Daftar laporan audit">
+          <nav className="ba-dashboard__tabs" aria-label="Daftar laporan audit">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
+                aria-current={activeTab === tab.id ? "page" : undefined}
                 className={activeTab === tab.id ? "active" : ""}
                 onClick={() => {
                   const params = new URLSearchParams(searchParams);
@@ -140,7 +136,7 @@ export default function AuditReportPage() {
                 {tab.label}
               </button>
             ))}
-          </div>
+          </nav>
           <section className="ba-dashboard__panel">
             {activeTab === "history" && (
               <div className="mb-3">
@@ -162,7 +158,7 @@ export default function AuditReportPage() {
                   <input
                     className="form-control"
                     type="search"
-                    placeholder="Cari type atau lokasi"
+                    placeholder="Cari nomor, tipe, atau lokasi"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                   />
@@ -175,18 +171,24 @@ export default function AuditReportPage() {
                 </button>
               )}
             </div>
-            {error ? (
+            {activeTab === "history" && !location ? (
+              <div className="ba-dashboard__empty">Pilih cabang/depo untuk melihat riwayat.</div>
+            ) : error ? (
               <div className="alert alert-danger" role="alert">
-                {error}
+                <div className="bar-audit__inline-actions">
+                  <span>{error}</span>
+                  <button type="button" className="btn btn-sm btn-outline-danger"
+                    onClick={() => setReload((value) => value + 1)}>Coba lagi</button>
+                </div>
               </div>
             ) : loading ? (
               <div className="ba-dashboard__empty" role="status">
                 Memuat laporan...
               </div>
-            ) : activeTab === "history" && !location ? (
-              <div className="ba-dashboard__empty">Pilih cabang/depo untuk melihat riwayat.</div>
             ) : rows.length === 0 ? (
-              <div className="ba-dashboard__empty">Belum ada laporan.</div>
+              <div className="ba-dashboard__empty" role="status">
+                {query.trim() ? "Tidak ada laporan yang cocok dengan pencarian." : "Belum ada laporan pada daftar ini."}
+              </div>
             ) : (
               <div className="ba-dashboard__list">
                 {rows.map((record) => (
@@ -197,27 +199,25 @@ export default function AuditReportPage() {
                           <ClipboardCheck size={20} />
                         </span>
                         <div>
-                          <span className="ba-dashboard__description">
-                            {record.type?.name ?? "Laporan Audit"}
-                          </span>
-                          <h3>{record.location?.name ?? "Lokasi belum diisi"}</h3>
+                          <span className="ba-dashboard__description">{record.type?.name ?? "Laporan Audit"}</span>
+                          <h3>Laporan #{record.id}</h3>
+                          <span className="bar-audit__location">{record.location?.name ?? "Lokasi belum diisi"}</span>
                         </div>
                       </div>
                       <Link
-                        className="btn btn-sm btn-outline-primary"
+                        className="ba-dashboard__view"
                         to={`/apps/laporan-audit/${record.id}`}
                       >
-                        Lihat Laporan
+                        {activeTab === "responses" ? "Beri Tanggapan" : activeTab === "reviews" ? "Review Laporan" : record.status === "DRAFT" && activeTab === "mine" ? "Lanjutkan Draft" : "Lihat Laporan"}
                       </Link>
                     </div>
                     <div className="ba-dashboard__card-footer">
-                      <span className="ba-dashboard__creator">
-                        {labels[record.status] ?? record.status}
+                      <span className={`ba-dashboard__status ba-dashboard__status--${getAuditStatusClass(record.status)}`}>
+                        {auditStatusLabels[record.status] ?? record.status}
                       </span>
-                      <p className="ba-dashboard__date">
-                        {record.start_visit_date
-                          ? `${record.start_visit_date} – ${record.end_visit_date ?? "..."}`
-                          : "Periode belum diisi"}
+                      <p className="ba-dashboard__date bar-audit__date">
+                        <CalendarDays size={15} aria-hidden="true" />
+                        {formatAuditPeriod(record.start_visit_date, record.end_visit_date)}
                       </p>
                     </div>
                   </article>

@@ -16,10 +16,16 @@ function setupAccess(role = 'auditor', status = 'COMPLETED') {
   mock.method(db.BarUserRole, 'findAll', async () => [{ role: { code: role } }]);
 }
 
-test('hanya auditor pemilik dan PIC Auditor boleh mengirim laporan selesai', async () => {
+test('PIC section tidak boleh mengakses email laporan', async () => {
   setupAccess('pic_stock');
   await assert.rejects(sendRecordEmail('andre', 1, payload), /akses/i);
   await assert.rejects(listRecordEmails('andre', 1), /akses/i);
+});
+
+test('PIC Auditor tidak boleh mengirim atau melihat riwayat email', async () => {
+  setupAccess('pic_auditor');
+  await assert.rejects(sendRecordEmail('radit', 1, payload), /akses/i);
+  await assert.rejects(listRecordEmails('radit', 1), /akses/i);
 });
 
 test('laporan belum selesai tidak dapat dikirim', async () => {
@@ -40,7 +46,7 @@ test('validasi alamat, subjek, isi dan deduplikasi penerima', () => {
 });
 
 test('pengiriman menyimpan isi HTML aman dan status SMTP', async () => {
-  setupAccess('pic_auditor');
+  setupAccess();
   const entry = { id: 3, async update(data) { Object.assign(this, data); return this; } };
   const create = mock.method(db.BarRecordEmail, 'create', async (data) => {
     Object.assign(entry, data);
@@ -48,7 +54,7 @@ test('pengiriman menyimpan isi HTML aman dan status SMTP', async () => {
   });
   const send = mock.fn(async () => ({ accepted: payload.recipients, rejected: [] }));
   mock.method(nodemailer, 'createTransport', () => ({ sendMail: send }));
-  await sendRecordEmail('radit', 1, { ...payload, body_text: '1. <kas>\n2. stok' });
+  await sendRecordEmail('bayu', 1, { ...payload, body_text: '1. <kas>\n2. stok' });
   assert.equal(create.mock.calls[0].arguments[0].status, 'PENDING');
   assert.equal(entry.status, 'SENT');
   assert.match(entry.body_html, /&lt;kas&gt;/);

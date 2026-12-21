@@ -10,8 +10,7 @@ async function checkAccess(userId, recordId) {
   if (!record) throw new AppError('Laporan audit tidak ditemukan', 404);
   const roles = await recordRepository.findUserRoles(userId);
   const isAuditor = record.auditor_id === userId && roles.some((item) => item.role.code === 'auditor');
-  const isReviewer = roles.some((item) => item.role.code === 'pic_auditor');
-  if (!isAuditor && !isReviewer) throw new AppError('Akses email laporan ditolak', 403);
+  if (!isAuditor) throw new AppError('Akses email laporan ditolak', 403);
   if (record.status !== 'COMPLETED') throw new AppError('Laporan belum selesai', 409);
 }
 
