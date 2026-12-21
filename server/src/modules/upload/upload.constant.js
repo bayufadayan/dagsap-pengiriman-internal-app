@@ -3,6 +3,7 @@ export const IMAGE_SOURCE_TYPE = Object.freeze({
   DELIVERY_PROOF: 'delivery_proof',
   EXECUTIVE_PICKUP_PROOF: 'executive_pickup_proof',
   USER_SIGNATURE: 'user_signature',
+  BA_ATTACHMENT: 'ba_attachment',
 });
 
 export const FILE_SOURCE_TYPE = Object.freeze({
@@ -27,7 +28,7 @@ export const IMAGE_MIME_EXTENSION = Object.freeze({
 });
 
 export const ALLOWED_IMAGE_SOURCE_TYPES = Object.values(IMAGE_SOURCE_TYPE).filter(
-  (sourceType) => sourceType !== IMAGE_SOURCE_TYPE.USER_SIGNATURE
+  (sourceType) => ![IMAGE_SOURCE_TYPE.USER_SIGNATURE, IMAGE_SOURCE_TYPE.BA_ATTACHMENT].includes(sourceType)
 );
 export const ALLOWED_FILE_SOURCE_TYPES = Object.values(FILE_SOURCE_TYPE);
 export const MAX_IMAGE_SIZE = 5 * 1024 * 1024;

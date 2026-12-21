@@ -1,5 +1,7 @@
 import sequelize from '#config/db.config';
 import { findSignatureById } from '#modules/user/user.repository';
+import * as imageRepository from '#modules/image-management/image-management.repository';
+import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 import { AppError } from '#shared/errors/app.error';
 
 import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
@@ -7,6 +9,7 @@ import * as mappingRepository from '../ba-pic-mapping/ba-pic-mapping.repository.
 import { validateBaMappingSteps } from '../ba-pic-mapping/ba-pic-mapping.service.js';
 import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
+import { deleteBaAttachmentPages, uploadBaAttachmentPages } from './ba-record-attachments.service.js';
 import * as repository from './ba-record.repository.js';
 
 const getNextBaNumber = async (transaction) => {
@@ -27,7 +30,7 @@ const getNextBaNumber = async (transaction) => {
   return `${yearPrefix}${String(sequence + 1).padStart(5, '0')}`;
 };
 
-const createBaRecordAttempt = (userId, data) =>
+const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
   sequelize.transaction(async (transaction) => {
     const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(
       userId,
@@ -114,7 +117,7 @@ const createBaRecordAttempt = (userId, data) =>
     if (!creator?.is_active || !creator.signature_url) {
       throw new AppError('Isi tanda tangan di Profil sebelum mengajukan BA.', 400);
     }
-    const baNumber = await getNextBaNumber(transaction);
+    const baNumber = reservedNumber ?? await getNextBaNumber(transaction);
     const record = await repository.createBaRecord(
       {
         ba_type_id: type.id,
@@ -138,14 +141,35 @@ const createBaRecordAttempt = (userId, data) =>
       })),
       transaction
     );
+    if (pages.length) {
+      await imageRepository.bulkCreateImages(pages.map((page) => ({
+        source_type: IMAGE_SOURCE_TYPE.BA_ATTACHMENT,
+        source_row_id: String(record.id),
+        uploaded_by_id: userId,
+        image_url: page.image_url,
+        file_name: page.file_name,
+        external_full_path: page.external_full_path,
+        mime_type: page.mime_type,
+        file_size: page.file_size,
+        deleted_at: null,
+      })), transaction);
+    }
     return record;
   });
 
-export const createBaRecord = async (userId, data) => {
+export const createBaRecord = async (userId, data, files = []) => {
+  if (files.length) {
+    const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(userId, 'creator');
+    if (!role) throw new AppError('Akses Berita Acara ditolak', 403);
+  }
   for (let attempt = 0; attempt < 5; attempt += 1) {
+    let pages = [];
     try {
-      return await createBaRecordAttempt(userId, data);
+      const baNumber = files.length ? await getNextBaNumber() : null;
+      if (files.length) pages = await uploadBaAttachmentPages(files, baNumber);
+      return await createBaRecordAttempt(userId, data, pages, baNumber);
     } catch (error) {
+      await deleteBaAttachmentPages(pages);
       const isBaNumberConflict =
         error.name === 'SequelizeUniqueConstraintError' &&
         (error.fields?.ba_number !== undefined ||
@@ -261,6 +285,7 @@ export const getBaRecordDetail = async (userId, id) => {
         )
     );
   if (!isCreator && !isAssigned) throw new AppError('Akses Berita Acara ditolak', 403);
+  const images = await imageRepository.listActiveImagesBySource(IMAGE_SOURCE_TYPE.BA_ATTACHMENT, id);
 
   const approvals = [...(record.approvals ?? [])]
     .sort((a, b) => (a.flowStep?.sequence ?? 0) - (b.flowStep?.sequence ?? 0))
@@ -292,6 +317,7 @@ export const getBaRecordDetail = async (userId, id) => {
     type: record.type,
     creator: record.creator,
     approvals,
+    attachments: images.map(({ id, image_url, file_name }) => ({ id, image_url, file_name })),
   };
 };
 

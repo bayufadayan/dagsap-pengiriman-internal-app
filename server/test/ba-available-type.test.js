@@ -72,6 +72,7 @@ test('mapping tanpa PIC valid ditandai belum siap', async () => {
   mock.method(db.BaPicMappingStep, 'findAll', async () => []);
   mock.method(db.BaApprovalFlowStep, 'findAll', async () => [
     { id: '30', role: 'creator' },
+    { id: '31', role: 'verificator' },
   ]);
   mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'creator' }]);
   mock.method(db.BaType, 'findOne', async () => ({

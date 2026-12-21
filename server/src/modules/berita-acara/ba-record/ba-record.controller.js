@@ -3,7 +3,7 @@ import { asyncHandler } from '#shared/utils/async-handler';
 import * as service from './ba-record.service.js';
 
 export const createBaRecordController = asyncHandler(async (req, res) => {
-  const data = await service.createBaRecord(req.user.id, req.validatedBody);
+  const data = await service.createBaRecord(req.user.id, req.validatedBody, req.files ?? []);
   return res
     .status(201)
     .json({ success: true, message: 'Berita acara berhasil diajukan', data });

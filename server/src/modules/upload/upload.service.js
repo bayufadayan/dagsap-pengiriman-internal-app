@@ -12,7 +12,10 @@ import {
   MAX_DELETE_IMAGES,
 } from './upload.constant.js';
 
-const uploadImageToSdee = async (file) => {
+export const uploadImageToSdee = async (file, requestedFileName) => {
+  if (!process.env.SDEE_UPLOAD_URL || !process.env.SDEE_VIEW_URL || !process.env.SDEE_VIEW_TOKEN) {
+    throw new AppError('Konfigurasi server upload belum lengkap', 500);
+  }
   const originalNameWithoutExtension = file.originalname.replace(/\.[^/.]+$/, '');
   const sanitizedFileName = originalNameWithoutExtension
     .trim()
@@ -21,7 +24,10 @@ const uploadImageToSdee = async (file) => {
     .replace(/[^a-z0-9_-]/g, '');
   const safeFileName = sanitizedFileName || 'image';
   const uniqueId = randomUUID().replaceAll('-', '').slice(0, 12);
-  const fileName = `${safeFileName}-${uniqueId}${IMAGE_MIME_EXTENSION[file.mimetype]}`;
+  if (requestedFileName && !/^[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(requestedFileName)) {
+    throw new AppError('Nama file upload tidak valid', 400);
+  }
+  const fileName = requestedFileName ?? `${safeFileName}-${uniqueId}${IMAGE_MIME_EXTENSION[file.mimetype]}`;
   const imageBlob = new Blob([file.buffer], { type: file.mimetype });
   const formData = new FormData();
   formData.append('file', imageBlob, fileName);
@@ -32,6 +38,7 @@ const uploadImageToSdee = async (file) => {
     response = await fetch(process.env.SDEE_UPLOAD_URL, {
       method: 'POST',
       body: formData,
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     throw new AppError(
@@ -201,6 +208,9 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
   }
   if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BA_TEMPLATE)) {
     throw new AppError('Template BA dikelola melalui pengaturan Type BA', 409);
+  }
+  if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.BA_ATTACHMENT)) {
+    throw new AppError('Lampiran BA tidak dapat dihapus melalui upload gambar', 409);
   }
 
   if (images.length === 0) {

@@ -19,12 +19,14 @@ import {
   createBaRecordSchema,
   listBaRecordsQuerySchema,
 } from './ba-record.validation.js';
+import { uploadBaRecordAttachments } from './ba-record.upload.middleware.js';
 
 const router = express.Router();
 
 router.post(
   '/',
   authenticate,
+  uploadBaRecordAttachments,
   validateBody(createBaRecordSchema),
   createBaRecordController
 );

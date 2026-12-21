@@ -10,6 +10,8 @@ import { getMyProfile } from "@/features/profile/api/profileApi";
 import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import { createBaRecordPayload, getBaRecordFormError } from "./baRecordForm";
+import BaAttachmentPage from "./BaAttachmentPage";
+import BaAttachmentsInput from "./BaAttachmentsInput";
 import { getBaDocumentData, renderBaDocument } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
 import { createBeritaAcaraRecord, getAvailableBaType } from "./beritaAcaraApi";
@@ -267,6 +269,8 @@ export default function CreateBeritaAcaraPage() {
   const [showFieldHints, setShowFieldHints] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+  const [processingAttachments, setProcessingAttachments] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [pendingSignatureSubmit, setPendingSignatureSubmit] = useState(false);
   const valuesRef = useRef({});
@@ -347,6 +351,7 @@ export default function CreateBeritaAcaraPage() {
     try {
       const record = await createBeritaAcaraRecord(
         createBaRecordPayload(typeId, type?.fields ?? [], fieldValues),
+        attachments.flatMap((item) => item.pages),
       );
       showToast({
         message: `Berita acara ${record.ba_number} berhasil diajukan.`,
@@ -463,7 +468,7 @@ export default function CreateBeritaAcaraPage() {
                 );
               })}
             </div>}
-            <button type="submit" className="ba-submit-button" disabled={submitting}>
+            <button type="submit" className="ba-submit-button" disabled={submitting || processingAttachments}>
               <Send size={17} aria-hidden="true" />
               {submitting ? "Mengajukan..." : "Ajukan"}
             </button>
@@ -474,6 +479,13 @@ export default function CreateBeritaAcaraPage() {
               {submitError}
             </div>
           )}
+
+          <BaAttachmentsInput
+            attachments={attachments}
+            onChange={setAttachments}
+            onProcessingChange={setProcessingAttachments}
+            disabled={submitting}
+          />
 
           <div className={`ba-workspace ba-view-${viewMode}`}>
             {(!type.is_document_template || viewMode !== "preview") && (
@@ -539,10 +551,24 @@ export default function CreateBeritaAcaraPage() {
                     )}
                     steps={type.approval_steps}
                   />
+                  {attachments.flatMap((item) => item.pages.map((file, index) => (
+                    <BaAttachmentPage key={`${item.id}-${index}`} file={file}
+                      index={index + 1} />
+                  )))}
                 </div>
               </section>
             )}
           </div>
+          {!type.is_document_template && attachments.length > 0 && (
+            <section className="ba-panel">
+              <div className="ba-panel-header"><Eye size={16} /> Preview lampiran</div>
+              <div className="ba-pane">
+                {attachments.flatMap((item) => item.pages.map((file, index) => (
+                  <BaAttachmentPage key={`${item.id}-${index}`} file={file} index={index + 1} />
+                )))}
+              </div>
+            </section>
+          )}
         </form>
       ) : null}
       {showSignatureModal && (

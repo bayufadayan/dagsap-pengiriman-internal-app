@@ -89,6 +89,12 @@ export const findActiveImagesBySource = (sourceType, sourceRowId, transaction) =
     lock: transaction.LOCK.UPDATE,
   });
 
+export const listActiveImagesBySource = (sourceType, sourceRowId) =>
+  ImageManagement.findAll({
+    where: { source_type: sourceType, source_row_id: String(sourceRowId), deleted_at: null },
+    order: [['id', 'ASC']],
+  });
+
 export const attachImageToSource = async ({
   imageId,
   sourceType,

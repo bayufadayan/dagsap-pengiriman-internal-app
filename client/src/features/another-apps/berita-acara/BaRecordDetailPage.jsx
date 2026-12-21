@@ -13,6 +13,7 @@ import ProfileSignatureModal from "@/features/profile/components/ProfileSignatur
 
 import { canUserDecideBaApproval } from "./baApprovalAccess";
 import { getBaApprovalDocumentData } from "./baDocumentSignatures";
+import BaAttachmentPage from "./BaAttachmentPage";
 import { getBaDocumentData } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
 import {
@@ -231,9 +232,7 @@ export default function BaRecordDetailPage() {
   }
 
   function downloadPdf() {
-    const preview = document.querySelector(".ba-record-detail__document .ba-docx-content");
-    const fields = document.querySelector(".ba-record-detail__document .ba-record-detail__values");
-    const printable = preview?.querySelector("section.ba-docx") ? preview : fields;
+    const printable = document.querySelector(".ba-record-detail__document");
 
     if (!printable) {
       showToast({ message: "Dokumen berita acara belum siap untuk dicetak.", variant: "error" });
@@ -262,9 +261,17 @@ export default function BaRecordDetailPage() {
       }
     };
 
-    printWindow.addEventListener("load", () => window.setTimeout(requestPrint, 500), { once: true });
-    window.setTimeout(requestPrint, 1500);
     printWindow.document.open();
+    printWindow.addEventListener("load", async () => {
+      const images = [...printWindow.document.images];
+      try {
+        await Promise.all(images.map((image) => image.decode()));
+        requestPrint();
+      } catch {
+        showToast({ message: "Gambar dokumen gagal dimuat untuk dicetak.", variant: "error" });
+        printWindow.close();
+      }
+    }, { once: true });
     printWindow.document.write(`<!doctype html>
       <html lang="id">
         <head>
@@ -275,6 +282,7 @@ export default function BaRecordDetailPage() {
           <style>
             @page { margin: 0; }
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+            .ba-record-detail__document { overflow: visible !important; max-height: none !important; min-height: 0 !important; padding: 0 !important; background: #fff !important; }
             .ba-docx-content { width: auto !important; margin: 0 !important; zoom: 1 !important; }
             .ba-docx-content .ba-docx-wrapper { padding: 0 !important; background: #fff !important; }
             .ba-docx-content section.ba-docx { margin: 0 auto !important; box-shadow: none !important; break-after: page; }
@@ -383,6 +391,9 @@ export default function BaRecordDetailPage() {
                   </div>
                 ) : null}
                 {showFieldFallback && <RecordFieldValues record={record} />}
+                {(record.attachments ?? []).map((page, index) => (
+                  <BaAttachmentPage key={page.id} url={page.image_url} index={index + 1} />
+                ))}
               </div>
             </section>
 

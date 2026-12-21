@@ -28,6 +28,7 @@
     "framer-motion": "^12.40.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^1.16.0",
+    "pdfjs-dist": "^6.5.438",
     "pizzip": "^3.3.0",
     "pm2": "^7.0.3",
     "qrcode": "^1.5.4",

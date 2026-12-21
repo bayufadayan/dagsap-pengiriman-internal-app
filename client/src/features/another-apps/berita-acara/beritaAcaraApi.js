@@ -1,4 +1,5 @@
 import api from "@/lib/api/client";
+import { createBaRecordRequestBody } from "./baAttachments";
 
 export async function getAvailableBaTypes(options = {}) {
   const response = await api.get("/berita-acara/records/available-types", options);
@@ -13,8 +14,8 @@ export async function getAvailableBaType(id, options = {}) {
   return response.data.data;
 }
 
-export async function createBeritaAcaraRecord(payload) {
-  const response = await api.post("/berita-acara/records", payload);
+export async function createBeritaAcaraRecord(payload, pages = []) {
+  const response = await api.post("/berita-acara/records", createBaRecordRequestBody(payload, pages));
   return response.data.data;
 }
 
