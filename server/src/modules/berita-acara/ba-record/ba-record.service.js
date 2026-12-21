@@ -20,8 +20,8 @@ const getNextBaNumber = async (transaction) => {
     .format(new Date())
     .slice(-2);
   const numbers = await repository.findBaNumbersByYearPrefix(yearPrefix, transaction);
-  const sequence = numbers.reduce((latest, { ba_number }) => {
-    const match = new RegExp(`^${yearPrefix}(\\d{5})$`).exec(ba_number);
+  const sequence = numbers.reduce((latest, { ba_number_sequence }) => {
+    const match = new RegExp(`^${yearPrefix}(\\d{5})$`).exec(ba_number_sequence);
     return match ? Math.max(latest, Number(match[1])) : latest;
   }, 0);
   if (sequence >= 99999) {
@@ -42,6 +42,8 @@ const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
     const type = await typeRepository.findBaTypeById(data.ba_type_id, transaction);
     if (!type || type.status !== 'active')
       throw new AppError('Type BA tidak ditemukan atau tidak aktif', 400);
+    if (!type.number_prefix)
+      throw new AppError('Prefix nomor Type BA belum diatur oleh admin.', 400);
     const fields = type.fields;
     if (!Array.isArray(fields)) throw new AppError('Field Type BA tidak valid', 400);
     const allowed = new Set(fields.map((field) => field.key));
@@ -117,14 +119,15 @@ const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
     if (!creator?.is_active || !creator.signature_url) {
       throw new AppError('Isi tanda tangan di Profil sebelum mengajukan BA.', 400);
     }
-    const baNumber = reservedNumber ?? await getNextBaNumber(transaction);
+    const baNumberSequence = reservedNumber ?? await getNextBaNumber(transaction);
     const record = await repository.createBaRecord(
       {
         ba_type_id: type.id,
         ba_approval_flow_id: flow.id,
         ba_pic_mapping_id: mapping.id,
         creator_id: userId,
-        ba_number: baNumber,
+        ba_number: `${type.number_prefix}${baNumberSequence}`,
+        ba_number_sequence: baNumberSequence,
         field_values: data.field_values,
         status: steps.length > 1 ? 'pending' : 'approved',
       },
@@ -173,7 +176,8 @@ export const createBaRecord = async (userId, data, files = []) => {
       const isBaNumberConflict =
         error.name === 'SequelizeUniqueConstraintError' &&
         (error.fields?.ba_number !== undefined ||
-          error.errors?.some(({ path }) => path === 'ba_number'));
+          error.fields?.ba_number_sequence !== undefined ||
+          error.errors?.some(({ path }) => ['ba_number', 'ba_number_sequence'].includes(path)));
       if (!isBaNumberConflict) throw error;
       if (attempt === 4) {
         throw new AppError('Nomor BA gagal dibuat. Silakan ajukan kembali.', 409);
@@ -182,7 +186,9 @@ export const createBaRecord = async (userId, data, files = []) => {
   }
 };
 
-export const getBaTypeReadiness = async (typeId, userId, includeSteps = false) => {
+export const getBaTypeReadiness = async (typeId, userId, includeSteps = false, numberPrefix) => {
+  if (!numberPrefix)
+    return { is_ready: false, reason: 'Prefix nomor BA belum diatur.' };
   const flow = await flowRepository.findDefaultBaApprovalFlowByTypeId(typeId);
   if (!flow || flow.status !== 'active') {
     return { is_ready: false, reason: 'Flow default belum aktif atau belum tersedia.' };
@@ -239,7 +245,7 @@ export const listAvailableBaTypes = async (userId) => {
       id: type.id,
       code: type.code,
       name: type.name,
-      ...(await getBaTypeReadiness(type.id, userId)),
+      ...(await getBaTypeReadiness(type.id, userId, false, type.number_prefix)),
     }))
   );
 };
@@ -251,7 +257,7 @@ export const getAvailableBaType = async (userId, typeId) => {
   }
   const type = await typeRepository.findActiveBaTypeById(typeId);
   if (!type) throw new AppError('Type BA tidak ditemukan atau tidak aktif', 404);
-  const readiness = await getBaTypeReadiness(type.id, userId, true);
+  const readiness = await getBaTypeReadiness(type.id, userId, true, type.number_prefix);
   return {
     id: type.id,
     code: type.code,
@@ -260,7 +266,7 @@ export const getAvailableBaType = async (userId, typeId) => {
     template_url: type.template_url,
     fields: type.fields,
     ...readiness,
-    ...(readiness.is_ready ? { next_ba_number: await getNextBaNumber() } : {}),
+    ...(readiness.is_ready ? { next_ba_number: `${type.number_prefix}${await getNextBaNumber()}` } : {}),
   };
 };
 

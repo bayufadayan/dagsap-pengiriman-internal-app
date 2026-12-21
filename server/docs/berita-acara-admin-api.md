@@ -42,6 +42,7 @@ Contoh request:
 ```json
 {
   "code": "BA_FAT",
+  "number_prefix": "BA/PT.DEE/RFPJ/",
   "name": "Berita Acara FAT",
   "is_document_template": true,
   "image_management_id": 1,

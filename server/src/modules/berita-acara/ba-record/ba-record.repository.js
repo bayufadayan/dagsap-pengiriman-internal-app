@@ -7,8 +7,8 @@ export const createBaRecord = (data, transaction) =>
 
 export const findBaNumbersByYearPrefix = (yearPrefix, transaction) =>
   db.BaRecord.findAll({
-    attributes: ['ba_number'],
-    where: { ba_number: { [Op.like]: `${yearPrefix}%` } },
+    attributes: ['ba_number_sequence'],
+    where: { ba_number_sequence: { [Op.like]: `${yearPrefix}%` } },
     transaction,
   });
 

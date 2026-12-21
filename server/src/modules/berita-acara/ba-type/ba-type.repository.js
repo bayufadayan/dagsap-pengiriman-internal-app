@@ -6,7 +6,7 @@ export const findAllBaTypes = async () => {
 
 export const findActiveBaTypes = async () => {
   return db.BaType.findAll({
-    attributes: ['id', 'code', 'name'],
+    attributes: ['id', 'code', 'name', 'number_prefix'],
     where: { status: 'active' },
     order: [
       ['name', 'ASC'],
@@ -17,7 +17,7 @@ export const findActiveBaTypes = async () => {
 
 export const findActiveBaTypeById = async (id) => {
   return db.BaType.findOne({
-    attributes: ['id', 'code', 'name', 'is_document_template', 'template_path', 'template_url', 'fields'],
+    attributes: ['id', 'code', 'name', 'number_prefix', 'is_document_template', 'template_path', 'template_url', 'fields'],
     where: { id, status: 'active' },
   });
 };

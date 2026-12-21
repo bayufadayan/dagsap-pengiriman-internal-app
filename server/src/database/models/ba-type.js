@@ -28,6 +28,7 @@ export default (sequelize, DataTypes) => {
       },
       code: { type: DataTypes.STRING(50), allowNull: false, unique: true },
       name: { type: DataTypes.STRING(100), allowNull: false },
+      number_prefix: { type: DataTypes.STRING(80), allowNull: true },
       is_document_template: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       template_path: { type: DataTypes.STRING(500), allowNull: true },
       template_url: {

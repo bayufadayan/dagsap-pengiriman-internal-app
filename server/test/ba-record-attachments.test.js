@@ -84,7 +84,7 @@ test('pengajuan menyimpan halaman sesuai urutan dalam transaksi record', async (
   mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
   mock.method(db.BaUserRole, 'findOne', async () => ({ role: 'creator' }));
   mock.method(db.User, 'findByPk', async () => ({ is_active: true, signature_url: 'signature' }));
-  mock.method(db.BaType, 'findByPk', async () => ({ id: '1', status: 'active', fields: [] }));
+  mock.method(db.BaType, 'findByPk', async () => ({ id: '1', status: 'active', number_prefix: 'BA/PT.DEE/FAT/', fields: [] }));
   mock.method(db.BaApprovalFlow, 'findOne', async () => ({ id: '2' }));
   mock.method(db.BaApprovalFlow, 'findByPk', async () => ({ id: '2', status: 'active', is_default: true }));
   mock.method(db.BaPicMapping, 'findOne', async () => ({ id: '3' }));

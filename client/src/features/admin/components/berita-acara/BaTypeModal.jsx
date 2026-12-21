@@ -57,6 +57,7 @@ function getTemplateFileName(templateUrl) {
 export default function BaTypeModal({ type, onClose, onSaved }) {
   const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
   const [name, setName] = useState(type?.name ?? "");
+  const [numberPrefix, setNumberPrefix] = useState(type?.number_prefix ?? "");
   const [useDocument, setUseDocument] = useState(type?.is_document_template ?? false);
   const templateInputRef = useRef(null);
   const [templateFile, setTemplateFile] = useState(null);
@@ -195,6 +196,10 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     event.preventDefault();
     setError("");
 
+    if (!/^BA\/[A-Z0-9.-]+(?:\/[A-Z0-9.-]+)*\/$/.test(numberPrefix.trim())) {
+      setError("Prefix nomor BA harus seperti BA/PT.DEE/RFPJ/.");
+      return;
+    }
     if (useDocument && !templateFile && !type?.template_path) {
       setError("Pilih template Word berformat .docx terlebih dahulu.");
       return;
@@ -258,7 +263,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       }
 
       const payload = {
-        code: code.trim(), name: name.trim(), fields: cleanFields, status,
+        code: code.trim(), name: name.trim(), number_prefix: numberPrefix.trim(), fields: cleanFields, status,
         is_document_template: useDocument,
       };
       if (useDocument && imageManagementId) payload.image_management_id = imageManagementId;
@@ -345,6 +350,23 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                 />
+              </div>
+              <div className="col-12">
+                <label className="form-label" htmlFor="ba-type-number-prefix">
+                  Prefix Nomor BA *
+                </label>
+                <input
+                  id="ba-type-number-prefix"
+                  className="form-control"
+                  required
+                  maxLength={80}
+                  placeholder="Contoh: BA/PT.DEE/RFPJ/"
+                  value={numberPrefix}
+                  onChange={(event) => setNumberPrefix(event.target.value.toUpperCase())}
+                />
+                <p className="ba-type-modal__hint">
+                  Contoh nomor lengkap {numberPrefix || "BA/PT.DEE/RFPJ/"}2600001
+                </p>
               </div>
               <div className="col-12">
                 <label className="form-check form-switch">

@@ -32,6 +32,7 @@ function mockCreate(fields = [{ key: 'customer', label: 'Customer', type: 'strin
   mock.method(db.BaType, 'findByPk', async () => ({
     id: '1',
     status: 'active',
+    number_prefix: 'BA/PT.DEE/RFPJ/',
     fields,
   }));
   mock.method(db.BaApprovalFlow, 'findOne', async () => ({ id: '2' }));
@@ -66,7 +67,8 @@ test('Creator login mengajukan BA dan giliran pertama diberikan ke verifikator',
     field_values: { customer: 'Dagsap' },
   });
   assert.equal(result.creator_id, 'bayu');
-  assert.match(result.ba_number, /^\d{2}00001$/);
+  assert.match(result.ba_number, /^BA\/PT\.DEE\/RFPJ\/\d{2}00001$/);
+  assert.match(result.ba_number_sequence, /^\d{2}00001$/);
   assert.equal(result.status, 'pending');
   assert.equal(result.ba_pic_mapping_id, '3');
   const approvals = db.BaApproval.bulkCreate.mock.calls[0].arguments[0];
@@ -114,7 +116,7 @@ test('nomor otomatis melanjutkan urutan dan mencoba ulang saat nomor bentrok', a
   let numberLookups = 0;
   db.BaRecord.findAll.mock.mockImplementation(async () => {
     numberLookups += 1;
-    return numberLookups === 1 ? [] : [{ ba_number: `${yearPrefix}00123` }];
+    return numberLookups === 1 ? [] : [{ ba_number_sequence: `${yearPrefix}00123` }];
   });
   let createAttempts = 0;
   db.BaRecord.create.mock.mockImplementation(async (values) => {
@@ -122,7 +124,7 @@ test('nomor otomatis melanjutkan urutan dan mencoba ulang saat nomor bentrok', a
     if (createAttempts === 1) {
       const error = new Error('Nomor sudah digunakan');
       error.name = 'SequelizeUniqueConstraintError';
-      error.errors = [{ path: 'ba_number' }];
+      error.errors = [{ path: 'ba_number_sequence' }];
       throw error;
     }
     return { id: '6', ...values };
@@ -132,7 +134,7 @@ test('nomor otomatis melanjutkan urutan dan mencoba ulang saat nomor bentrok', a
     ba_type_id: '1',
     field_values: { customer: 'Dagsap' },
   });
-  assert.equal(result.ba_number, `${yearPrefix}00124`);
+  assert.equal(result.ba_number, `BA/PT.DEE/RFPJ/${yearPrefix}00124`);
   assert.equal(createAttempts, 2);
 });
 
@@ -215,6 +217,7 @@ test('preview type menampilkan creator login dan PIC dari mapping', async () => 
     id: '1',
     code: 'BA-001',
     name: 'Berita Acara',
+    number_prefix: 'BA/PT.DEE/RFPJ/',
     is_document_template: true,
     template_url: 'https://example.test/template.docx',
     fields: [],
@@ -226,7 +229,7 @@ test('preview type menampilkan creator login dan PIC dari mapping', async () => 
     .format(new Date())
     .slice(-2);
   mock.method(db.BaRecord, 'findAll', async () => [
-    { ba_number: `${yearPrefix}00123` },
+    { ba_number_sequence: `${yearPrefix}00123` },
   ]);
 
   const result = await getAvailableBaType('bayu', '1');
@@ -234,7 +237,7 @@ test('preview type menampilkan creator login dan PIC dari mapping', async () => 
     result.approval_steps.map(({ name }) => name),
     ['Bayu', 'Andre']
   );
-  assert.equal(result.next_ba_number, `${yearPrefix}00124`);
+  assert.equal(result.next_ba_number, `BA/PT.DEE/RFPJ/${yearPrefix}00124`);
 });
 
 test('detail mapping tidak menampilkan PIC Creator lama', async () => {

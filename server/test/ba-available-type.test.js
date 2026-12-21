@@ -25,8 +25,8 @@ test('daftar type aktif menunjukkan konfigurasi default yang siap', async () => 
   mock.method(db.BaType, 'findAll', async (query) => {
     typeQuery = query;
     return [
-      { id: '1', code: 'FAT', name: 'BA FAT' },
-      { id: '2', code: 'PPIC', name: 'BA PPIC' },
+      { id: '1', code: 'FAT', name: 'BA FAT', number_prefix: 'BA/PT.DEE/FAT/' },
+      { id: '2', code: 'PPIC', name: 'BA PPIC', number_prefix: 'BA/PT.DEE/PPIC/' },
     ];
   });
   mock.method(db.BaApprovalFlow, 'findOne', async ({ where }) =>
@@ -79,6 +79,7 @@ test('mapping tanpa PIC valid ditandai belum siap', async () => {
     id: '1',
     code: 'FAT',
     name: 'BA FAT',
+    number_prefix: 'BA/PT.DEE/FAT/',
     template_url: 'url',
     fields: [],
   }));

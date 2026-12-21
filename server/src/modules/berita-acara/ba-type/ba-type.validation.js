@@ -37,6 +37,8 @@ const id = z
   .transform(String)
   .refine((value) => BigInt(value) <= 18446744073709551615n, 'ID tidak valid');
 const status = z.enum(['draft', 'active', 'inactive']);
+const numberPrefix = z.string().trim().min(4).max(80)
+  .regex(/^BA\/[A-Z0-9.-]+(?:\/[A-Z0-9.-]+)*\/$/, 'Format prefix nomor BA tidak valid');
 
 export const idParamsSchema = z.object({ id }).strict();
 
@@ -45,6 +47,7 @@ export const createTypeSchema = z
   .object({
     code: z.string().trim().min(1).max(50),
     name,
+    number_prefix: numberPrefix,
     is_document_template: z.boolean().default(false),
     image_management_id: id.optional(),
     fields,
@@ -59,6 +62,7 @@ export const patchTypeSchema = z
   .object({
     code: z.string().trim().min(1).max(50),
     name,
+    number_prefix: numberPrefix,
     is_document_template: z.boolean(),
     image_management_id: id,
     fields,

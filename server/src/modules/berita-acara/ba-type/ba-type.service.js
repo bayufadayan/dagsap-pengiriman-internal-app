@@ -33,6 +33,7 @@ export const createBaType = (actor, data) =>
       {
         code: data.code,
         name: data.name,
+        number_prefix: data.number_prefix,
         fields: data.fields,
         is_document_template: data.is_document_template,
         template_path: image?.file_name ?? null,
@@ -54,6 +55,7 @@ export const createBaType = (actor, data) =>
       id: item.id,
       code: item.code,
       name: item.name,
+      number_prefix: item.number_prefix,
       template_file_name: image?.file_name ?? null,
       fields: item.fields,
       status: item.status,
