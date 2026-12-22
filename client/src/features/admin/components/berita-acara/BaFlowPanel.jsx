@@ -1,7 +1,7 @@
 import "../../pages/AdminMasterPage.css";
 import "./BaFlowPanel.css";
 
-import { Plus } from "lucide-react";
+import { ListOrdered, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -13,7 +13,7 @@ import {
 import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
-import BaFlowModal from "./BaFlowModal";
+import BaFlowFormModal from "./BaFlowFormModal";
 
 export default function BaFlowPanel() {
   const { showToast } = useToast();
@@ -28,6 +28,7 @@ export default function BaFlowPanel() {
   const [selectedFlow, setSelectedFlow] = useState(null);
   const [editing, setEditing] = useState(null);
   const [settingDefault, setSettingDefault] = useState(false);
+  const roleLabels = { creator: "Creator", verificator: "Verifikator" };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -165,15 +166,20 @@ export default function BaFlowPanel() {
   return (
     <section
       id="ba-settings-panel-flow"
-      className="admin-master__panel ba-settings__panel"
+      className="admin-master__panel ba-settings__panel ba-flow-panel"
       role="tabpanel"
       aria-labelledby="ba-settings-tab-flow"
       tabIndex={0}
     >
-      <div className="ba-settings__panel-heading">
-        <div>
-          <h2>Flow Verifikasi</h2>
-          <p>Lihat urutan dan role pada setiap tahap verifikasi.</p>
+      <div className="ba-flow-panel__heading">
+        <div className="ba-flow-panel__heading-info">
+          <span className="ba-flow-panel__heading-icon">
+            <ListOrdered size={20} aria-hidden="true" />
+          </span>
+          <div>
+            <h2>Flow Verifikasi</h2>
+            <p>Atur urutan dan role pada setiap tahap verifikasi.</p>
+          </div>
         </div>
         <button
           type="button"
@@ -185,7 +191,7 @@ export default function BaFlowPanel() {
         </button>
       </div>
 
-      <div className="ba-settings__filters">
+      <div className="ba-flow-panel__toolbar">
         <label>
           Type Berita Acara
           <select
@@ -202,6 +208,20 @@ export default function BaFlowPanel() {
             ))}
           </select>
         </label>
+        <div className="ba-flow-panel__table-actions">
+          <span aria-live="polite">
+            {loading ? "Memuat flow..." : `${flows.length} flow`}
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-primary ba-flow-panel__refresh"
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            Muat ulang
+          </button>
+        </div>
       </div>
       {typeError && (
         <div className="alert alert-danger" role="alert">
@@ -216,17 +236,6 @@ export default function BaFlowPanel() {
         </div>
       )}
 
-      <div className="admin-master__table-top">
-        <span>{flows.length} Flow</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Muat ulang
-        </button>
-      </div>
       {error ? (
         <div className="alert alert-danger" role="alert">
           <p className="mb-2">{error}</p>
@@ -243,7 +252,7 @@ export default function BaFlowPanel() {
       )}
 
       {editing !== null && (
-        <BaFlowModal
+        <BaFlowFormModal
           flow={editing.id ? editing : null}
           initialTypeId={typeId}
           onClose={() => setEditing(null)}
@@ -270,11 +279,7 @@ export default function BaFlowPanel() {
                     <div>
                       <strong>{step.label}</strong>
                       <span>
-                        {step.role === "creator"
-                          ? "Creator"
-                          : step.role === "verificator"
-                            ? "Verifikator"
-                            : step.role}
+                        {roleLabels[step.role] ?? step.role}
                       </span>
                     </div>
                   </li>

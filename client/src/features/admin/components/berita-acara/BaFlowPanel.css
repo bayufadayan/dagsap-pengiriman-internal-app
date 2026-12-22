@@ -16,60 +16,6 @@
   overflow-y: auto;
 }
 
-.ba-flow__form-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.ba-flow__form-heading {
-  margin-bottom: 0.75rem;
-}
-
-.ba-flow__hint {
-  margin: 0 0 0.75rem;
-  color: #53677c;
-  font-size: 0.825rem;
-}
-
-.ba-flow__editor-table {
-  min-width: 780px;
-  margin-bottom: 0;
-}
-
-.ba-flow__editor-table th {
-  color: #17324f;
-  font-size: 0.825rem;
-  white-space: nowrap;
-}
-
-.ba-flow__editor-table td {
-  padding: 0.5rem;
-}
-
-.ba-flow__editor-table .form-control,
-.ba-flow__editor-table .form-select {
-  min-width: 8rem;
-}
-
-.ba-flow__order {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-width: 3rem;
-}
-
-.ba-flow__drag {
-  display: inline-flex;
-  color: #53677c;
-  cursor: grab;
-}
-
-.ba-flow__drag:active {
-  cursor: grabbing;
-}
-
 .ba-flow__steps {
   display: grid;
   gap: 0.75rem;
@@ -109,4 +55,91 @@
 .ba-flow__step > div span {
   color: #53677c;
   font-size: 0.825rem;
+}
+.ba-flow-panel__heading,
+.ba-flow-panel__heading-info,
+.ba-flow-panel__toolbar,
+.ba-flow-panel__table-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.ba-flow-panel__heading {
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #d8e2eb;
+}
+
+.ba-flow-panel__heading-info {
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ba-flow-panel__heading-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #e7f1fa;
+}
+
+.ba-flow-panel__heading h2 {
+  margin: 0 0 0.25rem;
+}
+
+.ba-flow-panel__heading p {
+  margin: 0;
+  color: #52657b;
+  font-size: 0.875rem;
+}
+
+.ba-flow-panel__toolbar {
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+}
+
+.ba-flow-panel__toolbar label {
+  display: grid;
+  gap: 0.4rem;
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ba-flow-panel__table-actions {
+  align-items: center;
+  flex-wrap: wrap;
+  color: #53677c;
+  font-size: 0.875rem;
+}
+
+.ba-flow-panel__refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@media (max-width: 576px) {
+  .ba-flow-panel__heading > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .ba-flow-panel__toolbar label {
+    max-width: none;
+  }
+
+  .ba-flow-panel__table-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

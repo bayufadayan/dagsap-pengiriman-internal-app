@@ -1,0 +1,122 @@
+.ba-flow-form__dialog {
+  max-width: min(1440px, calc(100% - 3rem));
+}
+
+.ba-flow-form__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ba-flow-form__title svg {
+  color: #1d72b8;
+}
+
+.ba-flow-form__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ba-flow-form__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.ba-flow-form__fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.ba-flow-form__layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.ba-flow-form__config {
+  min-width: 0;
+  padding-right: 1.5rem;
+  border-right: 1px solid #d8e2eb;
+}
+
+.ba-flow-form__steps {
+  min-width: 0;
+}
+
+.ba-flow-form__section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.ba-flow-form__section-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #e7f1fa;
+}
+
+.ba-flow-form__section-heading h3 {
+  margin: 0 0 0.25rem;
+  color: #17324f;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ba-flow-form__section-heading p {
+  margin: 0;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-flow-form__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #c8dfee;
+  border-radius: 0.5rem;
+  color: #315c7d;
+  background: #f2f8fc;
+  font-size: 0.825rem;
+}
+
+.ba-flow-form__hint svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.ba-flow-form__hint p {
+  margin: 0;
+}
+
+@media (max-width: 991px) {
+  .ba-flow-form__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ba-flow-form__config {
+    padding: 0 0 1.25rem;
+    border-right: 0;
+    border-bottom: 1px solid #d8e2eb;
+  }
+}
+
+@media (max-width: 576px) {
+  .ba-flow-form__dialog {
+    max-width: none;
+    margin: 0.5rem;
+  }
+}
+
