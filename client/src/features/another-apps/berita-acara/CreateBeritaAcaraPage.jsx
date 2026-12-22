@@ -9,249 +9,20 @@ import useToast from "@/components/ui/toast/useToast";
 import { getMyProfile } from "@/features/profile/api/profileApi";
 import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
-import { createBaRecordPayload, getBaRecordFormError } from "./baRecordForm";
 import BaAttachmentPage from "./BaAttachmentPage";
 import BaAttachmentsInput from "./BaAttachmentsInput";
-import { getBaDocumentData, renderBaDocument } from "./baWordDocument";
+import BaDocumentEditor from "./BaDocumentEditor";
+import { createBaRecordPayload, getBaRecordFormError } from "./baRecordForm";
+import { getBaDocumentData, loadBaTemplate } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
 import { createBeritaAcaraRecord, getAvailableBaType } from "./beritaAcaraApi";
+import BeritaAcaraForm from "./BeritaAcaraForm";
 
 const VIEW_MODES = [
   { value: "editor", label: "Editor", icon: SquarePen },
   { value: "split", label: "Split", icon: Columns2 },
   { value: "preview", label: "Preview", icon: Eye },
 ];
-
-const MAX_TEMPLATE_SIZE = 10 * 1024 * 1024;
-
-function getEditorData(fields) {
-  return fields.reduce(
-    (data, field) => ({ ...data, [field.key]: `__BA_FIELD_${field.key}__` }),
-    { ba_number: "__BA_SYSTEM_BA_NUMBER__" },
-  );
-}
-
-function replaceDocumentFields(container, fields, values, onChange) {
-  const markerFields = new Map(
-    [
-      ["__BA_SYSTEM_BA_NUMBER__", { key: "ba_number", label: "Nomor BA", required: true }],
-      ...fields.map((field) => [`__BA_FIELD_${field.key}__`, field]),
-    ],
-  );
-  const textNodes = [];
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) textNodes.push(walker.currentNode);
-
-  const foundFields = new Set();
-  const markerPattern = /__BA_SYSTEM_BA_NUMBER__|__BA_FIELD_([a-zA-Z0-9_]+)__/g;
-
-  textNodes.forEach((node) => {
-    const text = node.nodeValue ?? "";
-    const fragment = document.createDocumentFragment();
-    let cursor = 0;
-    let match = markerPattern.exec(text);
-
-    while (match) {
-      const marker = match[0];
-      const field = markerFields.get(marker);
-      if (!field) {
-        match = markerPattern.exec(text);
-        continue;
-      }
-
-      fragment.append(document.createTextNode(text.slice(cursor, match.index)));
-      const isSystemField = field.key === "ba_number";
-      const isSelect = field.type === "select";
-      const isDate = field.type === "date";
-      const input = document.createElement(isSelect ? "select" : isDate ? "input" : "span");
-      input.className = isSystemField
-        ? "ba-inline-output"
-        : isSelect
-          ? "ba-inline-select"
-          : isDate
-            ? "ba-inline-date"
-            : "ba-inline-input";
-      if (isSelect) {
-        input.required = Boolean(field.required);
-        const placeholder = document.createElement("option");
-        placeholder.value = "";
-        placeholder.textContent = `Pilih ${field.label.toLowerCase()}`;
-        input.append(placeholder);
-        for (const option of field.options ?? []) {
-          const element = document.createElement("option");
-          element.value = option;
-          element.textContent = option;
-          input.append(element);
-        }
-      } else if (isDate) {
-        input.type = "date";
-        input.required = Boolean(field.required);
-      } else {
-        input.contentEditable = isSystemField ? "false" : "plaintext-only";
-        input.spellcheck = false;
-        if (!isSystemField) input.setAttribute("role", "textbox");
-      }
-      input.setAttribute(
-        "aria-label",
-        isSystemField
-          ? "Nomor BA dibuat otomatis saat diajukan"
-          : field.required
-            ? `${field.label}, wajib diisi`
-            : field.label,
-      );
-      input.dataset.baFieldKey = field.key;
-      input.dataset.placeholder = isSystemField
-        ? "Otomatis saat diajukan"
-        : field.required
-          ? `${field.label} *`
-          : field.label;
-      if (isSelect || isDate) input.value = values[field.key] ?? "";
-      else input.textContent = values[field.key] ?? "";
-      input.dataset.empty = String(isSelect || isDate ? !input.value : !input.textContent);
-      input.dataset.fieldFilled = String(Boolean(
-        isSelect || isDate ? input.value : input.textContent.trim(),
-      ));
-      if (!isSystemField && !isSelect && !isDate) input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") event.preventDefault();
-      });
-      if (!isSystemField) input.addEventListener(isSelect || isDate ? "change" : "input", () => {
-        const value = isSelect || isDate ? input.value : input.textContent ?? "";
-        input.dataset.empty = String(!value);
-        input.dataset.fieldFilled = String(Boolean(value.trim()));
-        container
-          .querySelectorAll(`[data-ba-field-key="${field.key}"]`)
-          .forEach((element) => {
-            if (element === input) return;
-            if (element.tagName === "SELECT" || element.type === "date") element.value = value;
-            else element.textContent = value;
-            element.dataset.empty = String(!value);
-            element.dataset.fieldFilled = String(Boolean(value.trim()));
-          });
-        onChange(field.key, value);
-      });
-      fragment.append(input);
-      foundFields.add(field.key);
-      cursor = match.index + marker.length;
-      match = markerPattern.exec(text);
-    }
-
-    markerPattern.lastIndex = 0;
-    if (cursor) {
-      fragment.append(document.createTextNode(text.slice(cursor)));
-      node.replaceWith(fragment);
-    }
-  });
-
-  return [...markerFields.values()]
-    .filter((field) => field.key !== "ba_number" && !foundFields.has(field.key))
-    .map((field) => field.label);
-}
-
-function BaDocumentEditor({ template, fields, steps, valuesRef, onChange, showFieldHints }) {
-  const documentRef = useRef(null);
-  const [error, setError] = useState("");
-  const [missingFields, setMissingFields] = useState([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function renderEditor() {
-      try {
-        setError("");
-        const container = await renderBaDocument(template, getEditorData(fields), {}, steps);
-        if (cancelled) return;
-
-        const missing = replaceDocumentFields(
-          container,
-          fields,
-          valuesRef.current,
-          onChange,
-        );
-        container.querySelectorAll("section.ba-docx").forEach((page) => {
-          page.dataset.showFieldHints = String(showFieldHints);
-        });
-        documentRef.current?.replaceChildren(...container.childNodes);
-        setMissingFields(missing);
-      } catch (renderError) {
-        console.error(renderError);
-        if (!cancelled) setError("Template Word gagal dibuka atau placeholder tidak valid.");
-      }
-    }
-
-    renderEditor();
-    return () => {
-      cancelled = true;
-    };
-  }, [fields, onChange, showFieldHints, steps, template, valuesRef]);
-
-  return (
-    <div>
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
-      {missingFields.length > 0 && (
-        <div className="alert alert-warning" role="status">
-          Placeholder tidak ditemukan di template: {missingFields.join(", ")}. Kamu tetap bisa
-          mengisi field tersebut melalui mode Formulir.
-        </div>
-      )}
-      <div className="ba-docx-content" ref={documentRef} />
-    </div>
-  );
-}
-
-function BaFieldInput({ field, value, onChange }) {
-  const fieldId = `ba-field-${field.key}`;
-  const inputProps = {
-    id: fieldId,
-    className: "form-control",
-    value: value ?? "",
-    required: field.required,
-    onChange: (event) => onChange(field.key, event.target.value),
-    placeholder: `Masukkan ${field.label.toLowerCase()}`,
-  };
-
-  return (
-    <label htmlFor={fieldId}>
-      <span>
-        {field.label} {field.required && <span className="text-danger">*</span>}
-      </span>
-      {field.type === "textarea" ? (
-        <textarea {...inputProps} rows={3} />
-      ) : field.type === "select" ? (
-        <select {...inputProps} className="form-select">
-          <option value="">Pilih {field.label.toLowerCase()}</option>
-          {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
-      ) : (
-        <input
-          {...inputProps}
-          type={field.type === "number" || field.type === "date" ? field.type : "text"}
-          step={field.type === "number" ? "any" : undefined}
-        />
-      )}
-    </label>
-  );
-}
-
-function BeritaAcaraForm({ type, fields, fieldValues, onChange }) {
-  return (
-    <div className="ba-form">
-      <div className="ba-form__heading">
-        <h2>{type.name}</h2>
-        <p>Isi kolom yang dibutuhkan.</p>
-      </div>
-      <div className="ba-form__fields">
-        {fields.map((field) => (
-          <BaFieldInput
-            key={field.key}
-            field={field}
-            value={fieldValues[field.key]}
-            onChange={onChange}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function CreateBeritaAcaraPage() {
   const navigate = useNavigate();
@@ -314,15 +85,7 @@ export default function CreateBeritaAcaraPage() {
           throw new Error("Template Word belum tersedia pada type ini.");
         }
 
-        const response = await fetch(selectedType.template_url, { signal: controller.signal });
-        if (!response.ok) throw new Error("File template Word gagal dimuat.");
-        if (Number(response.headers.get("content-length")) > MAX_TEMPLATE_SIZE) {
-          throw new Error("Ukuran template Word melebihi 10 MB.");
-        }
-        const file = await response.arrayBuffer();
-        if (file.byteLength > MAX_TEMPLATE_SIZE) {
-          throw new Error("Ukuran template Word melebihi 10 MB.");
-        }
+        const file = await loadBaTemplate(selectedType.template_url, controller.signal);
         if (!controller.signal.aborted) setTemplate(file);
       } catch (requestError) {
         if (requestError.name !== "AbortError" && !controller.signal.aborted) {
@@ -442,14 +205,6 @@ export default function CreateBeritaAcaraPage() {
         </div>
       ) : canShowEditor ? (
         <form onSubmit={handleSubmit} noValidate>
-          {/* <div className="ba-type-summary">
-            <span>{type.code}</span>
-            <strong>{type.name}</strong>
-          </div> */}
-          {/* <div className="alert alert-info py-2 px-3 mb-2" role="note">
-            Nomor BA <strong>{type.next_ba_number}</strong> adalah kandidat dan dapat berubah
-            jika pengajuan lain lebih dulu menggunakan nomor ini.
-          </div> */}
           <div className="ba-toolbar">
             {type.is_document_template && <div className="ba-view-switcher" role="group" aria-label="Mode tampilan">
               {VIEW_MODES.map((mode) => {

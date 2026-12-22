@@ -12,9 +12,9 @@ import { getMyProfile } from "@/features/profile/api/profileApi";
 import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import { canUserDecideBaApproval } from "./baApprovalAccess";
-import { getBaApprovalDocumentData } from "./baDocumentSignatures";
 import BaAttachmentPage from "./BaAttachmentPage";
-import { getBaDocumentData } from "./baWordDocument";
+import { getBaApprovalDocumentData } from "./baDocumentSignatures";
+import { getBaDocumentData, loadBaTemplate } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
 import {
   approveBeritaAcara,
@@ -119,15 +119,7 @@ export default function BaRecordDetailPage() {
           return;
         }
 
-        const response = await fetch(detail.type.template_url, { signal: controller.signal });
-        if (!response.ok) throw new Error("File template Word gagal dimuat.");
-        if (Number(response.headers.get("content-length")) > 10 * 1024 * 1024) {
-          throw new Error("Ukuran template Word melebihi 10 MB.");
-        }
-        const file = await response.arrayBuffer();
-        if (file.byteLength > 10 * 1024 * 1024) {
-          throw new Error("Ukuran template Word melebihi 10 MB.");
-        }
+        const file = await loadBaTemplate(detail.type.template_url, controller.signal);
         if (!controller.signal.aborted) setTemplate(file);
       } catch (requestError) {
         if (requestError.name !== "AbortError" && !controller.signal.aborted) {

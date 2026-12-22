@@ -110,3 +110,14 @@ export async function renderBaDocument(template, data, signatures = {}, steps = 
 
   return container;
 }
+export async function loadBaTemplate(url, signal) {
+  const maxSize = 10 * 1024 * 1024;
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("File template Word gagal dimuat.");
+  if (Number(response.headers.get("content-length")) > maxSize) {
+    throw new Error("Ukuran template Word melebihi 10 MB.");
+  }
+  const file = await response.arrayBuffer();
+  if (file.byteLength > maxSize) throw new Error("Ukuran template Word melebihi 10 MB.");
+  return file;
+}

@@ -17,15 +17,19 @@ export default function BaAttachmentsInput({ attachments, onChange, onProcessing
     setProcessing(true);
     onProcessingChange(true);
     const next = [...attachments];
+    const errors = [];
     try {
       for (const file of files) {
-        const pages = await prepareBaAttachment(file, next.flatMap((item) => item.pages));
-        nextId.current += 1;
-        next.push({ id: nextId.current, name: file.name, pages });
+        try {
+          const pages = await prepareBaAttachment(file, next.flatMap((item) => item.pages));
+          nextId.current += 1;
+          next.push({ id: nextId.current, name: file.name, pages });
+        } catch (fileError) {
+          errors.push(`${file.name}: ${fileError.message || "Lampiran gagal diproses."}`);
+        }
       }
       onChange(next);
-    } catch (fileError) {
-      setError(fileError.message || "Lampiran gagal diproses. Pilih file lain.");
+      if (errors.length) setError(errors.join(" "));
     } finally {
       setProcessing(false);
       onProcessingChange(false);
