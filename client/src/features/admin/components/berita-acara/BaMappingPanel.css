@@ -1,0 +1,67 @@
+.ba-mapping-panel__heading-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.ba-mapping-panel__icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #1d5f98;
+  background: #e7f1fa;
+}
+
+.ba-mapping-panel .ba-settings__panel-heading {
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #d8e2eb;
+}
+
+.ba-mapping-panel__modal-name {
+  margin: 0 0 1rem;
+  color: #53677c;
+}
+
+.ba-mapping-panel__steps {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-mapping-panel__step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.5rem;
+  background: #f7fafd;
+}
+
+.ba-mapping-panel__step-number {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: #1d5f98;
+  background: #e7f1fa;
+  font-weight: 600;
+}
+
+.ba-mapping-panel__step > div {
+  display: grid;
+  gap: 0.15rem;
+  color: #17324f;
+}
+
+.ba-mapping-panel__step > div span {
+  color: #53677c;
+  font-size: 0.825rem;
+}

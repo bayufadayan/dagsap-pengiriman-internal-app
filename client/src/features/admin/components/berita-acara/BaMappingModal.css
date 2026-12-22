@@ -1,0 +1,111 @@
+.ba-mapping-modal__form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.ba-mapping-modal__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.ba-mapping-modal__layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.ba-mapping-modal__config {
+  min-width: 0;
+  padding-right: 1.5rem;
+  border-right: 1px solid #d8e2eb;
+}
+
+.ba-mapping-modal__assignments {
+  min-width: 0;
+}
+
+.ba-mapping-modal__layout h3 {
+  margin: 0 0 0.25rem;
+  color: #17324f;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ba-mapping-modal__description {
+  margin: 0 0 1rem;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-mapping-modal__fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.ba-mapping-modal__empty {
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border: 1px dashed #b6c6d5;
+  border-radius: 0.5rem;
+  color: #53677c;
+  font-size: 0.875rem;
+}
+
+.ba-mapping-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ba-mapping-modal__title svg {
+  color: #1d72b8;
+}
+
+.ba-mapping-modal__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #c8dfee;
+  border-radius: 0.5rem;
+  color: #315c7d;
+  background: #f2f8fc;
+  font-size: 0.825rem;
+}
+
+.ba-mapping-modal__hint svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.ba-mapping-modal__hint p {
+  margin: 0;
+}
+.ba-mapping-modal__dialog {
+  max-width: min(1200px, calc(100% - 3rem));
+}
+
+
+@media (max-width: 991px) {
+  .ba-mapping-modal__layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ba-mapping-modal__config {
+    padding: 0 0 1.25rem;
+    border-right: 0;
+    border-bottom: 1px solid #d8e2eb;
+  }
+}
+
+@media (max-width: 576px) {
+  .ba-mapping-modal__dialog {
+    max-width: none;
+    margin: 0.5rem;
+  }
+}

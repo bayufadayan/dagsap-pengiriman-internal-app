@@ -1,7 +1,8 @@
 import "../../pages/AdminMasterPage.css";
 import "./BaSettingsPanel.css";
+import "./BaUserRolePanel.css";
 
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw, UserRoundCog } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -65,14 +66,14 @@ export default function BaUserRolePanel() {
       minWidth: 150,
       valueFormatter: (params) => params.value ?? "-",
     },
-    { field: "name", headerName: "Nama Pengguna", minWidth: 220 },
+    { field: "name", headerName: "Nama Pengguna", minWidth: 220, flex: 1 },
     {
       headerName: "Role",
       minWidth: 210,
-      valueGetter: (params) => params.data?.roles.join(", ") ?? "",
+      valueGetter: (params) => params.data?.roles?.join(", ") ?? "",
       cellRenderer: (params) => (
         <div className="d-flex flex-wrap gap-1">
-          {params.data?.roles.map((role) => (
+          {params.data?.roles?.map((role) => (
             <span className="badge text-bg-light border text-dark" key={role}>
               {role === "creator" ? "Creator" : "Verificator"}
             </span>
@@ -133,15 +134,18 @@ export default function BaUserRolePanel() {
   return (
     <section
       id="ba-settings-panel-role"
-      className="admin-master admin-master__panel ba-settings__panel"
+      className="admin-master admin-master__panel ba-settings__panel ba-user-role-panel"
       role="tabpanel"
       aria-labelledby="ba-settings-tab-role"
       tabIndex={0}
     >
       <div className="ba-settings__panel-heading">
-        <div>
-          <h2>Role Pengguna</h2>
-          <p>Atur akses creator dan verificator untuk Berita Acara.</p>
+        <div className="ba-user-role-panel__heading-info">
+          <span className="ba-user-role-panel__icon"><UserRoundCog size={20} aria-hidden="true" /></span>
+          <div>
+            <h2>Role Pengguna</h2>
+            <p>Atur akses creator dan verificator untuk Berita Acara.</p>
+          </div>
         </div>
         <button
           type="button"
@@ -155,14 +159,14 @@ export default function BaUserRolePanel() {
       </div>
 
       <div className="admin-master__table-top">
-        <span>{rows.length} pengguna</span>
+        <span>{loading ? "Memuat pengguna..." : `${rows.length} pengguna`}</span>
         <button
           type="button"
           className="btn btn-sm btn-outline-primary"
           disabled={loading}
           onClick={() => setRefresh((value) => value + 1)}
         >
-          Muat ulang
+          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
         </button>
       </div>
       {error ? (

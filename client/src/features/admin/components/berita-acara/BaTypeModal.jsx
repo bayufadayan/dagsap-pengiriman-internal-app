@@ -1,7 +1,7 @@
-import Docxtemplater from "docxtemplater";
-import { LockKeyhole, Upload } from "lucide-react";
-import PizZip from "pizzip";
-import { Fragment, useEffect, useRef, useState } from "react";
+import "./BaTypeModal.css";
+
+import { FileText, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 import {
@@ -10,55 +10,8 @@ import {
   uploadBaTypeTemplate,
 } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 
-const fieldTypes = [
-  ["string", "Text"],
-  ["number", "Number"],
-  ["date", "Date"],
-  ["select", "Dropdown"],
-  ["textarea", "Textarea"],
-];
-
-function isSystemField(key) {
-  return /^(ba_number|signature_grid|creator_(signature|name)|verificator_\d+_(signature|name))$/.test(
-    key,
-  );
-}
-
-function getLabelFromKey(key) {
-  return key
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .split(/[_\s]+/)
-    .filter(Boolean)
-    .map((word) => `${word[0].toUpperCase()}${word.slice(1)}`)
-    .join(" ");
-}
-
-async function extractTemplateKeys(file) {
-  const zip = new PizZip(await file.arrayBuffer());
-  const doc = new Docxtemplater(zip, { paragraphLoop: true, linebreaks: true });
-  const paths = Object.keys(zip.files).filter((path) =>
-    /^word\/(document|header\d+|footer\d+|footnotes|endnotes)\.xml$/.test(path),
-  );
-  const text = paths.map((path) => doc.getFullText(path)).join(" ");
-  return [
-    ...new Set([...text.matchAll(/\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}/g)].map((match) => match[1])),
-  ];
-}
-
-function formatFileSize(size) {
-  return size < 1024 * 1024
-    ? `${(size / 1024).toFixed(0)} KB`
-    : `${(size / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function getTemplateFileName(templateUrl) {
-  try {
-    const fileName = new URL(templateUrl, window.location.origin).pathname.split("/").pop();
-    return fileName ? decodeURIComponent(fileName) : "Template Word.docx";
-  } catch {
-    return "Template Word.docx";
-  }
-}
+import BaTypeFields from "./BaTypeFields";
+import { extractTemplateKeys, formatFileSize, getLabelFromKey, getTemplateFileName, isSystemField } from "./baTypeTemplate";
 
 export default function BaTypeModal({ type, onClose, onSaved }) {
   const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
@@ -336,7 +289,10 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
     >
       <form className="ba-type-modal__form" onSubmit={save}>
         <Modal.Header closeButton={!saving}>
-          <Modal.Title>{type ? "Edit Type" : "Tambah Type"}</Modal.Title>
+          <Modal.Title className="ba-type-modal__title">
+            <FileText size={22} aria-hidden="true" />
+            {type ? "Edit Type" : "Tambah Type"}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body className="ba-type-modal__body">
           {error && (
@@ -492,192 +448,14 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
             </div>
           </div>
 
-          <div className="ba-type-modal__section">
-            <div className="ba-type-modal__section-heading">
-              <div>
-                <h3>Fields Template</h3>
-                <p>Key digunakan untuk mencocokkan placeholder pada template Word.</p>
-              </div>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-primary"
-                onClick={addField}
-                disabled={saving}
-              >
-                Tambah Field
-              </button>
-            </div>
-
-            <div className="table-responsive">
-              <table className="table align-middle ba-type-modal__fields-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Key</th>
-                    <th scope="col">Label</th>
-                    <th scope="col">Tipe</th>
-                    <th scope="col">Wajib</th>
-                    <th scope="col">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="ba-type-modal__system-field">
-                    <td>
-                      <input
-                        className="form-control"
-                        value="ba_number"
-                        readOnly
-                        aria-label="Key sistem"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="form-control"
-                        value="Nomor BA"
-                        readOnly
-                        aria-label="Label sistem"
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="form-control"
-                        value="Text"
-                        readOnly
-                        aria-label="Tipe sistem"
-                      />
-                    </td>
-                    <td className="text-muted">Otomatis</td>
-                    <td>
-                      <span className="ba-type-modal__system-badge">
-                        <LockKeyhole size={15} aria-hidden="true" />
-                        Sistem
-                      </span>
-                    </td>
-                  </tr>
-                  {fields.map((field, index) => (
-                    <Fragment key={field.rowId}>
-                      <tr key={field.rowId}>
-                        <td>
-                          <input
-                            className="form-control"
-                            aria-label={`Key field ${index + 1}`}
-                            required
-                            maxLength={100}
-                            placeholder="Contoh: customer_name"
-                            value={field.key}
-                            onChange={(event) =>
-                              updateField(field.rowId, "key", event.target.value)
-                            }
-                          />
-                        </td>
-                        <td>
-                          <input
-                            className="form-control"
-                            aria-label={`Label field ${index + 1}`}
-                            required
-                            maxLength={100}
-                            placeholder="Contoh: Nama Customer"
-                            value={field.label}
-                            onChange={(event) =>
-                              updateField(field.rowId, "label", event.target.value)
-                            }
-                          />
-                        </td>
-                        <td>
-                          <select
-                            className="form-select"
-                            aria-label={`Tipe field ${index + 1}`}
-                            value={field.type}
-                            onChange={(event) =>
-                              updateField(field.rowId, "type", event.target.value)
-                            }
-                          >
-                            {fieldTypes.map(([value, label]) => (
-                              <option key={value} value={value}>
-                                {label}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="text-center">
-                          <input
-                            className="form-check-input mt-0"
-                            type="checkbox"
-                            aria-label={`Field ${field.key || index + 1} wajib diisi`}
-                            checked={field.required}
-                            onChange={(event) =>
-                              updateField(field.rowId, "required", event.target.checked)
-                            }
-                          />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger"
-                            aria-label={`Hapus field ${field.label || field.key || "baru"}`}
-                            disabled={saving}
-                            onClick={() =>
-                              setFields((current) =>
-                                current.filter((item) => item.rowId !== field.rowId),
-                              )
-                            }
-                          >
-                            Hapus
-                          </button>
-                        </td>
-                      </tr>
-                      {field.type === "select" && (
-                        <tr key={`${field.rowId}-options`}>
-                          <td colSpan={5}>
-                            <div className="ba-type-modal__select-options">
-                              <strong>Opsi Dropdown</strong>
-                              {field.options.map((option, optionIndex) => (
-                                <div key={`${field.rowId}-option-${optionIndex}`}>
-                                  <input
-                                    className="form-control"
-                                    aria-label={`Opsi ${optionIndex + 1} untuk ${field.label || field.key || "field"}`}
-                                    maxLength={100}
-                                    placeholder="Contoh: Disetujui"
-                                    value={option}
-                                    onChange={(event) =>
-                                      updateOption(field.rowId, optionIndex, event.target.value)
-                                    }
-                                  />
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm btn-outline-danger"
-                                    disabled={saving}
-                                    onClick={() =>
-                                      updateField(
-                                        field.rowId,
-                                        "options",
-                                        field.options.filter((_, i) => i !== optionIndex),
-                                      )
-                                    }
-                                  >
-                                    Hapus
-                                  </button>
-                                </div>
-                              ))}
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-outline-primary align-self-start"
-                                disabled={saving}
-                                onClick={() =>
-                                  updateField(field.rowId, "options", [...field.options, ""])
-                                }
-                              >
-                                Tambah Opsi
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <BaTypeFields
+            fields={fields}
+            setFields={setFields}
+            addField={addField}
+            updateField={updateField}
+            updateOption={updateOption}
+            saving={saving}
+          />
 
           <div>
             <label className="form-label" htmlFor="ba-type-status">

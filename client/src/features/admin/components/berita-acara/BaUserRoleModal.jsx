@@ -1,3 +1,6 @@
+import "./BaUserRoleModal.css";
+
+import { UserRoundCog } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -85,7 +88,10 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
     <Modal show centered backdrop="static" onHide={saving ? undefined : onClose}>
       <form onSubmit={handleSubmit}>
         <Modal.Header closeButton={!saving}>
-          <Modal.Title>{entry ? "Edit Role Pengguna" : "Daftarkan Pengguna"}</Modal.Title>
+          <Modal.Title className="ba-user-role-modal__title">
+            <UserRoundCog size={22} aria-hidden="true" />
+            {entry ? "Edit Role Pengguna" : "Daftarkan Pengguna"}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {error && (
@@ -117,9 +123,9 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
 
             <fieldset>
               <legend className="fs-6 fw-semibold">Role</legend>
-              <div className="d-flex flex-column gap-2">
+              <div className="ba-user-role-modal__roles">
                 {["creator", "verificator"].map((role) => (
-                  <label className="form-check d-flex align-items-center gap-2" key={role}>
+                  <label className="form-check ba-user-role-modal__role" key={role}>
                     <input
                       type="checkbox"
                       className="form-check-input mt-0"

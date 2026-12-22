@@ -1,7 +1,8 @@
 import "../../pages/AdminMasterPage.css";
-import "./BaFlowPanel.css";
+import "./BaSettingsPanel.css";
+import "./BaMappingPanel.css";
 
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -210,19 +211,23 @@ export default function BaMappingPanel() {
     },
   ];
   const detailFlow = flows.find((flow) => String(flow.id) === String(viewing?.ba_approval_flow_id));
+  const detailSteps = (detailFlow?.steps ?? []).filter((step) => step.role === "verificator");
 
   return (
     <section
       id="ba-settings-panel-mapping"
-      className="admin-master__panel ba-settings__panel"
+      className="admin-master__panel ba-settings__panel ba-mapping-panel"
       role="tabpanel"
       aria-labelledby="ba-settings-tab-mapping"
       tabIndex={0}
     >
       <div className="ba-settings__panel-heading">
-        <div>
-          <h2>Mapping PIC</h2>
-          <p>Tentukan PIC Verifikator untuk setiap tahap pada flow.</p>
+        <div className="ba-mapping-panel__heading-info">
+          <span className="ba-mapping-panel__icon"><UsersRound size={20} aria-hidden="true" /></span>
+          <div>
+            <h2>Mapping PIC</h2>
+            <p>Tentukan PIC Verifikator untuk setiap tahap pada flow.</p>
+          </div>
         </div>
         <button
           type="button"
@@ -274,14 +279,14 @@ export default function BaMappingPanel() {
         </label>
       </div>
       <div className="admin-master__table-top">
-        <span>{rows.length} Mapping</span>
+        <span>{loading ? "Memuat mapping..." : `${rows.length} mapping`}</span>
         <button
           type="button"
           className="btn btn-sm btn-outline-primary"
           disabled={loading}
           onClick={() => setRefresh((value) => value + 1)}
         >
-          Muat ulang
+          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
         </button>
       </div>
       {error ? (
@@ -320,47 +325,39 @@ export default function BaMappingPanel() {
             <Modal.Title>PIC Verifikator per Step</Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            <p className="ba-flow__modal-name">{viewing.name}</p>
+            <p className="ba-mapping-panel__modal-name">{viewing.name}</p>
             {loadingDetail ? (
               <p className="text-muted">Memuat PIC...</p>
             ) : detailError ? (
               <div className="alert alert-danger" role="alert">
                 {detailError}
               </div>
-            ) : (
-              detail &&
-              ((detailFlow?.steps ?? []).some((step) => step.role === "verificator") ? (
-                <ol className="ba-flow__steps">
-                  {(detailFlow?.steps ?? [])
-                    .filter((step) => step.role === "verificator")
-                    .map((step) => {
-                      const assignment = detail.steps.find(
-                        (item) => String(item.ba_approval_flow_step_id) === String(step.id),
-                      );
-                      const user = roles.find(
-                        (entry) => entry.user_id === assignment?.user_id,
-                      )?.user;
-                      return (
-                        <li className="ba-flow__step" key={step.id}>
-                          <span className="ba-flow__step-number">{step.sequence}</span>
-                          <div>
-                            <strong>{step.label}</strong>
-                            <span>
-                              {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} ·
-                              Verifikator
-                            </span>
-                          </div>
-                        </li>
-                      );
-                    })}
+            ) : detail && detailSteps.length ? (
+                <ol className="ba-mapping-panel__steps">
+                  {detailSteps.map((step) => {
+                    const assignment = detail.steps.find(
+                      (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+                    );
+                    const user = roles.find((entry) => entry.user_id === assignment?.user_id)?.user;
+                    return (
+                      <li className="ba-mapping-panel__step" key={step.id}>
+                        <span className="ba-mapping-panel__step-number">{step.sequence}</span>
+                        <div>
+                          <strong>{step.label}</strong>
+                          <span>
+                            {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} · Verifikator
+                          </span>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
-              ) : (
+              ) : detail ? (
                 <p className="text-muted mb-0">
                   Flow ini hanya memiliki step Creator. User yang membuat BA otomatis menjadi
                   Creator.
                 </p>
-              ))
-            )}
+              ) : null}
           </Modal.Body>
           <Modal.Footer>
             <button

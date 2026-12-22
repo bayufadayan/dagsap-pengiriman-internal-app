@@ -1,0 +1,30 @@
+.ba-user-role-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ba-user-role-modal__title svg {
+  color: #1d72b8;
+}
+
+.ba-user-role-modal__roles {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ba-user-role-modal__role {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0.75rem 0.75rem 0.75rem 2.25rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.ba-user-role-modal__role:has(input:checked) {
+  border-color: #91bedf;
+  background: #f2f8fc;
+}

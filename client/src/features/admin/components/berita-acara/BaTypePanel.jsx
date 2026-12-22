@@ -1,7 +1,7 @@
 import "../../pages/AdminMasterPage.css";
 import "./BaTypePanel.css";
 
-import { Plus } from "lucide-react";
+import { FileText, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import useToast from "@/components/ui/toast/useToast";
@@ -9,17 +9,9 @@ import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaTypeModal from "./BaTypeModal";
+import { getTemplateFileName } from "./baTypeTemplate";
 
 const statusLabels = { draft: "Draft", active: "Aktif", inactive: "Nonaktif" };
-
-function getTemplateFileName(templateUrl) {
-  try {
-    const fileName = new URL(templateUrl, window.location.origin).pathname.split("/").pop();
-    return fileName ? decodeURIComponent(fileName) : "Template Word.docx";
-  } catch {
-    return "Template Word.docx";
-  }
-}
 
 export default function BaTypePanel() {
   const { showToast } = useToast();
@@ -143,9 +135,12 @@ export default function BaTypePanel() {
       tabIndex={0}
     >
       <div className="ba-settings__panel-heading">
-        <div>
-          <h2>Daftar Type</h2>
-          <p>Atur tipe, template Word, dan field Berita Acara.</p>
+        <div className="ba-type__heading-info">
+          <span className="ba-type__icon"><FileText size={20} aria-hidden="true" /></span>
+          <div>
+            <h2>Daftar Type</h2>
+            <p>Atur tipe, template Word, dan field Berita Acara.</p>
+          </div>
         </div>
         <button
           type="button"
@@ -183,14 +178,14 @@ export default function BaTypePanel() {
       </div>
 
       <div className="admin-master__table-top">
-        <span>{rows.length} Type</span>
+        <span>{loading ? "Memuat type..." : `${rows.length} type`}</span>
         <button
           type="button"
           className="btn btn-sm btn-outline-primary"
           disabled={loading}
           onClick={() => setRefresh((value) => value + 1)}
         >
-          Muat ulang
+          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
         </button>
       </div>
       {error ? (
