@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import useToast from "@/components/ui/toast/useToast";
-import { getBaTypes } from "@/features/admin/api/baTypeApi";
+import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaTypeModal from "./BaTypeModal";

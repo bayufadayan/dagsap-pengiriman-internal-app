@@ -3,11 +3,13 @@ import Modal from "react-bootstrap/Modal";
 
 import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import { getAdminUsers } from "@/features/admin/api/adminMasterApi";
-import { replaceBaUserRoles } from "@/features/admin/api/baUserRoleApi";
+import { replaceBaUserRoles } from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 
 export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onSaved }) {
   const [selectedUser, setSelectedUser] = useState(
-    entry ? { value: entry.userId, label: `${entry.name} (${entry.employeeId ?? entry.userId})` } : null,
+    entry
+      ? { value: entry.userId, label: `${entry.name} (${entry.employeeId ?? entry.userId})` }
+      : null,
   );
   const [roles, setRoles] = useState(entry?.roles ?? []);
   const [query, setQuery] = useState("");
@@ -86,8 +88,16 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
           <Modal.Title>{entry ? "Edit Role Pengguna" : "Daftarkan Pengguna"}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          {error && <div className="alert alert-danger" role="alert">{error}</div>}
-          {lookupError && <div className="alert alert-danger" role="alert">{lookupError}</div>}
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+          {lookupError && (
+            <div className="alert alert-danger" role="alert">
+              {lookupError}
+            </div>
+          )}
           <div className="d-flex flex-column gap-3">
             <MySearchSelectField
               label="Pengguna"
@@ -125,8 +135,17 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={saving}>Batal</button>
-          <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Menyimpan..." : "Simpan"}</button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={onClose}
+            disabled={saving}
+          >
+            Batal
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? "Menyimpan..." : "Simpan"}
+          </button>
         </Modal.Footer>
       </form>
     </Modal>

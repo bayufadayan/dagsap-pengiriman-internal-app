@@ -6,14 +6,14 @@ import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 import useToast from "@/components/ui/toast/useToast";
-import { getBaApprovalFlows } from "@/features/admin/api/baApprovalFlowApi";
+import { getBaApprovalFlows } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 import {
   getBaPicMapping,
   getBaPicMappings,
   setDefaultBaPicMapping,
-} from "@/features/admin/api/baPicMappingApi";
-import { getBaTypes } from "@/features/admin/api/baTypeApi";
-import { getBaUserRoles } from "@/features/admin/api/baUserRoleApi";
+} from "@/features/admin/api/berita-acara/adminBaPicMappingApi";
+import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
+import { getBaUserRoles } from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaMappingModal from "./BaMappingModal";
@@ -328,35 +328,38 @@ export default function BaMappingPanel() {
                 {detailError}
               </div>
             ) : (
-              detail && (
-                (detailFlow?.steps ?? []).some((step) => step.role === "verificator") ? (
-                  <ol className="ba-flow__steps">
-                    {(detailFlow?.steps ?? [])
-                      .filter((step) => step.role === "verificator")
-                      .map((step) => {
-                        const assignment = detail.steps.find(
-                          (item) => String(item.ba_approval_flow_step_id) === String(step.id),
-                        );
-                        const user = roles.find((entry) => entry.user_id === assignment?.user_id)?.user;
-                        return (
-                          <li className="ba-flow__step" key={step.id}>
-                            <span className="ba-flow__step-number">{step.sequence}</span>
-                            <div>
-                              <strong>{step.label}</strong>
-                              <span>
-                                {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} · Verifikator
-                              </span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                  </ol>
-                ) : (
-                  <p className="text-muted mb-0">
-                    Flow ini hanya memiliki step Creator. User yang membuat BA otomatis menjadi Creator.
-                  </p>
-                )
-              )
+              detail &&
+              ((detailFlow?.steps ?? []).some((step) => step.role === "verificator") ? (
+                <ol className="ba-flow__steps">
+                  {(detailFlow?.steps ?? [])
+                    .filter((step) => step.role === "verificator")
+                    .map((step) => {
+                      const assignment = detail.steps.find(
+                        (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+                      );
+                      const user = roles.find(
+                        (entry) => entry.user_id === assignment?.user_id,
+                      )?.user;
+                      return (
+                        <li className="ba-flow__step" key={step.id}>
+                          <span className="ba-flow__step-number">{step.sequence}</span>
+                          <div>
+                            <strong>{step.label}</strong>
+                            <span>
+                              {user?.name ?? assignment?.user_id ?? "Belum ditentukan"} ·
+                              Verifikator
+                            </span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                </ol>
+              ) : (
+                <p className="text-muted mb-0">
+                  Flow ini hanya memiliki step Creator. User yang membuat BA otomatis menjadi
+                  Creator.
+                </p>
+              ))
             )}
           </Modal.Body>
           <Modal.Footer>

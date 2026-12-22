@@ -6,7 +6,7 @@ import {
   createBaPicMapping,
   getBaPicMapping,
   updateBaPicMapping,
-} from "@/features/admin/api/baPicMappingApi";
+} from "@/features/admin/api/berita-acara/adminBaPicMappingApi";
 
 export default function BaMappingModal({
   mapping,
@@ -64,7 +64,11 @@ export default function BaMappingModal({
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    if (!flow || !flow.steps.length || verifierSteps.some((step) => !assignments[String(step.id)])) {
+    if (
+      !flow ||
+      !flow.steps.length ||
+      verifierSteps.some((step) => !assignments[String(step.id)])
+    ) {
       setError("Pilih flow dan PIC untuk setiap step Verifikator.");
       return;
     }
@@ -77,7 +81,9 @@ export default function BaMappingModal({
       if (mapping) {
         const payload = { name: name.trim() };
         if (status !== mapping.status) payload.status = status;
-        if (verifierSteps.some((step) => assignments[String(step.id)] !== original[String(step.id)]))
+        if (
+          verifierSteps.some((step) => assignments[String(step.id)] !== original[String(step.id)])
+        )
           payload.steps = steps;
         await updateBaPicMapping(mapping.id, payload);
       } else {
@@ -205,9 +211,7 @@ export default function BaMappingModal({
               {loading ? (
                 <p className="text-muted mt-2">Memuat PIC...</p>
               ) : verifierSteps.length === 0 ? (
-                <p className="text-muted mt-2">
-                  Flow ini tidak memiliki step Verifikator.
-                </p>
+                <p className="text-muted mt-2">Flow ini tidak memiliki step Verifikator.</p>
               ) : (
                 <div className="d-flex flex-column gap-3 mt-3">
                   {verifierSteps.map((step) => {

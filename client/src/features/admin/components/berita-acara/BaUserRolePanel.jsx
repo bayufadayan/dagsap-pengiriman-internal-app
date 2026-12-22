@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
 import useToast from "@/components/ui/toast/useToast";
-import { getBaUserRoles, replaceBaUserRoles } from "@/features/admin/api/baUserRoleApi";
+import {
+  getBaUserRoles,
+  replaceBaUserRoles,
+} from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaUserRoleModal from "./BaUserRoleModal";
@@ -56,7 +59,12 @@ export default function BaUserRolePanel() {
   }
   const rows = [...grouped.values()];
   const columns = [
-    { field: "employeeId", headerName: "NIK", minWidth: 150, valueFormatter: (params) => params.value ?? "-" },
+    {
+      field: "employeeId",
+      headerName: "NIK",
+      minWidth: 150,
+      valueFormatter: (params) => params.value ?? "-",
+    },
     { field: "name", headerName: "Nama Pengguna", minWidth: 220 },
     {
       headerName: "Role",
@@ -76,12 +84,28 @@ export default function BaUserRolePanel() {
       headerName: "Aksi",
       minWidth: 180,
       sortable: false,
-      cellRenderer: (params) => params.data && (
-        <div className="d-flex gap-2">
-          <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => setEditing(params.data)}>Edit</button>
-          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { setDeleteError(""); setDeleting(params.data); }}>Hapus</button>
-        </div>
-      ),
+      cellRenderer: (params) =>
+        params.data && (
+          <div className="d-flex gap-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary"
+              onClick={() => setEditing(params.data)}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger"
+              onClick={() => {
+                setDeleteError("");
+                setDeleting(params.data);
+              }}
+            >
+              Hapus
+            </button>
+          </div>
+        ),
     },
   ];
 
@@ -119,7 +143,12 @@ export default function BaUserRolePanel() {
           <h2>Role Pengguna</h2>
           <p>Atur akses creator dan verificator untuk Berita Acara.</p>
         </div>
-        <button type="button" className="btn btn-primary ba-settings__add-button" disabled={loading || Boolean(error)} onClick={() => setEditing({})}>
+        <button
+          type="button"
+          className="btn btn-primary ba-settings__add-button"
+          disabled={loading || Boolean(error)}
+          onClick={() => setEditing({})}
+        >
           <Plus size={17} aria-hidden="true" />
           Daftarkan Pengguna
         </button>
@@ -127,12 +156,25 @@ export default function BaUserRolePanel() {
 
       <div className="admin-master__table-top">
         <span>{rows.length} pengguna</span>
-        <button type="button" className="btn btn-sm btn-outline-primary" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>Muat ulang</button>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-primary"
+          disabled={loading}
+          onClick={() => setRefresh((value) => value + 1)}
+        >
+          Muat ulang
+        </button>
       </div>
       {error ? (
         <div className="alert alert-danger" role="alert">
           <p className="mb-2">{error}</p>
-          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => setRefresh((value) => value + 1)}>Coba lagi</button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-danger"
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            Coba lagi
+          </button>
         </div>
       ) : (
         <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
@@ -148,14 +190,34 @@ export default function BaUserRolePanel() {
       )}
       {deleting && (
         <Modal show centered onHide={isDeleting ? undefined : () => setDeleting(null)}>
-          <Modal.Header closeButton={!isDeleting}><Modal.Title>Hapus Role Pengguna</Modal.Title></Modal.Header>
+          <Modal.Header closeButton={!isDeleting}>
+            <Modal.Title>Hapus Role Pengguna</Modal.Title>
+          </Modal.Header>
           <Modal.Body>
-            {deleteError && <div className="alert alert-danger" role="alert">{deleteError}</div>}
+            {deleteError && (
+              <div className="alert alert-danger" role="alert">
+                {deleteError}
+              </div>
+            )}
             Hapus semua role Berita Acara untuk <strong>{deleting.name}</strong>?
           </Modal.Body>
           <Modal.Footer>
-            <button type="button" className="btn btn-outline-secondary" disabled={isDeleting} onClick={() => setDeleting(null)}>Batal</button>
-            <button type="button" className="btn btn-danger" disabled={isDeleting} onClick={handleDelete}>{isDeleting ? "Menghapus..." : "Hapus"}</button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              disabled={isDeleting}
+              onClick={() => setDeleting(null)}
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={isDeleting}
+              onClick={handleDelete}
+            >
+              {isDeleting ? "Menghapus..." : "Hapus"}
+            </button>
           </Modal.Footer>
         </Modal>
       )}

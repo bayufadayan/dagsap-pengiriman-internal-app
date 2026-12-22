@@ -9,8 +9,8 @@ import useToast from "@/components/ui/toast/useToast";
 import {
   getBaApprovalFlows,
   setDefaultBaApprovalFlow,
-} from "@/features/admin/api/baApprovalFlowApi";
-import { getBaTypes } from "@/features/admin/api/baTypeApi";
+} from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
+import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaFlowModal from "./BaFlowModal";

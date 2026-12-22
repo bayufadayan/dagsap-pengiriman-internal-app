@@ -2,8 +2,11 @@ import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
-import { createBaApprovalFlow, updateBaApprovalFlow } from "@/features/admin/api/baApprovalFlowApi";
-import { getBaTypes } from "@/features/admin/api/baTypeApi";
+import {
+  createBaApprovalFlow,
+  updateBaApprovalFlow,
+} from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
+import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 
 export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved }) {
   const [typeId, setTypeId] = useState(flow ? String(flow.ba_type_id) : initialTypeId);
@@ -79,8 +82,9 @@ export default function BaFlowModal({ flow, initialTypeId = "", onClose, onSaved
         const payload = { name: name.trim() };
         if (status !== flow.status) payload.status = status;
         if (
-          JSON.stringify(cleanSteps.map(({ label, role, position }) => ({ label, role, position }))) !==
-          JSON.stringify(originalSteps)
+          JSON.stringify(
+            cleanSteps.map(({ label, role, position }) => ({ label, role, position })),
+          ) !== JSON.stringify(originalSteps)
         )
           payload.steps = cleanSteps;
         await updateBaApprovalFlow(flow.id, payload);
