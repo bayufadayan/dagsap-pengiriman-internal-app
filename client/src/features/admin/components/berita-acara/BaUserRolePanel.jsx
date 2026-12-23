@@ -189,7 +189,7 @@ export default function BaUserRolePanel() {
       {error ? (
         <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
-        <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
+        <AdminDataGrid rows={rows} columns={columns} isLoading={loading}/>
       )}
 
       {editing && (
