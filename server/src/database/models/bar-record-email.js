@@ -34,6 +34,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: false,
       },
+      cc_recipients: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
       subject: {
         type: DataTypes.STRING(255),
         allowNull: false,

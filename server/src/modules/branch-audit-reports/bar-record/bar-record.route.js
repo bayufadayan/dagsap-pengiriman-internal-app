@@ -1,6 +1,7 @@
 import express from 'express';
 
 import {
+  listRecordEmailRecipientsController,
   listRecordEmailsController,
   sendRecordEmailController,
 } from '#modules/branch-audit-reports/bar-record-email/bar-record-email.controller';
@@ -44,6 +45,7 @@ router.use(authenticate);
 router.get('/available-types', listAvailableTypesController);
 router.get('/', validateQuery(listRecordsSchema), listRecordsController);
 router.post('/', validateBody(createRecordSchema), createRecordController);
+router.get('/:id/email-recipients', validateParams(idParamsSchema), listRecordEmailRecipientsController);
 router.get('/:id/emails', validateParams(idParamsSchema), listRecordEmailsController);
 router.post('/:id/emails', validateParams(idParamsSchema), validateBody(recordEmailSchema), sendRecordEmailController);
 router.post(

@@ -30,6 +30,7 @@ export default function BarEmailHistoryModal({ recordId, onClose }) {
             <div className="mt-2">
               <div>Pengirim: {email.sender?.name ?? "-"}</div>
               <div>Penerima: {email.recipients?.join(", ") || "-"}</div>
+              {email.cc_recipients?.length > 0 && <div>CC: {email.cc_recipients.join(", ")}</div>}
               <div>Waktu: {new Date(email.created_at).toLocaleString("id-ID")}</div>
               <iframe title={`Isi email ${email.subject}`} sandbox="" srcDoc={email.body_html}
                 className="border rounded mt-3 w-100" style={{ height: 320 }} />

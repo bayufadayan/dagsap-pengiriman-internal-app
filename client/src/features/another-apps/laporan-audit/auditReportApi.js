@@ -28,6 +28,11 @@ export async function getAuditRecordEmails(id) {
   return response.data.data;
 }
 
+export async function getAuditEmailRecipients(id, options = {}) {
+  const response = await api.get(`/bar/records/${encodeURIComponent(id)}/email-recipients`, options);
+  return response.data.data;
+}
+
 export async function sendAuditRecordEmail(id, payload) {
   const response = await api.post(`/bar/records/${encodeURIComponent(id)}/emails`, payload);
   return response.data.data;

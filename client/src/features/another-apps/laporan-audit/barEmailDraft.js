@@ -6,38 +6,64 @@ function formatDate(value) {
   }).format(date);
 }
 
-export function getAuditEmailDraft(record, senderName) {
+function letter(index) {
+  let value = index + 1;
+  let result = "";
+  while (value > 0) {
+    value -= 1;
+    result = String.fromCharCode(65 + (value % 26)) + result;
+    value = Math.floor(value / 26);
+  }
+  return result;
+}
+
+export function getAuditEmailDraft(record, senderName, origin = globalThis.location?.origin) {
   const location = record.location?.name ?? "-";
+  const auditor = record.auditor?.name ?? "-";
   const type = record.type?.name ?? "-";
   const sections = [...(record.sections ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   const blocks = sections.map((section, index) => {
-    const response = record.responses?.find((item) => item.id === section.response_id);
-    const lines = [
-      `${index + 1}. ${section.section?.name ?? "Section"}`,
-      `Laporan: ${section.report || "-"}`,
-      `Rekomendasi: ${section.recommendation || "-"}`,
-    ];
-    if (response) lines.push(`Tanggapan PIC (${response.user?.name ?? "PIC"}): ${response.response || "-"}`);
-    return lines.join("\n");
+    const attachments = (section.attachments ?? []).map((attachment) => {
+      const url = origin && `${new URL(origin).origin}/apps/laporan-audit/${encodeURIComponent(record.id)}#bar-attachment-${encodeURIComponent(attachment.id)}`;
+      return [attachment.file_name, url].filter(Boolean).join("\n");
+    });
+    return [
+      `**${letter(index)}. ${section.section?.name ?? "Section"}**`,
+      `Laporan:\n${section.report || "-"}`,
+      `Rekomendasi:\n${section.recommendation || "-"}`,
+      ...(attachments.length ? [`Lampiran:\n${attachments.join("\n")}`] : []),
+    ].join("\n\n");
   });
-  const review = record.review
-    ? `Final Review\n${record.review.reviewer?.name ?? "PIC Auditor"}: ${record.review.review || "-"}`
-    : "";
+  const responseIds = [...new Set(sections.map((section) => section.response_id).filter(Boolean))];
+  const responses = responseIds.map((id) => {
+    const response = record.responses?.find((item) => item.id === id);
+    if (!response) return null;
+    const assigned = sections.filter((section) => section.response_id === id);
+    const roles = [...new Set(assigned.map((section) => section.responseRole?.name || section.section?.name).filter(Boolean))];
+    return { name: response.user?.name ?? "PIC", role: roles.join(" & ") || "PIC", text: response.response || "-" };
+  }).filter(Boolean);
+  if (record.review) responses.push({
+    name: record.review.reviewer?.name ?? "PIC Auditor", role: "PIC Auditor", text: record.review.review || "-",
+  });
+  const responseBlocks = responses.map((response, index) =>
+    `**${letter(index)}. ${response.role} (${response.name})**\n${response.text}`,
+  );
+  const subjectLocation = /^(cabang|depo)\b/i.test(location) ? location : `Cabang ${location}`;
   return {
-    subject: `${type} – ${location}`,
+    subject: `Laporan Audit ${subjectLocation} - Audit oleh ${auditor}`,
     body_text: [
       "Yth. Bapak/Ibu,",
-      `Berikut kami sampaikan hasil audit ${location}.`,
+      `Berikut kami sampaikan hasil audit Cabang/Depo **${location}**.`,
       [
-        "Laporan Audit Cabang & Depo",
-        `Auditor: ${record.auditor?.name ?? "-"}`,
+        "**Laporan Audit Cabang & Depo**",
+        `Auditor: ${auditor}`,
         `Cabang/Depo: ${location}`,
         `Periode: ${formatDate(record.start_visit_date)} – ${formatDate(record.end_visit_date)}`,
         `Tipe Audit: ${type}`,
       ].join("\n"),
       ...blocks,
-      review,
+      ...(responseBlocks.length ? ["**Tanggapan PIC Terkait**", ...responseBlocks] : []),
       `Terima kasih.\n${senderName ?? record.auditor?.name ?? ""}`,
-    ].filter(Boolean).join("\n\n"),
+    ].join("\n\n"),
   };
 }
