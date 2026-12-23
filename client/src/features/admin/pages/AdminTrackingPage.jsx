@@ -38,9 +38,9 @@ export default function AdminTrackingPage() {
   }
   function reset() { setQuery(""); setShipmentId(""); setEventType(""); setFrom(""); setTo(""); setSearchParams({}); }
 
-  return <div className="admin-master">
+  return <div className="admin-master admin-master--fill">
     <PageHeader title="Tracking Pengiriman" description="Seluruh event perjalanan pengiriman, dengan koreksi administratif yang tidak menghapus histori asli." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Tracking" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       <form className="admin-master__filters" onSubmit={search}>
         <label>Cari event / kode shipment<input className="form-control" value={query} placeholder="Kode, judul, deskripsi" onChange={(event) => setQuery(event.target.value)} /></label>
         <label>ID Shipment<input className="form-control" value={shipmentId} onChange={(event) => setShipmentId(event.target.value)} placeholder="Filter shipment tertentu" /></label>

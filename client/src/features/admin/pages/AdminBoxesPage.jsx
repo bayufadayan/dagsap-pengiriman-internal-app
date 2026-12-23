@@ -8,8 +8,8 @@ import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminLocations } from "../api/adminMasterApi";
 import { getAdminBoxes } from "../api/adminOperationsApi";
-import AdminMasterTable from "../components/AdminMasterTable";
 import AdminBoxCreateModal from "../components/AdminBoxCreateModal";
+import AdminMasterTable from "../components/AdminMasterTable";
 
 export default function AdminBoxesPage() {
   const [query, setQuery] = useState("");
@@ -40,9 +40,9 @@ export default function AdminBoxesPage() {
   function search(event) { event.preventDefault(); setFilters({ ...(query.trim() && { q: query.trim() }), ...(status && { status }), ...(locationId && { location_id: locationId }) }); }
   function reset() { setQuery(""); setStatus(""); setLocationId(""); setFilters({}); }
 
-  return <div className="admin-master">
+  return <div className="admin-master admin-master--fill">
     <PageHeader title="Manajemen Box" description="Lihat seluruh box, isi, penugasan, serta workflow operasional lintas lokasi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Box" }]} action={<button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Buat Box</button>} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       {lookupError && <p className="alert alert-warning" role="status">{lookupError}</p>}
       <form className="admin-master__filters" onSubmit={search}>
         <label>Cari box<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kode atau nama box" /></label>

@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+
 import { getAdminProofs } from "../api/adminSupportApi";
 import AdminMasterTable from "../components/AdminMasterTable";
 
@@ -34,9 +35,9 @@ export default function AdminDeliveryProofsPage() {
     setQuery(""); setShipmentId(""); setFrom(""); setTo(""); setFilters({});
   }
 
-  return <div className="admin-master admin-support">
+  return <div className="admin-master admin-master--fill admin-support">
     <PageHeader title="Bukti Pengiriman" description="Arsip bukti serah, pemeriksaan, dan koreksi tanpa mengubah bukti asli." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Bukti Pengiriman" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       <form className="admin-master__filters" onSubmit={search}>
         <label>Kode shipment<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari kode kiriman" /></label>
         <label>ID shipment<input className="form-control" value={shipmentId} onChange={(event) => setShipmentId(event.target.value)} placeholder="Filter shipment tertentu" /></label>

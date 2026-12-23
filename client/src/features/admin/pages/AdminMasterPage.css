@@ -4,6 +4,32 @@
   min-width: 0;
 }
 
+.admin-master--fill {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - 7rem - env(safe-area-inset-bottom));
+}
+
+.admin-master--fill > .admin-master__panel--table,
+.admin-master__table-wrap--fill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .admin-master--fill {
+    min-height: calc(100dvh - 4rem);
+  }
+}
+
+@media (min-width: 72rem) {
+  .admin-master--fill {
+    min-height: calc(100dvh - 5rem);
+  }
+}
+
 .admin-master__panel {
   border: 1px solid #d8e2eb;
   border-radius: .75rem;

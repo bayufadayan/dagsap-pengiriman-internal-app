@@ -4,7 +4,7 @@ import { themeQuartz } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { useMemo } from "react";
 
-export default function AdminDataGrid({ rows, columns, isLoading = false, onRowClicked, onSortChanged }) {
+export default function AdminDataGrid({ rows, columns, isLoading = false, onRowClicked, onSortChanged, fillHeight = true }) {
   const gridTheme = useMemo(() => themeQuartz.withParams({
     accentColor: "#1d72b8",
     backgroundColor: "#ffffff",
@@ -20,7 +20,7 @@ export default function AdminDataGrid({ rows, columns, isLoading = false, onRowC
   const defaultColDef = { sortable: true, resizable: true, minWidth: 140 };
 
   return (
-    <div className="admin-data-grid" role="region" aria-label="Tabel data admin" tabIndex={0}>
+    <div className={`admin-data-grid${fillHeight ? " admin-data-grid--fill" : ""}`} role="region" aria-label="Tabel data admin" tabIndex={0}>
       <AgGridReact
         theme={gridTheme}
         rowData={rows}

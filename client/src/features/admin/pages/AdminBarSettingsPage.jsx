@@ -1,3 +1,5 @@
+import "./AdminSettingsPage.css";
+
 import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
@@ -17,7 +19,7 @@ export default function AdminBarSettingsPage() {
   }
 
   return (
-    <div>
+    <div className="admin-settings-page">
       <PageHeader
         title="Audit Report Settings"
         description="Atur akses dan konfigurasi laporan audit."

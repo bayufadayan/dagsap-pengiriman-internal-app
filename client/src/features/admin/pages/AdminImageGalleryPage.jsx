@@ -45,9 +45,9 @@ export default function AdminImageGalleryPage() {
     setFilters({ is_deleted: "false" });
   }
 
-  return <div className="admin-master admin-support">
+  return <div className="admin-master admin-master--fill admin-support">
     <PageHeader title="Galeri File" description="Tinjau file, pemilik, dan referensi operasional. File yang sudah digunakan dilindungi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Galeri File" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       <div className="admin-master__table-top"><h2>Seluruh gambar</h2><div className="admin-gallery__upload-actions"><button type="button" className="btn btn-outline-primary" onClick={() => setShowManualUpload(true)}>Upload Manual</button><button type="button" className="btn btn-primary" onClick={() => setShowUpload(true)}>Upload gambar</button></div></div>
       <form className="admin-master__filters" onSubmit={search}>
         <label>Nama file<input className="form-control" placeholder="Cari nama file" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
