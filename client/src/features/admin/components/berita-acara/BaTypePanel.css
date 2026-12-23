@@ -16,7 +16,7 @@
 }
 
 .ba-type__panel .ba-settings__panel-heading {
-  padding-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid #d8e2eb;
 }
 
@@ -24,7 +24,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.85rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .ba-type__filters label {

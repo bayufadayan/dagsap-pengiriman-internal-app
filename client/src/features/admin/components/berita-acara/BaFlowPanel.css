@@ -45,8 +45,7 @@
 }
 .ba-flow-panel__heading,
 .ba-flow-panel__heading-info,
-.ba-flow-panel__toolbar,
-.ba-flow-panel__table-actions {
+.ba-flow-panel__toolbar {
   display: flex;
   gap: 1rem;
 }
@@ -55,7 +54,7 @@
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  padding-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid #d8e2eb;
 }
 
@@ -89,7 +88,7 @@
   align-items: end;
   justify-content: space-between;
   flex-wrap: wrap;
-  padding: 1rem 0;
+  padding: 0.75rem 0;
 }
 
 .ba-flow-panel__toolbar label {
@@ -102,31 +101,8 @@
   font-weight: 600;
 }
 
-.ba-flow-panel__table-actions {
-  align-items: center;
-  flex-wrap: wrap;
-  color: #53677c;
-  font-size: 0.875rem;
-}
-
-.ba-flow-panel__refresh {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
 @media (max-width: 576px) {
-  .ba-flow-panel__heading > button {
-    width: 100%;
-    min-height: 44px;
-  }
-
   .ba-flow-panel__toolbar label {
     max-width: none;
-  }
-
-  .ba-flow-panel__table-actions {
-    width: 100%;
-    justify-content: space-between;
   }
 }

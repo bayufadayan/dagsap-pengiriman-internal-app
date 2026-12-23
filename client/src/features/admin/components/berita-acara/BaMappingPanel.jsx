@@ -18,6 +18,7 @@ import { getBaUserRoles } from "@/features/admin/api/berita-acara/adminBaUserRol
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaMappingModal from "./BaMappingModal";
+import BaPanelError from "./BaPanelError";
 
 export default function BaMappingPanel() {
   const { showToast } = useToast();
@@ -229,15 +230,27 @@ export default function BaMappingPanel() {
             <p>Tentukan PIC Verifikator untuk setiap tahap pada flow.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary ba-settings__add-button"
-          disabled={loading || Boolean(error)}
-          onClick={() => setEditing({})}
-        >
-          <Plus size={17} aria-hidden="true" />
-          Buat Mapping PIC
-        </button>
+        <div className="ba-settings__header-actions">
+          <button
+            type="button"
+            className="btn btn-outline-primary ba-settings__refresh"
+            aria-label="Muat ulang"
+            title="Muat ulang"
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary ba-settings__add-button"
+            disabled={loading || Boolean(error)}
+            onClick={() => setEditing({})}
+          >
+            <Plus size={17} aria-hidden="true" />
+            Buat Mapping PIC
+          </button>
+        </div>
       </div>
       <div className="ba-settings__filters">
         <label>
@@ -279,27 +292,13 @@ export default function BaMappingPanel() {
         </label>
       </div>
       <div className="admin-master__table-top">
-        <span>{loading ? "Memuat mapping..." : `${rows.length} mapping`}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
-        </button>
+        <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count">
+          <span className="ba-settings__count-icon"><UsersRound size={13} aria-hidden="true" /></span>
+          {loading ? "Memuat mapping..." : `${rows.length} mapping`}
+        </span>
       </div>
       {error ? (
-        <div className="alert alert-danger" role="alert">
-          <p className="mb-2">{error}</p>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
         <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
       )}

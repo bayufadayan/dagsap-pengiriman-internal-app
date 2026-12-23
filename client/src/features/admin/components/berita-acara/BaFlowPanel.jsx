@@ -14,6 +14,7 @@ import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaFlowFormModal from "./BaFlowFormModal";
+import BaPanelError from "./BaPanelError";
 
 export default function BaFlowPanel() {
   const { showToast } = useToast();
@@ -181,14 +182,26 @@ export default function BaFlowPanel() {
             <p>Atur urutan dan role pada setiap tahap verifikasi.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary ba-settings__add-button"
-          onClick={() => setEditing({})}
-        >
-          <Plus size={17} aria-hidden="true" />
-          Buat Flow
-        </button>
+        <div className="ba-settings__header-actions">
+          <button
+            type="button"
+            className="btn btn-outline-primary ba-settings__refresh"
+            aria-label="Muat ulang"
+            title="Muat ulang"
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary ba-settings__add-button"
+            onClick={() => setEditing({})}
+          >
+            <Plus size={17} aria-hidden="true" />
+            Buat Flow
+          </button>
+        </div>
       </div>
 
       <div className="ba-flow-panel__toolbar">
@@ -208,45 +221,19 @@ export default function BaFlowPanel() {
             ))}
           </select>
         </label>
-        <div className="ba-flow-panel__table-actions">
-          <span aria-live="polite">
-            {loading ? "Memuat flow..." : `${flows.length} flow`}
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary ba-flow-panel__refresh"
-            disabled={loading}
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            <RefreshCw size={15} aria-hidden="true" />
-            Muat ulang
-          </button>
-        </div>
+      </div>
+      <div className="admin-master__table-top" aria-live="polite">
+        <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count">
+          <span className="ba-settings__count-icon"><ListOrdered size={13} aria-hidden="true" /></span>
+          {loading ? "Memuat flow..." : `${flows.length} flow`}
+        </span>
       </div>
       {typeError && (
-        <div className="alert alert-danger" role="alert">
-          <p className="mb-2">{typeError}</p>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <BaPanelError message={typeError} onRetry={() => setRefresh((value) => value + 1)} />
       )}
 
       {error ? (
-        <div className="alert alert-danger" role="alert">
-          <p className="mb-2">{error}</p>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
         <AdminDataGrid rows={flows} columns={columns} isLoading={loading} />
       )}

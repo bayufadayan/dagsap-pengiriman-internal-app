@@ -2,7 +2,7 @@ import "../../pages/AdminMasterPage.css";
 import "./BaSettingsPanel.css";
 import "./BaUserRolePanel.css";
 
-import { Plus, RefreshCw, UserRoundCog } from "lucide-react";
+import { Plus, RefreshCw, UserRoundCog, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -13,6 +13,7 @@ import {
 } from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
+import BaPanelError from "./BaPanelError";
 import BaUserRoleModal from "./BaUserRoleModal";
 
 export default function BaUserRolePanel() {
@@ -60,6 +61,13 @@ export default function BaUserRolePanel() {
   }
   const rows = [...grouped.values()];
   const columns = [
+    {
+      headerName: "No.",
+      width: 80,
+      minWidth: 80,
+      sortable: false,
+      valueGetter: (params) => (params.node?.rowIndex == null ? "" : params.node.rowIndex + 1),
+    },
     {
       field: "employeeId",
       headerName: "NIK",
@@ -134,52 +142,52 @@ export default function BaUserRolePanel() {
   return (
     <section
       id="ba-settings-panel-role"
-      className="admin-master admin-master__panel ba-settings__panel ba-user-role-panel"
+      className="admin-master__panel ba-settings__panel ba-user-role-panel"
       role="tabpanel"
       aria-labelledby="ba-settings-tab-role"
       tabIndex={0}
     >
       <div className="ba-settings__panel-heading">
         <div className="ba-user-role-panel__heading-info">
-          <span className="ba-user-role-panel__icon"><UserRoundCog size={20} aria-hidden="true" /></span>
+          <span className="ba-user-role-panel__icon">
+            <UserRoundCog size={20} aria-hidden="true" />
+          </span>
           <div>
             <h2>Role Pengguna</h2>
             <p>Atur akses creator dan verificator untuk Berita Acara.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary ba-settings__add-button"
-          disabled={loading || Boolean(error)}
-          onClick={() => setEditing({})}
-        >
-          <Plus size={17} aria-hidden="true" />
-          Daftarkan Pengguna
-        </button>
+        <div className="ba-settings__header-actions">
+          <button
+            type="button"
+            className="btn btn-outline-primary ba-settings__refresh"
+            aria-label="Muat ulang"
+            title="Muat ulang"
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary ba-settings__add-button"
+            disabled={loading || Boolean(error)}
+            onClick={() => setEditing({})}
+          >
+            <Plus size={17} aria-hidden="true" />
+            Daftarkan Pengguna
+          </button>
+        </div>
       </div>
 
       <div className="admin-master__table-top">
-        <span>{loading ? "Memuat pengguna..." : `${rows.length} pengguna`}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
-        </button>
+        <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count mb-1">
+          <span className="ba-settings__count-icon"><UsersRound size={13} aria-hidden="true" /></span>
+          {loading ? "Memuat pengguna..." : `${rows.length} pengguna`}
+        </span>
       </div>
       {error ? (
-        <div className="alert alert-danger" role="alert">
-          <p className="mb-2">{error}</p>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
         <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
       )}

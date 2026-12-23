@@ -8,6 +8,7 @@ import useToast from "@/components/ui/toast/useToast";
 import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
+import BaPanelError from "./BaPanelError";
 import BaTypeModal from "./BaTypeModal";
 import { getTemplateFileName } from "./baTypeTemplate";
 
@@ -142,14 +143,26 @@ export default function BaTypePanel() {
             <p>Atur tipe, template Word, dan field Berita Acara.</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary ba-settings__add-button"
-          onClick={() => setEditing({})}
-        >
-          <Plus size={17} aria-hidden="true" />
-          Tambah Type
-        </button>
+        <div className="ba-settings__header-actions">
+          <button
+            type="button"
+            className="btn btn-outline-primary ba-settings__refresh"
+            aria-label="Muat ulang"
+            title="Muat ulang"
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary ba-settings__add-button"
+            onClick={() => setEditing({})}
+          >
+            <Plus size={17} aria-hidden="true" />
+            Tambah Type
+          </button>
+        </div>
       </div>
 
       <div className="ba-type__filters">
@@ -178,27 +191,13 @@ export default function BaTypePanel() {
       </div>
 
       <div className="admin-master__table-top">
-        <span>{loading ? "Memuat type..." : `${rows.length} type`}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          <RefreshCw size={15} className="me-1" aria-hidden="true" /> Muat ulang
-        </button>
+        <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count">
+          <span className="ba-settings__count-icon"><FileText size={13} aria-hidden="true" /></span>
+          {loading ? "Memuat type..." : `${rows.length} type`}
+        </span>
       </div>
       {error ? (
-        <div className="alert alert-danger" role="alert">
-          <p className="mb-2">{error}</p>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => setRefresh((value) => value + 1)}
-          >
-            Coba lagi
-          </button>
-        </div>
+        <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
         <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
       )}
