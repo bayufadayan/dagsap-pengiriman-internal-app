@@ -22,21 +22,51 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      base_version: { type: DataTypes.STRING(7), allowNull: false },
-      release_number: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-      version: { type: DataTypes.STRING(30), allowNull: false },
-      title: { type: DataTypes.STRING(200), allowNull: false },
-      content: { type: DataTypes.JSON, allowNull: false },
+      base_version: {
+        type: DataTypes.STRING(7),
+        allowNull: false,
+      },
+      release_number: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+      },
+      version: {
+        type: DataTypes.STRING(30),
+        allowNull: false,
+      },
+      title: {
+        type: DataTypes.STRING(200),
+        allowNull: false,
+      },
+      content: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
       status: {
         type: DataTypes.ENUM(...Object.values(UPDATE_STATUS)),
         allowNull: false,
         defaultValue: UPDATE_STATUS.DRAFT,
       },
-      publish_at: { type: DataTypes.DATE(3), allowNull: true },
-      target_location_ids: { type: DataTypes.JSON, allowNull: true },
-      modal_expires_at: { type: DataTypes.DATE(3), allowNull: true },
-      modal_stopped_at: { type: DataTypes.DATE(3), allowNull: true },
-      created_by_id: { type: DataTypes.STRING(21), allowNull: false },
+      publish_at: {
+        type: DataTypes.DATE(3),
+        allowNull: true,
+      },
+      target_location_ids: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
+      modal_expires_at: {
+        type: DataTypes.DATE(3),
+        allowNull: true,
+      },
+      modal_stopped_at: {
+        type: DataTypes.DATE(3),
+        allowNull: true,
+      },
+      created_by_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
     },
     {
       sequelize,

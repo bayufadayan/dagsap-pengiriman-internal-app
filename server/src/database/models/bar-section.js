@@ -20,8 +20,15 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      name: { type: DataTypes.STRING(100), allowNull: false },
-      is_active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      name: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
+      is_active: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
     },
     {
       sequelize,

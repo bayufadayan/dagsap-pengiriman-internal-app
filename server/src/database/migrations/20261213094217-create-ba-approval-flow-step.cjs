@@ -17,11 +17,28 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
       },
-      sequence: { type: Sequelize.INTEGER, allowNull: false },
-      label: { type: Sequelize.STRING(100), allowNull: false },
-      role: { type: Sequelize.ENUM('creator', 'verificator'), allowNull: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
+      sequence: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      },
+      label: {
+        type: Sequelize.STRING(100),
+        allowNull: false,
+      },
+      role: {
+        type: Sequelize.ENUM('creator', 'verificator'),
+        allowNull: false,
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
     });
 
     await queryInterface.addIndex(

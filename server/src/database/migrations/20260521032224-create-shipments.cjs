@@ -17,7 +17,6 @@ module.exports = {
         type: Sequelize.STRING(80),
         allowNull: false,
         unique: true,
-        comment: 'Kode/QR utama shipment, contoh SHP-20260615-001',
       },
       created_by_id: {
         type: Sequelize.STRING(21),
@@ -47,8 +46,6 @@ module.exports = {
       sender_name: {
         type: Sequelize.STRING(150),
         allowNull: false,
-        comment:
-          'Snapshot/manual nama pengirim. Berguna untuk urgent shipment oleh driver',
       },
       sender_phone: {
         type: Sequelize.STRING(30),
@@ -67,12 +64,10 @@ module.exports = {
       recipient_name: {
         type: Sequelize.STRING(150),
         allowNull: false,
-        comment: 'Nama penerima akhir. Bisa override dari nama user',
       },
       recipient_alias: {
         type: Sequelize.STRING(150),
         allowNull: true,
-        comment: 'Alias atau nama panggilan penerima',
       },
       recipient_phone: {
         type: Sequelize.STRING(30),
@@ -147,8 +142,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment:
-          'Diisi jika shipment ini adalah pengiriman balik dari round trip',
       },
       confirmed_at: {
         type: Sequelize.DATE,

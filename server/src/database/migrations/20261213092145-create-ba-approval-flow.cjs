@@ -17,15 +17,30 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
       },
-      name: { type: Sequelize.STRING(100), allowNull: false },
-      is_default: { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: false },
+      name: {
+        type: Sequelize.STRING(100),
+        allowNull: false,
+      },
+      is_default: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       status: {
         type: Sequelize.ENUM('draft', 'active', 'inactive'),
         allowNull: false,
         defaultValue: 'draft',
       },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
     });
   },
 

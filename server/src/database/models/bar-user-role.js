@@ -26,8 +26,14 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      user_id: { type: DataTypes.STRING(21), allowNull: false },
-      bar_role_id: { type: DataTypes.INTEGER, allowNull: false },
+      user_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      bar_role_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
     },
     {
       sequelize,

@@ -44,13 +44,36 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      ba_type_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-      ba_approval_flow_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
-      ba_pic_mapping_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: true },
-      creator_id: { type: DataTypes.STRING(21), allowNull: false },
-      ba_number: { type: DataTypes.STRING(100), allowNull: true, unique: true },
-      ba_number_sequence: { type: DataTypes.STRING(7), allowNull: true, unique: true },
-      field_values: { type: DataTypes.JSON, allowNull: false },
+      ba_type_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
+      ba_approval_flow_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: true,
+      },
+      ba_pic_mapping_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: true,
+      },
+      creator_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      ba_number: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        unique: true,
+      },
+      ba_number_sequence: {
+        type: DataTypes.STRING(7),
+        allowNull: true,
+        unique: true,
+      },
+      field_values: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
       status: {
         type: DataTypes.ENUM('draft', 'pending', 'approved', 'rejected'),
         allowNull: false,

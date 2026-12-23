@@ -37,11 +37,28 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
       },
-      report: { type: Sequelize.TEXT, allowNull: true },
-      recommendation: { type: Sequelize.TEXT, allowNull: true },
-      sort_order: { type: Sequelize.INTEGER, allowNull: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
+      report: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+      recommendation: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+      sort_order: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
     });
     await queryInterface.addIndex('bar_record_section', ['record_id', 'section_id'], {
       unique: true,

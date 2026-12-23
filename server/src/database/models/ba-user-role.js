@@ -20,8 +20,14 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      user_id: { type: DataTypes.STRING(21), allowNull: false },
-      role: { type: DataTypes.ENUM('creator', 'verificator'), allowNull: false },
+      user_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      role: {
+        type: DataTypes.ENUM('creator', 'verificator'),
+        allowNull: false,
+      },
     },
     {
       sequelize,

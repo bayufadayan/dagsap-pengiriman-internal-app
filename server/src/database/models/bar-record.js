@@ -3,9 +3,18 @@ import { Model } from 'sequelize';
 export default (sequelize, DataTypes) => {
   class BarRecord extends Model {
     static associate(models) {
-      BarRecord.belongsTo(models.User, { foreignKey: 'auditor_id', as: 'auditor' });
-      BarRecord.belongsTo(models.Location, { foreignKey: 'location_id', as: 'location' });
-      BarRecord.belongsTo(models.BarType, { foreignKey: 'type_id', as: 'type' });
+      BarRecord.belongsTo(models.User, {
+        foreignKey: 'auditor_id',
+        as: 'auditor',
+      });
+      BarRecord.belongsTo(models.Location, {
+        foreignKey: 'location_id',
+        as: 'location',
+      });
+      BarRecord.belongsTo(models.BarType, {
+        foreignKey: 'type_id',
+        as: 'type',
+      });
       BarRecord.hasMany(models.BarRecordSection, {
         foreignKey: 'record_id',
         as: 'sections',
@@ -14,7 +23,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'record_id',
         as: 'responses',
       });
-      BarRecord.hasOne(models.BarRecordReview, { foreignKey: 'record_id', as: 'review' });
+      BarRecord.hasOne(models.BarRecordReview, {
+        foreignKey: 'record_id',
+        as: 'review',
+      });
     }
   }
   BarRecord.init(
@@ -25,11 +37,26 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      type_id: { type: DataTypes.INTEGER, allowNull: false },
-      auditor_id: { type: DataTypes.STRING(21), allowNull: false },
-      location_id: { type: DataTypes.STRING(21), allowNull: true },
-      start_visit_date: { type: DataTypes.DATEONLY, allowNull: true },
-      end_visit_date: { type: DataTypes.DATEONLY, allowNull: true },
+      type_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      auditor_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      location_id: {
+        type: DataTypes.STRING(21),
+        allowNull: true,
+      },
+      start_visit_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
+      end_visit_date: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+      },
       status: {
         type: DataTypes.ENUM(
           'DRAFT',
@@ -41,9 +68,18 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: 'DRAFT',
       },
-      submitted_at: { type: DataTypes.DATE, allowNull: true },
-      completed_at: { type: DataTypes.DATE, allowNull: true },
-      auditor_signature_url: { type: DataTypes.TEXT, allowNull: true },
+      submitted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      completed_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      auditor_signature_url: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
     },
     {
       sequelize,

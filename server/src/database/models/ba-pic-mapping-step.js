@@ -32,9 +32,18 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      ba_pic_mapping_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-      ba_approval_flow_step_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-      user_id: { type: DataTypes.STRING(21), allowNull: false },
+      ba_pic_mapping_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
+      ba_approval_flow_step_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
+      user_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
     },
     {
       sequelize,

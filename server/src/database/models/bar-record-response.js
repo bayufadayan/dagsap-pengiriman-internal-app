@@ -7,7 +7,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'record_id',
         as: 'record',
       });
-      BarRecordResponse.belongsTo(models.User, { foreignKey: 'user_id', as: 'user' });
+      BarRecordResponse.belongsTo(models.User, {
+        foreignKey: 'user_id',
+        as: 'user',
+      });
       BarRecordResponse.hasMany(models.BarRecordSection, {
         foreignKey: 'response_id',
         as: 'sections',
@@ -22,10 +25,22 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      record_id: { type: DataTypes.INTEGER, allowNull: false },
-      user_id: { type: DataTypes.STRING(21), allowNull: false },
-      response: { type: DataTypes.TEXT, allowNull: true },
-      submitted_at: { type: DataTypes.DATE, allowNull: true },
+      record_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      user_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      response: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      submitted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       sequelize,

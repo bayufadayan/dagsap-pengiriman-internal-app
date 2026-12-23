@@ -21,10 +21,12 @@ module.exports = {
 
   async down(queryInterface) {
     const [rows] = await queryInterface.sequelize.query(
-      "SELECT `id` FROM `ba_record` WHERE `ba_number_sequence` IS NOT NULL AND `ba_number` <> `ba_number_sequence` LIMIT 1"
+      'SELECT `id` FROM `ba_record` WHERE `ba_number_sequence` IS NOT NULL AND `ba_number` <> `ba_number_sequence` LIMIT 1'
     );
     if (rows.length) {
-      throw new Error('Rollback memerlukan penanganan nomor BA lengkap yang sudah tersimpan.');
+      throw new Error(
+        'Rollback memerlukan penanganan nomor BA lengkap yang sudah tersimpan.'
+      );
     }
     await queryInterface.removeIndex('ba_record', 'ba_record_number_sequence_unique');
     await queryInterface.removeColumn('ba_record', 'ba_number_sequence');

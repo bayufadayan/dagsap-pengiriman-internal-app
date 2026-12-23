@@ -38,9 +38,19 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      ba_type_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-      name: { type: DataTypes.STRING(100), allowNull: false },
-      is_default: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      ba_type_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
+      name: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
+      is_default: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       status: {
         type: DataTypes.ENUM('draft', 'active', 'inactive'),
         allowNull: false,

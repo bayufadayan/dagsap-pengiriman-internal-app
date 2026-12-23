@@ -14,7 +14,6 @@ module.exports = {
         type: Sequelize.STRING(80),
         allowNull: false,
         unique: true,
-        comment: 'Kode trip driver, contoh TRIP-20260615-001',
       },
       driver_id: {
         type: Sequelize.STRING(21),

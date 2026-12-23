@@ -26,15 +26,27 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      ba_record_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
-      ba_approval_flow_step_id: { type: DataTypes.BIGINT.UNSIGNED, allowNull: false },
+      ba_record_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
+      ba_approval_flow_step_id: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: false,
+      },
       status: {
         type: DataTypes.ENUM('waiting', 'pending', 'approved', 'rejected'),
         allowNull: false,
         defaultValue: 'waiting',
       },
-      decided_at: { type: DataTypes.DATE, allowNull: true },
-      signature_url: { type: DataTypes.TEXT, allowNull: true },
+      decided_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      signature_url: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
     },
     {
       sequelize,

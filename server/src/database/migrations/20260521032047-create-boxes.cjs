@@ -14,12 +14,10 @@ module.exports = {
         type: Sequelize.STRING(80),
         allowNull: false,
         unique: true,
-        comment: 'Kode/QR box harian, contoh BOX-JKT-20260615',
       },
       name: {
         type: Sequelize.STRING(120),
         allowNull: true,
-        comment: 'Nama box yang dapat diubah oleh PIC',
       },
       location_id: {
         type: Sequelize.STRING(21),
@@ -44,7 +42,6 @@ module.exports = {
       box_date: {
         type: Sequelize.DATEONLY,
         allowNull: false,
-        comment: 'Tanggal operasional box',
       },
       status: {
         type: Sequelize.ENUM(...Object.values(BOXES_STATUS)),
@@ -54,7 +51,6 @@ module.exports = {
       locked_at: {
         type: Sequelize.DATE,
         allowNull: true,
-        comment: 'Waktu box dikunci, biasanya saat driver pickup/berangkat',
       },
       picked_up_at: {
         type: Sequelize.DATE,

@@ -26,8 +26,15 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      code: { type: DataTypes.STRING(50), allowNull: false, unique: true },
-      name: { type: DataTypes.STRING(100), allowNull: false },
+      code: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+        unique: true,
+      },
+      name: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
     },
     {
       sequelize,

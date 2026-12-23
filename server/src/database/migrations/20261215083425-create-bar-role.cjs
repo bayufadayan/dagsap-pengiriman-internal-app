@@ -10,10 +10,25 @@ module.exports = {
         allowNull: false,
         primaryKey: true,
       },
-      code: { type: Sequelize.STRING(50), allowNull: false, unique: true },
-      name: { type: Sequelize.STRING(100), allowNull: false },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
+      code: {
+        type: Sequelize.STRING(50),
+        allowNull: false,
+        unique: true,
+      },
+      name: {
+        type: Sequelize.STRING(100),
+        allowNull: false,
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
     });
   },
 

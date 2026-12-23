@@ -43,12 +43,8 @@ export default (sequelize, DataTypes) => {
       createdAt: 'created_at',
       updatedAt: 'updated_at',
       indexes: [
-        {
-          fields: ['user_id'],
-        },
-        {
-          fields: ['role'],
-        },
+        { fields: ['user_id'] },
+        { fields: ['role'] },
         {
           unique: true,
           fields: ['user_id', 'role'],

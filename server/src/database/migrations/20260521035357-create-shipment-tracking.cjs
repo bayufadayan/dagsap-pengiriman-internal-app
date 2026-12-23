@@ -70,7 +70,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'Tujuan event jika diketahui. Optional',
       },
       actor_id: {
         type: Sequelize.STRING(21),
@@ -81,7 +80,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'User yang melakukan aksi: PIC, driver, penerima, admin, dll',
       },
       event_type: {
         type: Sequelize.ENUM(...Object.values(SHIPMENT_TRACKING_EVENT)),

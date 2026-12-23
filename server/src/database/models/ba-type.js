@@ -26,11 +26,28 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         primaryKey: true,
       },
-      code: { type: DataTypes.STRING(50), allowNull: false, unique: true },
-      name: { type: DataTypes.STRING(100), allowNull: false },
-      number_prefix: { type: DataTypes.STRING(80), allowNull: true },
-      is_document_template: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-      template_path: { type: DataTypes.STRING(500), allowNull: true },
+      code: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+        unique: true,
+      },
+      name: {
+        type: DataTypes.STRING(100),
+        allowNull: false,
+      },
+      number_prefix: {
+        type: DataTypes.STRING(80),
+        allowNull: true,
+      },
+      is_document_template: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
+      template_path: {
+        type: DataTypes.STRING(500),
+        allowNull: true,
+      },
       template_url: {
         type: DataTypes.VIRTUAL,
         get() {
@@ -42,7 +59,10 @@ export default (sequelize, DataTypes) => {
           return `${base.replace(/\/+$/, '')}/${encodedPath}?token=${encodeURIComponent(token)}`;
         },
       },
-      fields: { type: DataTypes.JSON, allowNull: false },
+      fields: {
+        type: DataTypes.JSON,
+        allowNull: false,
+      },
       status: {
         type: DataTypes.ENUM('draft', 'active', 'inactive'),
         allowNull: false,

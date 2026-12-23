@@ -1,10 +1,7 @@
 'use strict';
 import { Model } from 'sequelize';
 
-import {
-  SHIPMENT_CATEGORY,
-  SHIPMENT_STATUS,
-} from '#shared/constants/enum.constants';
+import { SHIPMENT_CATEGORY, SHIPMENT_STATUS } from '#shared/constants/enum.constants';
 import { generateCompactId } from '#shared/utils/id-generator';
 
 export default (sequelize, DataTypes) => {

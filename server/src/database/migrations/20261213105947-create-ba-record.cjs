@@ -4,7 +4,12 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('ba_record', {
-      id: { type: Sequelize.BIGINT.UNSIGNED, autoIncrement: true, allowNull: false, primaryKey: true },
+      id: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        autoIncrement: true,
+        allowNull: false,
+        primaryKey: true,
+      },
       ba_type_id: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: false,
@@ -33,15 +38,30 @@ module.exports = {
         onUpdate: 'CASCADE',
         onDelete: 'RESTRICT',
       },
-      ba_number: { type: Sequelize.STRING(100), allowNull: true, unique: true },
-      field_values: { type: Sequelize.JSON, allowNull: false },
+      ba_number: {
+        type: Sequelize.STRING(100),
+        allowNull: true,
+        unique: true,
+      },
+      field_values: {
+        type: Sequelize.JSON,
+        allowNull: false,
+      },
       status: {
         type: Sequelize.ENUM('draft', 'pending', 'approved', 'rejected'),
         allowNull: false,
         defaultValue: 'draft',
       },
-      created_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
-      updated_at: { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.NOW },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
     });
 
     await queryInterface.addIndex('ba_record', ['creator_id']);

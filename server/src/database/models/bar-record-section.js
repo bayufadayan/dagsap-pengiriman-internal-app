@@ -29,13 +29,34 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      record_id: { type: DataTypes.INTEGER, allowNull: false },
-      section_id: { type: DataTypes.INTEGER, allowNull: false },
-      response_role_id: { type: DataTypes.INTEGER, allowNull: false },
-      response_id: { type: DataTypes.INTEGER, allowNull: true },
-      report: { type: DataTypes.TEXT, allowNull: true },
-      recommendation: { type: DataTypes.TEXT, allowNull: true },
-      sort_order: { type: DataTypes.INTEGER, allowNull: false },
+      record_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      section_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      response_role_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
+      response_id: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+      report: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      recommendation: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      sort_order: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+      },
     },
     {
       sequelize,

@@ -7,7 +7,10 @@ export default (sequelize, DataTypes) => {
         foreignKey: 'record_id',
         as: 'record',
       });
-      BarRecordReview.belongsTo(models.User, { foreignKey: 'reviewer_id', as: 'reviewer' });
+      BarRecordReview.belongsTo(models.User, {
+        foreignKey: 'reviewer_id',
+        as: 'reviewer',
+      });
     }
   }
   BarRecordReview.init(
@@ -18,10 +21,23 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      record_id: { type: DataTypes.INTEGER, allowNull: false, unique: true },
-      reviewer_id: { type: DataTypes.STRING(21), allowNull: false },
-      review: { type: DataTypes.TEXT, allowNull: true },
-      submitted_at: { type: DataTypes.DATE, allowNull: true },
+      record_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        unique: true,
+      },
+      reviewer_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      review: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      submitted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       sequelize,

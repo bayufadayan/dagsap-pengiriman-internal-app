@@ -22,13 +22,11 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
-        comment: 'User pemilik role',
       },
 
       role: {
         type: Sequelize.ENUM(...Object.values(ROLE)),
         allowNull: false,
-        comment: 'Role yang dimiliki user, misalnya user, pic, driver, admin',
       },
 
       created_at: {
