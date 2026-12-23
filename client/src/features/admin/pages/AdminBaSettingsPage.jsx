@@ -1,3 +1,5 @@
+import "./AdminBaSettingsPage.css";
+
 import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -26,7 +28,7 @@ export default function AdminBaSettingsPage() {
   }
 
   return (
-    <div>
+    <div className="ba-settings-page">
       <PageHeader
         title="Berita Acara Settings"
         description="Pengaturan aplikasi Berita Acara."
