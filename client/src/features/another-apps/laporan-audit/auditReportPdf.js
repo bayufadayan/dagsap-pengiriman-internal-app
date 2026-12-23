@@ -1,7 +1,6 @@
 import { createElement } from "react";
 
-import appLogo from "@/assets/app-logo.svg";
-import companyLogo from "@/assets/logo-dagsap.webp";
+import companyLogo from "@/assets/logo-dagsap-memanjang.png";
 
 async function imageDataUrl(url) {
   const response = await fetch(url);
@@ -24,15 +23,16 @@ async function imageDataUrl(url) {
 export async function createAuditReportPdfBlob(record) {
   if (!record?.can_export_pdf || record.status !== "COMPLETED")
     throw new Error("Laporan belum dapat diekspor.");
-  const [renderer, documentModule, dataModule, logos, signature] = await Promise.all([
+  const [renderer, documentModule, dataModule, logo] = await Promise.all([
     import("@react-pdf/renderer"),
     import("./AuditReportPdfDocument"),
     import("./auditReportPdfData"),
-    Promise.all([appLogo, companyLogo].map(imageDataUrl)),
-    record.auditor_signature_url ? imageDataUrl(record.auditor_signature_url) : null,
+    imageDataUrl(companyLogo),
   ]);
   const data = dataModule.getAuditReportPdfData(record, window.location.origin);
-  return renderer.pdf(createElement(documentModule.default, { data, logos, signature })).toBlob();
+  const urls = [data.auditorSignatureUrl, data.review?.signatureUrl, ...data.responses.map((item) => item.signatureUrl)].filter(Boolean);
+  const signatures = Object.fromEntries(await Promise.all([...new Set(urls)].map(async (url) => [url, await imageDataUrl(url)])));
+  return renderer.pdf(createElement(documentModule.default, { data, logo, signatures })).toBlob();
 }
 
 export async function downloadAuditReportPdf(record) {

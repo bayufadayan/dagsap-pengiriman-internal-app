@@ -16,7 +16,7 @@ export const findRecord = (id, transaction) =>
           include: [
             { association: 'type', attributes: ['id', 'code', 'name'] },
             { association: 'location', attributes: ['id', 'code', 'name'] },
-            { association: 'auditor', attributes: ['id', 'name'] },
+            { association: 'auditor', attributes: ['id', 'name', 'position'], include: [{ association: 'defaultLocation', attributes: ['id', 'name'] }] },
           ],
         }),
   });
@@ -33,13 +33,13 @@ export const findRecordSections = (recordId, transaction) =>
 export const findRecordResponses = (recordId, transaction) =>
   db.BarRecordResponse.findAll({
     where: { record_id: recordId },
-    include: [{ association: 'user', attributes: ['id', 'name'] }],
+    include: [{ association: 'user', attributes: ['id', 'name', 'position'], include: [{ association: 'defaultLocation', attributes: ['id', 'name'] }] }],
     transaction,
   });
 export const findRecordReview = (recordId, transaction) =>
   db.BarRecordReview.findOne({
     where: { record_id: recordId },
-    include: [{ association: 'reviewer', attributes: ['id', 'name'] }],
+    include: [{ association: 'reviewer', attributes: ['id', 'name', 'position'], include: [{ association: 'defaultLocation', attributes: ['id', 'name'] }] }],
     transaction,
   });
 export const findActiveType = (id, transaction) =>

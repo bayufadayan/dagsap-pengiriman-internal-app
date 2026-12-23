@@ -6,6 +6,18 @@ import { AppError } from '#shared/errors/app.error';
 
 import * as repository from './bar-record.repository.js';
 
+const requireSignature = async (userId, transaction) => {
+  const user = await findSignatureById(userId, transaction);
+  if (!user?.signature_url) throw new AppError('Buat tanda tangan di profil sebelum melanjutkan', 409);
+  return user.signature_url;
+};
+
+const withoutSignature = (item) => {
+  const data = typeof item.get === 'function' ? item.get({ plain: true }) : { ...item };
+  delete data.signature_url;
+  return data;
+};
+
 export const listAvailableTypes = async (userId) => {
   const roles = await repository.findUserRoles(userId);
   if (!roles.some((item) => item.role.code === 'auditor'))
@@ -129,6 +141,7 @@ export const saveResponse = (userId, id, response, submit) =>
     if (!assigned.length)
       throw new AppError('Tidak ada section yang dapat ditanggapi', 403);
     if (submit && !response?.trim()) throw new AppError('Tanggapan wajib diisi', 400);
+    const signatureUrl = submit ? await requireSignature(userId, transaction) : null;
     let item = await repository.findResponse(id, userId, transaction);
     if (item?.submitted_at) throw new AppError('Tanggapan sudah dikirim', 409);
     if (item) await item.update({ response }, { transaction });
@@ -138,7 +151,7 @@ export const saveResponse = (userId, id, response, submit) =>
         transaction
       );
     if (submit) {
-      await item.update({ submitted_at: new Date() }, { transaction });
+      await item.update({ submitted_at: new Date(), signature_url: signatureUrl }, { transaction });
       for (const section of assigned)
         await section.update({ response_id: item.id }, { transaction });
       if (sections.every((section) => section.response_id))
@@ -156,8 +169,9 @@ export const submitReview = (userId, id, review) =>
       throw new AppError('Akses PIC Auditor ditolak', 403);
     if (record.status !== 'WAITING_REVIEW')
       throw new AppError('Laporan tidak menunggu review', 409);
+    const signatureUrl = await requireSignature(userId, transaction);
     const item = await repository.createReview(
-      { record_id: id, reviewer_id: userId, review, submitted_at: new Date() },
+      { record_id: id, reviewer_id: userId, review, submitted_at: new Date(), signature_url: signatureUrl },
       transaction
     );
     await record.update({ status: 'WAITING_FINAL_SUBMIT' }, { transaction });
@@ -173,10 +187,10 @@ export const completeRecord = (userId, id) =>
       throw new AppError('Akses auditor ditolak', 403);
     if (record.status !== 'WAITING_FINAL_SUBMIT')
       throw new AppError('Laporan belum siap diselesaikan', 409);
-    const auditor = await findSignatureById(userId, transaction);
+    const signatureUrl = await requireSignature(userId, transaction);
     await record.update({
       status: 'COMPLETED', completed_at: new Date(),
-      auditor_signature_url: auditor?.signature_url ?? null,
+      auditor_signature_url: signatureUrl,
     }, { transaction });
     return record;
   });
@@ -235,8 +249,8 @@ export const getRecord = async (userId, id) => {
         ? item.submitted_at || item.user_id === userId
         : item.user_id === userId ||
           (item.submitted_at && visibleResponseIds.includes(item.id))
-    ),
-    review,
+    ).map((item) => canExportPdf ? item : withoutSignature(item)),
+    review: review && !canExportPdf ? withoutSignature(review) : review,
   };
 };
 

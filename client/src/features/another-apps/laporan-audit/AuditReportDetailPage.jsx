@@ -9,6 +9,8 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ShipmentLocationSelect from "@/components/shared/create-shipment-modal/ShipmentLocationSelect";
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { getMyProfile } from "@/features/profile/api/profileApi";
+import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import {
   auditRecordAction,
@@ -43,6 +45,7 @@ export default function AuditReportDetailPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [signatureAction, setSignatureAction] = useState("");
   const [pendingAttachment, setPendingAttachment] = useState(null);
   const [refresh, setRefresh] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -156,6 +159,24 @@ export default function AuditReportDetailPage() {
     } catch (requestError) {
       setConfirm("");
       setError(requestError.response?.data?.message ?? "Tindakan gagal dilakukan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function requestConfirmation(action) {
+    if (action === "submit") {
+      setConfirm(action);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const profile = await getMyProfile();
+      if (profile.signature_url) setConfirm(action);
+      else setSignatureAction(action);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message ?? "Tanda tangan gagal diperiksa.");
     } finally {
       setSaving(false);
     }
@@ -507,7 +528,7 @@ export default function AuditReportDetailPage() {
                     )}
                     <button type="button" className="btn btn-primary"
                       disabled={saving || (record.can_respond && !responseText.trim()) || (canReview && !reviewText.trim())}
-                      onClick={() => setConfirm(canEdit ? "submit" : record.can_respond ? "response-submit" : canReview ? "review" : "complete")}>
+                      onClick={() => requestConfirmation(canEdit ? "submit" : record.can_respond ? "response-submit" : canReview ? "review" : "complete")}>
                       {canEdit ? "Ajukan Laporan" : record.can_respond ? "Kirim Tanggapan" : canReview ? "Kirim Review" : "Selesaikan Laporan"}
                     </button>
                   </div>
@@ -554,6 +575,12 @@ export default function AuditReportDetailPage() {
       )}
       {emailModal === "history" && record && (
         <BarEmailHistoryModal recordId={record.id} onClose={() => setEmailModal("")} />
+      )}
+      {signatureAction && (
+        <ProfileSignatureModal onClose={() => setSignatureAction("")} onSaved={() => {
+          setConfirm(signatureAction);
+          setSignatureAction("");
+        }} />
       )}
       {confirm && (
         <Modal show centered onHide={saving ? undefined : () => setConfirm("")}>

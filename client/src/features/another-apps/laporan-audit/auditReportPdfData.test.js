@@ -25,3 +25,19 @@ test("laporan tanpa lampiran tidak memiliki daftar lampiran", () => {
   const data = getAuditReportPdfData({ id: 1, sections: [], responses: [] }, "https://spid.example");
   assert.deepEqual(data.attachments, []);
 });
+
+test("PDF memakai posisi, lokasi dan tanda tangan dari tiap penandatangan", () => {
+  const data = getAuditReportPdfData({
+    id: 1, auditor: { name: "Auditor", position: "Audit", defaultLocation: { name: "GRAND WIJAYA" } },
+    auditor_signature_url: "auditor.png", completed_at: "2026-12-23",
+    sections: [{ id: 1, section: { name: "AR" }, response_id: 2 }],
+    responses: [{ id: 2, user: { name: "PIC", position: "AR", defaultLocation: { name: "PABRIK SENTUL" } }, submitted_at: "2026-12-22", signature_url: "pic.png" }],
+    review: { reviewer: { name: "Reviewer", position: "Supervisor", defaultLocation: { name: "BANDUNG BARAT" } }, submitted_at: "2026-12-23", signature_url: "review.png" },
+  }, "https://spid.example");
+  assert.equal(data.auditorLocation, "Grand Wijaya");
+  assert.equal(data.responses[0].position, "AR");
+  assert.equal(data.responses[0].location, "Pabrik Sentul");
+  assert.equal(data.responses[0].signatureUrl, "pic.png");
+  assert.equal(data.review.location, "Bandung Barat");
+  assert.equal(data.review.signatureUrl, "review.png");
+});

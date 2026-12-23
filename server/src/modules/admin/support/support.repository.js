@@ -3,7 +3,7 @@ import { Op } from 'sequelize';
 import db from '#database/models/index';
 import { FILE_SOURCE_TYPE, IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
 
-const { ImageManagement, DeliveryProof, AdminDeliveryProofReview, CodeSequence, Location, Shipment, ShipmentItem, Box, DriverTrip, BaType, User, BarRecord } = db;
+const { ImageManagement, DeliveryProof, AdminDeliveryProofReview, CodeSequence, Location, Shipment, ShipmentItem, Box, DriverTrip, BaType, User, BarRecord, BarRecordResponse, BarRecordReview } = db;
 
 export const listImages = async ({ page, limit, q, source_type, uploaded_by_id, is_deleted, from, to, sort_by, sort_order }) => {
   const where = {};
@@ -67,7 +67,9 @@ export const getImageSource = async (image) => {
 export const hasImageReferences = async (image, transaction) => {
   if (image.source_row_id !== null) return true;
   if (image.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE &&
-    await BarRecord.count({ where: { auditor_signature_url: image.image_url }, transaction })) return true;
+    (await BarRecord.count({ where: { auditor_signature_url: image.image_url }, transaction }) ||
+      await BarRecordResponse.count({ where: { signature_url: image.image_url }, transaction }) ||
+      await BarRecordReview.count({ where: { signature_url: image.image_url }, transaction }))) return true;
   const [items, proofs] = await Promise.all([
     ShipmentItem.count({ where: { img_item_url: image.image_url }, transaction }),
     DeliveryProof.count({ where: { file_url: image.image_url }, transaction }),

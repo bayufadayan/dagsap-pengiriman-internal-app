@@ -7,6 +7,11 @@ function formatDate(value) {
   }).format(date);
 }
 
+function formatSignatureLocation(value) {
+  return (value?.trim() || "-").toLocaleLowerCase("id-ID")
+    .replace(/(^|[^\p{L}\p{N}])\p{L}/gu, (letter) => letter.toLocaleUpperCase("id-ID"));
+}
+
 export function getAuditReportPdfData(record, origin) {
   const sections = [...(record.sections ?? [])].sort((a, b) => a.sort_order - b.sort_order);
   const sectionName = (section) => section.section?.name ?? "Section";
@@ -14,6 +19,9 @@ export function getAuditReportPdfData(record, origin) {
     .map((response) => ({
       id: response.id,
       name: response.user?.name ?? "PIC",
+      position: response.user?.position || "-",
+      location: formatSignatureLocation(response.user?.defaultLocation?.name),
+      signatureUrl: response.signature_url ?? null,
       date: formatDate(response.submitted_at),
       text: response.response,
       sections: sections.filter((section) => section.response_id === response.id).map(sectionName),
@@ -21,6 +29,9 @@ export function getAuditReportPdfData(record, origin) {
   return {
     id: record.id,
     auditor: record.auditor?.name ?? "-",
+    auditorPosition: record.auditor?.position || "-",
+    auditorLocation: formatSignatureLocation(record.auditor?.defaultLocation?.name),
+    auditorSignatureUrl: record.auditor_signature_url ?? null,
     location: record.location?.name ?? "-",
     type: record.type?.name ?? "-",
     period: `${formatDate(record.start_visit_date)} – ${formatDate(record.end_visit_date)}`,
@@ -32,6 +43,9 @@ export function getAuditReportPdfData(record, origin) {
     responses,
     review: record.review ? {
       name: record.review.reviewer?.name ?? "PIC Auditor",
+      position: record.review.reviewer?.position || "-",
+      location: formatSignatureLocation(record.review.reviewer?.defaultLocation?.name),
+      signatureUrl: record.review.signature_url ?? null,
       text: record.review.review,
       date: formatDate(record.review.submitted_at),
     } : null,
