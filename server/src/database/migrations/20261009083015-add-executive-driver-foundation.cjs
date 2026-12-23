@@ -27,6 +27,8 @@ module.exports = {
   },
 
   async down(queryInterface, Sequelize) {
+    await queryInterface.bulkDelete('driver_trips', { box_id: null });
+
     await queryInterface.changeColumn('driver_trips', 'box_id', {
       type: Sequelize.STRING(21),
       allowNull: false,
