@@ -16,6 +16,15 @@ export const getBaTypeController = asyncHandler(async (req, res) => {
     .json({ success: true, message: 'Detail tipe BA berhasil diambil', data });
 });
 
+export const downloadBaTypeTemplateController = asyncHandler(async (req, res) => {
+  const file = await service.downloadBaTypeTemplate(req.validatedParams.id);
+  res.attachment(file.fileName);
+  res.set('Content-Type', file.mimeType);
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Cache-Control', 'private, no-store');
+  return res.send(file.buffer);
+});
+
 export const createBaTypeController = asyncHandler(async (req, res) => {
   const data = await service.createBaType(req.user, req.validatedBody);
   return res.status(201).json({ success: true, message: 'Tipe BA berhasil dibuat', data });

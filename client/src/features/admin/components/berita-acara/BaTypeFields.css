@@ -1,53 +1,201 @@
-.ba-type-modal__fields-table {
-  min-width: 680px;
-  margin-bottom: 0;
-}
-
-.ba-type-modal__fields-table th {
-  color: #17324f;
-  font-size: 0.825rem;
-  white-space: nowrap;
-}
-
-.ba-type-modal__fields-table td {
-  padding: 0.5rem;
-}
-
-.ba-type-modal__fields-table .form-control,
-.ba-type-modal__fields-table .form-select {
-  min-width: 7rem;
-}
-
-.ba-type-modal__fields-table .ba-type-modal__system-field td {
-  background: #f2f7fb;
-}
-
-.ba-type-modal__select-options {
+.ba-type-fields {
   display: grid;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  background: #f7f9fb;
+  gap: 0.85rem;
 }
 
-.ba-type-modal__select-options > div {
+.ba-type-fields__heading,
+.ba-type-fields__row,
+.ba-type-fields__option {
   display: flex;
   align-items: center;
+  gap: 0.65rem;
+}
+
+.ba-type-fields__heading {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.ba-type-fields__heading h3,
+.ba-type-fields__heading p,
+.ba-type-fields__empty {
+  margin: 0;
+}
+
+.ba-type-fields__heading h3 {
+  color: #17324f;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__heading p,
+.ba-type-fields__empty {
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__list {
+  display: grid;
   gap: 0.5rem;
 }
 
-.ba-type-modal__system-field .form-control {
-  background: #f2f7fb;
-  color: #17324f;
+.ba-type-fields__item,
+.ba-type-fields__row--system,
+.ba-type-fields__empty {
+  border: 1px solid #d8e2eb;
+  border-radius: 0.6rem;
+  background: #fff;
 }
 
-.ba-type-modal__system-badge {
+.ba-type-fields__row {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+}
+
+.ba-type-fields__row--system,
+.ba-type-fields__editor,
+.ba-type-fields__empty {
+  background: #f3f7fa;
+}
+
+.ba-type-fields__identity {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+  color: #17324f;
+  font-size: 0.9rem;
+}
+
+.ba-type-fields__key,
+.ba-type-fields__badge {
+  border-radius: 1rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.ba-type-fields__key {
+  max-width: 100%;
+  padding: 0.15rem 0.45rem;
+  background: #e6effc;
+  color: #245ba4;
+  font-family: ui-monospace, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.ba-type-fields__badge {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 2.4rem;
-  color: #53677c;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__badge--type {
+  background: #dceafb;
+  color: #245ba4;
+}
+
+.ba-type-fields__badge--required {
+  background: #fff0c9;
+  color: #805914;
+}
+
+.ba-type-fields__badge--optional,
+.ba-type-fields__badge--system {
+  background: #edf0f3;
+  color: #526170;
+}
+
+.ba-type-fields__edit {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid #c8d8e8;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #245ba4;
+}
+
+.ba-type-fields__edit:hover:not(:disabled) {
+  background: #e6effc;
+}
+
+.ba-type-fields__edit:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type-fields__editor {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0.85rem;
+  border: 0;
+  border-top: 1px solid #d8e2eb;
+  border-radius: 0 0 0.6rem 0.6rem;
+}
+
+.ba-type-fields__inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.ba-type-fields__inputs > label:not(.ba-type-fields__required) {
+  display: grid;
+  gap: 0.3rem;
+  color: #17324f;
   font-size: 0.825rem;
   font-weight: 600;
 }
 
+.ba-type-fields__required {
+  align-self: end;
+  margin-bottom: 0.4rem;
+  color: #17324f;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__options {
+  display: grid;
+  gap: 0.5rem;
+  color: #17324f;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__remove {
+  justify-self: start;
+}
+
+.ba-type-fields__empty {
+  padding: 1rem;
+}
+
+@media (max-width: 576px) {
+  .ba-type-fields__heading {
+    flex-wrap: wrap;
+  }
+
+  .ba-type-fields__row {
+    flex-wrap: wrap;
+  }
+
+  .ba-type-fields__identity {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .ba-type-fields__edit {
+    margin-left: auto;
+  }
+
+  .ba-type-fields__inputs {
+    grid-template-columns: 1fr;
+  }
+}

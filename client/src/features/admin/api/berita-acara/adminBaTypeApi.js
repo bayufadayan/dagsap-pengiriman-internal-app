@@ -5,6 +5,14 @@ export async function getBaTypes(options = {}) {
   return response.data.data;
 }
 
+export async function getBaTypeTemplate(id, options = {}) {
+  const response = await api.get(`/berita-acara/types/${encodeURIComponent(id)}/template`, {
+    ...options,
+    responseType: "blob",
+  });
+  return response.data;
+}
+
 export async function createBaType(payload) {
   const response = await api.post("/berita-acara/types", payload);
   return response.data.data;

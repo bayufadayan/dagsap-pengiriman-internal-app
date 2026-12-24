@@ -15,6 +15,48 @@ import * as repository from './ba-type.repository.js';
 
 export const listBaTypes = () => repository.findAllBaTypes();
 
+export const downloadBaTypeTemplate = async (id) => {
+  const item = requireItem(await repository.findBaTypeById(id), 'Type BA');
+  if (!item.is_document_template || !item.template_path) {
+    throw new AppError('Template Word untuk Type BA tidak ditemukan', 404);
+  }
+
+  const images = await imageManagementRepository.listActiveImagesBySource(
+    FILE_SOURCE_TYPE.BA_TEMPLATE,
+    item.id
+  );
+  const image = images.find((candidate) => candidate.file_name === item.template_path);
+  if (!image) throw new AppError('Template Word tidak ditemukan', 404);
+  if (!process.env.SDEE_VIEW_URL || !process.env.SDEE_VIEW_TOKEN) {
+    throw new AppError('Konfigurasi penyimpanan template belum lengkap', 500);
+  }
+
+  const url = `${process.env.SDEE_VIEW_URL.replace(/\/+$/, '')}/${encodeURIComponent(image.file_name)}?token=${encodeURIComponent(process.env.SDEE_VIEW_TOKEN)}`;
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(60_000), redirect: 'error' });
+  } catch {
+    throw new AppError('Gagal menghubungi server penyimpanan template', 502);
+  }
+  if (!response.ok) throw new AppError('Template Word gagal diambil dari penyimpanan', 502);
+
+  let buffer;
+  try {
+    buffer = Buffer.from(await response.arrayBuffer());
+  } catch {
+    throw new AppError('Template Word gagal diambil dari penyimpanan', 502);
+  }
+  if (
+    buffer.length === 0 ||
+    buffer.length > MAX_MANUAL_FILE_SIZE ||
+    buffer.subarray(0, 2).toString() !== 'PK'
+  ) {
+    throw new AppError('File template Word tidak valid', 502);
+  }
+
+  return { buffer, fileName: image.file_name, mimeType: BA_TEMPLATE_MIME_TYPE };
+};
+
 export const getBaType = async (id) => {
   return requireItem(await repository.findBaTypeById(id), 'Type BA');
 };

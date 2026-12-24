@@ -11,6 +11,7 @@ import {
 } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 
 import BaTypeFields from "./BaTypeFields";
+import { createBaTypeField, prepareBaTypeFields } from "./baTypeFieldUtils";
 import { extractTemplateKeys, formatFileSize, getLabelFromKey, getTemplateFileName, isSystemField } from "./baTypeTemplate";
 
 export default function BaTypeModal({ type, onClose, onSaved }) {
@@ -25,13 +26,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
   const [templateFeedback, setTemplateFeedback] = useState(null);
   const [isExtracting, setIsExtracting] = useState(false);
   const [templateKeys, setTemplateKeys] = useState(null);
-  const [fields, setFields] = useState(
-    (type?.fields ?? []).map((field) => ({
-      ...field,
-      options: field.options ?? [],
-      rowId: crypto.randomUUID(),
-    })),
-  );
+  const [fields, setFields] = useState(() => (type?.fields ?? []).map(createBaTypeField));
   const [status, setStatus] = useState(type?.status ?? "draft");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -41,41 +36,6 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       if (templatePreviewUrl) URL.revokeObjectURL(templatePreviewUrl);
     };
   }, [templatePreviewUrl]);
-
-  function updateField(rowId, fieldName, value) {
-    setFields((current) =>
-      current.map((field) => (field.rowId === rowId ? { ...field, [fieldName]: value } : field)),
-    );
-  }
-
-  function updateOption(rowId, optionIndex, value) {
-    setFields((current) =>
-      current.map((field) =>
-        field.rowId === rowId
-          ? {
-              ...field,
-              options: field.options.map((option, index) =>
-                index === optionIndex ? value : option,
-              ),
-            }
-          : field,
-      ),
-    );
-  }
-
-  function addField() {
-    setFields((current) => [
-      ...current,
-      {
-        rowId: crypto.randomUUID(),
-        key: "",
-        label: "",
-        type: "string",
-        options: [],
-        required: false,
-      },
-    ]);
-  }
 
   function changeDocumentMode(checked) {
     setUseDocument(checked);
@@ -119,12 +79,9 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
         const existingFields = new Map(current.map((field) => [field.key, field]));
         const newFields = fieldKeys
           .filter((key) => !existingFields.has(key))
-          .map((key) => ({
-            rowId: crypto.randomUUID(),
+          .map((key) => createBaTypeField({
             key,
             label: getLabelFromKey(key),
-            type: "string",
-            required: false,
           }));
         return [...current, ...newFields];
       });
@@ -187,41 +144,9 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       return;
     }
 
-    const cleanFields = fields.map((field) => ({
-      key: field.key.trim(),
-      label: field.label.trim(),
-      type: field.type,
-      required: field.required,
-      ...(field.type === "select" && { options: field.options.map((option) => option.trim()) }),
-    }));
-    if (cleanFields.some((field) => !field.key || !field.label)) {
-      setError("Lengkapi key dan label pada setiap field.");
-      return;
-    }
-    if (cleanFields.some((field) => !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(field.key))) {
-      setError(
-        "Key field harus diawali huruf atau underscore dan hanya berisi huruf, angka, atau underscore.",
-      );
-      return;
-    }
-    if (cleanFields.some((field) => isSystemField(field.key))) {
-      setError("Key sistem tidak dapat ditambahkan sebagai field manual.");
-      return;
-    }
-    if (
-      cleanFields.some(
-        (field) =>
-          field.type === "select" &&
-          (!field.options.length ||
-            field.options.some((option) => !option) ||
-            new Set(field.options).size !== field.options.length),
-      )
-    ) {
-      setError("Dropdown wajib memiliki opsi yang terisi dan tidak boleh duplikat.");
-      return;
-    }
-    if (new Set(cleanFields.map((field) => field.key)).size !== cleanFields.length) {
-      setError("Key field tidak boleh duplikat.");
+    const { fields: cleanFields, error: fieldError } = prepareBaTypeFields(fields);
+    if (fieldError) {
+      setError(fieldError);
       return;
     }
 
@@ -451,10 +376,8 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
           <BaTypeFields
             fields={fields}
             setFields={setFields}
-            addField={addField}
-            updateField={updateField}
-            updateOption={updateOption}
             saving={saving}
+            showSystem
           />
 
           <div>

@@ -1,204 +1,197 @@
 import "./BaTypeFields.css";
 
-import { LockKeyhole } from "lucide-react";
-import { Fragment } from "react";
+import { ChevronUp, LockKeyhole, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-const fieldTypes = [
-  ["string", "Text"],
-  ["number", "Number"],
-  ["date", "Date"],
-  ["select", "Dropdown"],
-  ["textarea", "Textarea"],
-];
+import { createBaTypeField } from "./baTypeFieldUtils";
 
-export default function BaTypeFields({ fields, setFields, addField, updateField, updateOption, saving }) {
+const fieldTypes = {
+  string: "Text",
+  number: "Angka",
+  date: "Tanggal",
+  select: "Dropdown",
+  textarea: "Teks panjang",
+};
+
+export default function BaTypeFields({ fields, setFields, saving, showSystem = false, initialExpandedId = null }) {
+  const [expandedId, setExpandedId] = useState(initialExpandedId);
+  const labelInputRef = useRef(null);
+
+  useEffect(() => {
+    if (expandedId) labelInputRef.current?.focus();
+  }, [expandedId]);
+
+  function updateField(rowId, changes) {
+    setFields((current) =>
+      current.map((field) => (field.rowId === rowId ? { ...field, ...changes } : field)),
+    );
+  }
+
+  function addField() {
+    const field = createBaTypeField();
+    setFields((current) => [...current, field]);
+    setExpandedId(field.rowId);
+  }
+
+  function removeField(rowId) {
+    setFields((current) => current.filter((field) => field.rowId !== rowId));
+    setExpandedId(null);
+  }
+
   return (
-    <div className="ba-type-modal__section">
-      <div className="ba-type-modal__section-heading">
+    <div className={`ba-type-fields${showSystem ? " ba-type-modal__section" : ""}`}>
+      <div className="ba-type-fields__heading">
         <div>
           <h3>Fields Template</h3>
-          <p>Key digunakan untuk mencocokkan placeholder pada template Word.</p>
+          <p>Key mencocokkan placeholder pada template Word.</p>
         </div>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          onClick={addField}
-          disabled={saving}
-        >
-          Tambah Field
+        <button type="button" className="btn btn-sm btn-outline-primary" disabled={saving} onClick={addField}>
+          <Plus size={16} aria-hidden="true" /> Tambah Field
         </button>
       </div>
 
-      <div className="table-responsive">
-        <table className="table align-middle ba-type-modal__fields-table">
-          <thead>
-            <tr>
-              <th scope="col">Key</th>
-              <th scope="col">Label</th>
-              <th scope="col">Tipe</th>
-              <th scope="col">Wajib</th>
-              <th scope="col">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="ba-type-modal__system-field">
-              <td>
-                <input
-                  className="form-control"
-                  value="ba_number"
-                  readOnly
-                  aria-label="Key sistem"
-                />
-              </td>
-              <td>
-                <input
-                  className="form-control"
-                  value="Nomor BA"
-                  readOnly
-                  aria-label="Label sistem"
-                />
-              </td>
-              <td>
-                <input
-                  className="form-control"
-                  value="Text"
-                  readOnly
-                  aria-label="Tipe sistem"
-                />
-              </td>
-              <td className="text-muted">Otomatis</td>
-              <td>
-                <span className="ba-type-modal__system-badge">
-                  <LockKeyhole size={15} aria-hidden="true" />
-                  Sistem
+      <div className="ba-type-fields__list">
+        {showSystem && (
+          <div className="ba-type-fields__row ba-type-fields__row--system">
+            <div className="ba-type-fields__identity">
+              <strong>Nomor BA</strong>
+              <span className="ba-type-fields__key">{"{ba_number}"}</span>
+            </div>
+            <span className="ba-type-fields__badge ba-type-fields__badge--system">
+              <LockKeyhole size={14} aria-hidden="true" /> Sistem
+            </span>
+          </div>
+        )}
+        {fields.map((field, index) => {
+          const expanded = expandedId === field.rowId;
+          const editorId = `ba-field-editor-${field.rowId}`;
+          const options = field.options ?? [];
+          return (
+            <div className="ba-type-fields__item" key={field.rowId}>
+              <div className="ba-type-fields__row">
+                <div className="ba-type-fields__identity">
+                  <strong>{field.label || field.key || `Field baru ${index + 1}`}</strong>
+                  {field.key && <span className="ba-type-fields__key">{`{${field.key}}`}</span>}
+                </div>
+                <span className="ba-type-fields__badge ba-type-fields__badge--type">
+                  {fieldTypes[field.type] ?? field.type}
                 </span>
-              </td>
-            </tr>
-            {fields.map((field, index) => (
-              <Fragment key={field.rowId}>
-                <tr key={field.rowId}>
-                  <td>
-                    <input
-                      className="form-control"
-                      aria-label={`Key field ${index + 1}`}
-                      required
-                      maxLength={100}
-                      placeholder="Contoh: customer_name"
-                      value={field.key}
-                      onChange={(event) =>
-                        updateField(field.rowId, "key", event.target.value)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="form-control"
-                      aria-label={`Label field ${index + 1}`}
-                      required
-                      maxLength={100}
-                      placeholder="Contoh: Nama Customer"
-                      value={field.label}
-                      onChange={(event) =>
-                        updateField(field.rowId, "label", event.target.value)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <select
-                      className="form-select"
-                      aria-label={`Tipe field ${index + 1}`}
-                      value={field.type}
-                      onChange={(event) =>
-                        updateField(field.rowId, "type", event.target.value)
-                      }
-                    >
-                      {fieldTypes.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="text-center">
-                    <input
-                      className="form-check-input mt-0"
-                      type="checkbox"
-                      aria-label={`Field ${field.key || index + 1} wajib diisi`}
-                      checked={field.required}
-                      onChange={(event) =>
-                        updateField(field.rowId, "required", event.target.checked)
-                      }
-                    />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline-danger"
-                      aria-label={`Hapus field ${field.label || field.key || "baru"}`}
-                      disabled={saving}
-                      onClick={() =>
-                        setFields((current) =>
-                          current.filter((item) => item.rowId !== field.rowId),
-                        )
-                      }
-                    >
-                      Hapus
-                    </button>
-                  </td>
-                </tr>
-                {field.type === "select" && (
-                  <tr key={`${field.rowId}-options`}>
-                    <td colSpan={5}>
-                      <div className="ba-type-modal__select-options">
-                        <strong>Opsi Dropdown</strong>
-                        {field.options.map((option, optionIndex) => (
-                          <div key={`${field.rowId}-option-${optionIndex}`}>
-                            <input
-                              className="form-control"
-                              aria-label={`Opsi ${optionIndex + 1} untuk ${field.label || field.key || "field"}`}
-                              maxLength={100}
-                              placeholder="Contoh: Disetujui"
-                              value={option}
-                              onChange={(event) =>
-                                updateOption(field.rowId, optionIndex, event.target.value)
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-outline-danger"
-                              disabled={saving}
-                              onClick={() =>
-                                updateField(
-                                  field.rowId,
-                                  "options",
-                                  field.options.filter((_, i) => i !== optionIndex),
-                                )
-                              }
-                            >
-                              Hapus
-                            </button>
-                          </div>
+                <span className={`ba-type-fields__badge ba-type-fields__badge--${field.required ? "required" : "optional"}`}>
+                  {field.required ? "Wajib" : "Opsional"}
+                </span>
+                <button
+                  type="button"
+                  className="ba-type-fields__edit"
+                  disabled={saving}
+                  aria-label={`${expanded ? "Tutup editor" : "Edit"} ${field.label || field.key || "field baru"}`}
+                  aria-expanded={expanded}
+                  aria-controls={editorId}
+                  onClick={() => setExpandedId(expanded ? null : field.rowId)}
+                >
+                  {expanded ? <ChevronUp size={17} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                </button>
+              </div>
+              {expanded && (
+                <fieldset className="ba-type-fields__editor" id={editorId} disabled={saving}>
+                  <div className="ba-type-fields__inputs">
+                    <label>
+                      Label
+                      <input
+                        ref={labelInputRef}
+                        className="form-control"
+                        maxLength={100}
+                        placeholder="Contoh: Nama Customer"
+                        value={field.label}
+                        onChange={(event) => updateField(field.rowId, { label: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Key placeholder
+                      <input
+                        className="form-control"
+                        maxLength={100}
+                        placeholder="Contoh: customer_name"
+                        value={field.key}
+                        onChange={(event) => updateField(field.rowId, { key: event.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Tipe
+                      <select
+                        className="form-select"
+                        value={field.type}
+                        onChange={(event) => updateField(field.rowId, { type: event.target.value })}
+                      >
+                        {Object.entries(fieldTypes).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
                         ))}
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-primary align-self-start"
-                          disabled={saving}
-                          onClick={() =>
-                            updateField(field.rowId, "options", [...field.options, ""])
-                          }
-                        >
-                          Tambah Opsi
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+                      </select>
+                    </label>
+                    <label className="ba-type-fields__required form-check form-switch">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        checked={field.required}
+                        onChange={(event) => updateField(field.rowId, { required: event.target.checked })}
+                      />
+                      Wajib diisi
+                    </label>
+                  </div>
+                  {field.type === "select" && (
+                    <div className="ba-type-fields__options">
+                      <strong>Opsi Dropdown</strong>
+                      {options.map((option, optionIndex) => (
+                        <div className="ba-type-fields__option" key={optionIndex}>
+                          <input
+                            className="form-control"
+                            aria-label={`Opsi ${optionIndex + 1} untuk ${field.label || "field"}`}
+                            maxLength={100}
+                            value={option}
+                            onChange={(event) =>
+                              updateField(field.rowId, {
+                                options: options.map((value, index) =>
+                                  index === optionIndex ? event.target.value : value,
+                                ),
+                              })
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="ba-type-fields__edit"
+                            aria-label={`Hapus opsi ${optionIndex + 1}`}
+                            onClick={() => updateField(field.rowId, {
+                              options: options.filter((_, index) => index !== optionIndex),
+                            })}
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary align-self-start"
+                        onClick={() => updateField(field.rowId, { options: [...options, ""] })}
+                      >
+                        <Plus size={15} aria-hidden="true" /> Tambah Opsi
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-danger ba-type-fields__remove"
+                    onClick={() => removeField(field.rowId)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" /> Hapus Field
+                  </button>
+                </fieldset>
+              )}
+            </div>
+          );
+        })}
+        {!showSystem && fields.length === 0 && (
+          <p className="ba-type-fields__empty">Belum ada field. Tambahkan field untuk mulai mengatur.</p>
+        )}
       </div>
     </div>
-
   );
 }

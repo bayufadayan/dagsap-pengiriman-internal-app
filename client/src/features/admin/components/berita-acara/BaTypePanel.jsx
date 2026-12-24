@@ -1,7 +1,7 @@
 import "../../pages/AdminMasterPage.css";
 import "./BaTypePanel.css";
 
-import { FileText, Plus, RefreshCw } from "lucide-react";
+import { Eye, FileText, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import EditButton from "@/components/ui/action-button/EditButton";
@@ -10,8 +10,11 @@ import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
 import BaPanelError from "./BaPanelError";
+import BaTypeFieldsModal from "./BaTypeFieldsModal";
+import BaTypeFieldSummary from "./BaTypeFieldSummary";
 import BaTypeModal from "./BaTypeModal";
 import { getTemplateFileName } from "./baTypeTemplate";
+import BaTypeTemplatePreviewModal from "./BaTypeTemplatePreviewModal";
 
 const statusLabels = { draft: "Draft", active: "Aktif", inactive: "Nonaktif" };
 
@@ -21,9 +24,9 @@ export default function BaTypePanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(null);
+  const [previewing, setPreviewing] = useState(null);
+  const [fieldEditor, setFieldEditor] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,61 +48,99 @@ export default function BaTypePanel() {
     return () => controller.abort();
   }, [refresh]);
 
-  const rows = types.filter((type) => {
-    const matchesQuery = `${type.code} ${type.name}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase());
-    return matchesQuery && (!status || type.status === status);
-  });
-
   const columns = [
-    { field: "code", headerName: "Code", minWidth: 140 },
-    { field: "name", headerName: "Nama Type", minWidth: 210, flex: 1 },
+    {
+      headerName: "No.",
+      width: 60,
+      maxWidth: 60,
+      sortable: false,
+      filter: false,
+      valueGetter: (params) => (params.node?.rowIndex == null ? "" : params.node.rowIndex + 1),
+    },
+    {
+      field: "code",
+      headerName: "Code",
+      width: 120,
+      minWidth: 90,
+    },
+    {
+      field: "name",
+      headerName: "Nama Tipe",
+      width: 240,
+      minWidth: 240,
+    },
     {
       headerName: "Template",
-      minWidth: 170,
+      minWidth: 240,
       sortable: false,
       cellRenderer: (params) => {
         if (!params.data?.template_url) return "-";
 
         const fileName = getTemplateFileName(params.data.template_url);
         return (
-          <a
+          <button
+            type="button"
             className="ba-type__template-attachment"
-            href={params.data.template_url}
-            target="_blank"
-            rel="noopener noreferrer"
             title={fileName}
-            aria-label={`Buka template Word ${fileName}`}
+            aria-label={`Pratinjau template Word ${fileName}`}
+            onClick={() => setPreviewing(params.data)}
           >
             <span className="ba-type__template-word-icon" aria-hidden="true">
               W
             </span>
             <span className="ba-type__template-name">{fileName}</span>
-          </a>
+            <span className="ba-type__format-badge" aria-hidden="true">
+              DOCX
+            </span>
+          </button>
         );
       },
     },
     {
       headerName: "Fields",
-      minWidth: 110,
-      valueGetter: (params) => `${params.data?.fields?.length ?? 0} field`,
+      minWidth: 320,
+      flex: 1,
+      cellClass: "ba-type__fields-grid-cell",
+      sortable: false,
+      filter: false,
+      valueGetter: (params) =>
+        (params.data?.fields ?? []).map((field) => `${field.label} ${field.key}`).join(" "),
+      cellRenderer: ({ data }) => {
+        if (!data) return null;
+        const fields = data.fields ?? [];
+        return (
+          <div className="ba-type__fields-cell">
+            <BaTypeFieldSummary fields={fields} />
+            <button
+              type="button"
+              className="ba-type__field-button"
+              aria-label={`${fields.length ? "Lihat Fields" : "Tambah Field"} untuk ${data.name}`}
+              title={fields.length ? "Lihat Fields" : "Tambah Field"}
+              onClick={() => setFieldEditor({ type: data, initialAdd: !fields.length })}
+            >
+              {fields.length ? (
+                <Eye size={17} aria-hidden="true" />
+              ) : (
+                <Plus size={17} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        );
+      },
     },
     {
       field: "status",
       headerName: "Status",
       minWidth: 120,
+      width: 120,
       valueFormatter: (params) => statusLabels[params.value] ?? params.value,
       cellRenderer: (params) => {
         if (!params.value) return "-";
-        const variant =
-          params.value === "active"
-            ? "text-bg-success"
-            : params.value === "inactive"
-              ? "text-bg-secondary"
-              : "text-bg-light border text-dark";
         return (
-          <span className={`badge ${variant}`}>{statusLabels[params.value] ?? params.value}</span>
+          <span className={`ba-type__status ba-type__status--${params.value}`}>
+            <span className="ba-type__status-dot" aria-hidden="true" />
+            {statusLabels[params.value] ?? params.value}
+          </span>
         );
       },
     },
@@ -120,6 +161,15 @@ export default function BaTypePanel() {
     });
   }
 
+  function handleFieldsSaved(warning) {
+    setFieldEditor(null);
+    setRefresh((value) => value + 1);
+    showToast({
+      message: warning || "Fields berhasil disimpan.",
+      variant: warning ? "warning" : "success",
+    });
+  }
+
   return (
     <section
       id="ba-settings-panel-type"
@@ -130,9 +180,11 @@ export default function BaTypePanel() {
     >
       <div className="ba-settings__panel-heading">
         <div className="ba-type__heading-info">
-          <span className="ba-type__icon"><FileText size={20} aria-hidden="true" /></span>
+          <span className="ba-type__icon">
+            <FileText size={20} aria-hidden="true" />
+          </span>
           <div>
-            <h2>Daftar Type</h2>
+            <h2>Daftar Tipe</h2>
             <p>Atur tipe, template Word, dan field Berita Acara.</p>
           </div>
         </div>
@@ -153,46 +205,23 @@ export default function BaTypePanel() {
             onClick={() => setEditing({})}
           >
             <Plus size={17} aria-hidden="true" />
-            Tambah Type
+            Tambah Tipe
           </button>
         </div>
       </div>
 
-      <div className="ba-type__filters">
-        <label>
-          Cari Type
-          <input
-            className="form-control"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Cari code atau nama"
-          />
-        </label>
-        <label>
-          Status
-          <select
-            className="form-select"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">Semua status</option>
-            <option value="draft">Draft</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
-          </select>
-        </label>
-      </div>
-
       <div className="admin-master__table-top">
         <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count">
-          <span className="ba-settings__count-icon"><FileText size={13} aria-hidden="true" /></span>
-          {loading ? "Memuat type..." : `${rows.length} type`}
+          <span className="ba-settings__count-icon">
+            <FileText size={13} aria-hidden="true" />
+          </span>
+          {loading ? "Memuat type..." : `${types.length} Tipe `}
         </span>
       </div>
       {error ? (
         <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
-        <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
+        <AdminDataGrid rows={types} columns={columns} isLoading={loading} />
       )}
 
       {editing !== null && (
@@ -200,6 +229,17 @@ export default function BaTypePanel() {
           type={editing.id ? editing : null}
           onClose={() => setEditing(null)}
           onSaved={handleSaved}
+        />
+      )}
+      {previewing !== null && (
+        <BaTypeTemplatePreviewModal type={previewing} onClose={() => setPreviewing(null)} />
+      )}
+      {fieldEditor !== null && (
+        <BaTypeFieldsModal
+          type={fieldEditor.type}
+          initialAdd={fieldEditor.initialAdd}
+          onClose={() => setFieldEditor(null)}
+          onSaved={handleFieldsSaved}
         />
       )}
     </section>

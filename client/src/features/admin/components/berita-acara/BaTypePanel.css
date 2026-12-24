@@ -20,47 +20,33 @@
   border-bottom: 1px solid #d8e2eb;
 }
 
-.ba-type__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem;
-  margin-bottom: 0.75rem;
-}
-
-.ba-type__filters label {
-  display: grid;
-  flex: 1 1 14rem;
-  max-width: 24rem;
-  gap: 0.4rem;
-  color: #17324f;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 .ba-type__template-attachment {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
   max-width: 100%;
-  height: 1.875rem;
-  padding: 0 0.65rem;
+  height: 1.9rem;
+  padding: 0 0.4rem 0 0.45rem;
   overflow: hidden;
-  border: 1px solid #cdd8e3;
-  border-radius: 0.4rem;
-  color: #52677d;
-  background: #f8fafc;
+  border: 1px solid #c8daf0;
+  border-radius: 1rem;
+  color: #234c79;
+  background: #f0f6fd;
+  font: inherit;
   line-height: normal;
+  text-align: left;
   text-decoration: none;
   vertical-align: middle;
+  cursor: pointer;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
 
 .ba-type__template-attachment:hover {
-  border-color: #aebfd0;
-  color: #17324f;
-  background: #eef3f8;
+  border-color: #86b1e0;
+  color: #173f6b;
+  background: #e6effc;
 }
 
 .ba-type__template-attachment:focus-visible {
@@ -71,10 +57,10 @@
 .ba-type__template-word-icon {
   display: grid;
   flex: none;
-  width: 1rem;
-  height: 1.1rem;
+  width: 1.25rem;
+  height: 1.25rem;
   place-items: center;
-  border-radius: 0.15rem;
+  border-radius: 0.35rem;
   color: #fff;
   background: #1d5fae;
   font-size: 0.65rem;
@@ -83,15 +69,151 @@
 }
 
 .ba-type__template-name {
+  min-width: 0;
   overflow: hidden;
   font-size: 0.8rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 48rem) {
-  .ba-type__filters label {
-    flex-basis: 100%;
-    max-width: none;
+.ba-type__format-badge {
+  flex: none;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.6rem;
+  background: #dceafb;
+  color: #245ba4;
+  font-size: 0.63rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ba-type__fields-grid-cell {
+  display: flex;
+  align-items: center;
+}
+
+.ba-type__fields-cell,
+.ba-type__field-summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ba-type__fields-cell {
+  width: 100%;
+  height: 100%;
+}
+
+.ba-type__field-summary {
+  position: relative;
+  flex: 1;
+  gap: 0.2rem;
+  overflow: hidden;
+}
+
+.ba-type__field-names {
+  min-width: 0;
+  overflow: hidden;
+  color: #17324f;
+  font-size: 0.825rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-type__field-more {
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border-radius: 1rem;
+  background: #e6effc;
+  color: #245ba4;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.ba-type__field-measure {
+  position: absolute;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ba-type__field-empty {
+  overflow: hidden;
+  color: #53677c;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-type__field-button {
+  display: grid;
+  flex: none;
+  margin-left: auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #c8d8e8;
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #245ba4;
+}
+
+.ba-type__field-button:hover {
+  border-color: #86b1e0;
+  background: #e6effc;
+}
+
+.ba-type__field-button:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 1rem;
+  background: #f1f4f7;
+  color: #52677d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ba-type__status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ba-type__status--active {
+  border-color: #bce3cd;
+  background: #e5f4e9;
+  color: #237642;
+}
+
+.ba-type__status--inactive {
+  border-color: #d6dce3;
+  background: #edf0f3;
+  color: #526170;
+}
+
+.ba-type__status--draft {
+  border-color: #eed7a5;
+  background: #fff4d8;
+  color: #805914;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-type__template-attachment {
+    transition: none;
   }
 }

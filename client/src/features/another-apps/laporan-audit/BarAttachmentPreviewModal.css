@@ -42,10 +42,6 @@
 .bar-attachment-preview__message { display: grid; min-height: 10rem; place-items: center; padding: 1.5rem; text-align: center; color: #61758a; }
 .bar-image-preview { display: grid; width: 100%; height: 100%; overflow: auto; place-items: center; padding: 1rem; }
 .bar-image-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.bar-word-preview { position: relative; height: 100%; }
-.bar-word-preview iframe { display: block; width: 100%; height: 100%; border: 0; }
-.bar-word-preview iframe[hidden] { display: none; }
-.bar-word-preview > [role="status"] { position: absolute; z-index: 1; inset: 0; background: #edf2f6; }
 .bar-pdf-preview, .bar-spreadsheet { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .bar-pdf-preview__toolbar, .bar-spreadsheet__pagination {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.7rem;

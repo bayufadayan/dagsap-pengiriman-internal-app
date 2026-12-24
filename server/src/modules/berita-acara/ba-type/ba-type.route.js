@@ -10,6 +10,7 @@ import {
 
 import {
   createBaTypeController,
+  downloadBaTypeTemplateController,
   getBaTypeController,
   listBaTypesController,
   patchBaTypeController,
@@ -34,6 +35,7 @@ router.post(
   uploadBaTypeTemplateController
 );
 router.post('/', admin, validateBody(createTypeSchema), createBaTypeController);
+router.get('/:id/template', admin, validateParams(idParamsSchema), downloadBaTypeTemplateController);
 router.get('/:id', admin, validateParams(idParamsSchema), getBaTypeController);
 router.patch(
   '/:id',
