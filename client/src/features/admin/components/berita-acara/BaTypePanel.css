@@ -106,6 +106,37 @@
   height: 100%;
 }
 
+.ba-type__actions {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.ba-type__actions .ba-type__flow-button.my-btn {
+  display: inline-flex;
+  min-width: 8rem;
+  height: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px !important;
+  font-size: 0.875rem;
+}
+
+.ba-type__actions .ba-type__flow-button.my-btn.btn-outline {
+  border-color: #1d72b8 !important;
+  color: #fff !important;
+  background-color: #1d72b8 !important;
+}
+
+.ba-type__actions .ba-type__flow-button.action-button__control.my-btn.btn-outline:hover:not(:disabled) {
+  border-color: #185f98 !important;
+  color: #fff !important;
+  background-color: #185f98 !important;
+}
+
 .ba-type__field-summary {
   position: relative;
   flex: 1;

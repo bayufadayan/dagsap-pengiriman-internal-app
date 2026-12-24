@@ -1,9 +1,10 @@
 import "../../pages/AdminMasterPage.css";
 import "./BaTypePanel.css";
 
-import { Eye, FileText, Plus, RefreshCw } from "lucide-react";
+import { Eye, FileText, Plus, RefreshCw, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import ActionButton from "@/components/ui/action-button/ActionButton";
 import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
@@ -12,6 +13,7 @@ import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 import BaPanelError from "./BaPanelError";
 import BaTypeFieldsModal from "./BaTypeFieldsModal";
 import BaTypeFieldSummary from "./BaTypeFieldSummary";
+import BaTypeFlowModal from "./BaTypeFlowModal";
 import BaTypeModal from "./BaTypeModal";
 import { getTemplateFileName } from "./baTypeTemplate";
 import BaTypeTemplatePreviewModal from "./BaTypeTemplatePreviewModal";
@@ -27,6 +29,7 @@ export default function BaTypePanel() {
   const [editing, setEditing] = useState(null);
   const [previewing, setPreviewing] = useState(null);
   const [fieldEditor, setFieldEditor] = useState(null);
+  const [flowViewer, setFlowViewer] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -131,8 +134,8 @@ export default function BaTypePanel() {
     {
       field: "status",
       headerName: "Status",
-      minWidth: 120,
-      width: 120,
+      minWidth: 150,
+      width: 150,
       valueFormatter: (params) => statusLabels[params.value] ?? params.value,
       cellRenderer: (params) => {
         if (!params.value) return "-";
@@ -146,9 +149,22 @@ export default function BaTypePanel() {
     },
     {
       headerName: "Aksi",
-      minWidth: 100,
+      minWidth: 120,
       sortable: false,
-      cellRenderer: ({ data }) => data && <EditButton onClick={() => setEditing(data)} />,
+      filter: false,
+      cellRenderer: ({ data }) => data && (
+        <div className="ba-type__actions">
+          <EditButton onClick={() => setEditing(data)} />
+          <ActionButton
+            label="Lihat Flow"
+            icon={<Workflow size={16} strokeWidth={2} aria-hidden="true" />}
+            className="ba-type__flow-button"
+            title="Lihat Flow"
+            aria-label={`Lihat Flow untuk ${data.name}`}
+            onClick={() => setFlowViewer(data)}
+          />
+        </div>
+      ),
     },
   ];
 
@@ -241,6 +257,9 @@ export default function BaTypePanel() {
           onClose={() => setFieldEditor(null)}
           onSaved={handleFieldsSaved}
         />
+      )}
+      {flowViewer !== null && (
+        <BaTypeFlowModal type={flowViewer} onClose={() => setFlowViewer(null)} />
       )}
     </section>
   );
