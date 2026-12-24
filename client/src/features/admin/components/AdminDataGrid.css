@@ -27,6 +27,39 @@
   outline-offset: -2px;
 }
 
+.admin-data-grid__search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid #d8e2eb;
+}
+
+.admin-data-grid__search-field {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.admin-data-grid__search-field svg {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  color: #53677c;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.admin-data-grid__search-field input {
+  padding-left: 2.25rem;
+}
+
+.admin-data-grid__search-hint {
+  color: #53677c;
+  font-size: 0.8125rem;
+}
+
 @media (max-width: 47.99rem) {
   .admin-data-grid .ag-root-wrapper {
     min-width: 730px;
@@ -39,7 +72,8 @@
   flex-direction: column;
 }
 
-.admin-data-grid--fill > div {
+.admin-data-grid--fill > .admin-data-grid__grid,
+.admin-data-grid--fill > .admin-data-grid__grid > div {
   display: flex;
   flex: 1;
   flex-direction: column;

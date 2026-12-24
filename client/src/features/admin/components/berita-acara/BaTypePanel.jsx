@@ -88,6 +88,7 @@ export default function BaTypePanel() {
       field: "status",
       headerName: "Status",
       minWidth: 120,
+      valueFormatter: (params) => statusLabels[params.value] ?? params.value,
       cellRenderer: (params) => {
         if (!params.value) return "-";
         const variant =

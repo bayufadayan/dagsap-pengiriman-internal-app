@@ -66,6 +66,7 @@ export default function BaUserRolePanel() {
       width: 80,
       minWidth: 80,
       sortable: false,
+      filter: false,
       valueGetter: (params) => (params.node?.rowIndex == null ? "" : params.node.rowIndex + 1),
     },
     {
