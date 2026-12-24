@@ -66,10 +66,10 @@ export async function deleteAuditAttachment(id, sectionId, attachmentId) {
   await api.delete(`/bar/records/${id}/sections/${sectionId}/attachments/${attachmentId}`);
 }
 
-export async function downloadAuditAttachment(id, sectionId, attachmentId) {
+export async function downloadAuditAttachment(id, sectionId, attachmentId, options = {}) {
   const response = await api.get(
     `/bar/records/${id}/sections/${sectionId}/attachments/${attachmentId}`,
-    { responseType: "blob" },
+    { ...options, responseType: "blob" },
   );
   return response.data;
 }

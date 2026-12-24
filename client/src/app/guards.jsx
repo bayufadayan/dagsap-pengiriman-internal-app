@@ -1,6 +1,6 @@
-import { Navigate, Outlet } from "react-router-dom";
-import { useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
+import { getAuditAttachmentReturnPath } from "@/features/another-apps/laporan-audit/barAttachmentUrl";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
 import LoadingPage from "./pages/LoadingPage";
@@ -15,9 +15,7 @@ export function PublicRoute() {
 
   if (user) {
     const from = location.state?.from;
-    const destination = typeof from === "string" &&
-      /^\/apps\/laporan-audit\/[1-9]\d*#bar-attachment-[1-9]\d*$/.test(from)
-      ? from : "/dashboard";
+    const destination = getAuditAttachmentReturnPath(from) ?? "/dashboard";
     return <Navigate to={destination} replace />;
   }
 

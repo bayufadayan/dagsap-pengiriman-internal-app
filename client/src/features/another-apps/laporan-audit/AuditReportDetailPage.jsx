@@ -1,7 +1,7 @@
 import "../berita-acara/BeritaAcaraPage.css";
 import "./AuditReportPage.css";
 
-import { Check, ChevronRight, Download, History, Mail, Paperclip, Printer, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Download, History, Mail, Paperclip, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -23,6 +23,9 @@ import {
 } from "./auditReportApi";
 import { downloadAuditReportPdf, printAuditReportPdf } from "./auditReportPdf";
 import { auditStatusLabels, formatAuditPeriod, getAuditStatusClass } from "./auditReportUi";
+import BarAttachmentItem from "./BarAttachmentItem";
+import BarAttachmentPreviewModal from "./BarAttachmentPreviewModal";
+import { readAttachmentPreview, updateAttachmentPreview } from "./barAttachmentUrl";
 import BarEmailHistoryModal from "./BarEmailHistoryModal";
 import BarEmailModal from "./BarEmailModal";
 
@@ -50,6 +53,16 @@ export default function AuditReportDetailPage() {
   const [refresh, setRefresh] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [emailModal, setEmailModal] = useState("");
+  const preview = readAttachmentPreview(routeLocation.search);
+  const previewSection = preview && sections.find((section) =>
+    section.attachments?.some((attachment) => String(attachment.id) === preview.id),
+  );
+  const previewAttachment = previewSection?.attachments?.find((attachment) => String(attachment.id) === preview.id);
+
+  function updatePreview(changes, replace = false) {
+    navigate({ pathname: routeLocation.pathname, search: updateAttachmentPreview(routeLocation.search, changes), hash: routeLocation.hash },
+      { replace, preventScrollReset: true });
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -452,23 +465,11 @@ export default function AuditReportDetailPage() {
                                 )}
                               </div>
                               {canEdit && <small className="text-muted">PDF, JPG, Word, Excel · Maksimal 10 MB per file</small>}
-                              {section.attachments?.map((attachment) => (
-                                <div key={attachment.id} id={`bar-attachment-${attachment.id}`} className="d-flex align-items-center gap-2 mt-2">
-                                  <span className="text-break flex-grow-1">{attachment.file_name}</span>
-                                  <button type="button" className="btn btn-sm btn-outline-primary"
-                                    aria-label={`Unduh ${attachment.file_name}`}
-                                    onClick={() => openAttachment(section.id, attachment)}>
-                                    <Download size={16} aria-hidden="true" />
-                                  </button>
-                                  {canEdit && (
-                                    <button type="button" className="btn btn-sm btn-outline-danger" disabled={saving}
-                                      aria-label={`Hapus ${attachment.file_name}`}
-                                      onClick={() => setPendingAttachment({ sectionId: section.id, attachmentId: attachment.id })}>
-                                      <Trash2 size={16} aria-hidden="true" />
-                                    </button>
-                                  )}
-                                </div>
-                              ))}
+                              {section.attachments?.map((attachment) => <BarAttachmentItem key={attachment.id}
+                                recordId={id} sectionId={section.id} attachment={attachment} canEdit={canEdit} saving={saving}
+                                onPreview={() => updatePreview({ lampiran: attachment.id, tampilan: null, sheet: null })}
+                                onDownload={() => openAttachment(section.id, attachment)}
+                                onDelete={() => setPendingAttachment({ sectionId: section.id, attachmentId: attachment.id })} />)}
                             </div>
                           )}
                         </div>
@@ -576,6 +577,11 @@ export default function AuditReportDetailPage() {
       {emailModal === "history" && record && (
         <BarEmailHistoryModal recordId={record.id} onClose={() => setEmailModal("")} />
       )}
+      {!loading && record && preview && <BarAttachmentPreviewModal key={preview.id} recordId={id}
+        sectionId={previewSection?.id} attachment={previewAttachment} full={preview.full} sheet={preview.sheet}
+        onFullChange={(full) => updatePreview({ tampilan: full ? "penuh" : null })}
+        onSheetChange={(sheet) => updatePreview({ sheet }, true)}
+        onClose={() => updatePreview({ lampiran: null, tampilan: null, sheet: null }, true)} />}
       {signatureAction && (
         <ProfileSignatureModal onClose={() => setSignatureAction("")} onSaved={() => {
           setConfirm(signatureAction);
