@@ -8,6 +8,7 @@ export default function ActionButton({
   label = "Aksi",
   children,
   icon,
+  iconOnly = false,
   color = "var(--action-button-color)",
   to,
   href,
@@ -17,6 +18,8 @@ export default function ActionButton({
   type = "button",
   className = "",
   disabled = false,
+  "aria-label": ariaLabel,
+  title,
   ...props
 }) {
   const isRouterLink = to != null;
@@ -28,6 +31,8 @@ export default function ActionButton({
     : isAnchor
       ? { as: "a", href, target, rel: safeRel }
       : {};
+  const accessibleLabel = ariaLabel ?? (iconOnly ? label : undefined);
+  const tooltip = title ?? (iconOnly ? accessibleLabel : undefined);
 
   return (
     <MyButton
@@ -35,6 +40,7 @@ export default function ActionButton({
       {...props}
       className={[
         "action-button__control",
+        iconOnly && "action-button__control--icon-only",
         disabled && isNavigation && "disabled",
         className,
       ]
@@ -47,10 +53,12 @@ export default function ActionButton({
       disabled={isNavigation ? undefined : disabled}
       aria-disabled={disabled && isNavigation ? "true" : undefined}
       tabIndex={disabled && isNavigation ? -1 : props.tabIndex}
+      aria-label={accessibleLabel}
+      title={tooltip}
       onClick={disabled && isNavigation ? (event) => event.preventDefault() : onClick}
     >
       {icon && <span className="action-button__icon" aria-hidden="true">{icon}</span>}
-      {children ?? label}
+      {!iconOnly && (children ?? label)}
     </MyButton>
   );
 }

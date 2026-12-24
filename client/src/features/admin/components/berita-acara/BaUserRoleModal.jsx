@@ -1,6 +1,6 @@
 import "./BaUserRoleModal.css";
 
-import { UserRoundCog } from "lucide-react";
+import { FilePlus2, ShieldCheck, UserRound, UserRoundCog } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -8,10 +8,20 @@ import MySearchSelectField from "@/components/ui/MySearchSelectField";
 import { getAdminUsers } from "@/features/admin/api/adminMasterApi";
 import { replaceBaUserRoles } from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 
+const roleOptions = [
+  { value: "creator", label: "Creator", Icon: FilePlus2 },
+  { value: "verificator", label: "Verificator", Icon: ShieldCheck },
+];
+
 export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onSaved }) {
   const [selectedUser, setSelectedUser] = useState(
     entry
-      ? { value: entry.userId, label: `${entry.name} (${entry.employeeId ?? entry.userId})` }
+      ? {
+          value: entry.userId,
+          label: `${entry.name} (${entry.employeeId ?? entry.userId})`,
+          name: entry.name,
+          identifier: entry.employeeId ? `NIK ${entry.employeeId}` : `ID ${entry.userId}`,
+        }
       : null,
   );
   const [roles, setRoles] = useState(entry?.roles ?? []);
@@ -82,10 +92,18 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
   const options = users.map((user) => ({
     value: user.id,
     label: `${user.name} (${user.employee_id ?? user.id})`,
+    name: user.name,
+    identifier: user.employee_id ? `NIK ${user.employee_id}` : `ID ${user.id}`,
   }));
 
   return (
-    <Modal show centered backdrop="static" onHide={saving ? undefined : onClose}>
+    <Modal
+      show
+      centered
+      backdrop="static"
+      dialogClassName="ba-user-role-modal__dialog"
+      onHide={saving ? undefined : onClose}
+    >
       <form onSubmit={handleSubmit}>
         <Modal.Header closeButton={!saving}>
           <Modal.Title className="ba-user-role-modal__title">
@@ -93,7 +111,7 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
             {entry ? "Edit Role Pengguna" : "Daftarkan Pengguna"}
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="ba-user-role-modal__body">
           {error && (
             <div className="alert alert-danger" role="alert">
               {error}
@@ -104,38 +122,79 @@ export default function BaUserRoleModal({ entry, registeredUserIds, onClose, onS
               {lookupError}
             </div>
           )}
-          <div className="d-flex flex-column gap-3">
-            <MySearchSelectField
-              label="Pengguna"
-              placeholder="Cari nama atau NIK pengguna"
-              options={options}
-              value={selectedUser}
-              onChange={setSelectedUser}
-              onInputChange={(value, action) => {
-                if (action.action === "input-change") setQuery(value);
-              }}
-              filterOption={null}
-              isLoading={loadingUsers}
-              isDisabled={Boolean(entry) || saving}
-              isOptionDisabled={(option) => registeredUserIds.includes(option.value)}
-              noOptionsText={loadingUsers ? "Memuat pengguna..." : "Pengguna tidak ditemukan."}
-            />
+          <div className="ba-user-role-modal__fields">
+            {entry ? (
+              <div className="my-field">
+                <span className="my-field__label">Pengguna</span>
+                <div className="ba-user-role-modal__user-summary">
+                  <UserRound size={18} aria-hidden="true" />
+                  <div className="ba-user-role-modal__user-identity">
+                    <strong>{entry.name}</strong>
+                    <span>{entry.employeeId ? `NIK ${entry.employeeId}` : `ID ${entry.userId}`}</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <MySearchSelectField
+                label="Pengguna"
+                placeholder="Cari nama atau NIK pengguna"
+                className="ba-user-role-modal__user-field"
+                options={options}
+                value={selectedUser}
+                onChange={(user) => {
+                  setSelectedUser(user);
+                  if (!user) setQuery("");
+                }}
+                onInputChange={(value, action) => {
+                  if (action.action === "input-change") setQuery(value);
+                  else setQuery("");
+                }}
+                formatOptionLabel={(option, { context }) =>
+                  context === "menu" ? (
+                    <span className="ba-user-role-modal__user-option">
+                      <strong>{option.name ?? option.label}</strong>
+                      <small>{option.identifier}</small>
+                    </span>
+                  ) : (
+                    option.label
+                  )
+                }
+                filterOption={null}
+                isLoading={loadingUsers}
+                isDisabled={saving}
+                isOptionDisabled={(option) => registeredUserIds.includes(option.value)}
+                noOptionsText={loadingUsers ? "Memuat pengguna..." : "Pengguna tidak ditemukan."}
+              />
+            )}
 
-            <fieldset>
-              <legend className="fs-6 fw-semibold">Role</legend>
+            <fieldset className="ba-user-role-modal__role-fieldset">
+              <legend className="ba-user-role-modal__section-title">Role</legend>
               <div className="ba-user-role-modal__roles">
-                {["creator", "verificator"].map((role) => (
-                  <label className="form-check ba-user-role-modal__role" key={role}>
-                    <input
-                      type="checkbox"
-                      className="form-check-input mt-0"
-                      checked={roles.includes(role)}
-                      disabled={saving}
-                      onChange={() => toggleRole(role)}
-                    />
-                    <span>{role === "creator" ? "Creator" : "Verificator"}</span>
-                  </label>
-                ))}
+                {roleOptions.map(({ value, label, Icon }) => {
+                  const isSelected = roles.includes(value);
+                  return (
+                    <label
+                      className={[
+                        "ba-user-role-modal__role",
+                        isSelected && "ba-user-role-modal__role--selected",
+                        saving && "ba-user-role-modal__role--disabled",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      key={value}
+                    >
+                      <input
+                        type="checkbox"
+                        className="ba-user-role-modal__checkbox"
+                        checked={isSelected}
+                        disabled={saving}
+                        onChange={() => toggleRole(value)}
+                      />
+                      <Icon className="ba-user-role-modal__role-icon" size={21} strokeWidth={1.8} aria-hidden="true" />
+                      <span className="ba-user-role-modal__role-label">{label}</span>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
           </div>

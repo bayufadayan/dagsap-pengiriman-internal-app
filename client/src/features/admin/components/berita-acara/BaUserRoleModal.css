@@ -1,3 +1,12 @@
+.ba-user-role-modal__dialog {
+  max-width: 31.25rem;
+}
+
+.ba-user-role-modal__dialog .modal-content {
+  border: 1px solid #d8e2eb;
+  border-radius: 0.75rem;
+}
+
 .ba-user-role-modal__title {
   display: flex;
   align-items: center;
@@ -8,23 +17,232 @@
   color: #1d72b8;
 }
 
+.ba-user-role-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ba-user-role-modal__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ba-user-role-modal__user-field.my-field {
+  gap: 0.375rem;
+}
+
+.ba-user-role-modal__user-field .my-field__label {
+  margin: 0;
+}
+
+.ba-user-role-modal__user-field .my-search-select__control {
+  min-height: 3.125rem !important;
+  border-color: #aebdcb !important;
+  border-radius: 0.625rem !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ba-user-role-modal__user-field .my-search-select__control:hover {
+  border-color: #8298ac !important;
+}
+
+.ba-user-role-modal__user-field .my-search-select__control--is-focused {
+  border-color: #1d72b8 !important;
+  box-shadow: 0 0 0 3px rgb(29 114 184 / 14%) !important;
+}
+
+.ba-user-role-modal__user-field .my-search-select__control--is-disabled {
+  border-color: #d8e2eb !important;
+  background: #f4f7fa !important;
+}
+
+.ba-user-role-modal__user-field .my-search-select__value-container {
+  padding: 0.5rem 0.875rem !important;
+}
+
+.ba-user-role-modal__user-field .my-search-select__placeholder {
+  color: #66798b !important;
+  font-size: 0.9375rem;
+}
+
+.ba-user-role-modal__user-field .my-search-select__single-value,
+.ba-user-role-modal__user-field .my-search-select__input-container {
+  color: #17324f !important;
+  font-size: 0.9375rem;
+}
+
+.ba-user-role-modal__user-field .my-search-select__menu {
+  border-color: #d8e2eb;
+  border-radius: 0.625rem !important;
+  box-shadow: 0 0.5rem 1.25rem rgb(23 50 79 / 12%) !important;
+}
+
+.ba-user-role-modal__user-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-block: 0.125rem;
+  line-height: 1.35;
+}
+
+.ba-user-role-modal__user-option strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ba-user-role-modal__user-option small {
+  color: #64788b;
+  font-size: 0.75rem;
+}
+
+.ba-user-role-modal__user-field .my-search-select__option--is-selected .ba-user-role-modal__user-option small {
+  color: rgb(255 255 255 / 82%);
+}
+
+.ba-user-role-modal__user-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.125rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.625rem;
+  color: #17324f;
+  background: #f4f7fa;
+}
+
+.ba-user-role-modal__user-summary > svg {
+  flex: none;
+  color: #1d72b8;
+}
+
+.ba-user-role-modal__user-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.ba-user-role-modal__user-identity strong {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ba-user-role-modal__user-identity span {
+  color: #64788b;
+  font-size: 0.75rem;
+}
+
+.ba-user-role-modal__role-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ba-user-role-modal__section-title {
+  margin: 0 0 0.5rem;
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .ba-user-role-modal__roles {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 16.5rem);
 }
 
 .ba-user-role-modal__role {
+  position: relative;
   display: flex;
+  aspect-ratio: 1;
+  min-width: 0;
+  flex-direction: column;
   align-items: center;
-  gap: 0.65rem;
+  justify-content: center;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.75rem 0.75rem 0.75rem 2.25rem;
+  padding: 0.75rem;
   border: 1px solid #d8e2eb;
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
+  color: #17324f;
+  background: #fff;
   cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
-.ba-user-role-modal__role:has(input:checked) {
-  border-color: #91bedf;
-  background: #f2f8fc;
+.ba-user-role-modal__role:hover:not(.ba-user-role-modal__role--disabled) {
+  border-color: #9abbd4;
+  background: #f8fbfd;
+}
+
+.ba-user-role-modal__role--selected {
+  border: 2px solid #1d72b8;
+  background: #f0f7fc;
+}
+
+.ba-user-role-modal__role--selected:hover:not(.ba-user-role-modal__role--disabled) {
+  border-color: #1d72b8;
+  background: #eaf4fb;
+}
+
+.ba-user-role-modal__role:focus-within {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-user-role-modal__role--disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.ba-user-role-modal__checkbox {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: #1d72b8;
+  cursor: inherit;
+}
+
+.ba-user-role-modal__role-icon {
+  flex: none;
+  color: #64788b;
+}
+
+.ba-user-role-modal__role--selected .ba-user-role-modal__role-icon {
+  color: #1d72b8;
+}
+
+.ba-user-role-modal__role-label {
+  color: #17324f;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 575.98px) {
+  .ba-user-role-modal__dialog {
+    margin: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-user-role-modal__user-field .my-search-select__control,
+  .ba-user-role-modal__role {
+    transition: none;
+  }
 }

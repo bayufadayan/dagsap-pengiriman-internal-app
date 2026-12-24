@@ -2,7 +2,21 @@
   --delete-button-color: #dc2626;
 }
 
-.action-button__control.delete-button__control.btn-outline:hover:not(:disabled):not(.disabled) {
+.action-button__control.delete-button__control.action-button__control--icon-only.btn-outline {
+  color: #c6283d !important;
+  border-color: #f0c2c9 !important;
+  background-color: #fff3f4 !important;
+}
+
+.action-button__control.delete-button__control.action-button__control--icon-only.btn-outline:hover:not(:disabled):not(.disabled),
+.action-button__control.delete-button__control.action-button__control--icon-only.btn-outline:focus-visible {
   color: #fff !important;
+  border-color: #dc2626 !important;
   background-color: var(--btn-bg-color) !important;
+}
+
+.action-button__control.delete-button__control.action-button__control--icon-only.btn-outline:active:not(:disabled):not(.disabled) {
+  color: #fff !important;
+  border-color: #b91c1c !important;
+  background-color: #b91c1c !important;
 }

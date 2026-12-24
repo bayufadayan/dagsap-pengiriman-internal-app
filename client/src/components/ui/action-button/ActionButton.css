@@ -36,3 +36,28 @@
   align-items: center;
   flex: 0 0 auto;
 }
+
+.action-button__control--icon-only.my-btn {
+  --bs-btn-border-radius: 0.5rem;
+  width: 2.5rem !important;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 !important;
+  flex: 0 0 2.5rem;
+}
+
+.action-button__control--icon-only .action-button__icon {
+  justify-content: center;
+}
+
+.action-button__control--icon-only:disabled,
+.action-button__control--icon-only.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-button__control {
+    transition: none !important;
+  }
+}
