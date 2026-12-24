@@ -5,6 +5,8 @@ import { ListOrdered, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
+import ActionButton from "@/components/ui/action-button/ActionButton";
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import {
   getBaApprovalFlows,
@@ -109,14 +111,11 @@ export default function BaFlowPanel() {
       valueGetter: (params) => params.data?.steps?.length ?? 0,
       cellRenderer: (params) =>
         params.data && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
+          <ActionButton
+            label={`${params.value} step`}
             onClick={() => setSelectedFlow(params.data)}
             aria-label={`Lihat ${params.value} step ${params.data.name}`}
-          >
-            {params.value} step
-          </button>
+          />
         ),
     },
     ...(typeId
@@ -135,14 +134,11 @@ export default function BaFlowPanel() {
                   )}
                 </span>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-primary"
+                <ActionButton
                   disabled={settingDefault || loading}
                   onClick={() => handleSetDefault(params.data)}
-                >
-                  Jadikan Default
-                </button>
+                  label="Jadikan Default"
+                />
               )),
           },
         ]
@@ -151,16 +147,7 @@ export default function BaFlowPanel() {
       headerName: "Aksi",
       minWidth: 100,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => setEditing(params.data)}
-          >
-            Edit
-          </button>
-        ),
+      cellRenderer: ({ data }) => data && <EditButton onClick={() => setEditing(data)} />,
     },
   ];
 

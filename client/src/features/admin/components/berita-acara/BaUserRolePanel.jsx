@@ -6,6 +6,8 @@ import { Plus, RefreshCw, UserRoundCog, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
+import DeleteButton from "@/components/ui/action-button/DeleteButton";
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import {
   getBaUserRoles,
@@ -94,26 +96,16 @@ export default function BaUserRolePanel() {
       headerName: "Aksi",
       minWidth: 180,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data && (
+      cellRenderer: ({ data }) =>
+        data && (
           <div className="d-flex gap-2">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-primary"
-              onClick={() => setEditing(params.data)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger"
+            <EditButton onClick={() => setEditing(data)} />
+            <DeleteButton
               onClick={() => {
                 setDeleteError("");
-                setDeleting(params.data);
+                setDeleting(data);
               }}
-            >
-              Hapus
-            </button>
+            />
           </div>
         ),
     },

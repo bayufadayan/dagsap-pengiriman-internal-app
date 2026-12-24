@@ -4,6 +4,9 @@ import "../berita-acara/BaSettingsPanel.css";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
+import ActionButton from "@/components/ui/action-button/ActionButton";
+import DeleteButton from "@/components/ui/action-button/DeleteButton";
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import {
   deleteBarItem,
@@ -137,30 +140,14 @@ export default function BarCatalogPanel() {
       cellRenderer: ({ data }) =>
         data && (
           <div className="d-flex gap-2">
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-primary"
-              onClick={() => openEditor(data)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-primary"
-              onClick={() => setMapping(data)}
-            >
-              Kelola Relasi
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger"
+            <EditButton onClick={() => openEditor(data)} />
+            <ActionButton label="Kelola Relasi" onClick={() => setMapping(data)} />
+            <DeleteButton
               onClick={() => {
                 setModalError("");
                 setDeleting(data);
               }}
-            >
-              Hapus
-            </button>
+            />
           </div>
         ),
     },

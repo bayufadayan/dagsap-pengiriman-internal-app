@@ -4,6 +4,7 @@ import "./BaTypePanel.css";
 import { FileText, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import { getBaTypes } from "@/features/admin/api/berita-acara/adminBaTypeApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
@@ -106,16 +107,7 @@ export default function BaTypePanel() {
       headerName: "Aksi",
       minWidth: 100,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => setEditing(params.data)}
-          >
-            Edit
-          </button>
-        ),
+      cellRenderer: ({ data }) => data && <EditButton onClick={() => setEditing(data)} />,
     },
   ];
 

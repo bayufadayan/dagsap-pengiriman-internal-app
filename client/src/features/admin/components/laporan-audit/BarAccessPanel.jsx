@@ -4,6 +4,9 @@ import "../berita-acara/BaSettingsPanel.css";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
+import ActionButton from "@/components/ui/action-button/ActionButton";
+import DeleteButton from "@/components/ui/action-button/DeleteButton";
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import {
   deleteBarItem,
@@ -88,30 +91,17 @@ export default function BarAccessPanel() {
             cellRenderer: ({ data }) =>
               data && (
                 <div className="d-flex gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary"
-                    onClick={() => setEditing({ mode: "role", item: data })}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary"
+                  <EditButton onClick={() => setEditing({ mode: "role", item: data })} />
+                  <ActionButton
+                    label="User"
                     onClick={() => setEditing({ mode: "roleUsers", item: data })}
-                  >
-                    User
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-danger"
+                  />
+                  <DeleteButton
                     onClick={() => {
                       setDeleteError("");
                       setDeleting(data);
                     }}
-                  >
-                    Hapus
-                  </button>
+                  />
                 </div>
               ),
           },
@@ -131,23 +121,13 @@ export default function BarAccessPanel() {
             cellRenderer: ({ data }) =>
               data && (
                 <div className="d-flex gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary"
-                    onClick={() => setEditing({ mode: "userRoles", item: data })}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-danger"
+                  <EditButton onClick={() => setEditing({ mode: "userRoles", item: data })} />
+                  <DeleteButton
                     onClick={() => {
                       setDeleteError("");
                       setDeleting(data);
                     }}
-                  >
-                    Hapus
-                  </button>
+                  />
                 </div>
               ),
           },

@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
 
+import ActionLink from "@/components/ui/action-button/ActionLink";
+
 export default function AdminUpdateLink({ data, value }) {
   return data ? (
-    <Link
-      to={`/admin/updates/${data.id}`}
-      className={value ? "admin-updates-page__version-link" : "btn btn-sm btn-outline-primary"}
-    >
-      {value ? `v${value}` : "Kelola"}
-    </Link>
+    value ? (
+      <Link to={`/admin/updates/${data.id}`} className="admin-updates-page__version-link">
+        v{value}
+      </Link>
+    ) : (
+      <ActionLink to={`/admin/updates/${data.id}`} label="Kelola" />
+    )
   ) : null;
 }

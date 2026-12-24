@@ -1,0 +1,38 @@
+.action-button__control {
+  --action-button-color: #1d72b8;
+}
+
+.action-button__control.my-btn {
+  --bs-btn-border-radius: 0.375rem;
+  width: auto !important;
+  max-width: 100%;
+  padding: 0.25rem 0.5rem !important;
+  font-size: 0.875rem;
+  font-weight: 400 !important;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.action-button__control.my-btn.btn-outline {
+  color: var(--btn-bg-color) !important;
+  border: 1px solid var(--btn-bg-color) !important;
+  background-color: transparent !important;
+}
+
+.action-button__control.my-btn.btn-outline:hover:not(:disabled):not(.disabled) {
+  color: var(--btn-bg-color) !important;
+  border-color: var(--btn-bg-color) !important;
+  background-color: color-mix(in srgb, var(--btn-bg-color) 10%, transparent) !important;
+}
+
+.action-button__control.my-btn:focus-visible {
+  outline: 2px solid var(--btn-bg-color);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--btn-bg-color) 22%, transparent) !important;
+}
+
+.action-button__icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}

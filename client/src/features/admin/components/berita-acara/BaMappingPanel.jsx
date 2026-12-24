@@ -6,6 +6,8 @@ import { Plus, RefreshCw, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
+import ActionButton from "@/components/ui/action-button/ActionButton";
+import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import { getBaApprovalFlows } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 import {
@@ -144,16 +146,8 @@ export default function BaMappingPanel() {
       headerName: "PIC per Step",
       minWidth: 140,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => setViewing(params.data)}
-          >
-            Lihat PIC
-          </button>
-        ),
+      cellRenderer: ({ data }) =>
+        data && <ActionButton label="Lihat PIC" onClick={() => setViewing(data)} />,
     },
     {
       field: "status",
@@ -183,14 +177,11 @@ export default function BaMappingPanel() {
               (params.data.is_default ? (
                 <span className="badge text-bg-primary">Default</span>
               ) : (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-primary"
+                <ActionButton
+                  label="Jadikan Default"
                   disabled={savingDefault || loading}
                   onClick={() => handleDefault(params.data)}
-                >
-                  Jadikan Default
-                </button>
+                />
               )),
           },
         ]
@@ -199,16 +190,7 @@ export default function BaMappingPanel() {
       headerName: "Aksi",
       minWidth: 100,
       sortable: false,
-      cellRenderer: (params) =>
-        params.data && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-primary"
-            onClick={() => setEditing(params.data)}
-          >
-            Edit
-          </button>
-        ),
+      cellRenderer: ({ data }) => data && <EditButton onClick={() => setEditing(data)} />,
     },
   ];
   const detailFlow = flows.find((flow) => String(flow.id) === String(viewing?.ba_approval_flow_id));

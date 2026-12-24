@@ -1,0 +1,8 @@
+.delete-button__control {
+  --delete-button-color: #dc2626;
+}
+
+.action-button__control.delete-button__control.btn-outline:hover:not(:disabled):not(.disabled) {
+  color: #fff !important;
+  background-color: var(--btn-bg-color) !important;
+}

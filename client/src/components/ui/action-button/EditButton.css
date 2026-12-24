@@ -1,0 +1,8 @@
+.edit-button__control {
+  --edit-button-color: #1d72b8;
+}
+
+.action-button__control.edit-button__control.btn-outline:hover:not(:disabled):not(.disabled) {
+  color: #fff !important;
+  background-color: var(--btn-bg-color) !important;
+}
