@@ -27,6 +27,8 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
   const [isExtracting, setIsExtracting] = useState(false);
   const [templateKeys, setTemplateKeys] = useState(null);
   const [fields, setFields] = useState(() => (type?.fields ?? []).map(createBaTypeField));
+  const [fieldValidationTarget, setFieldValidationTarget] = useState(null);
+  const [optionsPanelId, setOptionsPanelId] = useState(null);
   const [status, setStatus] = useState(type?.status ?? "draft");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -122,6 +124,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
   async function save(event) {
     event.preventDefault();
     setError("");
+    setFieldValidationTarget(null);
 
     if (!/^BA\/[A-Z0-9.-]+(?:\/[A-Z0-9.-]+)*\/$/.test(numberPrefix.trim())) {
       setError("Prefix nomor BA harus seperti BA/PT.DEE/RFPJ/.");
@@ -144,8 +147,10 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       return;
     }
 
-    const { fields: cleanFields, error: fieldError } = prepareBaTypeFields(fields);
+    const { fields: cleanFields, error: fieldError, target } = prepareBaTypeFields(fields);
     if (fieldError) {
+      setFieldValidationTarget(target ?? null);
+      if (target?.control === "options") setOptionsPanelId(target.rowId);
       setError(fieldError);
       return;
     }
@@ -208,6 +213,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
       show
       centered
       size="lg"
+      dialogClassName="ba-type-editor-dialog"
       scrollable
       backdrop="static"
       onHide={saving ? undefined : onClose}
@@ -226,6 +232,7 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
             </div>
           )}
 
+          {!optionsPanelId && (
           <div className="ba-type-modal__section">
             <div className="row g-3">
               <div className="col-md-5">
@@ -372,14 +379,25 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
               )}
             </div>
           </div>
+          )}
 
           <BaTypeFields
             fields={fields}
             setFields={setFields}
             saving={saving}
             showSystem
+            optionsPanelId={optionsPanelId}
+            onOptionsPanelChange={setOptionsPanelId}
+            validationTarget={fieldValidationTarget}
+            onChange={() => {
+              if (fieldValidationTarget) {
+                setFieldValidationTarget(null);
+                setError("");
+              }
+            }}
           />
 
+          {!optionsPanelId && (
           <div>
             <label className="form-label" htmlFor="ba-type-status">
               Status
@@ -395,25 +413,34 @@ export default function BaTypeModal({ type, onClose, onSaved }) {
               <option value="inactive">Nonaktif</option>
             </select>
           </div>
+          )}
         </Modal.Body>
         <Modal.Footer>
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Batal
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={saving || isExtracting}>
-            {isExtracting
-              ? "Membaca DOCX..."
-              : saving
-                ? "Menyimpan..."
-                : type
-                  ? "Simpan Perubahan"
-                  : "Simpan Type"}
-          </button>
+          {optionsPanelId ? (
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setOptionsPanelId(null)}>
+              Kembali ke Fields
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={onClose}
+                disabled={saving}
+              >
+                Batal
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving || isExtracting}>
+                {isExtracting
+                  ? "Membaca DOCX..."
+                  : saving
+                    ? "Menyimpan..."
+                    : type
+                      ? "Simpan Perubahan"
+                      : "Simpan Type"}
+              </button>
+            </>
+          )}
         </Modal.Footer>
       </form>
     </Modal>

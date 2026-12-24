@@ -23,6 +23,17 @@
   min-height: 0;
 }
 
+.ba-type-editor-dialog .modal-content {
+  height: min(85vh, 760px);
+  height: min(85dvh, 760px);
+}
+
+.ba-type-modal__body:has(.ba-type-fields--options) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .ba-type-modal__section {
   display: grid;
   gap: 1rem;
