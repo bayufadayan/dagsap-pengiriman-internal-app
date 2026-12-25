@@ -1,38 +1,507 @@
-import { ArrowLeft, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, LoaderCircle, Pencil, Plus, Star, Trash2, UsersRound, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createFilter } from "react-select";
 
-import { getBaPicMapping, getBaPicMappings } from "@/features/admin/api/berita-acara/adminBaPicMappingApi";
+import MySearchSelectField from "@/components/ui/MySearchSelectField";
+import {
+  createBaPicMapping,
+  deleteBaPicMapping,
+  getBaPicMapping,
+  getBaPicMappings,
+  setDefaultBaPicMapping,
+  updateBaPicMapping,
+} from "@/features/admin/api/berita-acara/adminBaPicMappingApi";
 import { getBaUserRoles } from "@/features/admin/api/berita-acara/adminBaUserRoleApi";
 
-export default function BaTypeFlowMappingPanel({ flow, onClose }) {
+import BaTypeDefaultConfirmation, { DefaultSelectionPreview } from "./BaTypeDefaultConfirmation";
+
+const selectStyles = {
+  menuPortal: (base) => {
+    const width = Math.min(Math.max(base.width, 260), window.innerWidth - 16);
+    return {
+      ...base,
+      width,
+      left: Math.max(8, Math.min(base.left, window.innerWidth - width - 8)),
+      zIndex: 1080,
+    };
+  },
+};
+
+const filterPicOptions = createFilter({
+  ignoreAccents: true,
+  ignoreCase: true,
+  trim: true,
+  stringify: (option) => option.label,
+});
+
+function MappingPerson({ step, mapping, users }) {
+  if (step.role === "creator") {
+    return (
+      <span className="ba-type-flow__mapping-creator">
+        <UsersRound size={14} aria-hidden="true" />
+        <span className="ba-type-flow__mapping-cell-text">Creators</span>
+      </span>
+    );
+  }
+
+  const assignment = mapping.steps?.find(
+    (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+  );
+  const user = users.find((entry) => String(entry.user_id) === String(assignment?.user_id))?.user;
+  const name = user?.name ?? "PIC belum ditentukan";
+  return <span className="ba-type-flow__mapping-cell-text" title={name}>{name}</span>;
+}
+
+function MappingTable({ mapping, steps, users, error, onRetry, editing, assignments, onChange, saving, menuPortalTarget }) {
+  return (
+    <div
+      className="ba-type-flow__mapping-table-wrap scrollbar-thin-x"
+      role={!error && steps.length ? "region" : undefined}
+      aria-label={!error && steps.length ? `PIC untuk ${mapping.name}` : undefined}
+      tabIndex={!error && steps.length ? 0 : undefined}
+    >
+      {error ? (
+        <div className="ba-type-flow__mapping-message" role="alert">
+          <p>{error}</p>
+          <button type="button" className="ba-type-flow__mapping-retry" onClick={onRetry}>
+            Coba lagi
+          </button>
+        </div>
+      ) : !steps.length ? (
+        <p className="ba-type-flow__mapping-message">Flow belum memiliki step.</p>
+      ) : (
+        <table className="ba-type-flow__mapping-table" aria-label={`PIC untuk ${mapping.name}`}>
+          <thead>
+            <tr>
+              {steps.map((step) => (
+                <th scope="col" key={step.id}>
+                  <span className="ba-type-flow__mapping-cell-text" title={step.label}>{step.label}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {steps.map((step) => {
+                if (step.role === "creator") {
+                  return (
+                    <td key={step.id}>
+                      <MappingPerson step={step} mapping={mapping} users={users} />
+                    </td>
+                  );
+                }
+                if (editing && step.role === "verificator") {
+                  const options = users
+                    .filter((entry) => entry.role === step.role && entry.user?.is_active)
+                    .map((entry) => ({
+                      value: String(entry.user_id),
+                      label: `${entry.user.name}${entry.user.employee_id ? ` (${entry.user.employee_id})` : ""}`,
+                    }));
+                  const selectedId = assignments[String(step.id)];
+                  const selected = options.find((option) => option.value === selectedId);
+                  return (
+                    <td key={step.id} className="ba-type-flow__mapping-edit-cell">
+                      <MySearchSelectField
+                        label={`${step.sequence}. ${step.label}`}
+                        showLabel={false}
+                        options={options}
+                        value={selected ?? (selectedId ? { value: selectedId, label: "PIC tidak tersedia" } : null)}
+                        placeholder="Cari PIC"
+                        isDisabled={saving}
+                        isSearchable
+                        filterOption={filterPicOptions}
+                        menuPortalTarget={menuPortalTarget}
+                        menuPosition="fixed"
+                        menuPlacement="auto"
+                        menuShouldScrollIntoView={false}
+                        blurInputOnSelect={false}
+                        styles={selectStyles}
+                        onChange={(option) => onChange(String(step.id), option?.value ?? "")}
+                      />
+                    </td>
+                  );
+                }
+                return (
+                  <td key={step.id}>
+                    <MappingPerson step={step} mapping={mapping} users={users} />
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function MappingPicSummary({ mapping, steps, users }) {
+  const names = steps.map((step) => {
+    if (step.role === "creator") return "Creator";
+    const assignment = mapping.steps?.find(
+      (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+    );
+    return users.find((entry) => String(entry.user_id) === String(assignment?.user_id))?.user?.name
+      ?? "Belum ditentukan";
+  });
+  return (
+    <span className="ba-type-flow__mapping-summary" title={names.join(", ")}>
+      <span className="ba-type-flow__mapping-cell-text">
+        {names.slice(0, 3).map((name) => name.split(/\s+/)[0]).join(", ") || "—"}
+      </span>
+      {names.length > 3 && <span className="ba-type-flow__mapping-more">+{names.length - 3}</span>}
+    </span>
+  );
+}
+
+function OtherMappingsTable({
+  mappings, steps, users, onAdd, addButtonRef, listRef, disabled, onRetry, onEdit, onDefault,
+  onDelete, pendingDelete, deleting, deleteError, onCancelDelete, onConfirmDelete,
+}) {
+  return (
+    <div ref={listRef} className="ba-type-flow__mapping-table-wrap scrollbar-thin-x" role="region" aria-label="Mapping lainnya" tabIndex={0}>
+      <table className="ba-type-flow__mapping-list-table" aria-label="Daftar mapping lainnya">
+        <thead>
+          <tr>
+            <th scope="col" className="ba-type-flow__mapping-number">No.</th>
+            <th scope="col">Mapping</th>
+            <th scope="col">PIC</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mappings.map((mapping, index) => pendingDelete?.id === mapping.id ? (
+            <tr key={mapping.id} className="ba-type-flow__mapping-delete-row">
+              <td colSpan={4}>
+                <div className="ba-type-flow__mapping-delete-confirm">
+                  <span>Yakin hapus <strong>{mapping.name}</strong>?</span>
+                  <div className="ba-type-flow__mapping-delete-actions">
+                    <button type="button" className="ba-type-flow__icon-button ba-type-flow__mapping-delete-control" aria-label="Batal hapus mapping" title="Batal" disabled={deleting} onClick={onCancelDelete} autoFocus>
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="ba-type-flow__icon-button ba-type-flow__mapping-delete-control ba-type-flow__mapping-delete-submit" aria-label={deleting ? "Menghapus mapping" : "Konfirmasi hapus mapping"} title="Hapus" disabled={deleting} onClick={onConfirmDelete}>
+                      {deleting ? <LoaderCircle className="ba-type-flow__mapping-delete-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
+                    </button>
+                  </div>
+                </div>
+                {deleteError && <p className="ba-type-flow__mapping-error" role="alert">{deleteError}</p>}
+              </td>
+            </tr>
+          ) : (
+            <tr key={mapping.id}>
+              <td className="ba-type-flow__mapping-number">{index + 1}</td>
+              <td><span className="ba-type-flow__mapping-cell-text" title={mapping.name}>{mapping.name}</span></td>
+              <td>{mapping.error ? (
+                <button type="button" className="ba-type-flow__mapping-retry" onClick={onRetry}>Coba lagi</button>
+              ) : <MappingPicSummary mapping={mapping} steps={steps} users={users} />}</td>
+              <td>
+                <div className="ba-type-flow__mapping-list-actions">
+                  <button type="button" className="ba-type-flow__edit-button" data-mapping-edit-id={mapping.id} aria-label={`Edit ${mapping.name}`} title="Edit mapping" disabled={disabled || Boolean(mapping.error)} onClick={(event) => onEdit(mapping, event)}>
+                    <Pencil size={15} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="ba-type-flow__default-action" aria-label={`Jadikan default ${mapping.name}`} title="Jadikan Default" disabled={disabled || Boolean(mapping.error)} onClick={(event) => onDefault(mapping, event)}>
+                    <Star size={15} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="ba-type-flow__mapping-delete-action" data-mapping-delete-id={mapping.id} aria-label={`Hapus ${mapping.name}`} title="Hapus mapping" disabled={disabled} onClick={() => onDelete(mapping)}>
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+          {!mappings.length && (
+            <tr>
+              <td colSpan={4} className="ba-type-flow__mapping-empty-cell">
+                <EmptyMappingList onAdd={onAdd} buttonRef={addButtonRef} disabled={disabled} />
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function EmptyMappingList({ onAdd, buttonRef, disabled }) {
+  return (
+    <button ref={buttonRef} type="button" className="ba-type-flow__empty-list-button" disabled={disabled} onClick={onAdd}>
+      <span className="ba-type-flow__empty-list-art" aria-hidden="true">
+        <svg viewBox="0 0 128 88" focusable="false">
+          <rect x="38" y="10" width="65" height="65" rx="9" transform="rotate(12 70 42)" fill="none" stroke="#a9c3df" strokeWidth="1.5" strokeDasharray="4 4" />
+          <g transform="rotate(-9 58 41)">
+            <rect x="25" y="10" width="65" height="65" rx="9" fill="#dceafb" />
+            <rect x="25" y="7" width="65" height="65" rx="9" fill="#f4f8fd" stroke="#a9c3df" strokeWidth="1.5" />
+            <circle cx="48" cy="30" r="6" fill="#dceafb" stroke="#5687bd" strokeWidth="1.6" />
+            <path d="M37 45c1-7 5-10 11-10s10 3 11 10" fill="#dceafb" stroke="#5687bd" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M64 28h14M64 35h14M64 42h9" stroke="#5687bd" strokeWidth="1.6" strokeLinecap="round" />
+          </g>
+        </svg>
+        <span className="ba-type-flow__empty-list-plus"><Plus size={16} /></span>
+      </span>
+      <span>Tambah Mapping</span>
+    </button>
+  );
+}
+
+function MappingEditActions({ saving, onCancel, onSave }) {
+  return (
+    <div className="ba-type-flow__mapping-edit-actions">
+      <button type="button" className="ba-type-flow__icon-button ba-type-flow__icon-button--cancel" aria-label="Batal edit mapping" title="Batal" disabled={saving} onClick={onCancel}>
+        <X size={15} aria-hidden="true" />
+      </button>
+      <button type="button" className="ba-type-flow__icon-button ba-type-flow__icon-button--save" aria-label={saving ? "Menyimpan" : "Simpan mapping"} title="Simpan" disabled={saving} onClick={onSave}>
+        <Check size={15} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function MappingNameField({ value, onChange, disabled }) {
+  return (
+    <label className="ba-type-flow__mapping-name-field">
+      <span className="visually-hidden">Nama Mapping</span>
+      <input
+        className="form-control form-control-sm"
+        value={value}
+        maxLength={100}
+        disabled={disabled}
+        placeholder="Nama mapping"
+        autoFocus
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
+export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditingChange, onBusyChange }) {
   const [mappings, setMappings] = useState([]);
   const [users, setUsers] = useState([]);
-  const [mappingId, setMappingId] = useState("");
-  const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [assignments, setAssignments] = useState({});
+  const [mappingName, setMappingName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editingOther, setEditingOther] = useState(null);
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [pendingMapping, setPendingMapping] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [defaultError, setDefaultError] = useState("");
+  const [settingDefault, setSettingDefault] = useState(false);
+  const [defaultClosing, setDefaultClosing] = useState(false);
+  const [menuPortalTarget, setMenuPortalTarget] = useState(null);
+  const panelRef = useRef(null);
+  const defaultTriggerRef = useRef(null);
+  const defaultTitleRef = useRef(null);
   const titleRef = useRef(null);
+  const editButtonRef = useRef(null);
+  const addButtonRef = useRef(null);
+  const listRef = useRef(null);
+  const steps = [...(flow.steps ?? [])].sort((a, b) => a.sequence - b.sequence);
+  const defaultMapping = mappings.find((mapping) => mapping.is_default);
+  const otherMappings = mappings.filter((mapping) => !mapping.is_default);
+  const retry = () => setRefresh((value) => value + 1);
+  const verifierSteps = steps.filter((step) => step.role === "verificator");
 
-  useEffect(() => { titleRef.current?.focus(); }, []);
+  function startEditing(event) {
+    setEditingOther(null);
+    setPendingMapping(null);
+    setMenuPortalTarget(event.currentTarget.closest(".modal"));
+    setCreating(false);
+    setMappingName(defaultMapping.name ?? "");
+    setAssignments(Object.fromEntries(
+      (defaultMapping.steps ?? []).map((step) => [
+        String(step.ba_approval_flow_step_id), String(step.user_id),
+      ]),
+    ));
+    setSaveError("");
+    setNotice("");
+    onEditingChange(true);
+  }
+
+  function startCreating(event) {
+    setEditingOther(null);
+    setPendingMapping(null);
+    setMenuPortalTarget(event.currentTarget.closest(".modal"));
+    setCreating(true);
+    setMappingName("");
+    setAssignments({});
+    setSaveError("");
+    setNotice("");
+    onEditingChange(true);
+  }
+
+  function startEditingOther(mapping, event) {
+    setMenuPortalTarget(event.currentTarget.closest(".modal"));
+    setEditingOther(mapping);
+    setCreating(false);
+    setMappingName(mapping.name ?? "");
+    setAssignments(Object.fromEntries(
+      (mapping.steps ?? []).map((step) => [
+        String(step.ba_approval_flow_step_id), String(step.user_id),
+      ]),
+    ));
+    setSaveError("");
+    setNotice("");
+    onEditingChange(true);
+  }
+
+  function finishEditing() {
+    const wasCreating = creating;
+    const otherId = editingOther?.id;
+    setCreating(false);
+    setEditingOther(null);
+    onEditingChange(false);
+    setSaveError("");
+    requestAnimationFrame(() => {
+      const trigger = otherId
+        ? listRef.current?.querySelector(`[data-mapping-edit-id="${otherId}"]`)
+        : (wasCreating ? addButtonRef : editButtonRef).current;
+      trigger?.focus({ preventScroll: true });
+    });
+  }
+
+  async function saveMapping() {
+    const name = mappingName.trim();
+    if (!name) {
+      setSaveError("Nama mapping wajib diisi.");
+      return;
+    }
+    if (verifierSteps.some((step) => !assignments[String(step.id)])) {
+      setSaveError("Pilih PIC untuk setiap step Verifikator.");
+      return;
+    }
+    const targetMapping = editingOther ?? defaultMapping;
+    const original = Object.fromEntries(
+      (targetMapping?.steps ?? []).map((step) => [
+        String(step.ba_approval_flow_step_id), String(step.user_id),
+      ]),
+    );
+    const changed = verifierSteps.some((step) => assignments[String(step.id)] !== original[String(step.id)]);
+    if (!creating && !changed && name === targetMapping.name) {
+      finishEditing();
+      return;
+    }
+    setSaving(true);
+    setSaveError("");
+    try {
+      const stepsPayload = verifierSteps.map((step) => ({
+          ba_approval_flow_step_id: String(step.id),
+          user_id: assignments[String(step.id)],
+      }));
+      if (creating) {
+        const created = await createBaPicMapping({ ba_approval_flow_id: String(flow.id), name, steps: stepsPayload });
+        setMappings((current) => [...current, created]);
+        setNotice("Mapping berhasil dibuat.");
+      } else {
+        const payload = {};
+        if (name !== targetMapping.name) payload.name = name;
+        if (changed) payload.steps = stepsPayload;
+        const updated = await updateBaPicMapping(targetMapping.id, payload);
+        setMappings((current) => current.map((mapping) =>
+          String(mapping.id) === String(targetMapping.id) ? { ...mapping, ...updated } : mapping,
+        ));
+        setNotice(editingOther ? "Mapping berhasil disimpan." : "Default Mapping berhasil disimpan.");
+      }
+      finishEditing();
+    } catch (requestError) {
+      setSaveError(requestError.response?.data?.message ?? "Mapping gagal disimpan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmDefault() {
+    if (!pendingMapping || settingDefault || defaultClosing) return;
+    setSettingDefault(true);
+    setDefaultError("");
+    try {
+      const updated = await setDefaultBaPicMapping(pendingMapping.id);
+      setMappings((current) => current.map((mapping) => {
+        if (mapping.id === pendingMapping.id) return { ...mapping, ...updated, is_default: true };
+        return mapping.is_default ? { ...mapping, is_default: false } : mapping;
+      }));
+      setDefaultClosing(true);
+      setNotice("Default Mapping berhasil diganti.");
+    } catch (requestError) {
+      setDefaultError(requestError.response?.data?.message ?? "Default Mapping gagal diganti.");
+    } finally {
+      setSettingDefault(false);
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (!pendingMapping) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panelRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
+  }, [pendingMapping]);
+
+  useEffect(() => {
+    if (!defaultClosing) return undefined;
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+    const timeout = window.setTimeout(() => {
+      setPendingMapping(null);
+      setDefaultError("");
+      setDefaultClosing(false);
+      onBusyChange(false);
+      requestAnimationFrame(() => {
+        const trigger = defaultTriggerRef.current;
+        (trigger?.isConnected ? trigger : defaultTitleRef.current)?.focus({ preventScroll: true });
+      });
+    }, delay);
+    return () => window.clearTimeout(timeout);
+  }, [defaultClosing, onBusyChange]);
+
+  async function confirmDelete() {
+    if (!pendingDelete || deleting) return;
+    setDeleting(true);
+    onBusyChange(true);
+    setDeleteError("");
+    try {
+      await deleteBaPicMapping(pendingDelete.id);
+      setMappings((current) => current.filter((mapping) => mapping.id !== pendingDelete.id));
+      setPendingDelete(null);
+      setNotice("Mapping berhasil dihapus.");
+      requestAnimationFrame(() => listRef.current?.focus({ preventScroll: true }));
+    } catch (requestError) {
+      setDeleteError(requestError.response?.data?.message ?? "Mapping gagal dihapus.");
+    } finally {
+      setDeleting(false);
+      onBusyChange(false);
+    }
+  }
+
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       setLoading(true);
       setError("");
-      setDetail(null);
       try {
         const options = { signal: controller.signal };
         const [items, roles] = await Promise.all([
           getBaPicMappings({ ...options, params: { flow_id: flow.id } }),
           getBaUserRoles(options),
         ]);
+        const details = await Promise.all(items.map(async (mapping) => {
+          try {
+            const detail = await getBaPicMapping(mapping.id, options);
+            return { ...mapping, steps: detail.steps };
+          } catch (requestError) {
+            return {
+              ...mapping,
+              error: requestError.response?.data?.message ?? "Detail mapping gagal dimuat.",
+            };
+          }
+        }));
         if (controller.signal.aborted) return;
-        setMappings(items);
+        setMappings(details);
         setUsers(roles);
-        setMappingId(String((items.find((item) => item.is_default) ?? items[0])?.id ?? ""));
       } catch (requestError) {
         if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Mapping gagal dimuat.");
       } finally {
@@ -43,58 +512,142 @@ export default function BaTypeFlowMappingPanel({ flow, onClose }) {
     return () => controller.abort();
   }, [flow.id, refresh]);
 
-  useEffect(() => {
-    if (!mappingId) return undefined;
-    const controller = new AbortController();
-    async function loadDetail() {
-      setLoadingDetail(true);
-      setDetail(null);
-      try {
-        const data = await getBaPicMapping(mappingId, { signal: controller.signal });
-        if (!controller.signal.aborted) setDetail(data);
-      } catch (requestError) {
-        if (!controller.signal.aborted) setError(requestError.response?.data?.message ?? "Detail mapping gagal dimuat.");
-      } finally {
-        if (!controller.signal.aborted) setLoadingDetail(false);
-      }
-    }
-    loadDetail();
-    return () => controller.abort();
-  }, [mappingId, refresh]);
-
   return (
-    <aside className="ba-type-flow__mapping-panel scrollbar-thin-y" aria-label="Mapping Flow">
+    <aside ref={panelRef} className="ba-type-flow__mapping-panel scrollbar-thin-y" aria-label="Mapping Flow">
       <div className="ba-type-flow__mapping-header">
-        <div><h3 ref={titleRef} tabIndex={-1}>Mapping</h3><p>{flow.name}</p></div>
-        <button type="button" className="ba-type-flow__edit-button" aria-label="Tutup Mapping" onClick={onClose}><X size={16} aria-hidden="true" /></button>
-      </div>
-      <button type="button" className="ba-type-flow__mapping-back" onClick={onClose}><ArrowLeft size={15} aria-hidden="true" /> Kembali ke Flow</button>
-      {loading ? <p role="status">Memuat mapping...</p> : error ? (
-        <div className="alert alert-danger" role="alert">
-          <p>{error}</p><button type="button" className="btn btn-sm btn-outline-danger" onClick={() => { setMappingId(""); setRefresh((value) => value + 1); }}>Coba Lagi</button>
+        <div className="ba-type-flow__mapping-heading">
+          <span className="ba-type-flow__mapping-heading-icon"><UsersRound size={17} aria-hidden="true" /></span>
+          <div><h3 ref={titleRef} tabIndex={-1}>Mapping</h3><p>{flow.name}</p></div>
         </div>
-      ) : !mappings.length ? <p className="ba-type-flow__empty">Belum ada mapping untuk flow ini.</p> : (
+        {!editing && <button type="button" className="ba-type-flow__edit-button" aria-label="Tutup Mapping" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><X size={16} aria-hidden="true" /></button>}
+      </div>
+      {!editing && <button type="button" className="ba-type-flow__mapping-back" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><ArrowLeft size={15} aria-hidden="true" /> Kembali ke Flow</button>}
+      {loading ? <p role="status">Memuat mapping...</p> : error ? (
+        <div className="ba-type-flow__mapping-message" role="alert">
+          <p>{error}</p>
+          <button type="button" className="ba-type-flow__mapping-retry" onClick={retry}>Coba lagi</button>
+        </div>
+      ) : (
         <>
-          <label className="ba-type-flow__mapping-select">
-            Mapping
-            <select className="form-select form-select-sm" value={mappingId} onChange={(event) => setMappingId(event.target.value)}>
-              {mappings.map((mapping) => <option key={mapping.id} value={mapping.id}>{mapping.name}{mapping.is_default ? " · Default" : ""}</option>)}
-            </select>
-          </label>
-          {loadingDetail ? <p role="status">Memuat PIC...</p> : detail && (
-            <ol className="ba-type-flow__mapping-steps">
-              {[...(flow.steps ?? [])].sort((a, b) => a.sequence - b.sequence).map((step) => {
-                const assignment = detail.steps?.find((item) => String(item.ba_approval_flow_step_id) === String(step.id));
-                const user = users.find((entry) => String(entry.user_id) === String(assignment?.user_id))?.user;
-                return (
-                  <li key={step.id}>
-                    <strong>{step.sequence}. {step.label}</strong>
-                    <span>{step.role === "creator" ? "User pembuat BA" : user?.name ?? assignment?.user_id ?? "PIC belum ditentukan"}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          {!creating && !editingOther && <section className={`ba-type-flow__mapping-section${editing ? " ba-type-flow__mapping-other-section" : ""}`}>
+            <div className={editing ? "ba-type-flow__section-heading" : "ba-type-flow__mapping-section-heading"}>
+              <h4 ref={defaultTitleRef} tabIndex={-1}>Default Mapping</h4>
+              {defaultMapping && !defaultMapping.error && (
+                editing ? (
+                  <MappingEditActions saving={saving} onCancel={finishEditing} onSave={saveMapping} />
+                ) : (
+                  <button ref={editButtonRef} type="button" className="ba-type-flow__edit-button" aria-label="Edit Default Mapping" title="Edit Default Mapping" disabled={Boolean(pendingMapping || pendingDelete)} onClick={startEditing}>
+                    <Pencil size={15} aria-hidden="true" />
+                  </button>
+                )
+              )}
+            </div>
+            <DefaultSelectionPreview
+              closing={defaultClosing}
+              confirmation={pendingMapping && (
+                <BaTypeDefaultConfirmation
+                  title="Jadikan mapping ini default?"
+                  description={<>Mapping <strong>{pendingMapping.name}</strong> akan menjadi default untuk flow {flow.name}.</>}
+                  sequenceText={`PIC: ${steps.map((step) => {
+                    const assignment = pendingMapping.steps?.find(
+                      (item) => String(item.ba_approval_flow_step_id) === String(step.id),
+                    );
+                    const user = users.find((entry) => String(entry.user_id) === String(assignment?.user_id))?.user;
+                    return step.role === "creator" ? "Creator" : user?.name ?? "Belum ditentukan";
+                  }).join(", ") || "—"}`}
+                  saving={settingDefault}
+                  closing={defaultClosing}
+                  error={defaultError}
+                  onCancel={() => setDefaultClosing(true)}
+                  onConfirm={confirmDefault}
+                />
+              )}
+            >
+            {defaultMapping ? (
+              <div className={editing ? "ba-type-flow__mapping-form-body" : "ba-type-flow__mapping-default-content"}>
+                {editing ? (
+                  <MappingNameField value={mappingName} onChange={setMappingName} disabled={saving} />
+                ) : <p className="ba-type-flow__mapping-name">{defaultMapping.name}</p>}
+                <MappingTable
+                  mapping={defaultMapping}
+                  steps={steps}
+                  users={users}
+                  error={defaultMapping.error}
+                  onRetry={retry}
+                  editing={editing}
+                  assignments={assignments}
+                  saving={saving}
+                  menuPortalTarget={menuPortalTarget}
+                  onChange={(stepId, userId) => setAssignments((current) => ({ ...current, [stepId]: userId }))}
+                />
+                {saveError && <p className="ba-type-flow__mapping-error" role="alert">{saveError}</p>}
+              </div>
+            ) : <p className="ba-type-flow__mapping-message">Belum ada mapping default.</p>}
+            </DefaultSelectionPreview>
+          </section>}
+          {(!editing || creating || editingOther) && <section className="ba-type-flow__mapping-section ba-type-flow__mapping-other-section" inert={Boolean(pendingMapping)}>
+            <div className="ba-type-flow__section-heading">
+              <h4>{editingOther ? "Edit Mapping" : "Mapping Lainnya"}</h4>
+              {creating || editingOther ? (
+                <MappingEditActions saving={saving} onCancel={finishEditing} onSave={saveMapping} />
+              ) : (
+                <button ref={addButtonRef} type="button" className="ba-type-flow__create-link" disabled={editing || Boolean(pendingMapping || pendingDelete)} onClick={startCreating}>
+                  <Plus size={14} aria-hidden="true" /> Buat mapping baru
+                </button>
+              )}
+            </div>
+            {creating || editingOther ? (
+              <div className="ba-type-flow__mapping-form-body">
+                <MappingNameField value={mappingName} onChange={setMappingName} disabled={saving} />
+                <MappingTable
+                  mapping={editingOther ?? { name: mappingName || "Mapping baru", steps: [] }}
+                  steps={steps}
+                  users={users}
+                  editing
+                  assignments={assignments}
+                  saving={saving}
+                  menuPortalTarget={menuPortalTarget}
+                  onChange={(stepId, userId) => setAssignments((current) => ({ ...current, [stepId]: userId }))}
+                />
+                {saveError && <p className="ba-type-flow__mapping-error" role="alert">{saveError}</p>}
+              </div>
+            ) : (
+              <OtherMappingsTable
+                mappings={otherMappings}
+                steps={steps}
+                users={users}
+                onAdd={startCreating}
+                addButtonRef={addButtonRef}
+                listRef={listRef}
+                disabled={editing || Boolean(pendingMapping || pendingDelete)}
+                onRetry={retry}
+                onEdit={startEditingOther}
+                onDefault={(mapping, event) => {
+                  defaultTriggerRef.current = event.currentTarget;
+                  setDefaultError("");
+                  setNotice("");
+                  setPendingMapping(mapping);
+                  onBusyChange(true);
+                }}
+                onDelete={(mapping) => {
+                  setDeleteError("");
+                  setNotice("");
+                  setPendingDelete(mapping);
+                }}
+                pendingDelete={pendingDelete}
+                deleting={deleting}
+                deleteError={deleteError}
+                onCancelDelete={() => {
+                  const id = pendingDelete.id;
+                  setPendingDelete(null);
+                  setDeleteError("");
+                  requestAnimationFrame(() => listRef.current?.querySelector(`[data-mapping-delete-id="${id}"]`)?.focus({ preventScroll: true }));
+                }}
+                onConfirmDelete={confirmDelete}
+              />
+            )}
+          </section>}
+          {notice && !editing && <p className="ba-type-flow__mapping-success" role="status">{notice}</p>}
         </>
       )}
     </aside>

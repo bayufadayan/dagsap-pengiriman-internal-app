@@ -178,3 +178,25 @@ export const setDefaultBaPicMapping = (actor, id) =>
     );
     return getBaPicMappingDetail(item, transaction);
   });
+
+export const deleteBaPicMapping = (actor, id) =>
+  sequelize.transaction(async (transaction) => {
+    const existing = requireItem(await repository.findBaPicMappingById(id), 'Mapping PIC');
+    requireItem(
+      await flowRepository.findBaApprovalFlowById(existing.ba_approval_flow_id, transaction),
+      'Flow BA'
+    );
+    const item = requireItem(
+      await repository.findBaPicMappingById(id, transaction),
+      'Mapping PIC'
+    );
+    if (item.is_default) throw new AppError('Mapping default tidak dapat dihapus', 409);
+    if (await repository.countBaPicMappingRecords(item.id, transaction)) {
+      throw new AppError('Mapping sudah digunakan BA dan tidak dapat dihapus', 409);
+    }
+
+    const before = await getBaPicMappingDetail(item, transaction);
+    await repository.deleteBaPicMappingSteps(item.id, transaction);
+    await repository.deleteBaPicMapping(item, transaction);
+    await auditBaAdminAction(actor, 'mapping.delete', 'ba_pic_mapping', item, before, transaction);
+  });

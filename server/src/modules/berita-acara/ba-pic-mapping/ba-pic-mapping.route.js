@@ -10,6 +10,7 @@ import {
 
 import {
   createBaPicMappingController,
+  deleteBaPicMappingController,
   getBaPicMappingController,
   listBaPicMappingsController,
   patchBaPicMappingController,
@@ -28,6 +29,7 @@ const admin = [authenticate, authorize([ROLE.SUPER_ADMIN])];
 router.get('/', admin, validateQuery(mappingQuerySchema), listBaPicMappingsController);
 router.post('/', admin, validateBody(createMappingSchema), createBaPicMappingController);
 router.get('/:id', admin, validateParams(idParamsSchema), getBaPicMappingController);
+router.delete('/:id', admin, validateParams(idParamsSchema), deleteBaPicMappingController);
 router.patch(
   '/:id',
   admin,

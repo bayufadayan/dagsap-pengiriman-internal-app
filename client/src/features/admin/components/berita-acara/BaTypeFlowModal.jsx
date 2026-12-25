@@ -21,6 +21,7 @@ import {
   updateBaApprovalFlow,
 } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 
+import BaTypeDefaultConfirmation, { DefaultSelectionPreview } from "./BaTypeDefaultConfirmation";
 import BaTypeFlowEditor from "./BaTypeFlowEditor";
 import BaTypeFlowMappingPanel from "./BaTypeFlowMappingPanel";
 import { getVerifierOrdinal } from "./baTypeFlowSteps";
@@ -43,153 +44,6 @@ function TimelineStatus({ status }) {
   return (
     <div className="ba-type-flow__timeline-status">
       <FlowStatus status={status} indicator />
-    </div>
-  );
-}
-
-function DefaultFlowConfirmation({ flow, saving, closing, error, onCancel, onConfirm }) {
-  const panelRef = useRef(null);
-  const cancelRef = useRef(null);
-  const confirmRef = useRef(null);
-  const steps = [...(flow.steps ?? [])].sort((a, b) => a.sequence - b.sequence);
-
-  useEffect(() => {
-    cancelRef.current?.focus({ preventScroll: true });
-  }, []);
-
-  useEffect(() => {
-    if (saving || closing) panelRef.current?.focus();
-  }, [saving, closing]);
-
-  return (
-    <div
-      ref={panelRef}
-      className={`ba-type-flow__confirm-overlay${closing ? " ba-type-flow__confirm-overlay--closing" : ""}`}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ba-default-confirm-title"
-      aria-describedby="ba-default-confirm-description"
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          if (!saving && !closing) onCancel();
-        }
-        if (event.key === "Tab") {
-          if (saving || closing) {
-            event.preventDefault();
-            panelRef.current?.focus();
-          } else if (document.activeElement === panelRef.current) {
-            event.preventDefault();
-            (event.shiftKey ? confirmRef : cancelRef).current?.focus();
-          } else if (event.shiftKey && document.activeElement === cancelRef.current) {
-            event.preventDefault();
-            confirmRef.current?.focus();
-          } else if (!event.shiftKey && document.activeElement === confirmRef.current) {
-            event.preventDefault();
-            cancelRef.current?.focus();
-          }
-        }
-      }}
-    >
-      <div className="ba-type-flow__confirm-content">
-        <div className="ba-type-flow__confirm-heading">
-          <h3 id="ba-default-confirm-title">
-            <Star size={18} aria-hidden="true" />
-            Jadikan flow ini default?
-          </h3>
-          <svg
-            className="ba-type-flow__confirm-heading-art"
-            viewBox="0 0 108 32"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M15 16H93"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="3 3"
-            />
-            <circle cx="15" cy="16" r="7" fill="#e7f2ff" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="54" cy="16" r="7" fill="#e7f2ff" stroke="currentColor" strokeWidth="1.5" />
-            <circle cx="93" cy="16" r="9" fill="#d5e8fc" stroke="currentColor" strokeWidth="1.5" />
-            <path
-              d="m89 16 3 3 5-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </div>
-        <div id="ba-default-confirm-description" className="ba-type-flow__confirm-description">
-          <p>
-            Flow <strong>{flow.name}</strong> akan menjadi flow default.
-          </p>
-          <div className="ba-type-flow__confirm-sequence">
-            <span className="ba-type-flow__confirm-count">Alur ({steps.length} Langkah):</span>
-            <div className="ba-type-flow__confirm-steps">
-              {steps.map((step, index) => (
-                <span className="ba-type-flow__confirm-role" key={step.id ?? index}>
-                  {index > 0 && <ChevronRight size={14} aria-hidden="true" />}
-                  <span className="ba-type-flow__confirm-role-chip">
-                    {roleLabels[step.role] ?? step.role}
-                  </span>
-                </span>
-              ))}
-              {steps.length > 0 ? (
-                <span className="ba-type-flow__confirm-role ba-type-flow__confirm-end">
-                  <ChevronRight size={14} aria-hidden="true" />
-                  <span className="ba-type-flow__confirm-end-chip">Selesai</span>
-                </span>
-              ) : (
-                <span className="ba-type-flow__confirm-count">Belum ada langkah</span>
-              )}
-            </div>
-          </div>
-        </div>
-        {error && (
-          <p className="ba-type-flow__confirm-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="ba-type-flow__confirm-footer">
-          <button
-            ref={cancelRef}
-            type="button"
-            className="ba-type-flow__confirm-cancel"
-            disabled={saving || closing}
-            onClick={onCancel}
-          >
-            Batal
-          </button>
-          <button
-            ref={confirmRef}
-            type="button"
-            className="ba-type-flow__confirm-submit"
-            disabled={saving || closing}
-            onClick={onConfirm}
-          >
-            {!saving && <Check size={15} aria-hidden="true" />}
-            {saving ? "Menyimpan..." : "Jadikan Default"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FlowTimelinePreview({ children, confirmation, closing = false }) {
-  return (
-    <div
-      className={`ba-type-flow__preview${confirmation ? " ba-type-flow__preview--confirming" : ""}${closing ? " ba-type-flow__preview--closing" : ""}`}
-    >
-      <div className="ba-type-flow__preview-content" inert={Boolean(confirmation)}>
-        {children}
-      </div>
-      {confirmation}
     </div>
   );
 }
@@ -578,7 +432,7 @@ function FlowCard({
         />
       ) : (
         <>
-          <FlowTimelinePreview confirmation={confirmation} closing={closing}>
+          <DefaultSelectionPreview confirmation={confirmation} closing={closing}>
             <div
               className="ba-type-flow__timeline-scroll scrollbar-thin-x"
               role="region"
@@ -601,7 +455,7 @@ function FlowCard({
                 <TimelineStatus status={flow.status} />
               </div>
             </div>
-          </FlowTimelinePreview>
+          </DefaultSelectionPreview>
           <div className="ba-type-flow__mapping-action">
             <button
               type="button"
@@ -643,6 +497,8 @@ export default function BaTypeFlowModal({ type, onClose }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [notice, setNotice] = useState("");
   const [mappingFlow, setMappingFlow] = useState(null);
+  const [mappingEditing, setMappingEditing] = useState(false);
+  const [mappingBusy, setMappingBusy] = useState(false);
   const bodyRef = useRef(null);
   const defaultTriggerRef = useRef(null);
   const detailTitleRef = useRef(null);
@@ -743,7 +599,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
   }
 
   function requestClose() {
-    if (saving) return;
+    if (saving || mappingEditing || mappingBusy) return;
     if (pendingDefault) {
       closeDefaultDialog();
       return;
@@ -812,8 +668,14 @@ export default function BaTypeFlowModal({ type, onClose }) {
   function renderDefaultConfirmation() {
     return (
       pendingDefault && (
-        <DefaultFlowConfirmation
-          flow={pendingDefault}
+        <BaTypeDefaultConfirmation
+          title="Jadikan flow ini default?"
+          description={<>Flow <strong>{pendingDefault.name}</strong> akan menjadi flow default.</>}
+          sequenceLabel={`Alur (${pendingDefault.steps?.length ?? 0} Langkah):`}
+          items={[...(pendingDefault.steps ?? [])].sort((a, b) => a.sequence - b.sequence).map((step) => ({
+            id: step.id,
+            label: roleLabels[step.role] ?? step.role,
+          }))}
           saving={saving}
           closing={defaultClosing}
           error={defaultError}
@@ -867,7 +729,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
       onHide={requestClose}
       aria-labelledby="ba-type-flow-title"
     >
-      <Modal.Header closeButton={!saving && !pendingDefault}>
+      <Modal.Header closeButton={!saving && !pendingDefault && !mappingEditing && !mappingBusy}>
         <Modal.Title id="ba-type-flow-title" className="ba-type-flow__title">
           <Workflow size={20} aria-hidden="true" /> Lihat Flow · {type.name}
         </Modal.Title>
@@ -876,7 +738,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
         className={`ba-type-flow__body${mappingFlow ? " ba-type-flow__body--mapping" : ""}`}
       >
         <div className="ba-type-flow__layout">
-          <div ref={bodyRef} className="ba-type-flow__main scrollbar-thin-y">
+          <div ref={bodyRef} className="ba-type-flow__main scrollbar-thin-y" inert={mappingEditing || mappingBusy || undefined}>
             {confirmClose && (
               <div className="alert alert-warning" role="alert">
                 <p className="mb-2">Tutup modal dan buang perubahan Flow?</p>
@@ -936,14 +798,14 @@ export default function BaTypeFlowModal({ type, onClose }) {
                 ) : (
                   <section className="ba-type-flow__card" aria-label="Default">
                     <p className="ba-type-flow__caption">Default</p>
-                    <FlowTimelinePreview
+                    <DefaultSelectionPreview
                       confirmation={renderDefaultConfirmation()}
                       closing={defaultClosing}
                     >
                       <div className="ba-type-flow__timeline ba-type-flow__timeline--empty">
                         <EmptyDefaultFlow />
                       </div>
-                    </FlowTimelinePreview>
+                    </DefaultSelectionPreview>
                   </section>
                 )}
                 {
@@ -1064,11 +926,16 @@ export default function BaTypeFlowModal({ type, onClose }) {
             )}
           </div>
           {mappingFlow && (
-            <BaTypeFlowMappingPanel
-              key={mappingFlow.id}
-              flow={mappingFlow}
-              onClose={closeMapping}
-            />
+            <div className="ba-type-flow__mapping-slot">
+              <BaTypeFlowMappingPanel
+                key={mappingFlow.id}
+                flow={mappingFlow}
+                onClose={closeMapping}
+                editing={mappingEditing}
+                onEditingChange={setMappingEditing}
+                onBusyChange={setMappingBusy}
+              />
+            </div>
           )}
         </div>
       </Modal.Body>
@@ -1076,7 +943,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
         <button
           type="button"
           className="btn btn-outline-secondary"
-          disabled={saving || Boolean(pendingDefault)}
+          disabled={saving || Boolean(pendingDefault) || mappingEditing || mappingBusy}
           onClick={requestClose}
         >
           Tutup

@@ -75,6 +75,10 @@ export const deleteBaPicMappingSteps = async (mappingId, transaction) => {
   });
 };
 
+export const deleteBaPicMapping = async (item, transaction) => {
+  return item.destroy({ transaction });
+};
+
 export const countBaPicMappingRecords = async (mappingId, transaction) => {
   return db.BaRecord.count({ where: { ba_pic_mapping_id: mappingId }, transaction });
 };

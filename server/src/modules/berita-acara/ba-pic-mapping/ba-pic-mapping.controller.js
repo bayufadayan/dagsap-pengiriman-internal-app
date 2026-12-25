@@ -40,3 +40,10 @@ export const setDefaultBaPicMappingController = asyncHandler(async (req, res) =>
     .status(200)
     .json({ success: true, message: 'Mapping default berhasil ditetapkan', data });
 });
+
+export const deleteBaPicMappingController = asyncHandler(async (req, res) => {
+  await service.deleteBaPicMapping(req.user, req.validatedParams.id);
+  return res
+    .status(200)
+    .json({ success: true, message: 'Mapping PIC berhasil dihapus', data: null });
+});

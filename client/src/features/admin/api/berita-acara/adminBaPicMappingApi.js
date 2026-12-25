@@ -20,6 +20,10 @@ export async function updateBaPicMapping(id, payload) {
   return response.data.data;
 }
 
+export async function deleteBaPicMapping(id) {
+  await api.delete(`/berita-acara/mappings/${encodeURIComponent(id)}`);
+}
+
 export async function setDefaultBaPicMapping(id) {
   const response = await api.post(`/berita-acara/mappings/${encodeURIComponent(id)}/set-default`);
   return response.data.data;
