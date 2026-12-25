@@ -119,7 +119,6 @@
 
 .ba-type-flow__steps {
   display: flex;
-  overflow-x: auto;
   margin: 0;
   padding: 1.25rem 0.5rem;
   list-style: none;
@@ -129,6 +128,7 @@
   position: relative;
   display: flex;
   flex: 1 0 135px;
+  width: 135px;
   flex-direction: column;
   align-items: center;
   gap: 0.55rem;
@@ -181,6 +181,7 @@
 .ba-type-flow__status--inactive { color: #526170; background: #edf0f3; }
 .ba-type-flow__mapping-action, .ba-type-flow__edit-footer { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
+.ba-type-flow__section--locked { opacity: 0.55; }
 .ba-type-flow__table-wrap { overflow-x: auto; border: 1px solid #d8e2eb; border-radius: 0.5rem; }
 .ba-type-flow__section-heading { justify-content: space-between; padding: 0.65rem 0.75rem; border-bottom: 1px solid #d8e2eb; background: #fff; }
 .ba-type-flow__create-link { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.6rem; border: 1px solid #b9cee4; border-radius: 0.35rem; background: #fff; color: #245ba4; font-size: 0.8rem; font-weight: 400; }
@@ -237,6 +238,10 @@
 
 .ba-type-flow__editor-header label, .ba-type-flow__mapping-select { display: grid; gap: 0.25rem; color: #53677c; font-size: 0.8rem; font-weight: 600; }
 .ba-type-flow__editor-header label:first-child { flex: 1; min-width: 0; }
+.ba-type-flow__timeline-scroll { min-width: 0; overflow-y: hidden; }
+.ba-type-flow__timeline-scroll:focus-visible { outline: 2px solid #1d72b8; outline-offset: 2px; }
+.ba-type-flow__editor-timeline { position: relative; min-width: 0; }
+.ba-type-flow__timeline, .ba-type-flow__edit-timeline { width: max-content; min-width: 100%; }
 .ba-type-flow__timeline { position: relative; padding-top: 2.5rem; }
 .ba-type-flow__timeline--empty {
   padding: 1.25rem 1rem;
@@ -303,7 +308,7 @@
 .ba-type-flow__timeline .ba-type-flow__edit-button { position: absolute; top: 0.5rem; right: 0.5rem; }
 .ba-type-flow__add-step { color: #fff; background: #1769c2; border-color: #1769c2; }
 .ba-type-flow__steps--editing { border: 0; background: transparent; padding-top: 0.35rem; }
-.ba-type-flow__steps--editing .ba-type-flow__step { flex-basis: 165px; }
+.ba-type-flow__steps--editing .ba-type-flow__step { flex-basis: 165px; width: 165px; }
 .ba-type-flow__steps--editing .ba-type-flow__step-info { width: 100%; }
 .ba-type-flow__edit-role { display: flex; align-items: center; justify-content: center; gap: 0.25rem; max-width: 100%; margin-top: 0.35rem; }
 .ba-type-flow__edit-role:has(select:not(:disabled)) { cursor: pointer; }

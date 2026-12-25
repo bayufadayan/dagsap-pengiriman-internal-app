@@ -215,20 +215,22 @@ function FlowCard({ flow, isDefault = false, editing, nameEditing, saving, setSa
         <BaTypeFlowEditor flow={flow} statusIndicator={<TimelineStatus status={flow.status} />} saving={saving} setSaving={setSaving} onCancel={onCancel} onSaved={onSaved} />
       ) : (
         <>
-          <div className="ba-type-flow__timeline">
-            <button
-              type="button"
-              className="ba-type-flow__edit-button"
-              data-edit-flow-id={flow.id}
-              aria-label={`Edit alur ${flow.name}`}
-              title="Edit alur"
-              disabled={saving}
-              onClick={() => onEdit(flow)}
-            >
-              <Pencil size={16} aria-hidden="true" />
-            </button>
-            <FlowSteps steps={flow.steps} />
-            <TimelineStatus status={flow.status} />
+          <div className="ba-type-flow__timeline-scroll scrollbar-thin-x" role="region" aria-label="Alur flow" tabIndex={0}>
+            <div className="ba-type-flow__timeline">
+              <button
+                type="button"
+                className="ba-type-flow__edit-button"
+                data-edit-flow-id={flow.id}
+                aria-label={`Edit alur ${flow.name}`}
+                title="Edit alur"
+                disabled={saving}
+                onClick={() => onEdit(flow)}
+              >
+                <Pencil size={16} aria-hidden="true" />
+              </button>
+              <FlowSteps steps={flow.steps} />
+              <TimelineStatus status={flow.status} />
+            </div>
           </div>
           <div className="ba-type-flow__mapping-action">
             <button type="button" className="btn btn-sm btn-outline-primary" data-mapping-flow-id={flow.id} disabled={nameEditing || saving} onClick={() => onMapping(flow)}>
@@ -451,7 +453,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
               </section>
             )}
             {(
-              <section className="ba-type-flow__section" aria-label={defaultFlow ? "Flow Lainnya" : "Flow tersedia"}>
+              <section className={`ba-type-flow__section${editingId || nameEditingId ? " ba-type-flow__section--locked" : ""}`} aria-label={defaultFlow ? "Flow Lainnya" : "Flow tersedia"}>
                 <div className="ba-type-flow__table-wrap">
                   <div className="ba-type-flow__section-heading">
                     <h3>{defaultFlow ? "Flow Lainnya" : "Flow tersedia"}</h3>
