@@ -1,13 +1,11 @@
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 import { updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 
 import { getVerifierOrdinal } from "./baTypeFlowSteps";
 
-export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, onSaved }) {
-  const [name, setName] = useState(flow.name);
-  const [status, setStatus] = useState(flow.status);
+export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSaving, onCancel, onSaved }) {
   const [steps, setSteps] = useState(() => [...(flow.steps ?? [])]
     .sort((a, b) => a.sequence - b.sequence)
     .map((step) => ({ ...step, rowId: String(step.id) })));
@@ -34,8 +32,8 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
   async function save(event) {
     event.preventDefault();
     setError("");
-    if (!name.trim() || !steps.length || steps.some((step) => !step.label.trim())) {
-      setError("Lengkapi nama flow dan label setiap step.");
+    if (!steps.length || steps.some((step) => !step.label.trim())) {
+      setError("Lengkapi label setiap step.");
       return;
     }
 
@@ -51,9 +49,12 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
       return !original || step.sequence !== original.sequence || step.label !== original.label ||
         step.role !== original.role || step.position !== (original.position ?? "");
     });
-    const payload = { name: name.trim() };
-    if (status !== flow.status) payload.status = status;
+    const payload = {};
     if (stepsChanged) payload.steps = formattedSteps;
+    if (!Object.keys(payload).length) {
+      onCancel();
+      return;
+    }
 
     setSaving(true);
     try {
@@ -69,24 +70,15 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
   return (
     <form className="ba-type-flow__card ba-type-flow__editor" onSubmit={save}>
       {error && <div className="alert alert-danger mb-0" role="alert">{error}</div>}
-      <div className="ba-type-flow__editor-header">
-        <label>
-          {flow.is_default ? "Default" : "Nama Flow"}
-          <input className="form-control form-control-sm" value={name} maxLength={100} required disabled={saving} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          Status
-          <select className="form-select form-select-sm" value={status} disabled={saving} onChange={(event) => setStatus(event.target.value)}>
-            <option value="draft">Draft</option>
-            <option value="active">Aktif</option>
-            <option value="inactive" disabled={flow.is_default}>Nonaktif</option>
-          </select>
-        </label>
-      </div>
       <div className="ba-type-flow__edit-timeline">
-        <button type="button" className="ba-type-flow__add-step" aria-label="Tambah Step" title="Tambah Step" disabled={saving} onClick={addStep}>
-          <Plus size={18} aria-hidden="true" />
-        </button>
+        <div className="ba-type-flow__timeline-toolbar">
+          <div className="ba-type-flow__icon-actions">
+            <button type="button" className="ba-type-flow__add-step" aria-label="Tambah Step" title="Tambah Step" disabled={saving} onClick={addStep}><Plus size={18} aria-hidden="true" /></button>
+            <span className="ba-type-flow__action-divider" aria-hidden="true" />
+            <button type="submit" className="ba-type-flow__icon-button ba-type-flow__icon-button--save" aria-label="Simpan Flow" title="Simpan Flow" disabled={saving}><Check size={17} aria-hidden="true" /></button>
+            <button type="button" className="ba-type-flow__icon-button ba-type-flow__icon-button--cancel" aria-label="Batal edit Flow" title="Batal" disabled={saving} onClick={onCancel}><X size={17} aria-hidden="true" /></button>
+          </div>
+        </div>
         <ol className="ba-type-flow__steps ba-type-flow__steps--editing">
           {steps.map((step, index) => (
             <li className="ba-type-flow__step" key={step.rowId}>
@@ -102,6 +94,7 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
                   value={step.label}
                   onChange={(event) => updateStep(index, { label: event.target.value })}
                 />
+                <div className="ba-type-flow__edit-role">
                 <select
                   className="form-select form-select-sm"
                   aria-label={`Peran step ${index + 1}`}
@@ -113,6 +106,7 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
                   <option value="verificator">Verifikator</option>
                 </select>
                 {getVerifierOrdinal(steps, index) && <span className="ba-type-flow__ordinal">{getVerifierOrdinal(steps, index)}</span>}
+                </div>
                 <input
                   className="form-control form-control-sm"
                   aria-label={`Posisi step ${index + 1}`}
@@ -133,12 +127,9 @@ export default function BaTypeFlowEditor({ flow, saving, setSaving, onCancel, on
             </li>
           ))}
         </ol>
+        {statusIndicator}
       </div>
       <p className="ba-type-flow__empty">Creator tetap di urutan pertama. Flow yang sudah digunakan mengikuti batasan perubahan sistem.</p>
-      <div className="ba-type-flow__edit-footer">
-        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={saving} onClick={onCancel}>Batal</button>
-        <button type="submit" className="btn btn-sm btn-primary" disabled={saving}>{saving ? "Menyimpan..." : "Simpan Flow"}</button>
-      </div>
     </form>
   );
 }

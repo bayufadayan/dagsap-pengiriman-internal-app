@@ -63,7 +63,7 @@ export default function BaTypeFlowMappingPanel({ flow, onClose }) {
   }, [mappingId, refresh]);
 
   return (
-    <aside className="ba-type-flow__mapping-panel" aria-label="Mapping Flow">
+    <aside className="ba-type-flow__mapping-panel scrollbar-thin-y" aria-label="Mapping Flow">
       <div className="ba-type-flow__mapping-header">
         <div><h3 ref={titleRef} tabIndex={-1}>Mapping</h3><p>{flow.name}</p></div>
         <button type="button" className="ba-type-flow__edit-button" aria-label="Tutup Mapping" onClick={onClose}><X size={16} aria-hidden="true" /></button>

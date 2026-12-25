@@ -71,7 +71,32 @@
   gap: 0.75rem;
 }
 
-.ba-type-flow__card-header > div { display: grid; gap: 0.2rem; }
+.ba-type-flow__name-area { display: grid; gap: 0.2rem; min-width: 0; width: 100%; }
+.ba-type-flow__name-display, .ba-type-flow__name-form, .ba-type-flow__icon-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ba-type-flow__name-display .ba-type-flow__flow-name { overflow-wrap: anywhere; }
+.ba-type-flow__name-form { padding: 0.25rem; }
+.ba-type-flow__name-form .form-control { width: min(100%, 26rem); min-width: 0; }
+.ba-type-flow__icon-button {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid #c8daf0;
+  border-radius: 50%;
+  color: #245ba4;
+  background: #fff;
+}
+.ba-type-flow__icon-button--save { color: #fff; background: #237642; border-color: #237642; }
+.ba-type-flow__icon-button--cancel { color: #a33434; border-color: #e4bcbc; }
+.ba-type-flow__name-edit-button { width: 1.65rem; height: 1.65rem; }
+.ba-type-flow__icon-button:hover:not(:disabled) { filter: brightness(0.94); }
+.ba-type-flow__icon-button:focus-visible { outline: 2px solid #1d72b8; outline-offset: 2px; }
+.ba-type-flow__icon-button:disabled { opacity: 0.6; }
 .ba-type-flow__edit-button, .ba-type-flow__add-step {
   display: grid;
   flex: none;
@@ -85,6 +110,7 @@
 }
 
 .ba-type-flow__steps,
+.ba-type-flow__timeline,
 .ba-type-flow__edit-timeline {
   border: 1px solid #c8daf0;
   border-radius: 0.6rem;
@@ -168,11 +194,58 @@
 
 .ba-type-flow__editor-header label, .ba-type-flow__mapping-select { display: grid; gap: 0.25rem; color: #53677c; font-size: 0.8rem; font-weight: 600; }
 .ba-type-flow__editor-header label:first-child { flex: 1; min-width: 0; }
-.ba-type-flow__edit-timeline { position: relative; padding-top: 2.5rem; }
-.ba-type-flow__add-step { position: absolute; top: 0.5rem; right: 0.5rem; color: #fff; background: #1769c2; border-color: #1769c2; }
+.ba-type-flow__timeline { position: relative; padding-top: 2.5rem; }
+.ba-type-flow__edit-timeline { position: relative; padding: 0.5rem 0; }
+.ba-type-flow__timeline-toolbar {
+  position: absolute;
+  right: 0;
+  top: -2rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  animation: ba-type-flow-actions-rise 180ms ease-out both;
+}
+.ba-type-flow__timeline-toolbar .ba-type-flow__icon-button,
+.ba-type-flow__timeline-toolbar .ba-type-flow__add-step {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 0.35rem;
+}
+.ba-type-flow__action-divider { width: 1px; height: 1rem; flex: none; background: #b9c9da; }
+.ba-type-flow__timeline-toolbar .ba-type-flow__icon-button svg,
+.ba-type-flow__timeline-toolbar .ba-type-flow__add-step svg { width: 14px; height: 14px; }
+.ba-type-flow__timeline-toolbar .ba-type-flow__icon-button--save { color: #237642; background: #fff; border-color: #a7cdb4; }
+.ba-type-flow__timeline-toolbar .ba-type-flow__icon-button--cancel { color: #b42318; background: #fff; border-color: #e3b7b3; }
+.ba-type-flow__timeline-toolbar .ba-type-flow__add-step { color: #1769c2; background: #fff; border-color: #8eb6e1; }
+.ba-type-flow__timeline-status { position: absolute; top: 0.5rem; left: 0.75rem; display: flex; align-items: center; gap: 0.4rem; min-height: 2rem; color: #53677c; font-size: 0.8rem; }
+.ba-type-flow__timeline-status .ba-type-flow__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.5rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid #c5d1dc;
+  border-radius: 0.4rem;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ba-type-flow__timeline-status .ba-type-flow__status--active { color: #22623b; border-color: #b7d8c2; }
+.ba-type-flow__timeline-status .ba-type-flow__status--draft { color: #76500e; border-color: #e5d1a9; }
+.ba-type-flow__timeline-status .ba-type-flow__status--inactive { color: #435466; border-color: #cbd3dc; }
+.ba-type-flow__status-dot { flex: none; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: currentColor; }
+.ba-type-flow__timeline .ba-type-flow__steps { border: 0; background: transparent; padding-top: 0.35rem; }
+.ba-type-flow__timeline .ba-type-flow__empty { padding: 0.35rem 0.75rem 1rem; }
+.ba-type-flow__timeline .ba-type-flow__edit-button { position: absolute; top: 0.5rem; right: 0.5rem; }
+.ba-type-flow__add-step { color: #fff; background: #1769c2; border-color: #1769c2; }
 .ba-type-flow__steps--editing { border: 0; background: transparent; padding-top: 0.35rem; }
 .ba-type-flow__steps--editing .ba-type-flow__step { flex-basis: 165px; }
 .ba-type-flow__steps--editing .ba-type-flow__step-info { width: 100%; }
+.ba-type-flow__edit-role { display: flex; align-items: center; gap: 0.3rem; width: 100%; }
+.ba-type-flow__edit-role .form-select { min-width: 0; }
 .ba-type-flow__steps--editing .form-control, .ba-type-flow__steps--editing .form-select { width: 100%; font-size: 0.75rem; }
 .ba-type-flow__edit-actions { display: flex; justify-content: center; gap: 0.25rem; }
 .ba-type-flow__notice { margin: 0 0 0.8rem; color: #237642; font-size: 0.875rem; }
@@ -191,9 +264,15 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes ba-type-flow-actions-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ba-type-flow-dialog { transition: none; }
   .ba-type-flow__view { animation: none; }
+  .ba-type-flow__timeline-toolbar { animation: none; }
 }
 
 @media (max-width: 800px) {
