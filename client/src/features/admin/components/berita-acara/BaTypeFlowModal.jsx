@@ -1,10 +1,10 @@
 import "./BaTypeFlowModal.css";
 
-import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Workflow, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Star, Workflow, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
-import { createBaApprovalFlow, getBaApprovalFlows, updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
+import { createBaApprovalFlow, getBaApprovalFlows, setDefaultBaApprovalFlow, updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 
 import BaTypeFlowEditor from "./BaTypeFlowEditor";
 import BaTypeFlowMappingPanel from "./BaTypeFlowMappingPanel";
@@ -250,6 +250,8 @@ export default function BaTypeFlowModal({ type, onClose }) {
   const [editingId, setEditingId] = useState(null);
   const [nameEditingId, setNameEditingId] = useState(null);
   const [creatingFlow, setCreatingFlow] = useState(false);
+  const [pendingDefault, setPendingDefault] = useState(null);
+  const [defaultError, setDefaultError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const [notice, setNotice] = useState("");
@@ -352,6 +354,27 @@ export default function BaTypeFlowModal({ type, onClose }) {
     setNotice("Flow berhasil dibuat.");
   }
 
+  async function confirmDefault() {
+    if (!pendingDefault || saving) return;
+    setSaving(true);
+    setDefaultError("");
+    try {
+      const updated = await setDefaultBaApprovalFlow(pendingDefault.id);
+      if (updated?.id) {
+        setFlows((current) => current.map((flow) => String(flow.id) === String(updated.id)
+          ? updated : flow.is_default ? { ...flow, is_default: false } : flow));
+      } else {
+        setRefresh((value) => value + 1);
+      }
+      setPendingDefault(null);
+      setNotice("Flow default berhasil diganti.");
+    } catch (requestError) {
+      setDefaultError(requestError.response?.data?.message ?? "Flow default gagal diganti. Coba lagi.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function renderFlowCard(flow, isDefault = false) {
     return (
       <FlowCard
@@ -432,7 +455,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
                 <div className="ba-type-flow__table-wrap">
                   <div className="ba-type-flow__section-heading">
                     <h3>{defaultFlow ? "Flow Lainnya" : "Flow tersedia"}</h3>
-                    <button type="button" className="ba-type-flow__create-link" disabled={creatingFlow || Boolean(editingId || nameEditingId) || saving} onClick={() => { setNotice(""); setCreatingFlow(true); }}><Plus size={14} aria-hidden="true" /> Buat flow baru</button>
+                    <button type="button" className="ba-type-flow__create-link" disabled={creatingFlow || Boolean(editingId || nameEditingId || pendingDefault) || saving} onClick={() => { setNotice(""); setCreatingFlow(true); }}><Plus size={14} aria-hidden="true" /> Buat flow baru</button>
                   </div>
                   <table className="ba-type-flow__table">
                     <thead><tr><th scope="col">No.</th><th scope="col">Nama Flow</th><th scope="col">Step</th><th scope="col">Status</th><th scope="col" className="ba-type-flow__actions-heading">Aksi</th></tr></thead>
@@ -445,19 +468,34 @@ export default function BaTypeFlowModal({ type, onClose }) {
                           <td>{flow.steps?.length ?? 0} step</td>
                           <td><FlowStatus status={flow.status} indicator /></td>
                           <td>
-                            <div className="ba-type-flow__row-actions"><button
+                            <div className="ba-type-flow__row-actions">
+                            <button
                               type="button"
-                              className="ba-type-flow__item"
+                              className="ba-type-flow__item ba-type-flow__view-action"
                               data-flow-id={flow.id}
                               aria-label={`Lihat ${flow.name}`}
-                              disabled={Boolean(editingId || nameEditingId || creatingFlow)}
+                              disabled={Boolean(editingId || nameEditingId || creatingFlow || pendingDefault)}
                               onClick={() => openFlow(flow)}
                             >
-                              <ChevronRight size={17} aria-hidden="true" />
-                            </button></div>
+                              Lihat <ChevronRight size={14} aria-hidden="true" />
+                            </button>
+                            <button type="button" className="ba-type-flow__default-action" aria-label={`Set Default ${flow.name}`} title="Set Default" disabled={Boolean(editingId || nameEditingId || creatingFlow || pendingDefault) || saving} onClick={() => { setNotice(""); setDefaultError(""); setPendingDefault(flow); }}><Star size={15} aria-hidden="true" /></button>
+                            </div>
                           </td>
                         </tr>
                       ))}
+                      {pendingDefault && (
+                        <tr><td colSpan={5}>
+                          <div className="ba-type-flow__default-confirm" role="alert">
+                            <p>Jadikan <strong>{pendingDefault.name}</strong> sebagai Flow Default?{defaultFlow && <> Flow <strong>{defaultFlow.name}</strong> akan menjadi flow biasa.</>}</p>
+                            {defaultError && <p className="text-danger">{defaultError}</p>}
+                            <div className="ba-type-flow__row-actions">
+                              <button type="button" className="btn btn-sm btn-outline-secondary" disabled={saving} onClick={() => { setPendingDefault(null); setDefaultError(""); }}>Batal</button>
+                              <button type="button" className="btn btn-sm btn-primary" disabled={saving} onClick={confirmDefault}>{saving ? "Menyimpan..." : "Set Default"}</button>
+                            </div>
+                          </div>
+                        </td></tr>
+                      )}
                       {!otherFlows.length && !creatingFlow && (
                         <tr><td colSpan={5} className="ba-type-flow__table-empty">
                           <EmptyFlowList disabled={Boolean(editingId || nameEditingId) || saving} onAdd={() => { setNotice(""); setCreatingFlow(true); }} />

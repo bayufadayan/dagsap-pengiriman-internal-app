@@ -193,8 +193,32 @@
 .ba-type-flow__table td { vertical-align: middle; }
 .ba-type-flow__table th:first-child { width: 3rem; }
 .ba-type-flow__table th:nth-child(2) { width: 45%; }
-.ba-type-flow__table .ba-type-flow__actions-heading { text-align: right; }
+.ba-type-flow__table .ba-type-flow__actions-heading { text-align: left; }
 .ba-type-flow__row-actions { display: flex; justify-content: flex-end; gap: 0.35rem; }
+.ba-type-flow__row-actions { align-items: center; }
+.ba-type-flow__table td > .ba-type-flow__row-actions { justify-content: flex-start; }
+.ba-type-flow__default-action {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1.8rem;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 1px solid #e8d6a2;
+  border-radius: 0.4rem;
+  color: #8a610a;
+  background: #fff9e9;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.ba-type-flow__default-action:hover:not(:disabled) { background: #fff0c2; border-color: #d6b65d; }
+.ba-type-flow__default-action:active:not(:disabled) { background: #ffe5a0; }
+.ba-type-flow__default-action:focus-visible { outline: 2px solid #946200; outline-offset: 2px; }
+.ba-type-flow__default-action:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .ba-type-flow__default-action { transition: none; }
+}
+.ba-type-flow__default-confirm { display: grid; gap: 0.5rem; padding: 0.5rem; }
+.ba-type-flow__default-confirm p { margin: 0; }
 .ba-type-flow__row-save { color: #237642; border-color: #b7d8c2; }
 .ba-type-flow__new-row { background: #f4f8fd; }
 .ba-type-flow__table .ba-type-flow__table-empty { padding: 1.5rem 1rem; text-align: center; }
@@ -205,6 +229,7 @@
 .ba-type-flow__empty-list-plus { position: absolute; left: 78%; top: 79%; display: grid; width: 1.65rem; height: 1.65rem; place-items: center; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: #1769c2; color: #fff; }
 .ba-type-flow__table tr:last-child td { border-bottom: 0; }
 .ba-type-flow__item { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 1px solid #d8e2eb; border-radius: 0.4rem; color: #245ba4; background: #fff; }
+.ba-type-flow__view-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.15rem; width: auto; padding: 0 0.5rem; font-size: 0.75rem; }
 .ba-type-flow__item:hover:not(:disabled), .ba-type-flow__edit-button:hover { background: #e3efff; }
 .ba-type-flow__back, .ba-type-flow__mapping-back { justify-self: start; padding: 0.2rem 0; border: 0; color: #245ba4; background: transparent; font-size: 0.85rem; font-weight: 600; }
 .ba-type-flow__back:hover, .ba-type-flow__mapping-back:hover { text-decoration: underline; }

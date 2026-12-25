@@ -133,7 +133,6 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
         </ol>
         {statusIndicator}
       </div>
-      <p className="ba-type-flow__empty">Creator tetap di urutan pertama. Flow yang sudah digunakan mengikuti batasan perubahan sistem.</p>
     </form>
   );
 }

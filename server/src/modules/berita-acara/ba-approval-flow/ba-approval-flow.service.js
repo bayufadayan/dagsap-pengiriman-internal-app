@@ -161,18 +161,14 @@ export const setDefaultBaApprovalFlow = (actor, id) =>
       item.id,
       transaction
     );
-    let status = 'draft';
-    if (defaultMapping && defaultMapping.status === 'active') {
-      const steps = await mappingRepository.findBaPicMappingSteps(
-        defaultMapping.id,
-        transaction
-      );
-      await validateBaMappingSteps(item.id, steps, transaction);
-      status = 'active';
+    if (!defaultMapping || defaultMapping.status !== 'active') {
+      throw new AppError('Flow default memerlukan mapping default yang aktif', 400);
     }
+    const steps = await mappingRepository.findBaPicMappingSteps(defaultMapping.id, transaction);
+    await validateBaMappingSteps(item.id, steps, transaction);
     const before = toPlain(item);
     await repository.clearDefaultBaApprovalFlows(item.ba_type_id, item.id, transaction);
-    await repository.updateBaApprovalFlow(item, { is_default: true, status }, transaction);
+    await repository.updateBaApprovalFlow(item, { is_default: true, status: 'active' }, transaction);
     await auditBaAdminAction(
       actor,
       'flow.set_default',
