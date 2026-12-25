@@ -47,6 +47,28 @@ function EmptyDefaultFlow() {
   );
 }
 
+function EmptyFlowList({ onAdd, disabled }) {
+  return (
+    <button type="button" className="ba-type-flow__empty-list-button" aria-label="Tambah Flow" title="Tambah Flow" disabled={disabled} onClick={onAdd}>
+      <span className="ba-type-flow__empty-list-art" aria-hidden="true">
+        <svg viewBox="0 0 128 88" focusable="false">
+          <rect x="38" y="10" width="65" height="65" rx="9" transform="rotate(12 70 42)" fill="none" stroke="#a9c3df" strokeWidth="1.5" strokeDasharray="4 4" />
+          <g transform="rotate(-9 58 41)">
+            <rect x="25" y="10" width="65" height="65" rx="9" fill="#dceafb" />
+            <rect x="25" y="7" width="65" height="65" rx="9" fill="#f4f8fd" stroke="#a9c3df" strokeWidth="1.5" />
+            <path d="M46 27 H56 V35 H67 M56 35 V44" fill="none" stroke="#5687bd" strokeWidth="1.6" strokeLinecap="round" />
+            <rect x="39" y="23" width="9" height="8" rx="2" fill="#dceafb" stroke="#5687bd" />
+            <rect x="67" y="31" width="9" height="8" rx="2" fill="#dceafb" stroke="#5687bd" />
+            <rect x="52" y="44" width="9" height="8" rx="2" fill="#dceafb" stroke="#5687bd" />
+          </g>
+        </svg>
+        <span className="ba-type-flow__empty-list-plus"><Plus size={16} /></span>
+      </span>
+      <span>Tambah Flow</span>
+    </button>
+  );
+}
+
 function NewFlowRow({ typeId, number, needsDefault, saving, setSaving, onCancel, onCreated }) {
   const [name, setName] = useState("");
   const [status, setStatus] = useState("draft");
@@ -436,7 +458,11 @@ export default function BaTypeFlowModal({ type, onClose }) {
                           </td>
                         </tr>
                       ))}
-                      {!otherFlows.length && !creatingFlow && <tr><td colSpan={5} className="ba-type-flow__table-empty">Belum ada flow lainnya.</td></tr>}
+                      {!otherFlows.length && !creatingFlow && (
+                        <tr><td colSpan={5} className="ba-type-flow__table-empty">
+                          <EmptyFlowList disabled={Boolean(editingId || nameEditingId) || saving} onAdd={() => { setNotice(""); setCreatingFlow(true); }} />
+                        </td></tr>
+                      )}
                     </tbody>
                   </table>
                 </div>

@@ -197,7 +197,12 @@
 .ba-type-flow__row-actions { display: flex; justify-content: flex-end; gap: 0.35rem; }
 .ba-type-flow__row-save { color: #237642; border-color: #b7d8c2; }
 .ba-type-flow__new-row { background: #f4f8fd; }
-.ba-type-flow__table .ba-type-flow__table-empty { padding: 1rem; text-align: center; color: #53677c; }
+.ba-type-flow__table .ba-type-flow__table-empty { padding: 1.5rem 1rem; text-align: center; }
+.ba-type-flow__empty-list-button { display: inline-grid; justify-items: center; gap: 0.65rem; padding: 0.25rem 0.5rem; border: 0; background: transparent; color: #245ba4; font-size: 0.85rem; font-weight: 500; }
+.ba-type-flow__empty-list-button:hover:not(:disabled) { text-decoration: underline; }
+.ba-type-flow__empty-list-art { position: relative; display: block; width: 148px; height: 102px; }
+.ba-type-flow__empty-list-art svg { width: 100%; height: 100%; }
+.ba-type-flow__empty-list-plus { position: absolute; left: 78%; top: 79%; display: grid; width: 1.65rem; height: 1.65rem; place-items: center; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: #1769c2; color: #fff; }
 .ba-type-flow__table tr:last-child td { border-bottom: 0; }
 .ba-type-flow__item { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border: 1px solid #d8e2eb; border-radius: 0.4rem; color: #245ba4; background: #fff; }
 .ba-type-flow__item:hover:not(:disabled), .ba-type-flow__edit-button:hover { background: #e3efff; }
