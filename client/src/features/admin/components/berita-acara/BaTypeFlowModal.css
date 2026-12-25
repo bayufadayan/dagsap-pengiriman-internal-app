@@ -308,6 +308,55 @@
   gap: 0.5rem;
 }
 
+.ba-type-flow__mapping-action {
+  margin-top: -0.25rem;
+}
+
+.ba-type-flow__mapping-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.25rem;
+  border: 1px solid #b9cee4;
+  border-radius: 999px;
+  background: #fff;
+  color: #245ba4;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ba-type-flow__mapping-button-icon {
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #e7f0fc;
+  color: #2466b5;
+}
+
+.ba-type-flow__mapping-button-chevron {
+  color: #6586ab;
+}
+
+.ba-type-flow__mapping-button:hover:not(:disabled) {
+  border-color: #86add9;
+  background: #f4f8fe;
+}
+
+.ba-type-flow__mapping-button:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type-flow__mapping-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .ba-type-flow__section--locked {
   opacity: 0.55;
 }

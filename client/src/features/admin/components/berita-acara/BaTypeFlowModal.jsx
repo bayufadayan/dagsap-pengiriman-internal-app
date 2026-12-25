@@ -1,6 +1,6 @@
 import "./BaTypeFlowModal.css";
 
-import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Star, Workflow, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Star, UsersRound, Workflow, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 
@@ -327,8 +327,10 @@ function FlowCard({ flow, isDefault = false, editing, nameEditing, saving, confi
           </div>
           </FlowTimelinePreview>
           <div className="ba-type-flow__mapping-action">
-            <button type="button" className="btn btn-sm btn-outline-primary" data-mapping-flow-id={flow.id} disabled={nameEditing || saving || Boolean(confirmation)} onClick={() => onMapping(flow)}>
+            <button type="button" className="ba-type-flow__mapping-button" data-mapping-flow-id={flow.id} disabled={nameEditing || saving || Boolean(confirmation)} onClick={() => onMapping(flow)}>
+              <span className="ba-type-flow__mapping-button-icon"><UsersRound size={15} aria-hidden="true" /></span>
               Lihat Mapping
+              <ChevronRight className="ba-type-flow__mapping-button-chevron" size={14} aria-hidden="true" />
             </button>
           </div>
         </>
