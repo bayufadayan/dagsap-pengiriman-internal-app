@@ -156,7 +156,7 @@ function MappingPicSummary({ mapping, steps, users }) {
 
 function OtherMappingsTable({
   mappings, steps, users, onAdd, addButtonRef, listRef, disabled, onRetry, onEdit, onDefault,
-  onDelete, pendingDelete, deleting, deleteError, onCancelDelete, onConfirmDelete,
+  onDelete, pendingDelete, deleting, deleteError, flowEditing, onCancelDelete, onConfirmDelete,
 }) {
   return (
     <div ref={listRef} className="ba-type-flow__mapping-table-wrap scrollbar-thin-x" role="region" aria-label="Mapping lainnya" tabIndex={0}>
@@ -179,7 +179,7 @@ function OtherMappingsTable({
                     <button type="button" className="ba-type-flow__icon-button ba-type-flow__mapping-delete-control" aria-label="Batal hapus mapping" title="Batal" disabled={deleting} onClick={onCancelDelete} autoFocus>
                       <X size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" className="ba-type-flow__icon-button ba-type-flow__mapping-delete-control ba-type-flow__mapping-delete-submit" aria-label={deleting ? "Menghapus mapping" : "Konfirmasi hapus mapping"} title="Hapus" disabled={deleting} onClick={onConfirmDelete}>
+                    <button type="button" className="ba-type-flow__icon-button ba-type-flow__mapping-delete-control ba-type-flow__mapping-delete-submit" aria-label={deleting ? "Menghapus mapping" : "Konfirmasi hapus mapping"} title="Hapus" disabled={deleting || flowEditing} onClick={onConfirmDelete}>
                       {deleting ? <LoaderCircle className="ba-type-flow__mapping-delete-spinner" size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
                     </button>
                   </div>
@@ -273,7 +273,8 @@ function MappingNameField({ value, onChange, disabled }) {
   );
 }
 
-export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditingChange, onBusyChange }) {
+export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, editing, flowEditing, onEditingChange, onBusyChange }) {
+  const PanelTag = inline ? "section" : "aside";
   const [mappings, setMappings] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -437,8 +438,10 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
   useLayoutEffect(() => {
     if (!pendingMapping) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    panelRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "instant" : "smooth" });
-  }, [pendingMapping]);
+    const behavior = reducedMotion ? "instant" : "smooth";
+    if (inline) panelRef.current?.scrollIntoView({ block: "start", behavior });
+    else panelRef.current?.scrollTo({ top: 0, behavior });
+  }, [pendingMapping, inline]);
 
   useEffect(() => {
     if (!defaultClosing) return undefined;
@@ -475,7 +478,11 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
     }
   }
 
-  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => {
+    if (!inline && window.matchMedia("(max-width: 800px)").matches) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [inline]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -510,18 +517,18 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
     }
     load();
     return () => controller.abort();
-  }, [flow.id, refresh]);
+  }, [flow.id, flow.steps, refresh]);
 
   return (
-    <aside ref={panelRef} className="ba-type-flow__mapping-panel scrollbar-thin-y" aria-label="Mapping Flow">
+    <PanelTag id={inline ? undefined : "ba-type-flow-mapping-panel"} ref={panelRef} className={`ba-type-flow__mapping-panel scrollbar-thin-y${inline ? " ba-type-flow__mapping-panel--inline" : ""}`} aria-label="Mapping Flow">
       <div className="ba-type-flow__mapping-header">
         <div className="ba-type-flow__mapping-heading">
           <span className="ba-type-flow__mapping-heading-icon"><UsersRound size={17} aria-hidden="true" /></span>
           <div><h3 ref={titleRef} tabIndex={-1}>Mapping</h3><p>{flow.name}</p></div>
         </div>
-        {!editing && <button type="button" className="ba-type-flow__edit-button" aria-label="Tutup Mapping" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><X size={16} aria-hidden="true" /></button>}
+        {!inline && !editing && <button type="button" className="ba-type-flow__edit-button" aria-label="Tutup Mapping" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><X size={16} aria-hidden="true" /></button>}
       </div>
-      {!editing && <button type="button" className="ba-type-flow__mapping-back" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><ArrowLeft size={15} aria-hidden="true" /> Kembali ke Flow</button>}
+      {!inline && !editing && <button type="button" className="ba-type-flow__mapping-back" disabled={Boolean(pendingMapping) || deleting} onClick={onClose}><ArrowLeft size={15} aria-hidden="true" /> Kembali ke Flow</button>}
       {loading ? <p role="status">Memuat mapping...</p> : error ? (
         <div className="ba-type-flow__mapping-message" role="alert">
           <p>{error}</p>
@@ -529,14 +536,14 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
         </div>
       ) : (
         <>
-          {!creating && !editingOther && <section className={`ba-type-flow__mapping-section${editing ? " ba-type-flow__mapping-other-section" : ""}`}>
+          {!creating && !editingOther && <section className={`ba-type-flow__mapping-section${editing ? " ba-type-flow__mapping-other-section" : ""}${flowEditing ? " ba-type-flow__section--locked" : ""}`} inert={flowEditing || undefined}>
             <div className={editing ? "ba-type-flow__section-heading" : "ba-type-flow__mapping-section-heading"}>
               <h4 ref={defaultTitleRef} tabIndex={-1}>Default Mapping</h4>
               {defaultMapping && !defaultMapping.error && (
                 editing ? (
                   <MappingEditActions saving={saving} onCancel={finishEditing} onSave={saveMapping} />
                 ) : (
-                  <button ref={editButtonRef} type="button" className="ba-type-flow__edit-button" aria-label="Edit Default Mapping" title="Edit Default Mapping" disabled={Boolean(pendingMapping || pendingDelete)} onClick={startEditing}>
+                  <button ref={editButtonRef} type="button" className="ba-type-flow__edit-button" aria-label="Edit Default Mapping" title="Edit Default Mapping" disabled={flowEditing || Boolean(pendingMapping || pendingDelete)} onClick={startEditing}>
                     <Pencil size={15} aria-hidden="true" />
                   </button>
                 )
@@ -585,13 +592,13 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
             ) : <p className="ba-type-flow__mapping-message">Belum ada mapping default.</p>}
             </DefaultSelectionPreview>
           </section>}
-          {(!editing || creating || editingOther) && <section className="ba-type-flow__mapping-section ba-type-flow__mapping-other-section" inert={Boolean(pendingMapping)}>
+          {(!editing || creating || editingOther) && <section className={`ba-type-flow__mapping-section ba-type-flow__mapping-other-section${flowEditing ? " ba-type-flow__section--locked" : ""}`} inert={Boolean(pendingMapping || flowEditing)}>
             <div className="ba-type-flow__section-heading">
               <h4>{editingOther ? "Edit Mapping" : "Mapping Lainnya"}</h4>
               {creating || editingOther ? (
                 <MappingEditActions saving={saving} onCancel={finishEditing} onSave={saveMapping} />
               ) : (
-                <button ref={addButtonRef} type="button" className="ba-type-flow__create-link" disabled={editing || Boolean(pendingMapping || pendingDelete)} onClick={startCreating}>
+                <button ref={addButtonRef} type="button" className="ba-type-flow__create-link" disabled={flowEditing || editing || Boolean(pendingMapping || pendingDelete)} onClick={startCreating}>
                   <Plus size={14} aria-hidden="true" /> Buat mapping baru
                 </button>
               )}
@@ -619,7 +626,7 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
                 onAdd={startCreating}
                 addButtonRef={addButtonRef}
                 listRef={listRef}
-                disabled={editing || Boolean(pendingMapping || pendingDelete)}
+                disabled={flowEditing || editing || Boolean(pendingMapping || pendingDelete)}
                 onRetry={retry}
                 onEdit={startEditingOther}
                 onDefault={(mapping, event) => {
@@ -637,6 +644,7 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
                 pendingDelete={pendingDelete}
                 deleting={deleting}
                 deleteError={deleteError}
+                flowEditing={flowEditing}
                 onCancelDelete={() => {
                   const id = pendingDelete.id;
                   setPendingDelete(null);
@@ -650,6 +658,6 @@ export default function BaTypeFlowMappingPanel({ flow, onClose, editing, onEditi
           {notice && !editing && <p className="ba-type-flow__mapping-success" role="status">{notice}</p>}
         </>
       )}
-    </aside>
+    </PanelTag>
   );
 }

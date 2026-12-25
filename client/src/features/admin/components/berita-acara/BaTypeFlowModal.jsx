@@ -405,6 +405,7 @@ function FlowCard({
   onCancel,
   onSaved,
   onMapping,
+  mappingOpen,
 }) {
   return (
     <section className="ba-type-flow__card" aria-label={flow.name}>
@@ -456,25 +457,27 @@ function FlowCard({
               </div>
             </div>
           </DefaultSelectionPreview>
-          <div className="ba-type-flow__mapping-action">
+          {onMapping && <div className="ba-type-flow__mapping-action">
             <button
               type="button"
               className="ba-type-flow__mapping-button"
               data-mapping-flow-id={flow.id}
+              aria-expanded={mappingOpen}
+              aria-controls={mappingOpen ? "ba-type-flow-mapping-panel" : undefined}
               disabled={nameEditing || saving || Boolean(confirmation)}
               onClick={() => onMapping(flow)}
             >
               <span className="ba-type-flow__mapping-button-icon">
                 <UsersRound size={15} aria-hidden="true" />
               </span>
-              Lihat Mapping
+              {mappingOpen ? "Tutup Mapping" : "Lihat Mapping"}
               <ChevronRight
                 className="ba-type-flow__mapping-button-chevron"
                 size={14}
                 aria-hidden="true"
               />
             </button>
-          </div>
+          </div>}
         </>
       )}
     </section>
@@ -587,7 +590,6 @@ export default function BaTypeFlowModal({ type, onClose }) {
   }
 
   function editFlow(flow) {
-    setMappingFlow(null);
     editScroll.current = bodyRef.current?.scrollTop ?? 0;
     setNotice("");
     setEditingId(String(flow.id));
@@ -612,6 +614,9 @@ export default function BaTypeFlowModal({ type, onClose }) {
     if (updated?.id) {
       setFlows((current) =>
         current.map((flow) => (String(flow.id) === String(updated.id) ? updated : flow)),
+      );
+      setMappingFlow((current) =>
+        current && String(current.id) === String(updated.id) ? updated : current,
       );
     } else {
       setRefresh((value) => value + 1);
@@ -686,7 +691,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
     );
   }
 
-  function renderFlowCard(flow, isDefault = false) {
+  function renderFlowCard(flow, isDefault = false, inlineMapping = false) {
     return (
       <FlowCard
         flow={flow}
@@ -706,7 +711,11 @@ export default function BaTypeFlowModal({ type, onClose }) {
         onNameSaved={updateFlow}
         onCancel={cancelEdit}
         onSaved={handleSaved}
-        onMapping={setMappingFlow}
+        mappingOpen={String(mappingFlow?.id) === String(flow.id)}
+        onMapping={inlineMapping ? undefined : (target) => {
+          if (String(mappingFlow?.id) === String(target.id)) closeMapping();
+          else setMappingFlow(target);
+        }}
       />
     );
   }
@@ -714,9 +723,10 @@ export default function BaTypeFlowModal({ type, onClose }) {
   function closeMapping() {
     const flowId = mappingFlow.id;
     setMappingFlow(null);
-    requestAnimationFrame(() =>
-      bodyRef.current?.querySelector(`[data-mapping-flow-id="${flowId}"]`)?.focus(),
-    );
+    requestAnimationFrame(() => {
+      const trigger = bodyRef.current?.querySelector(`[data-mapping-flow-id="${flowId}"]`);
+      (trigger ?? bodyRef.current?.querySelector('[aria-label="Label step 1"]'))?.focus();
+    });
   }
 
   return (
@@ -738,7 +748,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
         className={`ba-type-flow__body${mappingFlow ? " ba-type-flow__body--mapping" : ""}`}
       >
         <div className="ba-type-flow__layout">
-          <div ref={bodyRef} className="ba-type-flow__main scrollbar-thin-y" inert={mappingEditing || mappingBusy || undefined}>
+          <div ref={bodyRef} className="ba-type-flow__main scrollbar-thin-y" inert={Boolean(mappingFlow && (mappingEditing || mappingBusy)) || undefined}>
             {confirmClose && (
               <div className="alert alert-warning" role="alert">
                 <p className="mb-2">Tutup modal dan buang perubahan Flow?</p>
@@ -778,6 +788,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
               </div>
             ) : selectedFlow ? (
               <div className="ba-type-flow__view">
+                <div className="ba-type-flow__flow-detail" inert={mappingEditing || mappingBusy || undefined}>
                 <button
                   type="button"
                   className="ba-type-flow__back"
@@ -788,8 +799,18 @@ export default function BaTypeFlowModal({ type, onClose }) {
                   {defaultFlow ? "Flow Default" : "daftar Flow"}
                 </button>
                 <div ref={detailTitleRef} tabIndex={-1}>
-                  {renderFlowCard(selectedFlow)}
+                  {renderFlowCard(selectedFlow, false, true)}
                 </div>
+                </div>
+                <BaTypeFlowMappingPanel
+                  key={selectedFlow.id}
+                  flow={selectedFlow}
+                  inline
+                  editing={mappingEditing}
+                  flowEditing={Boolean(editingId)}
+                  onEditingChange={setMappingEditing}
+                  onBusyChange={setMappingBusy}
+                />
               </div>
             ) : (
               <div className="ba-type-flow__view">
@@ -932,6 +953,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
                 flow={mappingFlow}
                 onClose={closeMapping}
                 editing={mappingEditing}
+                flowEditing={Boolean(editingId)}
                 onEditingChange={setMappingEditing}
                 onBusyChange={setMappingBusy}
               />

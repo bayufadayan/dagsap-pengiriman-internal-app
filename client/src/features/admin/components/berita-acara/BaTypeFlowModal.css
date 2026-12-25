@@ -76,6 +76,12 @@
   animation: ba-type-flow-in 180ms ease-out;
 }
 
+.ba-type-flow__flow-detail {
+  display: grid;
+  gap: 1.4rem;
+  min-width: 0;
+}
+
 .ba-type-flow__heading,
 .ba-type-flow__section h3,
 .ba-type-flow__flow-name,
@@ -343,6 +349,16 @@
 
 .ba-type-flow__mapping-button-chevron {
   color: #6586ab;
+  transition: transform 150ms ease;
+}
+
+.ba-type-flow__mapping-button[aria-expanded="true"] {
+  border-color: #86add9;
+  background: #eaf3ff;
+}
+
+.ba-type-flow__mapping-button[aria-expanded="true"] .ba-type-flow__mapping-button-chevron {
+  transform: rotate(180deg);
 }
 
 .ba-type-flow__mapping-button:hover:not(:disabled) {
@@ -486,6 +502,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ba-type-flow__mapping-button-chevron { transition: none; }
   .ba-type-flow__mapping-delete-spinner {
     animation: none;
   }
@@ -1357,6 +1374,19 @@
   animation: ba-flow-mapping-panel-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.ba-type-flow__mapping-panel.ba-type-flow__mapping-panel--inline {
+  position: static;
+  width: 100%;
+  overflow: visible;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.6rem;
+  animation: none;
+}
+
+.ba-type-flow__mapping-panel--inline .ba-type-flow__mapping-header {
+  border-radius: 0.6rem 0.6rem 0 0;
+}
+
 .ba-type-flow__mapping-header {
   align-items: center;
   margin: -1rem -1rem 0;
@@ -1369,6 +1399,7 @@
 .ba-type-flow__mapping-header p {
   margin: 0;
 }
+
 
 .ba-type-flow__mapping-header h3 {
   color: #17324f;

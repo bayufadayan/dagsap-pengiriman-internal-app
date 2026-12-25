@@ -73,8 +73,8 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
           <div className="ba-type-flow__icon-actions">
             <button type="button" className="ba-type-flow__add-step" aria-label="Tambah Step" title="Tambah Step" disabled={saving} onClick={addStep}><Plus size={18} aria-hidden="true" /></button>
             <span className="ba-type-flow__action-divider" aria-hidden="true" />
-            <button type="submit" className="ba-type-flow__icon-button ba-type-flow__icon-button--save" aria-label="Simpan Flow" title="Simpan Flow" disabled={saving}><Check size={17} aria-hidden="true" /></button>
             <button type="button" className="ba-type-flow__icon-button ba-type-flow__icon-button--cancel" aria-label="Batal edit Flow" title="Batal" disabled={saving} onClick={onCancel}><X size={17} aria-hidden="true" /></button>
+            <button type="submit" className="ba-type-flow__icon-button ba-type-flow__icon-button--save" aria-label="Simpan Flow" title="Simpan Flow" disabled={saving}><Check size={17} aria-hidden="true" /></button>
           </div>
         </div>
         <div className="ba-type-flow__timeline-scroll scrollbar-thin-x" role="region" aria-label="Edit alur flow" tabIndex={0}>
