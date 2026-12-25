@@ -195,7 +195,7 @@
 .ba-type-flow__editor-header label, .ba-type-flow__mapping-select { display: grid; gap: 0.25rem; color: #53677c; font-size: 0.8rem; font-weight: 600; }
 .ba-type-flow__editor-header label:first-child { flex: 1; min-width: 0; }
 .ba-type-flow__timeline { position: relative; padding-top: 2.5rem; }
-.ba-type-flow__edit-timeline { position: relative; padding: 0.5rem 0; }
+.ba-type-flow__edit-timeline { position: relative; padding: 2.5rem 0 0.5rem; }
 .ba-type-flow__timeline-toolbar {
   position: absolute;
   right: 0;
@@ -244,10 +244,84 @@
 .ba-type-flow__steps--editing { border: 0; background: transparent; padding-top: 0.35rem; }
 .ba-type-flow__steps--editing .ba-type-flow__step { flex-basis: 165px; }
 .ba-type-flow__steps--editing .ba-type-flow__step-info { width: 100%; }
-.ba-type-flow__edit-role { display: flex; align-items: center; gap: 0.3rem; width: 100%; }
-.ba-type-flow__edit-role .form-select { min-width: 0; }
-.ba-type-flow__steps--editing .form-control, .ba-type-flow__steps--editing .form-select { width: 100%; font-size: 0.75rem; }
+.ba-type-flow__edit-role { display: flex; align-items: center; justify-content: center; gap: 0.25rem; max-width: 100%; margin-top: 0.35rem; }
+.ba-type-flow__edit-role:has(select:not(:disabled)) { cursor: pointer; }
+.ba-type-flow__edit-role-chip { display: inline-flex; align-items: center; gap: 0.2rem; border-radius: 0.35rem; background: #dceafb; }
+.ba-type-flow__role-chevron { display: grid; flex: none; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 0.3rem; color: #526170; background: #dce2e9; pointer-events: none; }
+.ba-type-flow__edit-label, .ba-type-flow__edit-position, .ba-type-flow__edit-role-select {
+  max-width: 100%;
+  color: #17324f;
+  font: inherit;
+  text-align: center;
+}
+.ba-type-flow__edit-label, .ba-type-flow__edit-position {
+  field-sizing: content;
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid #a9c3df;
+  border-radius: 0;
+  background: transparent;
+}
+.ba-type-flow__edit-label { font-size: 0.9rem; font-weight: 600; }
+.ba-type-flow__edit-position { font-size: 0.75rem; color: #53677c; }
+.ba-type-flow__edit-role-select {
+  appearance: none;
+  padding: 0.15rem 0.45rem;
+  border: 0;
+  border-radius: 0.35rem;
+  color: #245ba4;
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ba-type-flow__edit-role-select:disabled { cursor: default; }
+.ba-type-flow__edit-label:focus-visible, .ba-type-flow__edit-position:focus-visible, .ba-type-flow__edit-role-select:focus-visible {
+  outline: 2px solid #1769c2;
+  outline-offset: 2px;
+}
+.ba-type-flow__steps--editing .form-control, .ba-type-flow__steps--editing .form-select {
+  width: 100%;
+  min-height: 1.65rem;
+  padding: 0.2rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid #b9cee4;
+  border-radius: 0;
+  background-color: transparent;
+  color: #17324f;
+  font-size: 0.85rem;
+  text-align: center;
+  box-shadow: none;
+}
+.ba-type-flow__steps--editing .form-select { padding-right: 1.5rem; background-size: 12px 9px; }
+.ba-type-flow__steps--editing .form-control:focus, .ba-type-flow__steps--editing .form-select:focus {
+  border-bottom-color: #1769c2;
+  outline: 2px solid #1769c2;
+  outline-offset: 1px;
+}
+.ba-type-flow__steps--editing .form-select:disabled { opacity: 1; }
 .ba-type-flow__edit-actions { display: flex; justify-content: center; gap: 0.25rem; }
+.ba-type-flow__edit-actions .btn { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 0.3rem; }
+.ba-type-flow__edit-actions .btn svg { width: 11px; height: 11px; }
+.ba-type-flow__remove-step {
+  position: absolute;
+  top: 2.8rem;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 2px solid #edf3fa;
+  border-radius: 50%;
+  color: #b42318;
+  background: #f9caca;
+  z-index: 2;
+}
+.ba-type-flow__remove-step:focus-visible { outline: 2px solid #b42318; outline-offset: 2px; }
+.ba-type-flow__remove-step:disabled { opacity: 0.6; }
+.ba-type-flow__steps--editing .ba-type-flow__step-info { margin-top: 0.4rem; }
 .ba-type-flow__notice { margin: 0 0 0.8rem; color: #237642; font-size: 0.875rem; }
 
 .ba-type-flow__mapping-panel { display: grid; align-content: start; gap: 0.85rem; width: 34%; min-width: 260px; overflow-y: auto; padding: 1rem; border-left: 1px solid #d8e2eb; background: #f7fafd; }

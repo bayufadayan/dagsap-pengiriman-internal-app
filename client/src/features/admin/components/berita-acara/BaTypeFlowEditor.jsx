@@ -1,9 +1,7 @@
-import { ArrowLeft, ArrowRight, Check, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
-
-import { getVerifierOrdinal } from "./baTypeFlowSteps";
 
 export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSaving, onCancel, onSaved }) {
   const [steps, setSteps] = useState(() => [...(flow.steps ?? [])]
@@ -82,10 +80,14 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
         <ol className="ba-type-flow__steps ba-type-flow__steps--editing">
           {steps.map((step, index) => (
             <li className="ba-type-flow__step" key={step.rowId}>
+              {index > 0 && (
+                <button type="button" className="ba-type-flow__remove-step" aria-label={`Hapus step ${index + 1}`} title="Hapus step" disabled={saving} onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}><X size={13} aria-hidden="true" /></button>
+              )}
               <span className="ba-type-flow__number" aria-hidden="true">{index + 1}</span>
               <div className="ba-type-flow__step-info">
                 <input
-                  className="form-control form-control-sm"
+                  className="ba-type-flow__edit-label"
+                  size={Math.max(step.label.length, 4)}
                   aria-label={`Label step ${index + 1}`}
                   placeholder="Nama step"
                   maxLength={100}
@@ -94,21 +96,24 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
                   value={step.label}
                   onChange={(event) => updateStep(index, { label: event.target.value })}
                 />
-                <div className="ba-type-flow__edit-role">
-                <select
-                  className="form-select form-select-sm"
-                  aria-label={`Peran step ${index + 1}`}
-                  value={step.role}
-                  disabled={saving || index === 0}
-                  onChange={(event) => updateStep(index, { role: event.target.value })}
-                >
-                  <option value="creator">Creator</option>
-                  <option value="verificator">Verifikator</option>
-                </select>
-                {getVerifierOrdinal(steps, index) && <span className="ba-type-flow__ordinal">{getVerifierOrdinal(steps, index)}</span>}
-                </div>
+                <label className="ba-type-flow__edit-role">
+                  <span className="ba-type-flow__edit-role-chip">
+                    <select
+                      className="ba-type-flow__edit-role-select"
+                      aria-label={`Peran step ${index + 1}`}
+                      value={step.role}
+                      disabled={saving || index === 0}
+                      onChange={(event) => updateStep(index, { role: event.target.value })}
+                    >
+                      <option value="creator">Creator</option>
+                      <option value="verificator">Verifikator</option>
+                    </select>
+                  </span>
+                  {index > 0 && <span className="ba-type-flow__role-chevron"><ChevronDown size={14} aria-hidden="true" /></span>}
+                </label>
                 <input
-                  className="form-control form-control-sm"
+                  className="ba-type-flow__edit-position"
+                  size={Math.max((step.position ?? "").length, 6)}
                   aria-label={`Posisi step ${index + 1}`}
                   placeholder="Posisi (opsional)"
                   maxLength={100}
@@ -120,7 +125,6 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
                   <div className="ba-type-flow__edit-actions">
                     <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Pindah step ${index + 1} ke kiri`} disabled={saving || index === 1} onClick={() => moveStep(index, -1)}><ArrowLeft size={14} aria-hidden="true" /></button>
                     <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Pindah step ${index + 1} ke kanan`} disabled={saving || index === steps.length - 1} onClick={() => moveStep(index, 1)}><ArrowRight size={14} aria-hidden="true" /></button>
-                    <button type="button" className="btn btn-sm btn-outline-danger" aria-label={`Hapus step ${index + 1}`} disabled={saving} onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}><Trash2 size={14} aria-hidden="true" /></button>
                   </div>
                 )}
               </div>
