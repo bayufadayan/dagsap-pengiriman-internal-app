@@ -65,8 +65,8 @@ export default function BaUserRolePanel() {
   const columns = [
     {
       headerName: "No.",
-      width: 80,
-      minWidth: 80,
+      width: 60,
+      maxWidth: 60,
       sortable: false,
       filter: false,
       valueGetter: (params) => (params.node?.rowIndex == null ? "" : params.node.rowIndex + 1),
@@ -74,10 +74,16 @@ export default function BaUserRolePanel() {
     {
       field: "employeeId",
       headerName: "NIK",
-      minWidth: 150,
+      width: 120,
+      minWidth: 120,
       valueFormatter: (params) => params.value ?? "-",
     },
-    { field: "name", headerName: "Nama Pengguna", minWidth: 220, flex: 1 },
+    {
+      field: "name",
+      headerName: "Nama Pengguna",
+      minWidth: 220,
+      flex: 1,
+    },
     {
       headerName: "Role",
       minWidth: 210,
@@ -175,14 +181,16 @@ export default function BaUserRolePanel() {
 
       <div className="admin-master__table-top">
         <span className="badge rounded-pill text-bg-light border text-dark ba-settings__count mb-1">
-          <span className="ba-settings__count-icon"><UsersRound size={13} aria-hidden="true" /></span>
+          <span className="ba-settings__count-icon">
+            <UsersRound size={13} aria-hidden="true" />
+          </span>
           {loading ? "Memuat pengguna..." : `${rows.length} pengguna`}
         </span>
       </div>
       {error ? (
         <BaPanelError message={error} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
-        <AdminDataGrid rows={rows} columns={columns} isLoading={loading}/>
+        <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
       )}
 
       {editing && (
