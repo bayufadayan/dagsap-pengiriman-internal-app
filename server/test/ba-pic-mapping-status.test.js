@@ -9,6 +9,7 @@ const assignment = { ba_approval_flow_step_id: '5', user_id: 'pic' };
 let mapping;
 let steps;
 let flow;
+let previousDefault;
 
 if (typeof mock.module !== 'function') {
   test('status mapping', { skip: 'Memerlukan --experimental-test-module-mocks' }, () => {});
@@ -39,6 +40,7 @@ if (typeof mock.module !== 'function') {
   mock.module(moduleUrl('modules/berita-acara/ba-pic-mapping/ba-pic-mapping.repository.js'), {
     exports: {
       findBaPicMappingById: async () => mapping,
+      findDefaultBaPicMappingByFlowId: async () => previousDefault,
       findLatestBaPicMappingByFlowId: async () => null,
       createBaPicMapping: async (values) => (mapping = { id: '3', ...values }),
       createBaPicMappingSteps: async (_id, values) => { steps = values; },
@@ -55,6 +57,7 @@ if (typeof mock.module !== 'function') {
     mapping = { id: '3', ba_approval_flow_id: '2', status: 'draft', is_default: false };
     steps = [assignment];
     flow = { id: '2', is_default: true, status: 'draft' };
+    previousDefault = null;
   });
 
   test('create menerima status Aktif dan menggunakan Draft jika status kosong', async () => {
@@ -73,5 +76,20 @@ if (typeof mock.module !== 'function') {
     assert.equal(result.is_default, true);
     assert.equal(flow.status, 'active');
     await assert.rejects(patchBaPicMapping({}, mapping.id, { status: 'inactive' }), /default tidak dapat/);
+  });
+
+  test('mapping default pertama mengaktifkan Flow Draft, termasuk Flow biasa', async () => {
+    flow.is_default = false;
+    mapping.status = 'active';
+    await setDefaultBaPicMapping({}, mapping.id);
+    assert.equal(flow.status, 'active');
+  });
+
+  test('mengganti mapping default tidak mengaktifkan kembali Flow Nonaktif', async () => {
+    flow.status = 'inactive';
+    previousDefault = { id: '1', status: 'active' };
+    mapping.status = 'active';
+    await setDefaultBaPicMapping({}, mapping.id);
+    assert.equal(flow.status, 'inactive');
   });
 }

@@ -1,13 +1,37 @@
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
 
-export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSaving, onCancel, onSaved }) {
+function formatSteps(steps) {
+  return steps.map((step, index) => ({
+    sequence: index + 1,
+    label: step.label.trim(),
+    role: step.role,
+    position: (step.position ?? "").trim(),
+  }));
+}
+
+function hasStepChanges(steps, originalSteps) {
+  const formatted = formatSteps(steps);
+  const original = [...(originalSteps ?? [])].sort((a, b) => a.sequence - b.sequence);
+  return formatted.length !== original.length || formatted.some((step, index) => {
+    const previous = original[index];
+    return !previous || step.sequence !== previous.sequence || step.label !== previous.label ||
+      step.role !== previous.role || step.position !== (previous.position ?? "");
+  });
+}
+
+export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSaving, onCancel, onSaved, onDirtyChange }) {
   const [steps, setSteps] = useState(() => [...(flow.steps ?? [])]
     .sort((a, b) => a.sequence - b.sequence)
     .map((step) => ({ ...step, rowId: String(step.id) })));
   const [error, setError] = useState("");
+  const dirty = hasStepChanges(steps, flow.steps);
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   function updateStep(index, changes) {
     setSteps((current) => current.map((step, i) => i === index ? { ...step, ...changes } : step));
@@ -35,18 +59,8 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
       return;
     }
 
-    const formattedSteps = steps.map((step, index) => ({
-      sequence: index + 1,
-      label: step.label.trim(),
-      role: step.role,
-      position: (step.position ?? "").trim(),
-    }));
-    const originalSteps = [...(flow.steps ?? [])].sort((a, b) => a.sequence - b.sequence);
-    const stepsChanged = formattedSteps.length !== originalSteps.length || formattedSteps.some((step, index) => {
-      const original = originalSteps[index];
-      return !original || step.sequence !== original.sequence || step.label !== original.label ||
-        step.role !== original.role || step.position !== (original.position ?? "");
-    });
+    const formattedSteps = formatSteps(steps);
+    const stepsChanged = hasStepChanges(steps, flow.steps);
     const payload = {};
     if (stepsChanged) payload.steps = formattedSteps;
     if (!Object.keys(payload).length) {

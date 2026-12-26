@@ -147,6 +147,7 @@
 .ba-type-flow__name-form .form-control {
   width: min(100%, 26rem);
   min-width: 0;
+  flex: 0 1 26rem;
 }
 
 .ba-type-flow__icon-button {
@@ -1133,6 +1134,70 @@
   border-color: #cbd3dc;
 }
 
+.ba-type-flow__status-picker {
+  position: relative;
+  display: inline-flex;
+  border-radius: 0.4rem;
+}
+
+.ba-type-flow__status-picker .ba-type-flow__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #c5d1dc;
+  background: #fff;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ba-type-flow__status-picker .ba-type-flow__status--active {
+  border-color: #b7d8c2;
+}
+
+.ba-type-flow__status-picker .ba-type-flow__status--draft {
+  border-color: #e5d1a9;
+}
+
+.ba-type-flow__status-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ba-type-flow__status-picker:has(select:not(:disabled)):hover .ba-type-flow__status {
+  background: #f5f9ff;
+  border-color: #8eb6e1;
+}
+
+.ba-type-flow__status-picker:focus-within {
+  outline: 2px solid #1769c2;
+  outline-offset: 2px;
+}
+
+.ba-type-flow__status-picker:has(select:disabled) select {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-type-flow__status-picker .ba-type-flow__status {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ba-type-flow__status-picker .ba-type-flow__status {
+    display: none;
+  }
+
+  .ba-type-flow__status-picker select {
+    position: static;
+    opacity: 1;
+    min-height: 1.75rem;
+  }
+}
+
 .ba-type-flow__status-dot {
   flex: none;
   width: 0.4375rem;
@@ -1344,10 +1409,121 @@
   margin-top: 0.4rem;
 }
 
-.ba-type-flow__notice {
-  margin: 0 0 0.8rem;
-  color: #237642;
+.global-toast-container.ba-type-flow__toast-container {
+  position: absolute !important;
+  top: 4.5rem !important;
+  right: 1rem !important;
+  left: auto !important;
+  width: min(21rem, calc(100% - 2rem));
+  z-index: 5;
+}
+
+.ba-type-flow__close-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(31 50 70 / 28%);
+  backdrop-filter: blur(2px);
+  animation: ba-flow-close-overlay-in 180ms ease-out both;
+}
+
+.ba-type-flow__close-panel {
+  width: min(100%, 24rem);
+  padding: 1.4rem;
+  border: 1px solid #d5e0eb;
+  border-radius: 0.85rem;
+  background: #fff;
+  box-shadow: 0 14px 38px rgb(23 50 79 / 19%);
+  text-align: center;
+  animation: ba-flow-close-panel-in 200ms ease-out both;
+}
+
+.ba-type-flow__close-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.8rem;
+  border: 1px solid #f0d7a5;
+  border-radius: 0.8rem;
+  color: #91600e;
+  background: #fff6e2;
+}
+
+.ba-type-flow__close-panel h3 {
+  margin: 0 0 0.4rem;
+  color: #17324f;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+
+.ba-type-flow__close-panel p {
+  margin: 0;
+  color: #53677c;
   font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.ba-type-flow__close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.ba-type-flow__close-actions button {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid;
+  border-radius: 0.45rem;
+  font-size: 0.825rem;
+  font-weight: 600;
+}
+
+.ba-type-flow__close-actions .ba-type-flow__close-discard {
+  border-color: #e2b8b5;
+  color: #a52b23;
+  background: #fff;
+}
+
+.ba-type-flow__close-actions .ba-type-flow__close-continue {
+  border-color: #1769c2;
+  color: #fff;
+  background: #1769c2;
+}
+
+.ba-type-flow__close-discard:hover {
+  background: #fff2f1;
+}
+
+.ba-type-flow__close-continue:hover {
+  background: #1257a5;
+}
+
+.ba-type-flow__close-actions button:focus-visible {
+  outline: 2px solid #1769c2;
+  outline-offset: 3px;
+}
+
+@keyframes ba-flow-close-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ba-flow-close-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-type-flow__close-overlay,
+  .ba-type-flow__close-panel {
+    animation: none;
+  }
 }
 
 .ba-type-flow__mapping-slot {
@@ -1462,18 +1638,10 @@
   min-height: 2rem;
 }
 
-.ba-type-flow__mapping-error,
-.ba-type-flow__mapping-success {
+.ba-type-flow__mapping-error {
   margin: 0;
   font-size: 0.825rem;
-}
-
-.ba-type-flow__mapping-error {
   color: #b42318;
-}
-
-.ba-type-flow__mapping-success {
-  color: #237642;
 }
 
 .ba-type-flow__mapping-section + .ba-type-flow__mapping-section {

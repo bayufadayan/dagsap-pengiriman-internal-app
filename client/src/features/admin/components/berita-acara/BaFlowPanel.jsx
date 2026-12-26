@@ -135,7 +135,7 @@ export default function BaFlowPanel() {
                 </span>
               ) : (
                 <ActionButton
-                  disabled={settingDefault || loading}
+                  disabled={settingDefault || loading || params.data.status !== "active" || params.data.default_mapping_status !== "active"}
                   onClick={() => handleSetDefault(params.data)}
                   label="Jadikan Default"
                 />

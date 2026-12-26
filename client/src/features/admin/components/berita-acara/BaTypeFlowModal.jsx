@@ -3,17 +3,21 @@ import "./BaTypeFlowModal.css";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ChevronRight,
   Pencil,
   Plus,
   Star,
+  TriangleAlert,
   UsersRound,
   Workflow,
   X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ToastContainer } from "react-bootstrap";
 import Modal from "react-bootstrap/Modal";
 
+import GlobalToast from "@/components/ui/toast/GlobalToast";
 import {
   createBaApprovalFlow,
   getBaApprovalFlows,
@@ -39,11 +43,65 @@ function FlowStatus({ status, indicator = false }) {
   );
 }
 
-function TimelineStatus({ status }) {
+function FlowStatusPicker({ status, hasActiveMapping, disabled, onChange, onError, label = "Ubah status Flow" }) {
+  const [pendingStatus, setPendingStatus] = useState(null);
+  const [error, setError] = useState("");
+
+  async function changeStatus(nextStatus) {
+    if (nextStatus === status || disabled) return;
+    setError("");
+    onError?.("");
+    setPendingStatus(nextStatus);
+    try {
+      await onChange(nextStatus);
+    } catch (requestError) {
+      const message = requestError.response?.data?.message ?? "Status Flow gagal disimpan. Coba lagi.";
+      if (onError) onError(message);
+      else setError(message);
+    } finally {
+      setPendingStatus(null);
+    }
+  }
+
+  if (!status) return null;
+  const shownStatus = pendingStatus ?? status;
+  return (
+    <>
+      <div className="ba-type-flow__status-picker">
+        <span aria-hidden="true" className={`ba-type-flow__status ba-type-flow__status--${shownStatus}`}>
+          <span className="ba-type-flow__status-dot" />
+          {statusLabels[shownStatus]}
+          <ChevronDown size={12} />
+        </span>
+        <select
+          aria-label={label}
+          value={shownStatus}
+          disabled={disabled || Boolean(pendingStatus)}
+          onChange={(event) => changeStatus(event.target.value)}
+        >
+          <option value="draft">Draft</option>
+          <option value="active" disabled={!hasActiveMapping}>
+            {hasActiveMapping ? "Aktif" : "Aktif (perlu Mapping Default Aktif)"}
+          </option>
+          <option value="inactive">Nonaktif</option>
+        </select>
+      </div>
+      {error && <div className="text-danger small" role="alert">{error}</div>}
+    </>
+  );
+}
+
+function TimelineStatus({ status, editable = false, lockedDefault = false, ...pickerProps }) {
   if (!status) return null;
   return (
     <div className="ba-type-flow__timeline-status">
-      <FlowStatus status={status} indicator />
+      {editable ? (
+        <FlowStatusPicker status={status} {...pickerProps} />
+      ) : (
+        <span title={lockedDefault ? "Ganti Flow Default terlebih dahulu untuk mengubah status." : undefined}>
+          <FlowStatus status={status} indicator />
+        </span>
+      )}
     </div>
   );
 }
@@ -150,9 +208,8 @@ function EmptyFlowList({ onAdd, disabled }) {
   );
 }
 
-function NewFlowRow({ typeId, number, needsDefault, saving, setSaving, onCancel, onCreated }) {
+function NewFlowRow({ typeId, number, saving, setSaving, onCancel, onCreated, onDirtyChange }) {
   const [name, setName] = useState("");
-  const [status, setStatus] = useState("draft");
   const [error, setError] = useState("");
 
   async function createFlow() {
@@ -166,7 +223,7 @@ function NewFlowRow({ typeId, number, needsDefault, saving, setSaving, onCancel,
       const flow = await createBaApprovalFlow({
         ba_type_id: typeId,
         name: name.trim(),
-        status,
+        status: "draft",
         steps: [{ sequence: 1, label: "Creator", role: "creator", position: "" }],
       });
       onCreated(flow);
@@ -189,7 +246,10 @@ function NewFlowRow({ typeId, number, needsDefault, saving, setSaving, onCancel,
           maxLength={100}
           disabled={saving}
           autoFocus
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            onDirtyChange(Boolean(event.target.value.trim()));
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -204,23 +264,7 @@ function NewFlowRow({ typeId, number, needsDefault, saving, setSaving, onCancel,
         )}
       </td>
       <td>1 step</td>
-      <td>
-        <select
-          className="form-select form-select-sm"
-          aria-label="Status flow baru"
-          value={status}
-          disabled={saving}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          <option value="draft">Draft</option>
-          <option value="active" disabled={needsDefault}>
-            Aktif
-          </option>
-          <option value="inactive" disabled={needsDefault}>
-            Nonaktif
-          </option>
-        </select>
-      </td>
+      <td><FlowStatus status="draft" indicator /></td>
       <td>
         <div className="ba-type-flow__row-actions">
           <button
@@ -288,6 +332,7 @@ function FlowName({
   onEdit,
   onCancel,
   onSaved,
+  onDirtyChange,
 }) {
   const [name, setName] = useState(flow.name);
   const [error, setError] = useState("");
@@ -323,7 +368,7 @@ function FlowName({
       onSaved(updated);
       onCancel();
     } catch (requestError) {
-      setError(requestError.response?.data?.message ?? "Nama flow gagal disimpan. Coba lagi.");
+      setError(requestError.response?.data?.message ?? "Flow gagal disimpan. Coba lagi.");
     } finally {
       setSaving(false);
     }
@@ -342,13 +387,16 @@ function FlowName({
             required
             autoFocus
             disabled={saving}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              onDirtyChange(event.target.value.trim() !== flow.name);
+            }}
           />
           <button
             type="submit"
             className="ba-type-flow__icon-button ba-type-flow__icon-button--save"
-            aria-label="Simpan Nama Flow"
-            title="Simpan nama"
+            aria-label="Simpan Flow"
+            title="Simpan"
             disabled={saving}
           >
             <Check size={16} aria-hidden="true" />
@@ -356,7 +404,7 @@ function FlowName({
           <button
             type="button"
             className="ba-type-flow__icon-button ba-type-flow__icon-button--cancel"
-            aria-label="Batal edit Nama Flow"
+            aria-label="Batal edit Flow"
             title="Batal"
             disabled={saving}
             onClick={onCancel}
@@ -371,7 +419,7 @@ function FlowName({
             ref={pencilRef}
             type="button"
             className="ba-type-flow__icon-button ba-type-flow__name-edit-button"
-            aria-label="Edit Nama Flow"
+            aria-label="Edit nama Flow"
             title="Edit nama"
             disabled={saving || locked}
             onClick={startEdit}
@@ -402,11 +450,16 @@ function FlowCard({
   onNameEdit,
   onNameCancel,
   onNameSaved,
+  onStatusChange,
+  onNameDirtyChange,
+  onFlowDirtyChange,
   onCancel,
   onSaved,
   onMapping,
   mappingOpen,
 }) {
+  const [statusError, setStatusError] = useState("");
+
   return (
     <section className="ba-type-flow__card" aria-label={flow.name}>
       <div className="ba-type-flow__card-header">
@@ -415,11 +468,12 @@ function FlowCard({
           isDefault={isDefault}
           editing={nameEditing}
           saving={saving}
-          locked={Boolean(confirmation)}
+          locked={Boolean(confirmation) || editing}
           setSaving={setSaving}
           onEdit={onNameEdit}
           onCancel={onNameCancel}
           onSaved={onNameSaved}
+          onDirtyChange={onNameDirtyChange}
         />
       </div>
       {editing ? (
@@ -430,6 +484,7 @@ function FlowCard({
           setSaving={setSaving}
           onCancel={onCancel}
           onSaved={onSaved}
+          onDirtyChange={onFlowDirtyChange}
         />
       ) : (
         <>
@@ -447,16 +502,25 @@ function FlowCard({
                   data-edit-flow-id={flow.id}
                   aria-label={`Edit alur ${flow.name}`}
                   title="Edit alur"
-                  disabled={saving}
+                  disabled={saving || nameEditing}
                   onClick={() => onEdit(flow)}
                 >
                   <Pencil size={16} aria-hidden="true" />
                 </button>
                 <FlowSteps steps={flow.steps} />
-                <TimelineStatus status={flow.status} />
+                <TimelineStatus
+                  status={flow.status}
+                  editable={!flow.is_default}
+                  lockedDefault={flow.is_default}
+                  disabled={saving || nameEditing || Boolean(confirmation)}
+                  hasActiveMapping={flow.default_mapping_status === "active"}
+                  onChange={(status) => onStatusChange(flow, status)}
+                  onError={setStatusError}
+                />
               </div>
             </div>
           </DefaultSelectionPreview>
+          {statusError && <p className="text-danger small mb-0" role="alert">{statusError}</p>}
           {onMapping && <div className="ba-type-flow__mapping-action">
             <button
               type="button"
@@ -484,6 +548,56 @@ function FlowCard({
   );
 }
 
+function CloseFlowConfirmation({ onContinue, onDiscard }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const continueRef = useRef(null);
+  const discardRef = useRef(null);
+
+  useLayoutEffect(() => {
+    continueRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div
+      className="ba-type-flow__close-overlay"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          onContinue();
+        } else if (event.key === "Tab") {
+          if (event.shiftKey && document.activeElement === discardRef.current) {
+            event.preventDefault();
+            continueRef.current?.focus();
+          } else if (!event.shiftKey && document.activeElement === continueRef.current) {
+            event.preventDefault();
+            discardRef.current?.focus();
+          }
+        }
+      }}
+    >
+      <div className="ba-type-flow__close-panel">
+        <span className="ba-type-flow__close-icon"><TriangleAlert size={21} aria-hidden="true" /></span>
+        <h3 id={titleId}>Perubahan belum disimpan</h3>
+        <p id={descriptionId}>Perubahan Flow akan hilang jika modal ditutup.</p>
+        <div className="ba-type-flow__close-actions">
+          <button ref={discardRef} type="button" className="ba-type-flow__close-discard" onClick={onDiscard}>
+            Buang perubahan
+          </button>
+          <button ref={continueRef} type="button" className="ba-type-flow__close-continue" onClick={onContinue}>
+            Lanjut edit
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function BaTypeFlowModal({ type, onClose }) {
   const [flows, setFlows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -498,7 +612,13 @@ export default function BaTypeFlowModal({ type, onClose }) {
   const [defaultError, setDefaultError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [flowDirty, setFlowDirty] = useState(false);
+  const [nameDirty, setNameDirty] = useState(false);
+  const [newFlowDirty, setNewFlowDirty] = useState(false);
+  const closeTriggerRef = useRef(null);
+  const wasConfirmingClose = useRef(false);
+  const [notice, setNotice] = useState(null);
+  const noticeId = useRef(0);
   const [mappingFlow, setMappingFlow] = useState(null);
   const [mappingEditing, setMappingEditing] = useState(false);
   const [mappingBusy, setMappingBusy] = useState(false);
@@ -512,6 +632,22 @@ export default function BaTypeFlowModal({ type, onClose }) {
   const defaultFlow = flows.find((flow) => flow.is_default);
   const otherFlows = flows.filter((flow) => !flow.is_default);
   const selectedFlow = flows.find((flow) => String(flow.id) === selectedId);
+
+  useLayoutEffect(() => {
+    if (!confirmClose && wasConfirmingClose.current) {
+      closeTriggerRef.current?.focus({ preventScroll: true });
+    }
+    wasConfirmingClose.current = confirmClose;
+  }, [confirmClose]);
+
+  function showNotice(message) {
+    noticeId.current += 1;
+    setNotice({ id: noticeId.current, message, variant: "success" });
+  }
+
+  function dismissNotice(id) {
+    setNotice((current) => current?.id === id ? null : current);
+  }
 
   useLayoutEffect(() => {
     if (!pendingDefault) return;
@@ -591,23 +727,25 @@ export default function BaTypeFlowModal({ type, onClose }) {
 
   function editFlow(flow) {
     editScroll.current = bodyRef.current?.scrollTop ?? 0;
-    setNotice("");
     setEditingId(String(flow.id));
   }
 
   function cancelEdit() {
     setConfirmClose(false);
     setEditingId(null);
+    setFlowDirty(false);
   }
 
   function requestClose() {
-    if (saving || mappingEditing || mappingBusy) return;
+    if (saving || mappingEditing || mappingBusy || confirmClose) return;
     if (pendingDefault) {
       closeDefaultDialog();
       return;
     }
-    if (editingId || nameEditingId || creatingFlow) setConfirmClose(true);
-    else onClose();
+    if (flowDirty || nameDirty || newFlowDirty) {
+      closeTriggerRef.current = document.activeElement;
+      setConfirmClose(true);
+    } else onClose();
   }
 
   function updateFlow(updated) {
@@ -621,7 +759,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
     } else {
       setRefresh((value) => value + 1);
     }
-    setNotice("Flow berhasil disimpan.");
+    showNotice("Flow berhasil disimpan.");
   }
 
   function handleSaved(updated) {
@@ -629,17 +767,32 @@ export default function BaTypeFlowModal({ type, onClose }) {
     cancelEdit();
   }
 
-  function markFlowActive(flowId) {
-    const activate = (flow) => String(flow.id) === String(flowId) ? { ...flow, status: "active" } : flow;
-    setFlows((current) => current.map(activate));
-    setMappingFlow((current) => current ? activate(current) : current);
+  async function saveFlowStatus(flow, status) {
+    setSaving(true);
+    try {
+      const updated = await updateBaApprovalFlow(flow.id, { status });
+      updateFlow(updated);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function updateDefaultMapping(flowId) {
+    const update = (flow) => String(flow.id) === String(flowId) ? {
+      ...flow,
+      status: flow.status === "draft" && !flow.default_mapping_status ? "active" : flow.status,
+      default_mapping_status: "active",
+    } : flow;
+    setFlows((current) => current.map(update));
+    setMappingFlow((current) => current ? update(current) : current);
   }
 
   function handleCreated(flow) {
     if (flow?.id) setFlows((current) => [...current, flow]);
     else setRefresh((value) => value + 1);
     setCreatingFlow(false);
-    setNotice("Flow berhasil dibuat.");
+    setNewFlowDirty(false);
+    showNotice("Flow berhasil dibuat.");
   }
 
   function closeDefaultDialog() {
@@ -666,7 +819,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
         setRefresh((value) => value + 1);
       }
       closeDefaultDialog();
-      setNotice("Flow default berhasil diganti.");
+      showNotice("Flow default berhasil diganti.");
     } catch (requestError) {
       setDefaultError(
         requestError.response?.data?.message ?? "Flow default gagal diganti. Coba lagi.",
@@ -710,11 +863,17 @@ export default function BaTypeFlowModal({ type, onClose }) {
         setSaving={setSaving}
         onEdit={editFlow}
         onNameEdit={() => {
-          setNotice("");
+          setNameDirty(false);
           setNameEditingId(String(flow.id));
         }}
-        onNameCancel={() => setNameEditingId(null)}
+        onNameCancel={() => {
+          setNameEditingId(null);
+          setNameDirty(false);
+        }}
+        onNameDirtyChange={setNameDirty}
+        onFlowDirtyChange={setFlowDirty}
         onNameSaved={updateFlow}
+        onStatusChange={saveFlowStatus}
         onCancel={cancelEdit}
         onSaved={handleSaved}
         mappingOpen={String(mappingFlow?.id) === String(flow.id)}
@@ -745,38 +904,17 @@ export default function BaTypeFlowModal({ type, onClose }) {
       onHide={requestClose}
       aria-labelledby="ba-type-flow-title"
     >
-      <Modal.Header closeButton={!saving && !pendingDefault && !mappingEditing && !mappingBusy}>
+      <Modal.Header inert={confirmClose || undefined} closeButton={!saving && !pendingDefault && !mappingEditing && !mappingBusy}>
         <Modal.Title id="ba-type-flow-title" className="ba-type-flow__title">
           <Workflow size={20} aria-hidden="true" /> Lihat Flow · {type.name}
         </Modal.Title>
       </Modal.Header>
       <Modal.Body
         className={`ba-type-flow__body${mappingFlow ? " ba-type-flow__body--mapping" : ""}`}
+        inert={confirmClose || undefined}
       >
         <div className="ba-type-flow__layout">
           <div ref={bodyRef} className="ba-type-flow__main scrollbar-thin-y" inert={Boolean(mappingFlow && (mappingEditing || mappingBusy)) || undefined}>
-            {confirmClose && (
-              <div className="alert alert-warning" role="alert">
-                <p className="mb-2">Tutup modal dan buang perubahan Flow?</p>
-                <div className="d-flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary"
-                    onClick={() => setConfirmClose(false)}
-                  >
-                    Lanjut Edit
-                  </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={onClose}>
-                    Buang dan Tutup
-                  </button>
-                </div>
-              </div>
-            )}
-            {notice && (
-              <p className="ba-type-flow__notice" role="status">
-                {notice}
-              </p>
-            )}
             {loading ? (
               <p className="ba-type-flow__empty" role="status">
                 Memuat flow...
@@ -813,10 +951,11 @@ export default function BaTypeFlowModal({ type, onClose }) {
                   flow={selectedFlow}
                   inline
                   editing={mappingEditing}
-                  flowEditing={Boolean(editingId)}
+                  flowEditing={Boolean(editingId || nameEditingId)}
                   onEditingChange={setMappingEditing}
                   onBusyChange={setMappingBusy}
-                  onFlowActivated={markFlowActive}
+                  onDefaultMappingChanged={updateDefaultMapping}
+                  onNotice={showNotice}
                 />
               </div>
             ) : (
@@ -853,7 +992,6 @@ export default function BaTypeFlowModal({ type, onClose }) {
                             saving
                           }
                           onClick={() => {
-                            setNotice("");
                             setCreatingFlow(true);
                           }}
                         >
@@ -877,11 +1015,14 @@ export default function BaTypeFlowModal({ type, onClose }) {
                             <NewFlowRow
                               typeId={type.id}
                               number={otherFlows.length + 1}
-                              needsDefault={!defaultFlow}
                               saving={saving}
                               setSaving={setSaving}
-                              onCancel={() => setCreatingFlow(false)}
+                              onCancel={() => {
+                                setCreatingFlow(false);
+                                setNewFlowDirty(false);
+                              }}
                               onCreated={handleCreated}
+                              onDirtyChange={setNewFlowDirty}
                             />
                           )}
                           {otherFlows.map((flow, index) => (
@@ -890,7 +1031,13 @@ export default function BaTypeFlowModal({ type, onClose }) {
                               <td>{flow.name}</td>
                               <td>{flow.steps?.length ?? 0} step</td>
                               <td>
-                                <FlowStatus status={flow.status} indicator />
+                                <FlowStatusPicker
+                                  status={flow.status}
+                                  hasActiveMapping={flow.default_mapping_status === "active"}
+                                  disabled={Boolean(editingId || nameEditingId || creatingFlow || pendingDefault || saving)}
+                                  label={`Ubah status Flow ${flow.name}`}
+                                  onChange={(status) => saveFlowStatus(flow, status)}
+                                />
                               </td>
                               <td>
                                 <div className="ba-type-flow__row-actions">
@@ -900,7 +1047,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
                                     data-flow-id={flow.id}
                                     aria-label={`Lihat ${flow.name}`}
                                     disabled={Boolean(
-                                      editingId || nameEditingId || creatingFlow || pendingDefault,
+                                      editingId || nameEditingId || creatingFlow || pendingDefault || saving,
                                     )}
                                     onClick={() => openFlow(flow)}
                                   >
@@ -910,18 +1057,18 @@ export default function BaTypeFlowModal({ type, onClose }) {
                                     type="button"
                                     className="ba-type-flow__default-action"
                                     aria-label={`Set Default ${flow.name}`}
-                                    title="Set Default"
+                                    title={flow.status !== "active" || flow.default_mapping_status !== "active"
+                                      ? "Flow dan mapping default harus Aktif" : "Set Default"}
                                     disabled={
                                       Boolean(
                                         editingId ||
                                         nameEditingId ||
                                         creatingFlow ||
                                         pendingDefault,
-                                      ) || saving
+                                      ) || saving || flow.status !== "active" || flow.default_mapping_status !== "active"
                                     }
                                     onClick={(event) => {
                                       defaultTriggerRef.current = event.currentTarget;
-                                      setNotice("");
                                       setDefaultError("");
                                       setPendingDefault(flow);
                                     }}
@@ -938,7 +1085,6 @@ export default function BaTypeFlowModal({ type, onClose }) {
                                 <EmptyFlowList
                                   disabled={Boolean(editingId || nameEditingId) || saving}
                                   onAdd={() => {
-                                    setNotice("");
                                     setCreatingFlow(true);
                                   }}
                                 />
@@ -960,16 +1106,17 @@ export default function BaTypeFlowModal({ type, onClose }) {
                 flow={mappingFlow}
                 onClose={closeMapping}
                 editing={mappingEditing}
-                flowEditing={Boolean(editingId)}
+                flowEditing={Boolean(editingId || nameEditingId)}
                 onEditingChange={setMappingEditing}
                 onBusyChange={setMappingBusy}
-                onFlowActivated={markFlowActive}
+                onDefaultMappingChanged={updateDefaultMapping}
+                onNotice={showNotice}
               />
             </div>
           )}
         </div>
       </Modal.Body>
-      <Modal.Footer>
+      <Modal.Footer inert={confirmClose || undefined}>
         <button
           type="button"
           className="btn btn-outline-secondary"
@@ -979,6 +1126,10 @@ export default function BaTypeFlowModal({ type, onClose }) {
           Tutup
         </button>
       </Modal.Footer>
+      <ToastContainer className="global-toast-container ba-type-flow__toast-container">
+        {!confirmClose && notice && <GlobalToast key={notice.id} toast={notice} onClose={dismissNotice} />}
+      </ToastContainer>
+      {confirmClose && <CloseFlowConfirmation onContinue={() => setConfirmClose(false)} onDiscard={onClose} />}
     </Modal>
   );
 }

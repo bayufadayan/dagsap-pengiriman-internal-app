@@ -306,7 +306,7 @@ function MappingFormFields({ name, status, onNameChange, onStatusChange, disable
   );
 }
 
-export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, editing, flowEditing, onEditingChange, onBusyChange, onFlowActivated }) {
+export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, editing, flowEditing, onEditingChange, onBusyChange, onDefaultMappingChanged, onNotice }) {
   const PanelTag = inline ? "section" : "aside";
   const [mappings, setMappings] = useState([]);
   const [users, setUsers] = useState([]);
@@ -320,7 +320,6 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
   const [editingOther, setEditingOther] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
   const [pendingMapping, setPendingMapping] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -355,7 +354,6 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
       ]),
     ));
     setSaveError("");
-    setNotice("");
     onEditingChange(true);
   }
 
@@ -368,7 +366,6 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setMappingStatus("draft");
     setAssignments({});
     setSaveError("");
-    setNotice("");
     onEditingChange(true);
   }
 
@@ -384,7 +381,6 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
       ]),
     ));
     setSaveError("");
-    setNotice("");
     onEditingChange(true);
   }
 
@@ -434,7 +430,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
       if (creating) {
         const created = await createBaPicMapping({ ba_approval_flow_id: String(flow.id), name, status: mappingStatus, steps: stepsPayload });
         setMappings((current) => [...current, created]);
-        setNotice("Mapping berhasil dibuat.");
+        onNotice("Mapping berhasil dibuat.");
       } else {
         const payload = {};
         if (name !== targetMapping.name) payload.name = name;
@@ -444,7 +440,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
         setMappings((current) => current.map((mapping) =>
           String(mapping.id) === String(targetMapping.id) ? { ...mapping, ...updated } : mapping,
         ));
-        setNotice(editingOther ? "Mapping berhasil disimpan." : "Default Mapping berhasil disimpan.");
+        onNotice(editingOther ? "Mapping berhasil disimpan." : "Default Mapping berhasil disimpan.");
       }
       finishEditing();
     } catch (requestError) {
@@ -460,13 +456,13 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setDefaultError("");
     try {
       const updated = await setDefaultBaPicMapping(pendingMapping.id);
-      if (flow.is_default) onFlowActivated(flow.id);
+      onDefaultMappingChanged(flow.id);
       setMappings((current) => current.map((mapping) => {
         if (mapping.id === pendingMapping.id) return { ...mapping, ...updated, is_default: true };
         return mapping.is_default ? { ...mapping, is_default: false } : mapping;
       }));
       setDefaultClosing(true);
-      setNotice("Default Mapping berhasil diganti.");
+      onNotice("Default Mapping berhasil diganti.");
     } catch (requestError) {
       setDefaultError(requestError.response?.data?.message ?? "Default Mapping gagal diganti.");
     } finally {
@@ -507,7 +503,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
       await deleteBaPicMapping(pendingDelete.id);
       setMappings((current) => current.filter((mapping) => mapping.id !== pendingDelete.id));
       setPendingDelete(null);
-      setNotice("Mapping berhasil dihapus.");
+      onNotice("Mapping berhasil dihapus.");
       requestAnimationFrame(() => listRef.current?.focus({ preventScroll: true }));
     } catch (requestError) {
       setDeleteError(requestError.response?.data?.message ?? "Mapping gagal dihapus.");
@@ -671,13 +667,11 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
                 onDefault={(mapping, event) => {
                   defaultTriggerRef.current = event.currentTarget;
                   setDefaultError("");
-                  setNotice("");
                   setPendingMapping(mapping);
                   onBusyChange(true);
                 }}
                 onDelete={(mapping) => {
                   setDeleteError("");
-                  setNotice("");
                   setPendingDelete(mapping);
                 }}
                 pendingDelete={pendingDelete}
@@ -694,7 +688,6 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
               />
             )}
           </section>}
-          {notice && !editing && <p className="ba-type-flow__mapping-success" role="status">{notice}</p>}
         </>
       )}
     </PanelTag>

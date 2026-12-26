@@ -224,11 +224,11 @@ export default function BaFlowFormModal({ flow, initialTypeId = "", onClose, onS
                     id="ba-flow-status"
                     className="form-select"
                     value={status}
-                    disabled={isSaving}
+                    disabled={isSaving || !isEditMode || Boolean(flow?.is_default)}
                     onChange={(event) => setStatus(event.target.value)}
                   >
                     <option value="draft">Draft</option>
-                    <option value="active">Aktif</option>
+                    <option value="active" disabled={flow?.default_mapping_status !== "active"}>Aktif</option>
                     <option value="inactive" disabled={Boolean(flow?.is_default)}>
                       Nonaktif
                     </option>
@@ -237,7 +237,7 @@ export default function BaFlowFormModal({ flow, initialTypeId = "", onClose, onS
               </div>
               <div className="ba-flow-form__hint">
                 <Info size={16} aria-hidden="true" />
-                <p>Flow default baru berstatus Draft sampai mapping default aktif.</p>
+                <p>Flow baru berstatus Draft sampai mapping default aktif. Ganti Flow Default sebelum mengubah statusnya.</p>
               </div>
             </section>
             <section className="ba-flow-form__steps" aria-label="Urutan step verifikasi">

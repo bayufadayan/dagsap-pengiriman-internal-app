@@ -8,11 +8,24 @@ import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as repository from './ba-approval-flow.repository.js';
 
 export const getBaApprovalFlowDetail = async (item, transaction) => {
-  const steps = await repository.findBaApprovalFlowSteps(item.id, transaction);
-  return { ...toPlain(item), steps: steps.map(toPlain) };
+  const [steps, defaultMapping] = await Promise.all([
+    repository.findBaApprovalFlowSteps(item.id, transaction),
+    mappingRepository.findDefaultBaPicMappingByFlowId(item.id, transaction),
+  ]);
+  return {
+    ...toPlain(item),
+    steps: steps.map(toPlain),
+    default_mapping_status: defaultMapping?.status ?? null,
+  };
 };
 
-export const listBaApprovalFlows = (typeId) => repository.findAllBaApprovalFlows(typeId);
+export const listBaApprovalFlows = async (typeId) => {
+  const flows = await repository.findAllBaApprovalFlows(typeId);
+  return flows.map((flow) => {
+    const { mappings = [], ...data } = toPlain(flow);
+    return { ...data, default_mapping_status: mappings[0]?.status ?? null };
+  });
+};
 
 export const getBaApprovalFlow = async (id) => {
   const item = requireItem(await repository.findBaApprovalFlowById(id), 'Flow BA');
@@ -29,9 +42,9 @@ export const createBaApprovalFlow = (actor, data) =>
       data.ba_type_id,
       transaction
     );
-    if (!defaultFlow && data.status && data.status !== 'draft') {
+    if (data.status && data.status !== 'draft') {
       throw new AppError(
-        'Flow default baru harus berstatus draft sampai mapping default aktif',
+        'Flow baru harus berstatus Draft sampai mapping default aktif',
         400
       );
     }
@@ -40,7 +53,7 @@ export const createBaApprovalFlow = (actor, data) =>
         ba_type_id: data.ba_type_id,
         name: data.name,
         is_default: !defaultFlow,
-        status: data.status ?? 'draft',
+        status: 'draft',
       },
       transaction
     );
@@ -69,16 +82,16 @@ export const patchBaApprovalFlow = (actor, id, data) =>
       await repository.findBaApprovalFlowById(id, transaction),
       'Flow BA'
     );
-    if (item.is_default && data.status === 'inactive') {
-      throw new AppError('Flow default tidak dapat dinonaktifkan', 409);
+    if (item.is_default && data.status && data.status !== 'active' && data.status !== item.status) {
+      throw new AppError('Status Flow Default tidak dapat diubah sebelum ada pengganti', 409);
     }
-    if (item.is_default && data.status === 'active') {
+    if (data.status === 'active') {
       const mapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
         item.id,
         transaction
       );
       if (!mapping || mapping.status !== 'active') {
-        throw new AppError('Flow default memerlukan mapping default yang aktif', 400);
+        throw new AppError('Flow memerlukan mapping default yang aktif untuk menjadi Aktif', 400);
       }
       const mappingSteps = await mappingRepository.findBaPicMappingSteps(
         mapping.id,
@@ -157,6 +170,9 @@ export const setDefaultBaApprovalFlow = (actor, id) =>
       await repository.findBaApprovalFlowById(id, transaction),
       'Flow BA'
     );
+    if (item.status !== 'active') {
+      throw new AppError('Flow harus Aktif sebelum dijadikan default', 409);
+    }
     const defaultMapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
       item.id,
       transaction

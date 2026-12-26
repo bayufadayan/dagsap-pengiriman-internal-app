@@ -165,6 +165,7 @@ export const setDefaultBaPicMapping = (actor, id) =>
     }
     const steps = await repository.findBaPicMappingSteps(item.id, transaction);
     await validateBaMappingSteps(flow.id, steps, transaction);
+    const previousDefault = await repository.findDefaultBaPicMappingByFlowId(flow.id, transaction);
     const before = toPlain(item);
     await repository.clearDefaultBaPicMappings(flow.id, item.id, transaction);
     await repository.updateBaPicMapping(
@@ -172,7 +173,7 @@ export const setDefaultBaPicMapping = (actor, id) =>
       { is_default: true, status: 'active' },
       transaction
     );
-    if (flow.is_default) {
+    if (!previousDefault && flow.status === 'draft') {
       await flowRepository.updateBaApprovalFlow(flow, { status: 'active' }, transaction);
     }
     await auditBaAdminAction(
