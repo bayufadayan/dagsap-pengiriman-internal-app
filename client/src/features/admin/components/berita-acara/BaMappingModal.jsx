@@ -90,7 +90,7 @@ export default function BaMappingModal({
           payload.steps = steps;
         await updateBaPicMapping(mapping.id, payload);
       } else {
-        await createBaPicMapping({ ba_approval_flow_id: flowId, name: name.trim(), steps });
+        await createBaPicMapping({ ba_approval_flow_id: flowId, name: name.trim(), status, steps });
       }
       onSaved();
     } catch (requestError) {
@@ -192,8 +192,7 @@ export default function BaMappingModal({
                     onChange={(event) => setName(event.target.value)}
                   />
                 </div>
-                {mapping && (
-                  <div>
+                <div>
                     <label className="form-label" htmlFor="ba-mapping-status">
                       Status
                     </label>
@@ -204,16 +203,15 @@ export default function BaMappingModal({
                       disabled={saving}
                       onChange={(event) => setStatus(event.target.value)}
                     >
-                      <option value="draft" disabled={mapping.is_default}>
+                      <option value="draft" disabled={mapping?.is_default}>
                         Draft
                       </option>
                       <option value="active">Aktif</option>
-                      <option value="inactive" disabled={mapping.is_default}>
+                      <option value="inactive" disabled={mapping?.is_default}>
                         Nonaktif
                       </option>
                     </select>
-                  </div>
-                )}
+                </div>
               </div>
             </section>
             <section className="ba-mapping-modal__assignments" aria-labelledby="ba-mapping-pic-title">

@@ -34,6 +34,16 @@ const filterPicOptions = createFilter({
   stringify: (option) => option.label,
 });
 
+const mappingStatusLabels = { draft: "Draft", active: "Aktif", inactive: "Nonaktif" };
+
+function MappingStatus({ status }) {
+  return status ? (
+    <span className={`ba-type-flow__status ba-type-flow__status--${status}`}>
+      {mappingStatusLabels[status] ?? status}
+    </span>
+  ) : null;
+}
+
 function MappingPerson({ step, mapping, users }) {
   if (step.role === "creator") {
     return (
@@ -166,13 +176,14 @@ function OtherMappingsTable({
             <th scope="col" className="ba-type-flow__mapping-number">No.</th>
             <th scope="col">Mapping</th>
             <th scope="col">PIC</th>
+            <th scope="col">Status</th>
             <th scope="col">Aksi</th>
           </tr>
         </thead>
         <tbody>
           {mappings.map((mapping, index) => pendingDelete?.id === mapping.id ? (
             <tr key={mapping.id} className="ba-type-flow__mapping-delete-row">
-              <td colSpan={4}>
+              <td colSpan={5}>
                 <div className="ba-type-flow__mapping-delete-confirm">
                   <span>Yakin hapus <strong>{mapping.name}</strong>?</span>
                   <div className="ba-type-flow__mapping-delete-actions">
@@ -190,16 +201,22 @@ function OtherMappingsTable({
           ) : (
             <tr key={mapping.id}>
               <td className="ba-type-flow__mapping-number">{index + 1}</td>
-              <td><span className="ba-type-flow__mapping-cell-text" title={mapping.name}>{mapping.name}</span></td>
+              <td>
+                <div className="ba-type-flow__mapping-list-name">
+                  <span className="ba-type-flow__mapping-cell-text" title={mapping.name}>{mapping.name}</span>
+                  <span className="ba-type-flow__mapping-compact-status"><MappingStatus status={mapping.status} /></span>
+                </div>
+              </td>
               <td>{mapping.error ? (
                 <button type="button" className="ba-type-flow__mapping-retry" onClick={onRetry}>Coba lagi</button>
               ) : <MappingPicSummary mapping={mapping} steps={steps} users={users} />}</td>
+              <td><MappingStatus status={mapping.status} /></td>
               <td>
                 <div className="ba-type-flow__mapping-list-actions">
                   <button type="button" className="ba-type-flow__edit-button" data-mapping-edit-id={mapping.id} aria-label={`Edit ${mapping.name}`} title="Edit mapping" disabled={disabled || Boolean(mapping.error)} onClick={(event) => onEdit(mapping, event)}>
                     <Pencil size={15} aria-hidden="true" />
                   </button>
-                  <button type="button" className="ba-type-flow__default-action" aria-label={`Jadikan default ${mapping.name}`} title="Jadikan Default" disabled={disabled || Boolean(mapping.error)} onClick={(event) => onDefault(mapping, event)}>
+                  <button type="button" className="ba-type-flow__default-action" aria-label={`Jadikan default ${mapping.name}`} title={mapping.status === "active" ? "Jadikan Default" : "Aktifkan mapping terlebih dahulu"} disabled={disabled || Boolean(mapping.error) || mapping.status !== "active"} onClick={(event) => onDefault(mapping, event)}>
                     <Star size={15} aria-hidden="true" />
                   </button>
                   <button type="button" className="ba-type-flow__mapping-delete-action" data-mapping-delete-id={mapping.id} aria-label={`Hapus ${mapping.name}`} title="Hapus mapping" disabled={disabled} onClick={() => onDelete(mapping)}>
@@ -211,7 +228,7 @@ function OtherMappingsTable({
           ))}
           {!mappings.length && (
             <tr>
-              <td colSpan={4} className="ba-type-flow__mapping-empty-cell">
+              <td colSpan={5} className="ba-type-flow__mapping-empty-cell">
                 <EmptyMappingList onAdd={onAdd} buttonRef={addButtonRef} disabled={disabled} />
               </td>
             </tr>
@@ -256,24 +273,40 @@ function MappingEditActions({ saving, onCancel, onSave }) {
   );
 }
 
-function MappingNameField({ value, onChange, disabled }) {
+function MappingFormFields({ name, status, onNameChange, onStatusChange, disabled, isDefault }) {
   return (
-    <label className="ba-type-flow__mapping-name-field">
-      <span className="visually-hidden">Nama Mapping</span>
-      <input
-        className="form-control form-control-sm"
-        value={value}
-        maxLength={100}
-        disabled={disabled}
-        placeholder="Nama mapping"
-        autoFocus
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <div className="ba-type-flow__mapping-form-fields">
+      <label className="ba-type-flow__mapping-name-field">
+        <span>Nama Mapping</span>
+        <input
+          className="form-control form-control-sm"
+          value={name}
+          maxLength={100}
+          disabled={disabled}
+          placeholder="Nama mapping"
+          autoFocus
+          onChange={(event) => onNameChange(event.target.value)}
+        />
+      </label>
+      <label className="ba-type-flow__mapping-name-field">
+        <span>Status</span>
+        <select
+          className="form-select form-select-sm"
+          value={status}
+          disabled={disabled || isDefault}
+          title={isDefault ? "Mapping Default harus Aktif" : undefined}
+          onChange={(event) => onStatusChange(event.target.value)}
+        >
+          {Object.entries(mappingStatusLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 
-export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, editing, flowEditing, onEditingChange, onBusyChange }) {
+export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, editing, flowEditing, onEditingChange, onBusyChange, onFlowActivated }) {
   const PanelTag = inline ? "section" : "aside";
   const [mappings, setMappings] = useState([]);
   const [users, setUsers] = useState([]);
@@ -282,6 +315,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
   const [refresh, setRefresh] = useState(0);
   const [assignments, setAssignments] = useState({});
   const [mappingName, setMappingName] = useState("");
+  const [mappingStatus, setMappingStatus] = useState("draft");
   const [creating, setCreating] = useState(false);
   const [editingOther, setEditingOther] = useState(null);
   const [saveError, setSaveError] = useState("");
@@ -314,6 +348,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setMenuPortalTarget(event.currentTarget.closest(".modal"));
     setCreating(false);
     setMappingName(defaultMapping.name ?? "");
+    setMappingStatus(defaultMapping.status ?? "active");
     setAssignments(Object.fromEntries(
       (defaultMapping.steps ?? []).map((step) => [
         String(step.ba_approval_flow_step_id), String(step.user_id),
@@ -330,6 +365,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setMenuPortalTarget(event.currentTarget.closest(".modal"));
     setCreating(true);
     setMappingName("");
+    setMappingStatus("draft");
     setAssignments({});
     setSaveError("");
     setNotice("");
@@ -341,6 +377,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setEditingOther(mapping);
     setCreating(false);
     setMappingName(mapping.name ?? "");
+    setMappingStatus(mapping.status ?? "draft");
     setAssignments(Object.fromEntries(
       (mapping.steps ?? []).map((step) => [
         String(step.ba_approval_flow_step_id), String(step.user_id),
@@ -383,7 +420,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
       ]),
     );
     const changed = verifierSteps.some((step) => assignments[String(step.id)] !== original[String(step.id)]);
-    if (!creating && !changed && name === targetMapping.name) {
+    if (!creating && !changed && name === targetMapping.name && mappingStatus === targetMapping.status) {
       finishEditing();
       return;
     }
@@ -395,12 +432,13 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
           user_id: assignments[String(step.id)],
       }));
       if (creating) {
-        const created = await createBaPicMapping({ ba_approval_flow_id: String(flow.id), name, steps: stepsPayload });
+        const created = await createBaPicMapping({ ba_approval_flow_id: String(flow.id), name, status: mappingStatus, steps: stepsPayload });
         setMappings((current) => [...current, created]);
         setNotice("Mapping berhasil dibuat.");
       } else {
         const payload = {};
         if (name !== targetMapping.name) payload.name = name;
+        if (mappingStatus !== targetMapping.status) payload.status = mappingStatus;
         if (changed) payload.steps = stepsPayload;
         const updated = await updateBaPicMapping(targetMapping.id, payload);
         setMappings((current) => current.map((mapping) =>
@@ -422,6 +460,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
     setDefaultError("");
     try {
       const updated = await setDefaultBaPicMapping(pendingMapping.id);
+      if (flow.is_default) onFlowActivated(flow.id);
       setMappings((current) => current.map((mapping) => {
         if (mapping.id === pendingMapping.id) return { ...mapping, ...updated, is_default: true };
         return mapping.is_default ? { ...mapping, is_default: false } : mapping;
@@ -573,8 +612,8 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
             {defaultMapping ? (
               <div className={editing ? "ba-type-flow__mapping-form-body" : "ba-type-flow__mapping-default-content"}>
                 {editing ? (
-                  <MappingNameField value={mappingName} onChange={setMappingName} disabled={saving} />
-                ) : <p className="ba-type-flow__mapping-name">{defaultMapping.name}</p>}
+                  <MappingFormFields name={mappingName} status={mappingStatus} onNameChange={setMappingName} onStatusChange={setMappingStatus} disabled={saving} isDefault={defaultMapping.is_default} />
+                ) : <div className="ba-type-flow__mapping-name-status"><p className="ba-type-flow__mapping-name">{defaultMapping.name}</p><MappingStatus status={defaultMapping.status} /></div>}
                 <MappingTable
                   mapping={defaultMapping}
                   steps={steps}
@@ -605,7 +644,7 @@ export default function BaTypeFlowMappingPanel({ flow, inline = false, onClose, 
             </div>
             {creating || editingOther ? (
               <div className="ba-type-flow__mapping-form-body">
-                <MappingNameField value={mappingName} onChange={setMappingName} disabled={saving} />
+                <MappingFormFields name={mappingName} status={mappingStatus} onNameChange={setMappingName} onStatusChange={setMappingStatus} disabled={saving} isDefault={editingOther?.is_default} />
                 <MappingTable
                   mapping={editingOther ?? { name: mappingName || "Mapping baru", steps: [] }}
                   steps={steps}

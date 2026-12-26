@@ -81,7 +81,7 @@ export const createBaPicMapping = (actor, data) =>
     if (version > 2147483647)
       throw new AppError('Nomor versi mapping sudah mencapai batas', 409);
     const item = await repository.createBaPicMapping(
-      { ba_approval_flow_id: flow.id, name: data.name, version },
+      { ba_approval_flow_id: flow.id, name: data.name, status: data.status ?? 'draft', version },
       transaction
     );
     await repository.createBaPicMappingSteps(item.id, steps, transaction);
@@ -121,6 +121,10 @@ export const patchBaPicMapping = (actor, id, data) =>
     const validatedSteps = data.steps
       ? await validateBaMappingSteps(item.ba_approval_flow_id, data.steps, transaction)
       : undefined;
+    if (data.status === 'active' && !validatedSteps) {
+      const steps = await repository.findBaPicMappingSteps(item.id, transaction);
+      await validateBaMappingSteps(item.ba_approval_flow_id, steps, transaction);
+    }
 
     const before = await getBaPicMappingDetail(item, transaction);
     const { steps, ...updates } = data;
@@ -156,6 +160,9 @@ export const setDefaultBaPicMapping = (actor, id) =>
       await repository.findBaPicMappingById(id, transaction),
       'Mapping PIC'
     );
+    if (item.status !== 'active') {
+      throw new AppError('Mapping harus Aktif sebelum dijadikan default', 409);
+    }
     const steps = await repository.findBaPicMappingSteps(item.id, transaction);
     await validateBaMappingSteps(flow.id, steps, transaction);
     const before = toPlain(item);

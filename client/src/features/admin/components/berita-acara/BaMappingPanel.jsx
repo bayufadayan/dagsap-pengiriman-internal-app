@@ -179,7 +179,7 @@ export default function BaMappingPanel() {
               ) : (
                 <ActionButton
                   label="Jadikan Default"
-                  disabled={savingDefault || loading}
+                  disabled={savingDefault || loading || params.data.status !== "active"}
                   onClick={() => handleDefault(params.data)}
                 />
               )),

@@ -629,6 +629,12 @@ export default function BaTypeFlowModal({ type, onClose }) {
     cancelEdit();
   }
 
+  function markFlowActive(flowId) {
+    const activate = (flow) => String(flow.id) === String(flowId) ? { ...flow, status: "active" } : flow;
+    setFlows((current) => current.map(activate));
+    setMappingFlow((current) => current ? activate(current) : current);
+  }
+
   function handleCreated(flow) {
     if (flow?.id) setFlows((current) => [...current, flow]);
     else setRefresh((value) => value + 1);
@@ -810,6 +816,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
                   flowEditing={Boolean(editingId)}
                   onEditingChange={setMappingEditing}
                   onBusyChange={setMappingBusy}
+                  onFlowActivated={markFlowActive}
                 />
               </div>
             ) : (
@@ -956,6 +963,7 @@ export default function BaTypeFlowModal({ type, onClose }) {
                 flowEditing={Boolean(editingId)}
                 onEditingChange={setMappingEditing}
                 onBusyChange={setMappingBusy}
+                onFlowActivated={markFlowActive}
               />
             </div>
           )}

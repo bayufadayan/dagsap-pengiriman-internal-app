@@ -274,7 +274,7 @@ test('mapping default mengaktifkan flow default setelah validasi', async () => {
   mockTransaction();
   mockValidSteps();
   const flow = row({ id: '2', is_default: true, status: 'draft' });
-  const item = row({ id: '3', ba_approval_flow_id: '2' });
+  const item = row({ id: '3', ba_approval_flow_id: '2', status: 'active' });
   mock.method(flowRepository, 'findBaApprovalFlowById', async () => flow);
   mock.method(mappingRepository, 'findBaPicMappingById', async () => item);
   mock.method(mappingRepository, 'findBaPicMappingSteps', async () => [

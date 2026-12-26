@@ -1523,7 +1523,7 @@
 
 .ba-type-flow__mapping-list-table {
   width: 100%;
-  min-width: 17.5rem;
+  min-width: 23.5rem;
   table-layout: fixed;
   border-collapse: collapse;
   color: #17324f;
@@ -1556,7 +1556,33 @@
 }
 
 .ba-type-flow__mapping-list-table th:nth-child(4) {
+  width: 5rem;
+}
+
+.ba-type-flow__mapping-list-table th:nth-child(5) {
   width: 6.8rem;
+}
+
+.ba-type-flow__mapping-compact-status {
+  display: none;
+}
+
+.ba-type-flow__mapping-panel:not(.ba-type-flow__mapping-panel--inline) .ba-type-flow__mapping-list-table {
+  min-width: 17.5rem;
+}
+
+.ba-type-flow__mapping-panel:not(.ba-type-flow__mapping-panel--inline) .ba-type-flow__mapping-list-table :is(th, td):nth-child(4) {
+  display: none;
+}
+
+.ba-type-flow__mapping-panel:not(.ba-type-flow__mapping-panel--inline) .ba-type-flow__mapping-list-name {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+}
+
+.ba-type-flow__mapping-panel:not(.ba-type-flow__mapping-panel--inline) .ba-type-flow__mapping-compact-status {
+  display: inline-flex;
 }
 
 .ba-type-flow__mapping-summary,
@@ -1781,6 +1807,24 @@
 
 .ba-type-flow__mapping-name-field input {
   min-width: 0;
+}
+
+.ba-type-flow__mapping-form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 0.45fr);
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.ba-type-flow__mapping-form-fields select {
+  min-width: 0;
+}
+
+.ba-type-flow__mapping-name-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .ba-type-flow__mapping-edit-cell .my-search-select__control {

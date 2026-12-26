@@ -5,6 +5,7 @@ const id = z
   .transform(String)
   .refine((value) => BigInt(value) <= 18446744073709551615n, 'ID tidak valid');
 const name = z.string().trim().min(1).max(100);
+const status = z.enum(['draft', 'active', 'inactive']);
 const mappingSteps = z
   .array(
     z
@@ -23,12 +24,12 @@ const mappingSteps = z
 export const idParamsSchema = z.object({ id }).strict();
 export const mappingQuerySchema = z.object({ flow_id: id.optional() }).strict();
 export const createMappingSchema = z
-  .object({ ba_approval_flow_id: id, name, steps: mappingSteps })
+  .object({ ba_approval_flow_id: id, name, status: status.optional(), steps: mappingSteps })
   .strict();
 export const patchMappingSchema = z
   .object({
     name,
-    status: z.enum(['draft', 'active', 'inactive']),
+    status,
     steps: mappingSteps,
   })
   .partial()
