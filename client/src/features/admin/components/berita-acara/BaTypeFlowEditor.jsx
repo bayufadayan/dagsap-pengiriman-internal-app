@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { updateBaApprovalFlow } from "@/features/admin/api/berita-acara/adminBaApprovalFlowApi";
@@ -97,7 +97,7 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
               {steps.map((step, index) => (
                 <li className="ba-type-flow__step" key={step.rowId}>
                   {index > 0 && (
-                    <button type="button" className="ba-type-flow__remove-step" aria-label={`Hapus step ${index + 1}`} title="Hapus step" disabled={saving} onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}><X size={13} aria-hidden="true" /></button>
+                    <button type="button" className="ba-type-flow__remove-step" aria-label={`Hapus step ${index + 1}`} title={flow.status === "active" && steps.length <= 2 ? "Flow Aktif memerlukan minimal satu Verifikator" : "Hapus step"} disabled={saving || (flow.status === "active" && steps.length <= 2)} onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}><X size={13} aria-hidden="true" /></button>
                   )}
                   <span className="ba-type-flow__number" aria-hidden="true">{index + 1}</span>
                   <div className="ba-type-flow__step-info">
@@ -112,21 +112,26 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
                       value={step.label}
                       onChange={(event) => updateStep(index, { label: event.target.value })}
                     />
-                    <label className="ba-type-flow__edit-role">
+                    <div className="ba-type-flow__edit-role">
                       <span className="ba-type-flow__edit-role-chip">
-                        <select
-                          className="ba-type-flow__edit-role-select"
-                          aria-label={`Peran step ${index + 1}`}
-                          value={step.role}
-                          disabled={saving || index === 0}
-                          onChange={(event) => updateStep(index, { role: event.target.value })}
-                        >
-                          <option value="creator">Creator</option>
-                          <option value="verificator">Verifikator</option>
-                        </select>
+                        {step.role === (index === 0 ? "creator" : "verificator") ? (
+                          index === 0 ? "Creator" : "Verifikator"
+                        ) : (
+                          <select
+                            className="ba-type-flow__edit-role-select"
+                            aria-label={`Perbaiki peran step ${index + 1}`}
+                            value={step.role}
+                            disabled={saving}
+                            onChange={(event) => updateStep(index, { role: event.target.value })}
+                          >
+                            <option value={step.role} disabled>{step.role === "creator" ? "Creator" : "Verifikator"}</option>
+                            <option value={index === 0 ? "creator" : "verificator"}>
+                              {index === 0 ? "Creator" : "Verifikator"}
+                            </option>
+                          </select>
+                        )}
                       </span>
-                      {index > 0 && <span className="ba-type-flow__role-chevron"><ChevronDown size={14} aria-hidden="true" /></span>}
-                    </label>
+                    </div>
                     <input
                       className="ba-type-flow__edit-position"
                       size={Math.max((step.position ?? "").length, 6)}

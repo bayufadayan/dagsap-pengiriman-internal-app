@@ -1262,6 +1262,13 @@
   gap: 0.2rem;
   border-radius: 0.35rem;
   background: #dceafb;
+  color: #245ba4;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ba-type-flow__edit-role-chip:not(:has(select)) {
+  padding: 0.15rem 0.45rem;
 }
 
 .ba-type-flow__role-chevron {

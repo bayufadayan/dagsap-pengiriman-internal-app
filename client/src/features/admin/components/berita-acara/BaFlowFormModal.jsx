@@ -241,7 +241,7 @@ export default function BaFlowFormModal({ flow, initialTypeId = "", onClose, onS
               </div>
             </section>
             <section className="ba-flow-form__steps" aria-label="Urutan step verifikasi">
-              <BaFlowFormModalStepTable steps={steps} setSteps={setSteps} isSaving={isSaving} />
+              <BaFlowFormModalStepTable steps={steps} setSteps={setSteps} isSaving={isSaving} status={status} />
             </section>
           </div>
         </Modal.Body>

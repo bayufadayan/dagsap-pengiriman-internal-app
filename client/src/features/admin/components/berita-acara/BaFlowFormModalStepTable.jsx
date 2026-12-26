@@ -3,7 +3,7 @@ import "./BaFlowFormModalStepTable.css";
 import { GripVertical, Info, ListChecks } from "lucide-react";
 import { useRef } from "react";
 
-export default function BaFlowFormModalStepTable({ steps, setSteps, isSaving }) {
+export default function BaFlowFormModalStepTable({ steps, setSteps, isSaving, status }) {
   const draggedStepIndex = useRef(null);
 
   function handleAddStep() {
@@ -103,7 +103,7 @@ export default function BaFlowFormModalStepTable({ steps, setSteps, isSaving }) 
 
       <div className="ba-flow-steps__hint">
         <Info size={16} aria-hidden="true" />
-        <p>Creator tetap di urutan pertama.</p>
+        <p>Creator di urutan pertama. Step berikutnya Verifikator. Flow Aktif memerlukan minimal satu Verifikator.</p>
       </div>
 
       <div className="table-responsive ba-flow-steps__table-wrap">
@@ -163,16 +163,20 @@ export default function BaFlowFormModalStepTable({ steps, setSteps, isSaving }) 
                   </td>
 
                   <td>
-                    <select
-                      className="form-select"
-                      aria-label={`Role step ${stepNumber}`}
-                      value={step.role}
-                      disabled={isSaving || isFirstStep}
-                      onChange={(event) => handleUpdateStep(index, "role", event.target.value)}
-                    >
-                      <option value="creator">Creator</option>
-                      <option value="verificator">Verifikator</option>
-                    </select>
+                    {step.role === (isFirstStep ? "creator" : "verificator") ? (
+                      <span className="badge text-bg-light border text-dark">{isFirstStep ? "Creator" : "Verifikator"}</span>
+                    ) : (
+                      <select
+                        className="form-select"
+                        aria-label={`Perbaiki role step ${stepNumber}`}
+                        value={step.role}
+                        disabled={isSaving}
+                        onChange={(event) => handleUpdateStep(index, "role", event.target.value)}
+                      >
+                        <option value={step.role} disabled>{step.role === "creator" ? "Creator" : "Verifikator"}</option>
+                        <option value={isFirstStep ? "creator" : "verificator"}>{isFirstStep ? "Creator" : "Verifikator"}</option>
+                      </select>
+                    )}
                   </td>
 
                   <td>
@@ -212,7 +216,7 @@ export default function BaFlowFormModalStepTable({ steps, setSteps, isSaving }) 
                       <button
                         type="button"
                         className="btn btn-sm btn-outline-danger"
-                        disabled={isSaving || isFirstStep}
+                        disabled={isSaving || isFirstStep || (status === "active" && steps.length <= 2)}
                         onClick={() => handleRemoveStep(index)}
                       >
                         Hapus

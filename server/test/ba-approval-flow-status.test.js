@@ -6,6 +6,7 @@ const transaction = {};
 let flow;
 let defaultMapping;
 let validated;
+let flowSteps;
 
 if (typeof mock.module !== 'function') {
   test('status Flow', { skip: 'Memerlukan --experimental-test-module-mocks' }, () => {});
@@ -30,7 +31,7 @@ if (typeof mock.module !== 'function') {
       findDefaultBaApprovalFlowByTypeId: async () => flow.is_default ? flow : null,
       createBaApprovalFlow: async (values) => (flow = { id: '2', ...values }),
       createBaApprovalFlowSteps: async () => {},
-      findBaApprovalFlowSteps: async () => [{ id: '5', role: 'creator', sequence: 1 }],
+      findBaApprovalFlowSteps: async () => flowSteps,
       updateBaApprovalFlow: async (item, values) => Object.assign(item, values),
       clearDefaultBaApprovalFlows: async () => {},
     },
@@ -52,10 +53,14 @@ if (typeof mock.module !== 'function') {
     flow = { id: '2', ba_type_id: '1', name: 'Flow', status: 'draft', is_default: false };
     defaultMapping = null;
     validated = false;
+    flowSteps = [
+      { id: '4', role: 'creator', sequence: 1 },
+      { id: '5', role: 'verificator', sequence: 2 },
+    ];
   });
 
   test('Flow baru selalu Draft', async () => {
-    const payload = { ba_type_id: '1', name: 'Flow baru', steps: [] };
+    const payload = { ba_type_id: '1', name: 'Flow baru', steps: [{ sequence: 1, role: 'creator' }] };
     await assert.rejects(createBaApprovalFlow({}, { ...payload, status: 'active' }), /Draft/);
     assert.equal((await createBaApprovalFlow({}, payload)).status, 'draft');
   });
@@ -67,6 +72,24 @@ if (typeof mock.module !== 'function') {
     defaultMapping.status = 'active';
     assert.equal((await patchBaApprovalFlow({}, flow.id, { status: 'active' })).status, 'active');
     assert.equal(validated, true);
+  });
+
+  test('Flow menolak role dan urutan yang salah serta Aktivasi tanpa Verifikator', async () => {
+    const payload = { ba_type_id: '1', name: 'Flow baru' };
+    await assert.rejects(createBaApprovalFlow({}, {
+      ...payload, steps: [{ sequence: 1, role: 'verificator' }],
+    }), /pertama wajib Creator/);
+    await assert.rejects(patchBaApprovalFlow({}, flow.id, {
+      steps: [{ sequence: 1, role: 'creator' }, { sequence: 2, role: 'creator' }],
+    }), /berikutnya wajib Verifikator/);
+    await assert.rejects(patchBaApprovalFlow({}, flow.id, {
+      steps: [{ sequence: 1, role: 'creator' }, { sequence: 3, role: 'verificator' }],
+    }), /tanpa jeda/);
+    flowSteps = [{ sequence: 1, role: 'creator' }];
+    defaultMapping = { id: '3', status: 'active' };
+    await assert.rejects(patchBaApprovalFlow({}, flow.id, { status: 'active' }), /minimal satu Verifikator/);
+    flow.status = 'active';
+    await assert.rejects(setDefaultBaApprovalFlow({}, flow.id), /minimal satu Verifikator/);
   });
 
   test('Flow Default tidak dapat diturunkan statusnya', async () => {

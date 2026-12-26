@@ -3,6 +3,7 @@ import { AppError } from '#shared/errors/app.error';
 
 import { auditBaAdminAction, requireItem, toPlain } from '../ba-admin.helper.js';
 import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
+import { validateBaFlowSteps } from '../ba-approval-flow/ba-approval-flow.rules.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
 import * as repository from './ba-pic-mapping.repository.js';
 
@@ -166,6 +167,11 @@ export const setDefaultBaPicMapping = (actor, id) =>
     const steps = await repository.findBaPicMappingSteps(item.id, transaction);
     await validateBaMappingSteps(flow.id, steps, transaction);
     const previousDefault = await repository.findDefaultBaPicMappingByFlowId(flow.id, transaction);
+    if (flow.status === 'active' || (!previousDefault && flow.status === 'draft')) {
+      validateBaFlowSteps(await flowRepository.findBaApprovalFlowSteps(flow.id, transaction), {
+        requireVerifier: true,
+      });
+    }
     const before = toPlain(item);
     await repository.clearDefaultBaPicMappings(flow.id, item.id, transaction);
     await repository.updateBaPicMapping(

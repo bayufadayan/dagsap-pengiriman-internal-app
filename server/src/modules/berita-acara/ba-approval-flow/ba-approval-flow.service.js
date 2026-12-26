@@ -6,6 +6,7 @@ import * as mappingRepository from '../ba-pic-mapping/ba-pic-mapping.repository.
 import { validateBaMappingSteps } from '../ba-pic-mapping/ba-pic-mapping.service.js';
 import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as repository from './ba-approval-flow.repository.js';
+import { validateBaFlowSteps } from './ba-approval-flow.rules.js';
 
 export const getBaApprovalFlowDetail = async (item, transaction) => {
   const [steps, defaultMapping] = await Promise.all([
@@ -48,6 +49,7 @@ export const createBaApprovalFlow = (actor, data) =>
         400
       );
     }
+    validateBaFlowSteps(data.steps);
     const item = await repository.createBaApprovalFlow(
       {
         ba_type_id: data.ba_type_id,
@@ -84,6 +86,10 @@ export const patchBaApprovalFlow = (actor, id, data) =>
     );
     if (item.is_default && data.status && data.status !== 'active' && data.status !== item.status) {
       throw new AppError('Status Flow Default tidak dapat diubah sebelum ada pengganti', 409);
+    }
+    if (data.steps || data.status === 'active') {
+      const steps = data.steps ?? await repository.findBaApprovalFlowSteps(item.id, transaction);
+      validateBaFlowSteps(steps, { requireVerifier: (data.status ?? item.status) === 'active' });
     }
     if (data.status === 'active') {
       const mapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
@@ -173,6 +179,9 @@ export const setDefaultBaApprovalFlow = (actor, id) =>
     if (item.status !== 'active') {
       throw new AppError('Flow harus Aktif sebelum dijadikan default', 409);
     }
+    validateBaFlowSteps(await repository.findBaApprovalFlowSteps(item.id, transaction), {
+      requireVerifier: true,
+    });
     const defaultMapping = await mappingRepository.findDefaultBaPicMappingByFlowId(
       item.id,
       transaction

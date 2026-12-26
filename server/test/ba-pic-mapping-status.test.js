@@ -10,6 +10,7 @@ let mapping;
 let steps;
 let flow;
 let previousDefault;
+let flowSteps;
 
 if (typeof mock.module !== 'function') {
   test('status mapping', { skip: 'Memerlukan --experimental-test-module-mocks' }, () => {});
@@ -27,7 +28,7 @@ if (typeof mock.module !== 'function') {
   mock.module(moduleUrl('modules/berita-acara/ba-approval-flow/ba-approval-flow.repository.js'), {
     exports: {
       findBaApprovalFlowById: async () => flow,
-      findBaApprovalFlowSteps: async () => [{ id: '5', role: 'verificator' }],
+      findBaApprovalFlowSteps: async () => flowSteps,
       updateBaApprovalFlow: async (item, values) => Object.assign(item, values),
     },
   });
@@ -58,6 +59,10 @@ if (typeof mock.module !== 'function') {
     steps = [assignment];
     flow = { id: '2', is_default: true, status: 'draft' };
     previousDefault = null;
+    flowSteps = [
+      { id: '4', role: 'creator', sequence: 1 },
+      { id: '5', role: 'verificator', sequence: 2 },
+    ];
   });
 
   test('create menerima status Aktif dan menggunakan Draft jika status kosong', async () => {
@@ -91,5 +96,14 @@ if (typeof mock.module !== 'function') {
     mapping.status = 'active';
     await setDefaultBaPicMapping({}, mapping.id);
     assert.equal(flow.status, 'inactive');
+  });
+
+  test('mapping default pertama tidak mengaktifkan Flow tanpa Verifikator', async () => {
+    flowSteps = [{ id: '4', role: 'creator', sequence: 1 }];
+    steps = [];
+    mapping.status = 'active';
+    await assert.rejects(setDefaultBaPicMapping({}, mapping.id), /minimal satu Verifikator/);
+    assert.equal(flow.status, 'draft');
+    assert.equal(mapping.is_default, false);
   });
 }
