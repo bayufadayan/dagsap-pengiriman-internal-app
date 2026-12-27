@@ -16,8 +16,15 @@ const field = z
     type: z.enum(['string', 'number', 'date', 'select', 'textarea']),
     options: z.array(z.string().trim().min(1).max(100)).optional(),
     required: z.boolean(),
+    default_source: z.enum(['today', 'user_location_city']).optional(),
   })
   .strict()
+  .refine(
+    (value) => !value.default_source ||
+      (value.default_source === 'today' && value.type === 'date') ||
+      (value.default_source === 'user_location_city' && value.type === 'string'),
+    'Sumber nilai awal tidak sesuai dengan tipe field'
+  )
   .refine(
     (value) =>
       value.type === 'select'

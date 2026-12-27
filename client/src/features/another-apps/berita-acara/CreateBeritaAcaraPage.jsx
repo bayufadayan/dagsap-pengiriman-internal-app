@@ -32,6 +32,7 @@ export default function CreateBeritaAcaraPage() {
   const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [defaultWarning, setDefaultWarning] = useState("");
   const [type, setType] = useState(null);
   const [template, setTemplate] = useState(null);
   const [fieldValues, setFieldValues] = useState({});
@@ -52,6 +53,7 @@ export default function CreateBeritaAcaraPage() {
     async function loadTypeAndTemplate() {
       setLoading(true);
       setLoadError("");
+      setDefaultWarning("");
       setType(null);
       setTemplate(null);
       setFieldValues({});
@@ -73,8 +75,25 @@ export default function CreateBeritaAcaraPage() {
         if (!Array.isArray(selectedType.fields)) {
           throw new Error("Konfigurasi field pada Type Berita Acara tidak valid.");
         }
+        let city = "";
+        if (selectedType.fields.some((field) => field.default_source === "user_location_city")) {
+          try {
+            const profile = await getMyProfile({ signal: controller.signal });
+            city = profile.location?.city ?? "";
+          } catch {
+            if (controller.signal.aborted) return;
+            setDefaultWarning("Kota lokasi tidak dapat dimuat. Isi tempat secara manual.");
+          }
+        }
+        if (controller.signal.aborted) return;
+        const today = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(new Date());
         const initialValues = Object.fromEntries(
-          selectedType.fields.map((field) => [field.key, ""]),
+          selectedType.fields.map((field) => [field.key,
+            field.default_source === "today" && field.type === "date" ? today :
+              field.default_source === "user_location_city" && field.type === "string" ? city : "",
+          ]),
         );
         valuesRef.current = { ...initialValues, ba_number: selectedType.next_ba_number };
         setFieldValues(initialValues);
@@ -229,6 +248,7 @@ export default function CreateBeritaAcaraPage() {
             </button>
           </div>
 
+          {defaultWarning && <div className="alert alert-warning" role="status">{defaultWarning}</div>}
           {submitError && (
             <div className="alert alert-danger" role="alert">
               {submitError}

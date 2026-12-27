@@ -287,6 +287,7 @@ export default function BaTypeFields({
                           value={field.type}
                           onChange={(event) => updateField(field.rowId, {
                             type: event.target.value,
+                            default_source: "",
                             ...(event.target.value === "select" && !options.length && { options: [""] }),
                           })}
                         >
@@ -308,6 +309,19 @@ export default function BaTypeFields({
                           </button>
                         )}
                       </div>
+                      {(field.type === "string" || field.type === "date") && (
+                        <select
+                          className="form-select form-select-sm ba-type-fields__default-source"
+                          aria-label={`Nilai awal ${name}`}
+                          disabled={saving}
+                          value={field.default_source ?? ""}
+                          onChange={(event) => updateField(field.rowId, { default_source: event.target.value })}
+                        >
+                          <option value="">Nilai awal kosong</option>
+                          {field.type === "date" && <option value="today">Tanggal hari ini</option>}
+                          {field.type === "string" && <option value="user_location_city">Kota lokasi pengguna</option>}
+                        </select>
+                      )}
                     </td>
                     <td data-label="Wajib">
                       <label className="ba-type-fields__required">

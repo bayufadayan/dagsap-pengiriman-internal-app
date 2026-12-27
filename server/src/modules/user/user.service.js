@@ -194,6 +194,7 @@ export const getMyProfileService = async (userId) => {
           id: user.defaultLocation.id,
           code: user.defaultLocation.code,
           name: user.defaultLocation.name,
+          city: user.defaultLocation.city,
         }
       : null,
     primary_role: user.role,

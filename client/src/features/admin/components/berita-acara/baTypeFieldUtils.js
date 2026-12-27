@@ -18,6 +18,7 @@ export function prepareBaTypeFields(fields) {
     label: field.label.trim(),
     type: field.type,
     required: field.required,
+    ...(field.default_source && { default_source: field.default_source }),
     ...(field.type === "select" && { options: (field.options ?? []).map((option) => option.trim()) }),
   }));
 

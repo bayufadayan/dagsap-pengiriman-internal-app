@@ -1,7 +1,7 @@
 import api from "@/lib/api/client";
 
-export async function getMyProfile() {
-  const response = await api.get("/users/me/profile");
+export async function getMyProfile(options = {}) {
+  const response = await api.get("/users/me/profile", options);
 
   return response.data.data;
 }

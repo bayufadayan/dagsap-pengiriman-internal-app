@@ -388,7 +388,7 @@ export const findProfileById = (id) => {
     include: [
       {
         association: 'defaultLocation',
-        attributes: ['id', 'code', 'name'],
+        attributes: ['id', 'code', 'name', 'city'],
       },
       {
         association: 'userRoles',

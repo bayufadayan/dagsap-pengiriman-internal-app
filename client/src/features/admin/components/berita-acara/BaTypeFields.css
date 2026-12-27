@@ -437,3 +437,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+.ba-type-fields__default-source {
+  margin-top: 0.35rem;
+}

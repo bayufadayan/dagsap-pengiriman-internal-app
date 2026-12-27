@@ -10,8 +10,8 @@ import BaTypeFields from "./BaTypeFields";
 import { createBaTypeField, prepareBaTypeFields } from "./baTypeFieldUtils";
 
 function getFieldsSnapshot(fields) {
-  return JSON.stringify(fields.map(({ key, label, type, required, options }) => ({
-    key, label, type, required, ...(type === "select" && { options }),
+  return JSON.stringify(fields.map(({ key, label, type, required, options, default_source }) => ({
+    key, label, type, required, ...(default_source && { default_source }), ...(type === "select" && { options }),
   })));
 }
 
