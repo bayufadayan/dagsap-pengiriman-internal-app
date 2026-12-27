@@ -61,6 +61,7 @@ const pageTitles = {
   "/apps": "Aplikasi lain",
   "/apps/berita-acara": "Berita Acara",
   "/apps/berita-acara/create": "Buat Berita Acara",
+  "/apps/berita-acara/:id": "Detail Berita Acara",
   "/apps/laporan-audit": "Laporan Audit",
   "/apps/laporan-audit/:id": "Detail Laporan Audit",
 
