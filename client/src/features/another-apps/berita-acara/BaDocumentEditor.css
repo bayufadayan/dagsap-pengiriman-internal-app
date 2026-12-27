@@ -1,0 +1,66 @@
+/* Inline input */
+
+.berita-acara-page .ba-inline-input,
+.berita-acara-page .ba-inline-output,
+.berita-acara-page .ba-inline-select,
+.berita-acara-page .ba-inline-date {
+  display: inline;
+  padding: 0 3px;
+  border: none;
+  border-bottom: 1px solid #555;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-indent: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  outline: none;
+}
+
+.berita-acara-page .ba-inline-select {
+  max-width: 12rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.berita-acara-page .ba-inline-date {
+  width: 9.5rem;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.berita-acara-page .ba-inline-output {
+  cursor: default;
+}
+
+.berita-acara-page .ba-inline-input[data-empty="true"],
+.berita-acara-page .ba-inline-output[data-empty="true"] {
+  display: inline-block;
+  min-width: var(--field-width, 80px);
+}
+
+.berita-acara-page .ba-inline-input[data-empty="true"]::before,
+.berita-acara-page .ba-inline-output[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: #aaa;
+  font-size: 0.85em;
+  font-style: italic;
+  pointer-events: none;
+}
+
+.berita-acara-page .ba-inline-input:focus,
+.berita-acara-page .ba-inline-output:focus {
+  border-bottom: 1px solid var(--bs-primary);
+}
+
+.berita-acara-page .ba-docx-content section.ba-docx[data-show-field-hints="true"] [data-field-filled="false"] {
+  background-color: #fff0b3;
+}
+
+.berita-acara-page .ba-docx-content section.ba-docx[data-show-field-hints="true"] [data-field-filled="true"] {
+  background-color: #d8f3df;
+}
+

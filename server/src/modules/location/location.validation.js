@@ -30,6 +30,8 @@ export const createLocationBodySchema = z.object({
     .enum(Object.values(PICKUP_METHOD))
     .default(PICKUP_METHOD.DRIVER_SELF_SERVICE),
 
+  area: z.string().trim().max(150).nullable().optional(),
+  city: z.string().trim().max(150).nullable().optional(),
   address: z.string().trim().nullable().optional(),
 
   phone: z
@@ -87,6 +89,8 @@ export const updateLocationBodySchema = z
     type: z.enum(Object.values(LOCATION_TYPE)).optional(),
     operation_mode: z.enum(Object.values(OPERATION_MODE)).optional(),
     pickup_method: z.enum(Object.values(PICKUP_METHOD)).optional(),
+    area: z.string().trim().max(150).nullable().optional(),
+    city: z.string().trim().max(150).nullable().optional(),
     address: z.string().trim().nullable().optional(),
     phone: z.string().trim().max(30).nullable().optional(),
     is_active: z.boolean().optional(),

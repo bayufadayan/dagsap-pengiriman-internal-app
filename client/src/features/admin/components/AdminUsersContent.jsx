@@ -37,9 +37,9 @@ export default function AdminUsersContent({ initialRole }) {
   }
 
   return (
-    <div className="admin-master">
+    <div className="admin-master admin-master--fill">
       <PageHeader title="Manajemen User" description="Kelola akun dan role, serta lihat seluruh aktivitas dan relasi pengguna." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "User" }]} action={<button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Tambah User</button>} />
-      <section className="admin-master__panel" aria-label="Daftar user">
+      <section className="admin-master__panel admin-master__panel--table" aria-label="Daftar user">
         <form className="admin-master__filters" onSubmit={search}>
           <label>Cari user<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="NIK, nama, email..." /></label>
           <label>Memiliki role<select className="form-select" value={role} onChange={(event) => setRole(event.target.value)}><option value="">Semua role</option>{['user', 'pic', 'driver', 'courier', 'super_admin'].map((item) => <option key={item} value={item}>{item}</option>)}</select></label>

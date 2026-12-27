@@ -5,9 +5,10 @@ import {
   Building2,
   Camera,
   ClipboardCheck,
+  FileCog,
   FileImage,
   History,
-  LayoutDashboard,
+  House,
   ListOrdered,
   Package,
   Plus,
@@ -27,7 +28,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/user",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Pengiriman",
@@ -67,7 +68,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/driver",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Riwayat Trip",
@@ -84,7 +85,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/dashboard/courier",
-        icon: LayoutDashboard,
+        icon: House,
       },
       {
         label: "Riwayat Antar",
@@ -101,7 +102,7 @@ export const roleMenus = {
       {
         label: "Dashboard",
         path: "/admin/dashboard",
-        icon: LayoutDashboard,
+        icon: House,
         group: "Main menu",
       },
       {
@@ -175,6 +176,18 @@ export const roleMenus = {
         path: "/admin/user-roles",
         icon: Tags,
         group: "Secondary Tables Management (A-Z)",
+      },
+      {
+        label: "Berita Acara Settings",
+        path: "/admin/ba-settings",
+        icon: FileCog,
+        group: "Other Apps",
+      },
+      {
+        label: "Audit Report Settings",
+        path: "/admin/bar-settings",
+        icon: ClipboardCheck,
+        group: "Other Apps",
       },
     ],
 

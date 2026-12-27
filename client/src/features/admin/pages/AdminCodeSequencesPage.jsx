@@ -33,9 +33,9 @@ export default function AdminCodeSequencesPage() {
   }
   function reset() { setEntityType(""); setLocationId(""); setFrom(""); setTo(""); setFilters({}); }
 
-  return <div className="admin-master admin-support">
+  return <div className="admin-master admin-master--fill admin-support">
     <PageHeader title="Urutan Kode" description="Pantau nomor urut Shipment, Box, dan Trip. Koreksi hanya untuk menaikkan counter secara aman." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Urutan Kode" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       <form className="admin-master__filters" onSubmit={search}>
         <label>Tipe<select className="form-select" value={entityType} onChange={(event) => setEntityType(event.target.value)}><option value="">Semua tipe</option><option value="shipment">Shipment</option><option value="box">Box</option><option value="trip">Driver Trip</option></select></label>
         <label>ID lokasi<input className="form-control" placeholder="Filter lokasi tertentu" value={locationId} onChange={(event) => setLocationId(event.target.value)} /></label>

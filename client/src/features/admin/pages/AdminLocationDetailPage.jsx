@@ -60,6 +60,7 @@ export default function AdminLocationDetailPage() {
           <dl className="admin-master__detail-grid">
             {[
               ["Kode", location.code], ["Nama", location.name], ["Tipe", location.type],
+              ["Area", location.area || "-"], ["Kota/Kabupaten", location.city || "-"],
               ["Akses", location.access_type], ["Mode", location.operation_mode],
               ["Pickup", location.pickup_method], ["Alamat", location.address || "-"],
               ["Telepon", location.phone || "-"], ["Status", location.is_active ? "Aktif" : "Nonaktif"],

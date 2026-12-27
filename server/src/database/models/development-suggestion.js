@@ -28,17 +28,35 @@ export default (sequelize, DataTypes) => {
         primaryKey: true,
         allowNull: false,
       },
-      submitted_by_id: { type: DataTypes.STRING(21), allowNull: false },
-      title: { type: DataTypes.STRING(200), allowNull: false },
-      description: { type: DataTypes.TEXT, allowNull: false },
+      submitted_by_id: {
+        type: DataTypes.STRING(21),
+        allowNull: false,
+      },
+      title: {
+        type: DataTypes.STRING(200),
+        allowNull: false,
+      },
+      description: {
+        type: DataTypes.TEXT,
+        allowNull: false,
+      },
       status: {
         type: DataTypes.ENUM(...Object.values(DEVELOPMENT_SUGGESTION_STATUS)),
         allowNull: false,
         defaultValue: DEVELOPMENT_SUGGESTION_STATUS.PENDING,
       },
-      admin_notes: { type: DataTypes.TEXT, allowNull: true },
-      reviewed_by_id: { type: DataTypes.STRING(21), allowNull: true },
-      reviewed_at: { type: DataTypes.DATE, allowNull: true },
+      admin_notes: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      reviewed_by_id: {
+        type: DataTypes.STRING(21),
+        allowNull: true,
+      },
+      reviewed_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
     },
     {
       sequelize,

@@ -8,8 +8,8 @@ import PageHeader from "@/components/shared/page-header/PageHeader";
 
 import { getAdminLocations } from "../api/adminMasterApi";
 import { getAdminTrips } from "../api/adminOperationsApi";
-import AdminMasterTable from "../components/AdminMasterTable";
 import AdminManualPickupModal from "../components/AdminManualPickupModal";
+import AdminMasterTable from "../components/AdminMasterTable";
 
 export default function AdminTripsPage() {
   const [query, setQuery] = useState("");
@@ -41,9 +41,9 @@ export default function AdminTripsPage() {
   function search(event) { event.preventDefault(); setFilters({ ...(query.trim() && { q: query.trim() }), ...(status && { status }), ...(locationId && { from_location_id: locationId }) }); }
   function reset() { setQuery(""); setStatus(""); setLocationId(""); setFilters({}); }
 
-  return <div className="admin-master">
+  return <div className="admin-master admin-master--fill">
     <PageHeader title="Driver Trips" description="Pantau seluruh perjalanan driver, kru, bukti kedatangan, dan histori pengiriman." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Driver Trips" }]} action={<button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>Pickup manual</button>} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       {lookupError && <p className="alert alert-warning" role="status">{lookupError}</p>}
       <form className="admin-master__filters" onSubmit={search}>
         <label>Cari trip<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kode trip" /></label>

@@ -5,6 +5,7 @@ import { Button } from "react-bootstrap";
 
 export default function MyButton({
   type = "button",
+  as,
   variant = "solid",
   color = "blue",
   maxWidth = "full",
@@ -36,7 +37,8 @@ export default function MyButton({
 
   return (
     <Button
-      type={type}
+      as={as}
+      type={as ? undefined : type}
       className={clsx(
         "my-btn w-100 px-4 fw-semibold transition-all d-flex align-items-center justify-content-center gap-2",
         variant === "solid" && "btn-solid",
@@ -45,7 +47,7 @@ export default function MyButton({
         className,
       )}
       style={{
-        "--btn-bg-color": colorMap[color],
+        "--btn-bg-color": colorMap[color] ?? color,
         "--btn-max-width": maxWidthStyle[maxWidth],
         ...style,
       }}

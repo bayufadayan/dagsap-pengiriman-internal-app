@@ -40,7 +40,6 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'SET NULL',
-        comment: 'PIC/driver/system yang memasukkan shipment ke box',
       },
       source: {
         type: Sequelize.ENUM(...Object.values(BOX_SHIPMENT_SOURCE)),

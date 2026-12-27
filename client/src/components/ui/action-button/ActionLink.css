@@ -1,0 +1,9 @@
+.action-link__control {
+  --action-link-color: #1d72b8;
+  text-decoration: none;
+}
+
+.action-link__control:hover,
+.action-link__control:focus-visible {
+  text-decoration: none;
+}

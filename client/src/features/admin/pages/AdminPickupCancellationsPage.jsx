@@ -36,9 +36,9 @@ export default function AdminPickupCancellationsPage() {
   function search(event) { event.preventDefault(); setFilters({ ...(query.trim() && { q: query.trim() }), ...(status && { status }), ...(locationId && { origin_location_id: locationId }) }); }
   function reset() { setQuery(""); setStatus(""); setLocationId(""); setFilters({}); }
 
-  return <div className="admin-master">
+  return <div className="admin-master admin-master--fill">
     <PageHeader title="Pembatalan Pickup" description="Tinjau permintaan pembatalan assignment dan periksa kondisi trip sebelum mengambil keputusan." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Pembatalan Pickup" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       {lookupError && <p className="alert alert-warning" role="status">{lookupError}</p>}
       <form className="admin-master__filters" onSubmit={search}>
         <label>Kode trip<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari kode trip" /></label>

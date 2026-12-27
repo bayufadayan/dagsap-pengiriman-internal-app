@@ -1,0 +1,23 @@
+.admin-settings-page {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - max(1.5rem, env(safe-area-inset-top)) - 7rem - env(safe-area-inset-bottom));
+}
+
+.admin-settings-page > .ba-settings__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+@media (min-width: 48rem) {
+  .admin-settings-page {
+    min-height: calc(100dvh - 4rem);
+  }
+}
+
+@media (min-width: 72rem) {
+  .admin-settings-page {
+    min-height: calc(100dvh - 5rem);
+  }
+}

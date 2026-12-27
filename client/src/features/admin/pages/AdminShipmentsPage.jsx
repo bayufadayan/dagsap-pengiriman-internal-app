@@ -48,9 +48,9 @@ export default function AdminShipmentsPage() {
   }
 
   return (
-    <div className="admin-master">
+    <div className="admin-master admin-master--fill">
       <PageHeader title="Manajemen Shipment" description="Seluruh kiriman SPID, termasuk riwayat dan status operasional di setiap lokasi." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Shipments" }]} action={<button type="button" className="btn btn-primary" onClick={() => setOpenCreate(true)}>Buat Shipment</button>} />
-      <section className="admin-master__panel">
+      <section className="admin-master__panel admin-master__panel--table">
         <form className="admin-master__filters" onSubmit={search}>
           <label>Cari kiriman<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kode / pengirim / penerima" /></label>
           <label>Status<select className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>{["", "pending", "boxed", "ready_for_pickup", "on_the_way", "at_transit", "at_destination", "delivered", "cancelled"].map((value) => <option key={value} value={value}>{value || "Semua status"}</option>)}</select></label>

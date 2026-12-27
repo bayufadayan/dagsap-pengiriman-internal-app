@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import AdminDataGrid from "./AdminDataGrid";
 
-export default function AdminMasterTable({ loadData, columns, filters, refreshKey = 0, emptyMessage = "Belum ada data.", onRowClicked }) {
+export default function AdminMasterTable({ loadData, columns, filters, refreshKey = 0, emptyMessage = "Belum ada data.", onRowClicked, fillHeight = true }) {
   const [paginationState, setPaginationState] = useState({ filters, page: 1 });
   const [sorting, setSorting] = useState({ sort_by: "created_at", sort_order: "DESC" });
   const [retry, setRetry] = useState(0);
@@ -57,7 +57,7 @@ export default function AdminMasterTable({ loadData, columns, filters, refreshKe
   }
 
   return (
-    <div className="admin-master__table-wrap">
+    <div className={`admin-master__table-wrap${fillHeight ? " admin-master__table-wrap--fill" : ""}`}>
       <div className="admin-master__table-top">
         <span>{pagination?.totalData ?? 0} data ditemukan</span>
         <button type="button" className="btn btn-sm btn-outline-primary" disabled={isLoading} onClick={() => setRetry((value) => value + 1)}>Muat ulang</button>
@@ -71,7 +71,7 @@ export default function AdminMasterTable({ loadData, columns, filters, refreshKe
         <>
           {!isLoading && !(result?.rows?.length > 0) && <p className="admin-master__empty" role="status">{emptyMessage}</p>}
           {(isLoading || result?.rows?.length > 0) && (
-            <AdminDataGrid rows={result?.rows ?? []} columns={columns} isLoading={isLoading} onRowClicked={onRowClicked} onSortChanged={handleSortChanged} />
+            <AdminDataGrid rows={result?.rows ?? []} columns={columns} isLoading={isLoading} onRowClicked={onRowClicked} onSortChanged={handleSortChanged} fillHeight={fillHeight} />
           )}
           {!isLoading && pagination?.totalPage > 0 && (
             <nav className="admin-master__pagination" aria-label="Navigasi halaman tabel">

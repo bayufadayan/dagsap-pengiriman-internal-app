@@ -28,6 +28,8 @@ export const create = async ({
   type,
   operationMode,
   pickupMethod,
+  area,
+  city,
   address,
   phone,
   isActive,
@@ -42,6 +44,8 @@ export const create = async ({
       access_type: accessType,
       operation_mode: operationMode,
       pickup_method: pickupMethod,
+      area: area,
+      city: city,
       address: address,
       phone: phone,
       is_active: isActive,
@@ -133,7 +137,7 @@ export const findAndCount = async ({
 
 export const updateById = async (
   id,
-  { name, code, type, operationMode, pickupMethod, address, phone, isActive }
+  { name, code, type, operationMode, pickupMethod, area, city, address, phone, isActive }
 ) => {
   const updateData = {};
 
@@ -155,6 +159,14 @@ export const updateById = async (
 
   if (pickupMethod !== undefined) {
     updateData.pickup_method = pickupMethod;
+  }
+
+  if (area !== undefined) {
+    updateData.area = area;
+  }
+
+  if (city !== undefined) {
+    updateData.city = city;
   }
 
   if (address !== undefined) {

@@ -1,0 +1,448 @@
+import "./BaTypeModal.css";
+
+import { FileText, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Modal from "react-bootstrap/Modal";
+
+import {
+  createBaType,
+  updateBaType,
+  uploadBaTypeTemplate,
+} from "@/features/admin/api/berita-acara/adminBaTypeApi";
+
+import BaTypeFields from "./BaTypeFields";
+import { createBaTypeField, prepareBaTypeFields } from "./baTypeFieldUtils";
+import { extractTemplateKeys, formatFileSize, getLabelFromKey, getTemplateFileName, isSystemField } from "./baTypeTemplate";
+
+export default function BaTypeModal({ type, onClose, onSaved }) {
+  const [code, setCode] = useState(type?.code?.toUpperCase() ?? "");
+  const [name, setName] = useState(type?.name ?? "");
+  const [numberPrefix, setNumberPrefix] = useState(type?.number_prefix ?? "");
+  const [useDocument, setUseDocument] = useState(type?.is_document_template ?? false);
+  const templateInputRef = useRef(null);
+  const [templateFile, setTemplateFile] = useState(null);
+  const [templatePreviewUrl, setTemplatePreviewUrl] = useState("");
+  const [uploadedTemplate, setUploadedTemplate] = useState(null);
+  const [templateFeedback, setTemplateFeedback] = useState(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [templateKeys, setTemplateKeys] = useState(null);
+  const [fields, setFields] = useState(() => (type?.fields ?? []).map(createBaTypeField));
+  const [fieldValidationTarget, setFieldValidationTarget] = useState(null);
+  const [optionsPanelId, setOptionsPanelId] = useState(null);
+  const [status, setStatus] = useState(type?.status ?? "draft");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (templatePreviewUrl) URL.revokeObjectURL(templatePreviewUrl);
+    };
+  }, [templatePreviewUrl]);
+
+  function changeDocumentMode(checked) {
+    setUseDocument(checked);
+    if (!checked) {
+      setTemplateFile(null);
+      setTemplatePreviewUrl("");
+      setUploadedTemplate(null);
+      setTemplateFeedback(null);
+      setTemplateKeys(null);
+    }
+  }
+
+  async function selectTemplate(event) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) return;
+
+    setTemplateFile(file);
+    setTemplatePreviewUrl(URL.createObjectURL(file));
+    setUploadedTemplate(null);
+    setTemplateFeedback(null);
+    setTemplateKeys(null);
+    setError("");
+
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      setTemplateFeedback({ tone: "warning", message: "Pilih file template berformat .docx." });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setTemplateFeedback({ tone: "warning", message: "Ukuran template maksimal 10 MB." });
+      return;
+    }
+
+    setIsExtracting(true);
+    try {
+      const keys = await extractTemplateKeys(file);
+      const hasBaNumber = keys.includes("ba_number");
+      const hasBaNumberAlias = keys.includes("baNumber");
+      const fieldKeys = keys.filter((key) => !isSystemField(key) && key !== "baNumber");
+      setTemplateKeys(fieldKeys);
+      setFields((current) => {
+        const existingFields = new Map(current.map((field) => [field.key, field]));
+        const newFields = fieldKeys
+          .filter((key) => !existingFields.has(key))
+          .map((key) => createBaTypeField({
+            key,
+            label: getLabelFromKey(key),
+          }));
+        return [...current, ...newFields];
+      });
+
+      if (hasBaNumberAlias) {
+        setTemplateFeedback({
+          tone: "warning",
+          message:
+            "Placeholder {baNumber} berbeda dari key sistem. Gunakan {ba_number} di template Word.",
+        });
+      } else if (hasBaNumber && fieldKeys.length === 0) {
+        setTemplateFeedback({
+          tone: "success",
+          message: "Placeholder {ba_number} dikenali sebagai field sistem.",
+        });
+      } else if (fieldKeys.length === 0) {
+        setTemplateFeedback({
+          tone: "warning",
+          message:
+            "Tidak ada placeholder field yang ditemukan. Kamu bisa menambah field secara manual.",
+        });
+      } else {
+        setTemplateFeedback({
+          tone: "success",
+          message: "Placeholder ditemukan; Key baru dan Label diisi otomatis.",
+        });
+      }
+    } catch {
+      setTemplateFeedback({
+        tone: "warning",
+        message: "Placeholder belum bisa dibaca. Kamu tetap bisa mengisi field secara manual.",
+      });
+    } finally {
+      setIsExtracting(false);
+    }
+  }
+
+  async function save(event) {
+    event.preventDefault();
+    setError("");
+    setFieldValidationTarget(null);
+
+    if (!/^BA\/[A-Z0-9.-]+(?:\/[A-Z0-9.-]+)*\/$/.test(numberPrefix.trim())) {
+      setError("Prefix nomor BA harus seperti BA/PT.DEE/RFPJ/.");
+      return;
+    }
+    if (useDocument && !templateFile && !type?.template_path) {
+      setError("Pilih template Word berformat .docx terlebih dahulu.");
+      return;
+    }
+    if (useDocument && templateFile && templateKeys === null) {
+      setError("Template Word belum berhasil dibaca. Pilih file yang valid.");
+      return;
+    }
+    if (templateFile && !templateFile.name.toLowerCase().endsWith(".docx")) {
+      setError("Template harus berformat .docx.");
+      return;
+    }
+    if (templateFile && templateFile.size > 10 * 1024 * 1024) {
+      setError("Ukuran template maksimal 10 MB.");
+      return;
+    }
+
+    const { fields: cleanFields, error: fieldError, target } = prepareBaTypeFields(fields);
+    if (fieldError) {
+      setFieldValidationTarget(target ?? null);
+      if (target?.control === "options") setOptionsPanelId(target.rowId);
+      setError(fieldError);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      let imageManagementId = uploadedTemplate?.image_management_id;
+      if (useDocument && templateFile && !imageManagementId) {
+        const payload = new FormData();
+        payload.append("file", templateFile);
+        const result = await uploadBaTypeTemplate(payload);
+        imageManagementId = result?.image_management_id;
+        if (!imageManagementId)
+          throw new Error("Template terunggah, tetapi ID file tidak ditemukan.");
+        setUploadedTemplate(result);
+      }
+
+      const payload = {
+        code: code.trim(),
+        name: name.trim(),
+        number_prefix: numberPrefix.trim(),
+        fields: cleanFields,
+        status,
+        is_document_template: useDocument,
+      };
+      if (useDocument && imageManagementId) payload.image_management_id = imageManagementId;
+      const result = type ? await updateBaType(type.id, payload) : await createBaType(payload);
+      onSaved(result?.cleanup_warning);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ?? requestError.message ?? "Type gagal disimpan.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const templateAttachment = templateFile
+    ? {
+        href: uploadedTemplate?.image_url || templatePreviewUrl,
+        fileName: templateFile.name,
+        description: `${formatFileSize(templateFile.size)} · ${
+          uploadedTemplate ? "Template terunggah" : isExtracting ? "Membaca placeholder..." : "DOCX"
+        }`,
+      }
+    : type?.template_url
+      ? {
+          href: type.template_url,
+          fileName: getTemplateFileName(type.template_url),
+          description: "Template Word tersimpan",
+        }
+      : null;
+  const missingKeys =
+    templateKeys === null
+      ? []
+      : (type?.fields ?? []).map((field) => field.key).filter((key) => !templateKeys.includes(key));
+
+  return (
+    <Modal
+      show
+      centered
+      size="lg"
+      dialogClassName="ba-type-editor-dialog"
+      scrollable
+      backdrop="static"
+      onHide={saving ? undefined : onClose}
+    >
+      <form className="ba-type-modal__form" onSubmit={save}>
+        <Modal.Header closeButton={!saving}>
+          <Modal.Title className="ba-type-modal__title">
+            <FileText size={22} aria-hidden="true" />
+            {type ? "Edit Type" : "Tambah Type"}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="ba-type-modal__body">
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+
+          {!optionsPanelId && (
+          <div className="ba-type-modal__section">
+            <div className="row g-3">
+              <div className="col-md-5">
+                <label className="form-label" htmlFor="ba-type-code">
+                  Code *
+                </label>
+                <input
+                  id="ba-type-code"
+                  className="form-control"
+                  required
+                  maxLength={50}
+                  placeholder="Contoh: BA-FAT"
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                />
+              </div>
+              <div className="col-md-7">
+                <label className="form-label" htmlFor="ba-type-name">
+                  Nama Type *
+                </label>
+                <input
+                  id="ba-type-name"
+                  className="form-control"
+                  required
+                  maxLength={100}
+                  placeholder="Contoh: Berita Acara FAT"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </div>
+              <div className="col-12">
+                <label className="form-label" htmlFor="ba-type-number-prefix">
+                  Prefix Nomor BA *
+                </label>
+                <input
+                  id="ba-type-number-prefix"
+                  className="form-control"
+                  required
+                  maxLength={80}
+                  placeholder="Contoh: BA/PT.DEE/RFPJ/"
+                  value={numberPrefix}
+                  onChange={(event) => setNumberPrefix(event.target.value.toUpperCase())}
+                />
+                <p className="ba-type-modal__hint">
+                  Contoh nomor lengkap {numberPrefix || "BA/PT.DEE/RFPJ/"}2600001
+                </p>
+              </div>
+              <div className="col-12">
+                <label className="form-check form-switch">
+                  <input
+                    className="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    checked={useDocument}
+                    disabled={saving || isExtracting}
+                    onChange={(event) => changeDocumentMode(event.target.checked)}
+                  />
+                  <span className="form-check-label">Gunakan Template Dokumen</span>
+                </label>
+              </div>
+              {useDocument && (
+                <div className="col-12">
+                  <label className="form-label" htmlFor="ba-type-template">
+                    Template Word {!type && "*"}
+                  </label>
+                  <input
+                    ref={templateInputRef}
+                    id="ba-type-template"
+                    className="visually-hidden"
+                    type="file"
+                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    aria-label="Pilih template Word DOCX"
+                    disabled={saving || isExtracting}
+                    onChange={selectTemplate}
+                  />
+                  {templateAttachment ? (
+                    <div className="ba-type-modal__template-file">
+                      <a
+                        className="ba-type-modal__template-attachment"
+                        href={templateAttachment.href || undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={templateFile && !uploadedTemplate ? templateFile.name : undefined}
+                        aria-label={`Buka file ${templateAttachment.fileName}`}
+                      >
+                        <span className="ba-type-modal__word-icon" aria-hidden="true">
+                          W
+                        </span>
+                        <span className="ba-type-modal__template-details">
+                          <strong title={templateAttachment.fileName}>
+                            {templateAttachment.fileName}
+                          </strong>
+                          <span>{templateAttachment.description}</span>
+                        </span>
+                      </a>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary"
+                        disabled={saving || isExtracting}
+                        onClick={() => templateInputRef.current?.click()}
+                      >
+                        Ganti File
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ba-type-modal__template-dropzone"
+                      disabled={saving || isExtracting}
+                      onClick={() => templateInputRef.current?.click()}
+                    >
+                      <Upload size={22} aria-hidden="true" />
+                      <span>
+                        <strong>Pilih file template Word</strong>
+                        <small>Klik untuk memilih · DOCX · Maksimal 10 MB</small>
+                      </span>
+                    </button>
+                  )}
+                  {templateFeedback && (
+                    <p
+                      className={`ba-type-modal__template-feedback ba-type-modal__template-feedback--${templateFeedback.tone}`}
+                      aria-live="polite"
+                    >
+                      {templateFeedback.message}
+                    </p>
+                  )}
+                  {missingKeys.length > 0 && (
+                    <p
+                      className="ba-type-modal__template-feedback ba-type-modal__template-feedback--warning"
+                      role="status"
+                    >
+                      Key lama tidak ditemukan di template baru: {missingKeys.join(", ")}. Periksa
+                      Fields Template dan hapus jika sudah tidak diperlukan.
+                    </p>
+                  )}
+                  {!templateFeedback && !templateFile && !type && (
+                    <p className="ba-type-modal__hint">DOCX · Maksimal 10 MB</p>
+                  )}
+                  <p className="ba-type-modal__hint">
+                    Letakkan {"{signature_grid}"} pada baris tersendiri di bawah tanggal. Kolom
+                    tanda tangan mengikuti jumlah step Flow.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+          )}
+
+          <BaTypeFields
+            fields={fields}
+            setFields={setFields}
+            saving={saving}
+            showSystem
+            optionsPanelId={optionsPanelId}
+            onOptionsPanelChange={setOptionsPanelId}
+            validationTarget={fieldValidationTarget}
+            onChange={() => {
+              if (fieldValidationTarget) {
+                setFieldValidationTarget(null);
+                setError("");
+              }
+            }}
+          />
+
+          {!optionsPanelId && (
+          <div>
+            <label className="form-label" htmlFor="ba-type-status">
+              Status
+            </label>
+            <select
+              id="ba-type-status"
+              className="form-select"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="draft">Draft</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+          </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer>
+          {optionsPanelId ? (
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setOptionsPanelId(null)}>
+              Kembali ke Fields
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={onClose}
+                disabled={saving}
+              >
+                Batal
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving || isExtracting}>
+                {isExtracting
+                  ? "Membaca DOCX..."
+                  : saving
+                    ? "Menyimpan..."
+                    : type
+                      ? "Simpan Perubahan"
+                      : "Simpan Type"}
+              </button>
+            </>
+          )}
+        </Modal.Footer>
+      </form>
+    </Modal>
+  );
+}

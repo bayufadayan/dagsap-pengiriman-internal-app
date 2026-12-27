@@ -46,7 +46,6 @@ module.exports = {
       file_size: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: true,
-        comment: 'Ukuran file dalam byte',
       },
       deleted_at: {
         type: Sequelize.DATE,

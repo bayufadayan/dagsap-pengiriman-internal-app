@@ -1,6 +1,10 @@
 import z from 'zod';
 
-import { ALLOWED_IMAGE_SOURCE_TYPES } from '#modules/upload/upload.constant';
+import {
+  ALLOWED_FILE_SOURCE_TYPES,
+  ALLOWED_IMAGE_SOURCE_TYPES,
+  IMAGE_SOURCE_TYPE,
+} from '#modules/upload/upload.constant';
 import { CODE_SEQUENCE_TYPE } from '#shared/constants/enum.constants';
 
 const numericId = z.coerce.number().int().positive();
@@ -18,7 +22,12 @@ export const imageParams = z.object({ id: numericId });
 export const imagesQuery = z.object({
   ...listFields, ...dateRange,
   q: z.string().trim().max(100).optional(),
-  source_type: z.enum([...ALLOWED_IMAGE_SOURCE_TYPES, 'manual']).optional(),
+  source_type: z.enum([
+    ...ALLOWED_IMAGE_SOURCE_TYPES,
+    IMAGE_SOURCE_TYPE.USER_SIGNATURE,
+    ...ALLOWED_FILE_SOURCE_TYPES,
+    'manual',
+  ]).optional(),
   uploaded_by_id: compactId.optional(),
   is_deleted: z.enum(['true', 'false']).optional(),
   sort_by: z.enum(['id', 'created_at', 'file_name', 'file_size']).default('created_at'),

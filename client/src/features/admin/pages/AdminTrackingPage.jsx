@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
+import ViewButton from "@/components/ui/action-button/ViewButton";
 
 import { getAdminTracking } from "../api/adminShipmentApi";
 import AdminMasterTable from "../components/AdminMasterTable";
@@ -29,7 +30,7 @@ export default function AdminTrackingPage() {
     { headerName: "Aktor", valueGetter: (params) => params.data?.actor?.name ?? "Sistem", sortable: false },
     { headerName: "Lokasi", valueGetter: (params) => params.data?.location?.name ?? "-", sortable: false },
     { field: "created_at", headerName: "Waktu", minWidth: 190, valueFormatter: (params) => params.value ? new Date(params.value).toLocaleString("id-ID") : "-" },
-    { headerName: "Detail", minWidth: 115, sortable: false, cellRenderer: (params) => params.data ? <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setSelectedEvent(params.data.id)}>Lihat</button> : null },
+    { headerName: "Detail", minWidth: 115, sortable: false, cellRenderer: (params) => params.data ? <ViewButton onClick={() => setSelectedEvent(params.data.id)} /> : null },
   ];
 
   function search(event) {
@@ -38,9 +39,9 @@ export default function AdminTrackingPage() {
   }
   function reset() { setQuery(""); setShipmentId(""); setEventType(""); setFrom(""); setTo(""); setSearchParams({}); }
 
-  return <div className="admin-master">
+  return <div className="admin-master admin-master--fill">
     <PageHeader title="Tracking Pengiriman" description="Seluruh event perjalanan pengiriman, dengan koreksi administratif yang tidak menghapus histori asli." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Tracking" }]} />
-    <section className="admin-master__panel">
+    <section className="admin-master__panel admin-master__panel--table">
       <form className="admin-master__filters" onSubmit={search}>
         <label>Cari event / kode shipment<input className="form-control" value={query} placeholder="Kode, judul, deskripsi" onChange={(event) => setQuery(event.target.value)} /></label>
         <label>ID Shipment<input className="form-control" value={shipmentId} onChange={(event) => setShipmentId(event.target.value)} placeholder="Filter shipment tertentu" /></label>

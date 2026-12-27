@@ -54,6 +54,16 @@ const pageTitles = {
   "/admin/pickup-cancellations": "Pembatalan Pickup",
   "/admin/pickup-cancellations/:id": "Detail Pembatalan Pickup",
   "/admin/user-roles": "Role User",
+  "/admin/ba-settings": "Pengaturan Berita Acara",
+  "/admin/bar-settings": "Pengaturan Laporan Audit",
+
+  // Other Apps
+  "/apps": "Aplikasi lain",
+  "/apps/berita-acara": "Berita Acara",
+  "/apps/berita-acara/create": "Buat Berita Acara",
+  "/apps/berita-acara/:id": "Detail Berita Acara",
+  "/apps/laporan-audit": "Laporan Audit",
+  "/apps/laporan-audit/:id": "Detail Laporan Audit",
 
   // Preview
   "/preview": "Preview",

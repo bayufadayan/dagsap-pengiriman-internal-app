@@ -22,9 +22,10 @@ export const sendMail = async (options) => {
   const mailOptions = {
     from: `"${process.env.SMTP_FROM_NAME}" <${process.env.SMTP_FROM_EMAIL}>`,
     to: options.email,
+    ...(options.cc?.length && { cc: options.cc }),
     subject: options.subject,
     html: options.message,
   };
 
-  await transporter.sendMail(mailOptions);
+  return transporter.sendMail(mailOptions);
 };

@@ -6,11 +6,16 @@ import { AppError } from '#shared/errors/app.error';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_IMAGE_SOURCE_TYPES,
+  FILE_SOURCE_TYPE,
   IMAGE_MIME_EXTENSION,
+  IMAGE_SOURCE_TYPE,
   MAX_DELETE_IMAGES,
 } from './upload.constant.js';
 
-const uploadImageToSdee = async (file) => {
+export const uploadImageToSdee = async (file, requestedFileName) => {
+  if (!process.env.SDEE_UPLOAD_URL || !process.env.SDEE_VIEW_URL || !process.env.SDEE_VIEW_TOKEN) {
+    throw new AppError('Konfigurasi server upload belum lengkap', 500);
+  }
   const originalNameWithoutExtension = file.originalname.replace(/\.[^/.]+$/, '');
   const sanitizedFileName = originalNameWithoutExtension
     .trim()
@@ -19,7 +24,10 @@ const uploadImageToSdee = async (file) => {
     .replace(/[^a-z0-9_-]/g, '');
   const safeFileName = sanitizedFileName || 'image';
   const uniqueId = randomUUID().replaceAll('-', '').slice(0, 12);
-  const fileName = `${safeFileName}-${uniqueId}${IMAGE_MIME_EXTENSION[file.mimetype]}`;
+  if (requestedFileName && !/^[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(requestedFileName)) {
+    throw new AppError('Nama file upload tidak valid', 400);
+  }
+  const fileName = requestedFileName ?? `${safeFileName}-${uniqueId}${IMAGE_MIME_EXTENSION[file.mimetype]}`;
   const imageBlob = new Blob([file.buffer], { type: file.mimetype });
   const formData = new FormData();
   formData.append('file', imageBlob, fileName);
@@ -30,6 +38,7 @@ const uploadImageToSdee = async (file) => {
     response = await fetch(process.env.SDEE_UPLOAD_URL, {
       method: 'POST',
       body: formData,
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     throw new AppError(
@@ -67,7 +76,10 @@ export const uploadImagesService = async ({ files, sourceType, uploadedById, tra
     throw new AppError('Minimal upload satu gambar', 400);
   }
 
-  if (!ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType)) {
+  if (
+    !ALLOWED_IMAGE_SOURCE_TYPES.includes(sourceType) &&
+    sourceType !== IMAGE_SOURCE_TYPE.USER_SIGNATURE
+  ) {
     throw new AppError('Source type upload tidak valid', 400);
   }
 
@@ -130,14 +142,18 @@ export const uploadImagesService = async ({ files, sourceType, uploadedById, tra
   return result;
 };
 
-const deleteImageFromSdee = async (image) => {
-  const deleteUrl = `${process.env.SDEE_DELETE_URL}/${encodeURIComponent(image.file_name)}`;
+export const deleteImageFromSdee = async (image) => {
+  if (!process.env.SDEE_DELETE_URL) {
+    throw new AppError('Konfigurasi server penghapusan file belum lengkap', 500);
+  }
+  const deleteUrl = `${process.env.SDEE_DELETE_URL.replace(/\/+$/, '')}/${encodeURIComponent(image.file_name)}`;
 
   let response;
 
   try {
     response = await fetch(deleteUrl, {
       method: 'DELETE',
+      signal: AbortSignal.timeout(60_000),
     });
   } catch {
     throw new AppError(
@@ -148,7 +164,8 @@ const deleteImageFromSdee = async (image) => {
 
   const responseData = await response.json().catch(() => null);
 
-  if (!response.ok) {
+  if (response.status === 404) return;
+  if (!response.ok || responseData?.status === 'error') {
     throw new AppError(
       responseData?.message || `Gagal menghapus file "${image.file_name}"`,
       502
@@ -185,6 +202,19 @@ export const deleteImagesService = async ({ imageIds, userId }) => {
     uniqueImageIds,
     userId
   );
+
+  if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE)) {
+    throw new AppError('Tanda tangan profil tidak dapat dihapus melalui upload gambar', 409);
+  }
+  if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BA_TEMPLATE)) {
+    throw new AppError('Template BA dikelola melalui pengaturan Type BA', 409);
+  }
+  if (images.some((image) => image.source_type === FILE_SOURCE_TYPE.BAR_SECTION_ATTACHMENT)) {
+    throw new AppError('Lampiran BAR dikelola melalui laporan audit', 409);
+  }
+  if (images.some((image) => image.source_type === IMAGE_SOURCE_TYPE.BA_ATTACHMENT)) {
+    throw new AppError('Lampiran BA tidak dapat dihapus melalui upload gambar', 409);
+  }
 
   if (images.length === 0) {
     throw new AppError('Gambar tidak ditemukan atau sudah dihapus', 404);

@@ -104,6 +104,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(100),
         allowNull: true,
       },
+      signature_url: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
       default_location_id: {
         type: DataTypes.STRING(21),
         allowNull: true,

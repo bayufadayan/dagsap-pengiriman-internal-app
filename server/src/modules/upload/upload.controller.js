@@ -1,8 +1,13 @@
+import { AppError } from '#shared/errors/app.error';
 import { asyncHandler } from '#shared/utils/async-handler';
 
+import { IMAGE_SOURCE_TYPE } from './upload.constant.js';
 import { deleteImagesService, uploadImagesService } from './upload.service.js';
 
 export const uploadImagesController = asyncHandler(async (req, res) => {
+  if (req.body.source_type === IMAGE_SOURCE_TYPE.USER_SIGNATURE) {
+    throw new AppError('Gunakan endpoint tanda tangan profil', 400);
+  }
   const images = await uploadImagesService({
     files: req.files,
     sourceType: req.body.source_type,

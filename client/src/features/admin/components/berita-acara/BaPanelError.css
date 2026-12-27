@@ -1,0 +1,60 @@
+.ba-panel-error {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  border: 1px solid #ead2d4;
+  border-radius: 0.5rem;
+  background: #fffafa;
+}
+
+.ba-panel-error__icon {
+  display: grid;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #b42332;
+  background: #fae8e9;
+}
+
+.ba-panel-error__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-panel-error__content strong {
+  color: #17324f;
+  font-size: 0.875rem;
+}
+
+.ba-panel-error__content p {
+  margin: 0.2rem 0 0;
+  color: #52657b;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ba-panel-error__retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex: none;
+}
+
+.ba-panel-error + .ba-panel-error,
+.ba-panel-error + .admin-data-grid {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 576px) {
+  .ba-panel-error {
+    flex-wrap: wrap;
+  }
+
+  .ba-panel-error__retry {
+    margin-left: 3.375rem;
+  }
+}

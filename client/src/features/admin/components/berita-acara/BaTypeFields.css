@@ -1,0 +1,443 @@
+.ba-type-fields {
+  display: grid;
+  min-width: 0;
+  gap: 0.85rem;
+  align-content: start;
+}
+
+.ba-type-fields__heading,
+.ba-type-fields__confirm,
+.ba-type-fields__undo,
+.ba-type-fields__option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ba-type-fields__heading {
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.ba-type-fields__heading h3,
+.ba-type-fields__heading p,
+.ba-type-fields__empty {
+  margin: 0;
+}
+
+.ba-type-fields__heading h3 {
+  color: #17324f;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__heading p,
+.ba-type-fields__empty {
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__table-wrap {
+  container-type: inline-size;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.6rem;
+  background: #fff;
+}
+
+.ba-type-fields__table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: #17324f;
+}
+
+.ba-type-fields__table th,
+.ba-type-fields__table td {
+  padding: 0.6rem;
+  border-bottom: 1px solid #d8e2eb;
+  vertical-align: middle;
+}
+
+.ba-type-fields__table th {
+  background: #edf3f8;
+  color: #17324f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__table th:nth-child(1) {
+  width: 3.25rem;
+  text-align: center;
+}
+
+.ba-type-fields__table th:nth-child(2) {
+  width: 22%;
+}
+
+.ba-type-fields__table th:nth-child(3) {
+  width: 23%;
+}
+
+.ba-type-fields__table th:nth-child(4) {
+  width: 28%;
+}
+
+.ba-type-fields__table th:nth-child(5) {
+  width: 14%;
+}
+
+.ba-type-fields__table th:nth-child(6) {
+  width: 3.5rem;
+}
+
+.ba-type-fields__number {
+  text-align: center;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__type-control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ba-type-fields__type-control .form-select {
+  flex: 1 1 0;
+}
+
+.ba-type-fields__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ba-type-fields__table .form-control,
+.ba-type-fields__table .form-select {
+  min-width: 0;
+  width: 100%;
+  color: #17324f;
+}
+
+.ba-type-fields__table [aria-invalid="true"] {
+  border-color: #b54747;
+}
+
+.ba-type-fields__table .ba-type-fields__key,
+.ba-type-fields__system code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.ba-type-fields__system {
+  background: #f3f7fa;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__system-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  color: #53677c;
+  font-size: 0.8rem;
+}
+
+.ba-type-fields__required {
+  display: inline-flex;
+  position: relative;
+  width: fit-content;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #53677c;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ba-type-fields__required-track {
+  display: inline-flex;
+  width: 2rem;
+  height: 1.15rem;
+  align-items: center;
+  padding: 0.13rem;
+  border-radius: 1rem;
+  background: #8799ab;
+}
+
+.ba-type-fields__required-track::after {
+  width: 0.89rem;
+  height: 0.89rem;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+
+.ba-type-fields__required input:checked + .ba-type-fields__required-track {
+  justify-content: flex-end;
+  background: #1769c2;
+}
+
+.ba-type-fields__required input:focus-visible + .ba-type-fields__required-track {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type-fields__required:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.ba-type-fields__actions {
+  text-align: right;
+}
+
+.ba-type-fields__delete {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #a33b3b;
+}
+
+.ba-type-fields__delete:hover:not(:disabled) {
+  border-color: #e9b8b8;
+  background: #fff1f1;
+}
+
+.ba-type-fields__delete:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type-fields__detail-row {
+  background: #f3f7fa;
+}
+
+.ba-type-fields__confirm,
+.ba-type-fields__undo {
+  flex-wrap: wrap;
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__undo {
+  justify-content: space-between;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.45rem;
+  background: #f3f7fa;
+}
+
+.ba-type-fields--options,
+.ba-type-fields__options-view {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.ba-type-fields__options-view {
+  gap: 0.85rem;
+  animation: ba-fields-view-in 180ms ease-out;
+}
+
+.ba-type-fields__back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: #245ba4;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__back:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.ba-type-fields__options-title h3,
+.ba-type-fields__options-title p {
+  margin: 0;
+}
+
+.ba-type-fields__options-title h3 {
+  color: #17324f;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.ba-type-fields__options-title p,
+.ba-type-fields__option-number {
+  color: #53677c;
+  font-size: 0.825rem;
+}
+
+.ba-type-fields__option-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem;
+  border: 1px solid #d8e2eb;
+  border-radius: 0.6rem;
+  background: #f7fafd;
+}
+
+.ba-type-fields__options-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  min-height: 1.9rem;
+  padding: 0.2rem;
+  border: 1px solid #c9d7e4;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #245ba4;
+}
+
+.ba-type-fields__options-button:hover:not(:disabled),
+.ba-type-fields__options-button[aria-expanded="true"] {
+  border-color: #9bbce2;
+  background: #e8f2ff;
+}
+
+.ba-type-fields__options-button:focus-visible {
+  outline: 2px solid #1d72b8;
+  outline-offset: 2px;
+}
+
+.ba-type-fields__option-list {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 0.75rem;
+}
+
+.ba-type-fields__option {
+  min-width: 0;
+}
+
+.ba-type-fields__option .form-control {
+  flex: 1;
+  min-width: 0;
+}
+
+.ba-type-fields__option-number {
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.ba-type-fields__add-option {
+  align-self: flex-start;
+}
+
+.ba-type-fields__table-wrap {
+  animation: ba-fields-view-in 180ms ease-out;
+}
+
+@keyframes ba-fields-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ba-type-fields__options-view,
+  .ba-type-fields__table-wrap {
+    animation: none;
+  }
+}
+
+.ba-type-fields__options-empty {
+  color: #53677c;
+}
+
+.ba-type-fields__empty {
+  padding: 1rem;
+  text-align: center;
+}
+
+.ba-type-fields-dialog {
+  max-width: min(1100px, calc(100vw - 2rem));
+}
+
+@container (max-width: 650px) {
+  .ba-type-fields__table,
+  .ba-type-fields__table tbody {
+    display: block;
+  }
+
+  .ba-type-fields__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ba-type-fields__table tbody tr:not(.ba-type-fields__detail-row) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.4rem;
+    border-bottom: 1px solid #d8e2eb;
+  }
+
+  .ba-type-fields__table td {
+    display: grid;
+    min-width: 0;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 0.35rem;
+    border: 0;
+  }
+
+  .ba-type-fields__table td[data-label]::before {
+    content: attr(data-label);
+    color: #53677c;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .ba-type-fields__table .ba-type-fields__number {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.35rem;
+    text-align: left;
+  }
+
+  .ba-type-fields__actions {
+    justify-items: end;
+    grid-column: 1 / -1;
+  }
+
+  .ba-type-fields__table .ba-type-fields__detail-row td {
+    padding: 0.75rem;
+  }
+
+  .ba-type-fields__option-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ba-type-fields__default-source {
+  margin-top: 0.35rem;
+}

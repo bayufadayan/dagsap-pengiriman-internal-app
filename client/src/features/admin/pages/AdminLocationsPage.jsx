@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 
-import { getAdminLocationSummary, getAdminLocations } from "../api/adminMasterApi";
+import { getAdminLocations,getAdminLocationSummary } from "../api/adminMasterApi";
 import AdminLocationFormModal from "../components/AdminLocationFormModal";
 import AdminMasterTable from "../components/AdminMasterTable";
 
@@ -56,7 +56,7 @@ export default function AdminLocationsPage() {
   }
 
   return (
-    <div className="admin-master">
+    <div className="admin-master admin-master--fill">
       <PageHeader title="Manajemen Lokasi" description="Kelola seluruh lokasi SPID, konfigurasi operasional, dan data terkait." breadcrumbs={[{ label: "Dashboard", to: "/admin/dashboard" }, { label: "Lokasi" }]} action={<button type="button" className="btn btn-primary" onClick={() => setEditing(true)}>Tambah Lokasi</button>} />
       {summaryError && <p className="text-danger" role="alert">{summaryError}</p>}
       {summary && <div className="admin-master__metrics" aria-label="Statistik lokasi">
@@ -68,7 +68,7 @@ export default function AdminLocationsPage() {
         <div><strong>{summary.by_access_type?.standard ?? 0}</strong><span>Akses Standard</span></div>
         <div><strong>{summary.by_access_type?.executive ?? 0}</strong><span>Akses Executive</span></div>
       </div>}
-      <section className="admin-master__panel" aria-label="Daftar lokasi">
+      <section className="admin-master__panel admin-master__panel--table" aria-label="Daftar lokasi">
         <form className="admin-master__filters" onSubmit={search}>
           <label>Cari lokasi<input className="form-control" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Kode, nama, alamat..." /></label>
           <label>Tipe<select className="form-select" value={type} onChange={(event) => setType(event.target.value)}><option value="">Semua tipe</option><option value="office">Office</option><option value="factory">Factory</option><option value="other">Other</option></select></label>

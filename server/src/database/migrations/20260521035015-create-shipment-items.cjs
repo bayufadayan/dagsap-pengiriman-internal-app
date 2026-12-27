@@ -28,7 +28,6 @@ module.exports = {
         type: Sequelize.STRING(80),
         allowNull: true,
         unique: true,
-        comment: 'Kode/QR item jika scan dilakukan per barang',
       },
       item_name: {
         type: Sequelize.STRING(200),
