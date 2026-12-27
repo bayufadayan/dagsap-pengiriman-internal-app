@@ -11,7 +11,9 @@ import { baTabs } from "@/lib/constants/otherAppsConfig";
 export default function AdminBaSettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
-  const activeTab = baTabs.some((tab) => tab.id === requestedTab) ? requestedTab : "role";
+  const activeTab = requestedTab === "flow" || requestedTab === "mapping"
+    ? "type"
+    : baTabs.some((tab) => tab.id === requestedTab) ? requestedTab : "role";
 
   useEffect(() => {
     if (requestedTab === activeTab) return;
