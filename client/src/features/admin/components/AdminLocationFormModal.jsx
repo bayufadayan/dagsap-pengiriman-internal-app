@@ -11,6 +11,8 @@ export default function AdminLocationFormModal({ location, onClose, onSaved }) {
     access_type: location?.access_type ?? "standard",
     operation_mode: location?.operation_mode ?? "standard",
     pickup_method: location?.pickup_method ?? "driver_self_service",
+    area: location?.area ?? "",
+    city: location?.city ?? "",
     address: location?.address ?? "",
     phone: location?.phone ?? "",
     is_active: location?.is_active ?? true,
@@ -29,6 +31,8 @@ export default function AdminLocationFormModal({ location, onClose, onSaved }) {
     try {
       const payload = {
         ...form,
+        area: form.area.trim() || null,
+        city: form.city.trim() || null,
         address: form.address.trim() || null,
         phone: form.phone.trim() || null,
       };
@@ -68,6 +72,12 @@ export default function AdminLocationFormModal({ location, onClose, onSaved }) {
                 <select id={`admin-location-${field}`} className="form-select" value={form[field]} onChange={(event) => setField(field, event.target.value)}>
                   {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                 </select>
+              </div>
+            ))}
+            {[["area", "Area"], ["city", "Kota/Kabupaten"]].map(([field, label]) => (
+              <div className="col-sm-6" key={field}>
+                <label className="form-label" htmlFor={`admin-location-${field}`}>{label}</label>
+                <input id={`admin-location-${field}`} className="form-control" maxLength={150} value={form[field]} onChange={(event) => setField(field, event.target.value)} />
               </div>
             ))}
             <div className="col-md-7">

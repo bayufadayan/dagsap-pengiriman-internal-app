@@ -87,6 +87,14 @@ export default (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: PICKUP_METHOD.DRIVER_SELF_SERVICE,
       },
+      area: {
+        type: DataTypes.STRING(150),
+        allowNull: true,
+      },
+      city: {
+        type: DataTypes.STRING(150),
+        allowNull: true,
+      },
       address: {
         type: DataTypes.TEXT,
         allowNull: true,
