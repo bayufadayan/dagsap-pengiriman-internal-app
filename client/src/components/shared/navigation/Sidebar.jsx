@@ -1,6 +1,6 @@
 import "./Sidebar.css";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { House, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import AppIcon from "@/assets/app-icon.svg";
@@ -18,6 +18,7 @@ export default function Sidebar({
   isCollapsed,
   onToggle,
   user,
+  showAccountPanel = true,
   availableRoles,
   onRoleChange,
   onActionClick,
@@ -35,13 +36,28 @@ export default function Sidebar({
       aria-label="Navigasi SPID"
     >
       <header className="sidebar__header">
-        <Link
-          className="sidebar__brand"
-          to={navigation.mainMenu[0]?.path ?? "/dashboard"}
-          aria-label="Beranda SPID"
-        >
-          <img src={isCollapsed ? AppIcon : AppLogo} alt="SPID" />
-        </Link>
+        {user?.navigation_mode === "menu_v2610" && !isCollapsed ? (
+          <div className="sidebar__account-header">
+            <span className="sidebar__account-logo" aria-hidden="true">
+              <img src={AppLogo} alt="" />
+            </span>
+            <div className="sidebar__account-links">
+              <Link className="sidebar__home-link" to="/dashboard" aria-label="Ke dashboard" title="Dashboard">
+                <House size={19} aria-hidden="true" />
+              </Link>
+              <Link className="sidebar__profile-link" to="/profile/me" title="Buka profil">
+                <span className="sidebar__account-name">{user.name || "Akun Anda"}</span>
+                <span className="sidebar__account-position">{user.employee_id || "–"} - {user.position || "–"}</span>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <Link className="sidebar__brand" to={navigation.mainMenu[0]?.path ?? "/dashboard"} aria-label="Beranda SPID">
+            <span className="sidebar__brand-logo" aria-hidden="true">
+              <img src={isCollapsed ? AppIcon : AppLogo} alt="" />
+            </span>
+          </Link>
+        )}
         <button
           className={`sidebar__toggle ${isCollapsed && "sidebar__toggle--collapsed"}`}
           type="button"
@@ -107,7 +123,7 @@ export default function Sidebar({
       </nav>
 
       <footer className="sidebar__footer">
-        {user && (
+        {user && showAccountPanel && (
           <AccountPanel
             user={user}
             activeRole={navigation.activeRole}
