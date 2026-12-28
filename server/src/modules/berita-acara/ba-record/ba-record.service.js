@@ -1,16 +1,17 @@
 import sequelize from '#config/db.config';
-import { findSignatureById } from '#modules/user/user.repository';
 import * as imageRepository from '#modules/image-management/image-management.repository';
 import { IMAGE_SOURCE_TYPE } from '#modules/upload/upload.constant';
+import { findSignatureById } from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
+import * as approvalRepository from '../ba-approval/ba-approval.repository.js';
 import * as flowRepository from '../ba-approval-flow/ba-approval-flow.repository.js';
 import * as mappingRepository from '../ba-pic-mapping/ba-pic-mapping.repository.js';
 import { validateBaMappingSteps } from '../ba-pic-mapping/ba-pic-mapping.service.js';
 import * as typeRepository from '../ba-type/ba-type.repository.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
-import { deleteBaAttachmentPages, uploadBaAttachmentPages } from './ba-record-attachments.service.js';
 import * as repository from './ba-record.repository.js';
+import { deleteBaAttachmentPages, uploadBaAttachmentPages } from './ba-record-attachments.service.js';
 
 const getNextBaNumber = async (transaction) => {
   const yearPrefix = new Intl.DateTimeFormat('en-US', {
@@ -30,6 +31,46 @@ const getNextBaNumber = async (transaction) => {
   return `${yearPrefix}${String(sequence + 1).padStart(5, '0')}`;
 };
 
+const validateBaFieldValues = (fields, fieldValues) => {
+  if (!Array.isArray(fields)) throw new AppError('Field Type BA tidak valid', 400);
+  const allowed = new Set(fields.map((field) => field.key));
+  if (Object.keys(fieldValues).some((key) => !allowed.has(key))) {
+    throw new AppError('Terdapat field yang tidak sesuai dengan Type BA', 400);
+  }
+  for (const field of fields) {
+    const value = fieldValues[field.key];
+    if (
+      value === undefined ||
+      value === null ||
+      (typeof value === 'string' && !value.trim())
+    ) {
+      if (field.required) throw new AppError(`Field ${field.label} wajib diisi`, 400);
+      continue;
+    }
+    if (
+      (field.type === 'number' &&
+        (typeof value !== 'number' || !Number.isFinite(value))) ||
+      (['string', 'textarea', 'date', 'select'].includes(field.type) &&
+        typeof value !== 'string')
+    ) {
+      throw new AppError(`Tipe field ${field.label} tidak sesuai`, 400);
+    }
+    if (field.type === 'select' && !field.options?.includes(value)) {
+      throw new AppError(`Pilihan ${field.label} tidak valid`, 400);
+    }
+    if (field.type === 'date') {
+      const date = new Date(`${value}T00:00:00Z`);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        Number.isNaN(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== value
+      ) {
+        throw new AppError(`Tanggal ${field.label} tidak valid`, 400);
+      }
+    }
+  }
+};
+
 const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
   sequelize.transaction(async (transaction) => {
     const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(
@@ -44,44 +85,7 @@ const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
       throw new AppError('Type BA tidak ditemukan atau tidak aktif', 400);
     if (!type.number_prefix)
       throw new AppError('Prefix nomor Type BA belum diatur oleh admin.', 400);
-    const fields = type.fields;
-    if (!Array.isArray(fields)) throw new AppError('Field Type BA tidak valid', 400);
-    const allowed = new Set(fields.map((field) => field.key));
-    if (Object.keys(data.field_values).some((key) => !allowed.has(key))) {
-      throw new AppError('Terdapat field yang tidak sesuai dengan Type BA', 400);
-    }
-    for (const field of fields) {
-      const value = data.field_values[field.key];
-      if (
-        value === undefined ||
-        value === null ||
-        (typeof value === 'string' && !value.trim())
-      ) {
-        if (field.required) throw new AppError(`Field ${field.label} wajib diisi`, 400);
-        continue;
-      }
-      if (
-        (field.type === 'number' &&
-          (typeof value !== 'number' || !Number.isFinite(value))) ||
-        (['string', 'textarea', 'date', 'select'].includes(field.type) &&
-          typeof value !== 'string')
-      ) {
-        throw new AppError(`Tipe field ${field.label} tidak sesuai`, 400);
-      }
-      if (field.type === 'select' && !field.options?.includes(value)) {
-        throw new AppError(`Pilihan ${field.label} tidak valid`, 400);
-      }
-      if (field.type === 'date') {
-        const date = new Date(`${value}T00:00:00Z`);
-        if (
-          !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-          Number.isNaN(date.getTime()) ||
-          date.toISOString().slice(0, 10) !== value
-        ) {
-          throw new AppError(`Tanggal ${field.label} tidak valid`, 400);
-        }
-      }
-    }
+    validateBaFieldValues(type.fields, data.field_values);
 
     const defaultFlow = await flowRepository.findDefaultBaApprovalFlowByTypeId(
       type.id,
@@ -141,6 +145,9 @@ const createBaRecordAttempt = (userId, data, pages, reservedNumber) =>
         status: index === 0 ? 'approved' : index === 1 ? 'pending' : 'waiting',
         decided_at: index === 0 ? now : null,
         signature_url: index === 0 ? creator.signature_url : null,
+        // Preserve the step permissions that applied when this BA was submitted.
+        can_request_revision: step.can_request_revision ?? false,
+        can_reject: step.can_reject ?? true,
       })),
       transaction
     );
@@ -184,6 +191,79 @@ export const createBaRecord = async (userId, data, files = []) => {
       }
     }
   }
+};
+
+export const submitBaRevision = async (userId, recordId, data, files = []) => {
+  const role = await userRoleRepository.findBaUserRoleByUserIdAndRole(userId, 'creator');
+  if (!role) throw new AppError('Akses Berita Acara ditolak', 403);
+  const existing = await repository.findBaRecordById(recordId);
+  if (!existing) throw new AppError('Berita acara tidak ditemukan', 404);
+  if (existing.creator_id !== userId) throw new AppError('Akses Berita Acara ditolak', 403);
+  if (existing.status !== 'revision_requested') throw new AppError('BA tidak sedang menunggu revisi', 409);
+
+  let pages = [];
+  let removedImages = [];
+  let result;
+  try {
+    if (files.length) {
+      const fileNumber = existing.ba_number_sequence ?? String(existing.id).padStart(7, '0').slice(-7);
+      pages = await uploadBaAttachmentPages(files, fileNumber);
+    }
+    result = await sequelize.transaction(async (transaction) => {
+      const record = await repository.findBaRecordById(recordId, transaction);
+      if (!record || record.creator_id !== userId || record.status !== 'revision_requested') {
+        throw new AppError('BA tidak lagi menunggu revisi', 409);
+      }
+      const history = Array.isArray(record.revision_history) ? record.revision_history : [];
+      const revision = history.at(-1);
+      if (!revision || revision.submitted_at) throw new AppError('Permintaan revisi tidak ditemukan', 409);
+      const approvals = await approvalRepository.findBaApprovalsByRecord(record.id, transaction);
+      const current = approvals.find((item) => item.status === 'pending');
+      if (!current || String(current.ba_approval_flow_step_id) !== String(revision.step_id)) {
+        throw new AppError('Step revisi tidak sesuai', 409);
+      }
+      const type = await typeRepository.findBaTypeById(record.ba_type_id, transaction);
+      if (!type) throw new AppError('Type BA tidak ditemukan', 404);
+      validateBaFieldValues(type.fields, data.field_values);
+
+      const images = await imageRepository.findActiveImagesBySource(
+        IMAGE_SOURCE_TYPE.BA_ATTACHMENT, record.id, transaction
+      );
+      const retainedIds = new Set(data.retained_attachment_ids);
+      const retained = images.filter((image) => retainedIds.has(String(image.id)));
+      if (retained.length !== retainedIds.size) throw new AppError('Lampiran tidak sesuai dengan BA', 400);
+      if (retained.length + pages.length > 100) throw new AppError('Maksimal 100 halaman lampiran', 400);
+      const totalBytes = retained.reduce((sum, image) => sum + Number(image.file_size ?? 0), 0) +
+        files.reduce((sum, file) => sum + file.buffer.length, 0);
+      if (totalBytes > 50 * 1024 * 1024) throw new AppError('Total lampiran maksimal 50 MB', 413);
+      removedImages = images.filter((item) => !retainedIds.has(String(item.id)));
+      for (const image of removedImages) {
+        await image.update({ deleted_at: new Date() }, { transaction });
+      }
+      if (pages.length) {
+        await imageRepository.bulkCreateImages(pages.map((page) => ({
+          source_type: IMAGE_SOURCE_TYPE.BA_ATTACHMENT,
+          source_row_id: String(record.id),
+          uploaded_by_id: userId,
+          image_url: page.image_url,
+          file_name: page.file_name,
+          external_full_path: page.external_full_path,
+          mime_type: page.mime_type,
+          file_size: page.file_size,
+          deleted_at: null,
+        })), transaction);
+      }
+      const updatedHistory = [...history.slice(0, -1), { ...revision, submitted_at: new Date().toISOString() }];
+      await record.update({ field_values: data.field_values, revision_history: updatedHistory, status: 'pending' }, { transaction });
+      return { id: record.id, ba_number: record.ba_number, status: record.status };
+    });
+  } catch (error) {
+    await deleteBaAttachmentPages(pages);
+    throw error;
+  }
+  // Delete removed files only after their database changes have committed.
+  await deleteBaAttachmentPages(removedImages);
+  return result;
 };
 
 export const getBaTypeReadiness = async (typeId, userId, includeSteps = false, numberPrefix) => {
@@ -283,7 +363,7 @@ export const getBaRecordDetail = async (userId, id) => {
       (approval) =>
         approval.flowStep?.role === 'verificator' &&
         ['pending', 'approved', 'rejected'].includes(approval.status) &&
-        (approval.status !== 'pending' || record.status === 'pending') &&
+        (approval.status !== 'pending' || ['pending', 'revision_requested'].includes(record.status)) &&
         (record.mapping?.steps ?? []).some(
           (step) =>
             String(step.ba_approval_flow_step_id) ===
@@ -305,6 +385,8 @@ export const getBaRecordDetail = async (userId, id) => {
         id: approval.id,
         status: approval.status,
         decided_at: approval.decided_at,
+        can_request_revision: Boolean(approval.can_request_revision),
+        can_reject: approval.can_reject == null ? true : Boolean(approval.can_reject),
         signature_url: approval.status === 'approved' ? approval.signature_url ?? null : null,
         step: approval.flowStep,
         pic:
@@ -318,12 +400,13 @@ export const getBaRecordDetail = async (userId, id) => {
     ba_number: record.ba_number,
     status: record.status,
     field_values: record.field_values,
+    revision_history: record.revision_history ?? [],
     created_at: record.created_at,
     updated_at: record.updated_at,
     type: record.type,
     creator: record.creator,
     approvals,
-    attachments: images.map(({ id, image_url, file_name }) => ({ id, image_url, file_name })),
+    attachments: images.map(({ id, image_url, file_name, file_size }) => ({ id, image_url, file_name, file_size })),
   };
 };
 
@@ -351,7 +434,7 @@ export const listMyBaRecords = async (userId, view) => {
         status: data.status,
         created_at: data.created_at,
         type: data.type,
-        pending_verificator: currentPic?.user?.name ?? null,
+        pending_verificator: data.status === 'pending' ? currentPic?.user?.name ?? null : null,
       };
     });
   }
@@ -360,7 +443,7 @@ export const listMyBaRecords = async (userId, view) => {
   return approvals
     .filter(
       (approval) =>
-        (approval.status !== 'pending' || approval.record.status === 'pending') &&
+        (approval.status !== 'pending' || ['pending', 'revision_requested'].includes(approval.record.status)) &&
         approval.record.mapping.steps.some(
           (step) =>
             String(step.ba_approval_flow_step_id) ===
@@ -369,7 +452,8 @@ export const listMyBaRecords = async (userId, view) => {
     )
     .map((approval) => ({
       id: approval.id,
-      status: approval.status,
+      status: approval.status === 'pending' && approval.record.status === 'revision_requested'
+        ? 'revision_requested' : approval.status,
       decided_at: approval.decided_at,
       step: approval.flowStep,
       record: {

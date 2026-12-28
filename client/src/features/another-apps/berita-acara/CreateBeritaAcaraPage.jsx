@@ -2,20 +2,22 @@ import "./CreateBeritaAcaraPage.css";
 
 import { Columns2, Eye, Send, SquarePen } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import useToast from "@/components/ui/toast/useToast";
+import { useAuth } from "@/features/auth/context/AuthContext";
 import { getMyProfile } from "@/features/profile/api/profileApi";
 import ProfileSignatureModal from "@/features/profile/components/ProfileSignatureModal";
 
 import BaAttachmentPage from "./BaAttachmentPage";
 import BaAttachmentsInput from "./BaAttachmentsInput";
 import BaDocumentEditor from "./BaDocumentEditor";
+import { getBaApprovalDocumentData } from "./baDocumentSignatures";
 import { createBaRecordPayload, getBaRecordFormError } from "./baRecordForm";
 import { getBaDocumentData, loadBaTemplate } from "./baWordDocument";
 import BaWordPreview from "./BaWordPreview";
-import { createBeritaAcaraRecord, getAvailableBaType } from "./beritaAcaraApi";
+import { createBeritaAcaraRecord, getAvailableBaType, getBeritaAcaraRecord, submitBeritaAcaraRevision } from "./beritaAcaraApi";
 import BeritaAcaraForm from "./BeritaAcaraForm";
 
 const VIEW_MODES = [
@@ -26,6 +28,9 @@ const VIEW_MODES = [
 
 export default function CreateBeritaAcaraPage() {
   const navigate = useNavigate();
+  const { id: revisionId } = useParams();
+  const { user } = useAuth();
+  const isRevision = Boolean(revisionId);
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
   const typeId = searchParams.get("type_id") ?? "";
@@ -42,6 +47,8 @@ export default function CreateBeritaAcaraPage() {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [attachments, setAttachments] = useState([]);
+  const [revisionNote, setRevisionNote] = useState("");
+  const [revisionDocument, setRevisionDocument] = useState(null);
   const [processingAttachments, setProcessingAttachments] = useState(false);
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [pendingSignatureSubmit, setPendingSignatureSubmit] = useState(false);
@@ -57,16 +64,38 @@ export default function CreateBeritaAcaraPage() {
       setType(null);
       setTemplate(null);
       setFieldValues({});
+      setAttachments([]);
+      setRevisionNote("");
+      setRevisionDocument(null);
       valuesRef.current = {};
 
-      if (!/^[1-9]\d*$/.test(typeId)) {
-        setLoadError("Type Berita Acara belum dipilih. Kembali dan pilih type terlebih dahulu.");
+      if (!/^[1-9]\d*$/.test(isRevision ? revisionId : typeId)) {
+        setLoadError(isRevision ? "ID berita acara tidak valid." : "Type Berita Acara belum dipilih. Kembali dan pilih type terlebih dahulu.");
         setLoading(false);
         return;
       }
 
       try {
-        const selectedType = await getAvailableBaType(typeId, { signal: controller.signal });
+        let detail;
+        let selectedType;
+        if (isRevision) {
+          detail = await getBeritaAcaraRecord(revisionId, { signal: controller.signal });
+          if (controller.signal.aborted) return;
+          if (detail.status !== "revision_requested" || String(detail.creator?.id) !== String(user?.id)) {
+            throw new Error("BA tidak tersedia untuk diperbaiki.");
+          }
+          const document = getBaApprovalDocumentData(detail.approvals ?? []);
+          setRevisionDocument(document);
+          setRevisionNote(detail.revision_history?.at(-1)?.note ?? "");
+          setAttachments((detail.attachments ?? []).map((page) => ({
+            id: `existing-${page.id}`,
+            name: page.file_name,
+            pages: [{ id: String(page.id), url: page.image_url, size: Number(page.file_size ?? 0) }],
+          })));
+          selectedType = { ...detail.type, is_ready: true, next_ba_number: detail.ba_number, approval_steps: document.steps };
+        } else {
+          selectedType = await getAvailableBaType(typeId, { signal: controller.signal });
+        }
         if (controller.signal.aborted) return;
 
         setType(selectedType);
@@ -76,7 +105,7 @@ export default function CreateBeritaAcaraPage() {
           throw new Error("Konfigurasi field pada Type Berita Acara tidak valid.");
         }
         let city = "";
-        if (selectedType.fields.some((field) => field.default_source === "user_location_city")) {
+        if (!isRevision && selectedType.fields.some((field) => field.default_source === "user_location_city")) {
           try {
             const profile = await getMyProfile({ signal: controller.signal });
             city = profile.location?.city ?? "";
@@ -89,7 +118,7 @@ export default function CreateBeritaAcaraPage() {
         const today = new Intl.DateTimeFormat("en-CA", {
           timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit",
         }).format(new Date());
-        const initialValues = Object.fromEntries(
+        const initialValues = isRevision ? { ...detail.field_values } : Object.fromEntries(
           selectedType.fields.map((field) => [field.key,
             field.default_source === "today" && field.type === "date" ? today :
               field.default_source === "user_location_city" && field.type === "string" ? city : "",
@@ -120,7 +149,7 @@ export default function CreateBeritaAcaraPage() {
 
     loadTypeAndTemplate();
     return () => controller.abort();
-  }, [retry, typeId]);
+  }, [retry, typeId, revisionId, isRevision, user?.id]);
 
   const handleChange = useCallback((field, value) => {
     valuesRef.current = { ...valuesRef.current, [field]: value };
@@ -131,15 +160,19 @@ export default function CreateBeritaAcaraPage() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      const record = await createBeritaAcaraRecord(
-        createBaRecordPayload(typeId, type?.fields ?? [], fieldValues),
-        attachments.flatMap((item) => item.pages),
-      );
+      const payload = createBaRecordPayload(typeId, type?.fields ?? [], fieldValues);
+      const pages = attachments.flatMap((item) => item.pages);
+      const record = isRevision
+        ? await submitBeritaAcaraRevision(revisionId, {
+          field_values: payload.field_values,
+          retained_attachment_ids: pages.filter((page) => page.id).map((page) => page.id),
+        }, pages.filter((page) => !page.id))
+        : await createBeritaAcaraRecord(payload, pages);
       showToast({
-        message: `Berita acara ${record.ba_number} berhasil diajukan.`,
+        message: isRevision ? "Revisi berhasil diajukan kembali." : `Berita acara ${record.ba_number} berhasil diajukan.`,
         variant: "success",
       });
-      navigate("/apps/berita-acara");
+      navigate(isRevision ? `/apps/berita-acara/${revisionId}` : "/apps/berita-acara");
     } catch (requestError) {
       setSubmitError(
         requestError.response?.data?.message ??
@@ -157,6 +190,11 @@ export default function CreateBeritaAcaraPage() {
     const validationError = getBaRecordFormError(fields, fieldValues);
     if (validationError) {
       setSubmitError(validationError);
+      return;
+    }
+
+    if (isRevision) {
+      await submitRecord();
       return;
     }
 
@@ -190,16 +228,16 @@ export default function CreateBeritaAcaraPage() {
   return (
     <div className="berita-acara-page">
       <PageHeader
-        title="Buat Berita Acara"
-        description="Lengkapi informasi untuk membuat berita acara baru."
+        title={isRevision ? "Perbaiki Berita Acara" : "Buat Berita Acara"}
+        description={isRevision ? "Perbaiki BA sesuai catatan verifikator." : "Lengkapi informasi untuk membuat berita acara baru."}
         breadcrumbs={[
           { label: "Dashboard", to: "/dashboard" },
           { label: "Aplikasi Lain", to: "/apps" },
           { label: "Berita Acara", to: "/apps/berita-acara" },
-          { label: "Buat" },
+          { label: isRevision ? "Perbaiki" : "Buat" },
         ]}
         backLabel="Kembali"
-        onBack={() => navigate("/apps/berita-acara")}
+        onBack={() => navigate(isRevision ? `/apps/berita-acara/${revisionId}` : "/apps/berita-acara")}
       />
 
       {loading ? (
@@ -244,10 +282,11 @@ export default function CreateBeritaAcaraPage() {
             </div>}
             <button type="submit" className="ba-submit-button" disabled={submitting || processingAttachments}>
               <Send size={17} aria-hidden="true" />
-              {submitting ? "Mengajukan..." : "Ajukan"}
+              {submitting ? "Mengajukan..." : isRevision ? "Ajukan Ulang" : "Ajukan"}
             </button>
           </div>
 
+          {isRevision && revisionNote && <div className="ba-create-revision-note"><strong>Catatan verifikator</strong><p>{revisionNote}</p></div>}
           {defaultWarning && <div className="alert alert-warning" role="status">{defaultWarning}</div>}
           {submitError && (
             <div className="alert alert-danger" role="alert">
@@ -319,15 +358,12 @@ export default function CreateBeritaAcaraPage() {
                 <div className="ba-pane">
                   <BaWordPreview
                     template={template}
-                    data={getBaDocumentData(
-                      type.fields ?? [],
-                      fieldValues,
-                      type.next_ba_number,
-                    )}
+                    data={{ ...getBaDocumentData(type.fields ?? [], fieldValues, type.next_ba_number), ...revisionDocument?.names }}
+                    signatures={revisionDocument?.signatures}
                     steps={type.approval_steps}
                   />
                   {attachments.flatMap((item) => item.pages.map((file, index) => (
-                    <BaAttachmentPage key={`${item.id}-${index}`} file={file}
+                    <BaAttachmentPage key={`${item.id}-${index}`} file={file.url ? undefined : file} url={file.url}
                       index={index + 1} />
                   )))}
                 </div>
@@ -339,7 +375,7 @@ export default function CreateBeritaAcaraPage() {
               <div className="ba-panel-header"><Eye size={16} /> Preview lampiran</div>
               <div className="ba-pane">
                 {attachments.flatMap((item) => item.pages.map((file, index) => (
-                  <BaAttachmentPage key={`${item.id}-${index}`} file={file} index={index + 1} />
+                  <BaAttachmentPage key={`${item.id}-${index}`} file={file.url ? undefined : file} url={file.url} index={index + 1} />
                 )))}
               </div>
             </section>

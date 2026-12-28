@@ -39,7 +39,8 @@
   font-size: 0.75rem !important;
 }
 
-.ba-record-detail__status--pending {
+.ba-record-detail__status--pending,
+.ba-record-detail__status--revision_requested {
   color: #8a5b00 !important;
   background: #fff3d6;
 }
@@ -284,10 +285,12 @@
 
 .ba-record-detail__actions > div:last-child {
   justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 .ba-record-detail__approve,
-.ba-record-detail__reject {
+.ba-record-detail__reject,
+.ba-record-detail__revision-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -320,16 +323,91 @@
   background: #fdecef;
 }
 
+.ba-record-detail__revision-action {
+  border-color: #d5b25e;
+  color: #714c00;
+  background: #fff9e9;
+}
+
+.ba-record-detail__revision-action:hover:not(:disabled) {
+  background: #fff0c9;
+}
+
 .ba-record-detail__approve:disabled,
-.ba-record-detail__reject:disabled {
+.ba-record-detail__reject:disabled,
+.ba-record-detail__revision-action:disabled {
   opacity: 0.65;
   cursor: wait;
 }
 
 .ba-record-detail__approve:focus-visible,
-.ba-record-detail__reject:focus-visible {
+.ba-record-detail__reject:focus-visible,
+.ba-record-detail__revision-action:focus-visible {
   outline: 2px solid #1d5f98;
   outline-offset: 2px;
+}
+
+.ba-record-detail__revisions {
+  margin: 0 0 1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid #e6cf96;
+  border-left: 4px solid #c28a1a;
+  border-radius: 8px;
+  background: #fffbf0;
+}
+
+.ba-record-detail__revisions-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ba-record-detail__revisions-heading span,
+.ba-record-detail__revisions li small {
+  color: #795b23;
+  font-size: 0.75rem;
+}
+
+.ba-record-detail__revisions h2 {
+  margin: 0.15rem 0 0;
+  color: #47340e;
+  font-size: 1rem;
+}
+
+.ba-record-detail__revisions ol {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ba-record-detail__revisions li {
+  padding-top: 0.7rem;
+  border-top: 1px solid #efdfb8;
+}
+
+.ba-record-detail__revisions li div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  color: #47340e;
+  font-size: 0.8rem;
+}
+
+.ba-record-detail__revisions li div span {
+  color: #795b23;
+  font-size: 0.75rem;
+}
+
+.ba-record-detail__revisions li p {
+  margin: 0.35rem 0;
+  color: #47340e;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 991px) {

@@ -1,6 +1,6 @@
 import "./BaRecordDetailPage.css";
 
-import { CalendarDays, Check, CircleCheck, Clock3, Download, FileText, UserRound, X } from "lucide-react";
+import { CalendarDays, Check, CircleCheck, Clock3, Download, FileText, MessageSquareText, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Modal from "react-bootstrap/Modal";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -20,12 +20,14 @@ import {
   approveBeritaAcara,
   getBeritaAcaraRecord,
   rejectBeritaAcara,
+  requestBeritaAcaraRevision,
 } from "./beritaAcaraApi";
 
 const recordStatusLabels = {
   pending: "Menunggu Verifikasi",
   approved: "Selesai",
   rejected: "Ditolak",
+  revision_requested: "Perlu Revisi",
 };
 
 const approvalStatusLabels = {
@@ -90,6 +92,8 @@ export default function BaRecordDetailPage() {
   const [actionError, setActionError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showRevisionModal, setShowRevisionModal] = useState(false);
+  const [revisionNote, setRevisionNote] = useState("");
   const [showSignatureModal, setShowSignatureModal] = useState(false);
   const [pendingSignatureDecision, setPendingSignatureDecision] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -143,6 +147,10 @@ export default function BaRecordDetailPage() {
 
   const currentApproval = record?.approvals?.find((approval) => approval.status === "pending");
   const canAct = canUserDecideBaApproval(record, currentApproval, user?.id, canVerify);
+  const canRevise = Boolean(
+    user?.id && record?.creator?.id && record.status === "revision_requested" &&
+      String(record.creator.id) === String(user.id),
+  );
 
   const approvalDocument = useMemo(
     () => getBaApprovalDocumentData(record?.approvals),
@@ -182,6 +190,24 @@ export default function BaRecordDetailPage() {
         requestError.response?.data?.message ?? "Keputusan verifikasi gagal disimpan. Coba lagi.";
       setActionError(message);
       showToast({ message, variant: "error" });
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function requestRevision(event) {
+    event.preventDefault();
+    if (!currentApproval || actionLoading || !revisionNote.trim()) return;
+    setActionLoading(true);
+    setActionError("");
+    try {
+      await requestBeritaAcaraRevision(currentApproval.id, revisionNote.trim());
+      setShowRevisionModal(false);
+      setRevisionNote("");
+      showToast({ message: "Permintaan revisi berhasil dikirim.", variant: "success" });
+      setRefresh((value) => value + 1);
+    } catch (requestError) {
+      setActionError(requestError.response?.data?.message ?? "Permintaan revisi gagal dikirim.");
     } finally {
       setActionLoading(false);
     }
@@ -353,6 +379,25 @@ export default function BaRecordDetailPage() {
             </div>
           </section>
 
+          {(record.revision_history ?? []).length > 0 && (
+            <section className="ba-record-detail__revisions" aria-label="Riwayat revisi">
+              <div className="ba-record-detail__revisions-heading">
+                <div><span>Revisi</span><h2>Catatan verifikator</h2></div>
+                {canRevise && <button type="button" className="btn btn-primary" onClick={() => navigate(`/apps/berita-acara/${id}/revisi`)}>Perbaiki BA</button>}
+              </div>
+              <ol>
+                {[...record.revision_history].reverse().map((revision, index) => {
+                  const approval = record.approvals?.find((item) => String(item.step?.id) === String(revision.step_id));
+                  return <li key={`${revision.requested_at}-${index}`}>
+                    <div><strong>{approval?.step?.label ?? "Verifikator"}</strong><span>{approval?.pic?.name ?? "Verifikator"} · {formatDate(revision.requested_at)}</span></div>
+                    <p>{revision.note}</p>
+                    <small>{revision.submitted_at ? `Diajukan ulang ${formatDate(revision.submitted_at)}` : "Menunggu perbaikan"}</small>
+                  </li>;
+                })}
+              </ol>
+            </section>
+          )}
+
           <div className="ba-record-detail__layout">
             <section className="ba-record-detail__panel">
               <div className="ba-record-detail__panel-heading">
@@ -417,7 +462,9 @@ export default function BaRecordDetailPage() {
                         <strong>{approval.step?.label ?? `Step ${index + 1}`}</strong>
                         <span>{approval.pic?.name ?? "PIC belum ditentukan"}</span>
                         <small>
-                          {approval.status === "rejected" && !approval.decided_at
+                          {approval.status === "pending" && record.status === "revision_requested"
+                            ? "Menunggu perbaikan"
+                            : approval.status === "rejected" && !approval.decided_at
                             ? "Ditolak otomatis"
                             : approvalStatusLabels[approval.status] ?? approval.status}
                         </small>
@@ -446,14 +493,22 @@ export default function BaRecordDetailPage() {
                     Apakah Anda menyetujui Berita Acara ini?
                   </p>
                   <div>
-                    <button
+                    {currentApproval.can_reject !== false && <button
                       type="button"
                       className="ba-record-detail__reject"
                       disabled={actionLoading}
                       onClick={() => setShowRejectModal(true)}
                     >
                       <X size={17} aria-hidden="true" /> Tolak
-                    </button>
+                    </button>}
+                    {currentApproval.can_request_revision && <button
+                      type="button"
+                      className="ba-record-detail__revision-action"
+                      disabled={actionLoading}
+                      onClick={() => { setActionError(""); setShowRevisionModal(true); }}
+                    >
+                      <MessageSquareText size={17} aria-hidden="true" /> Minta Revisi
+                    </button>}
                     <button
                       type="button"
                       className="ba-record-detail__approve"
@@ -503,6 +558,21 @@ export default function BaRecordDetailPage() {
             {actionLoading ? "Menyimpan..." : "Ya, Tolak"}
           </button>
         </Modal.Footer>
+      </Modal>
+      <Modal show={showRevisionModal} centered onHide={() => !actionLoading && setShowRevisionModal(false)} backdrop={actionLoading ? "static" : true} keyboard={!actionLoading}>
+        <form onSubmit={requestRevision}>
+          <Modal.Header closeButton={!actionLoading}><Modal.Title>Minta Revisi</Modal.Title></Modal.Header>
+          <Modal.Body>
+            <p>Jelaskan bagian yang perlu diperbaiki oleh pembuat BA.</p>
+            {actionError && <div className="alert alert-danger" role="alert">{actionError}</div>}
+            <label className="form-label" htmlFor="ba-revision-note">Catatan revisi *</label>
+            <textarea id="ba-revision-note" className="form-control" rows={4} maxLength={2000} required autoFocus value={revisionNote} onChange={(event) => setRevisionNote(event.target.value)} />
+          </Modal.Body>
+          <Modal.Footer>
+            <button type="button" className="btn btn-outline-secondary" disabled={actionLoading} onClick={() => setShowRevisionModal(false)}>Batal</button>
+            <button type="submit" className="btn btn-primary" disabled={actionLoading || !revisionNote.trim()}>{actionLoading ? "Mengirim..." : "Kirim Permintaan"}</button>
+          </Modal.Footer>
+        </form>
       </Modal>
       {showSignatureModal && (
         <ProfileSignatureModal

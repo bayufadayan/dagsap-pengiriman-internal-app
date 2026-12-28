@@ -84,6 +84,18 @@ test('Creator login mengajukan BA dan giliran pertama diberikan ke verifikator',
   assert.ok(!checkedUsers.includes('old_creator'));
 });
 
+test('izin tindakan step disimpan pada approval BA saat diajukan', async () => {
+  mockCreate();
+  db.BaApprovalFlowStep.findAll.mock.mockImplementation(async () => [
+    { id: '4', sequence: 1, role: 'creator' },
+    { id: '5', sequence: 2, role: 'verificator', can_request_revision: true, can_reject: false },
+  ]);
+  await createBaRecord('bayu', { ba_type_id: '1', field_values: { customer: 'Dagsap' } });
+  const approvals = db.BaApproval.bulkCreate.mock.calls[0].arguments[0];
+  assert.equal(approvals[1].can_request_revision, true);
+  assert.equal(approvals[1].can_reject, false);
+});
+
 test('field wajib dan field asing ditolak, nomor BA lama dari client diabaikan', async () => {
   mockCreate();
   await assert.rejects(

@@ -95,3 +95,13 @@ test('verifikasi hanya mengembalikan step yang ditugaskan dan masih berlaku', as
     .include.find((item) => item.association === 'mapping');
   assert.equal(mapping.include[0].where.user_id, 'andre');
 });
+
+test('verifikator melihat BA yang sedang menunggu revisi tanpa dihitung sebagai giliran aktif', async () => {
+  mock.method(db.BaUserRole, 'findAll', async () => [{ role: 'verificator' }]);
+  mock.method(db.BaApproval, 'findAll', async () => [{
+    id: '1', status: 'pending', ba_approval_flow_step_id: '2',
+    record: { id: '3', status: 'revision_requested', mapping: { steps: [{ ba_approval_flow_step_id: '2' }] } },
+  }]);
+  const [result] = await listMyBaRecords('andre', 'verification');
+  assert.equal(result.status, 'revision_requested');
+});

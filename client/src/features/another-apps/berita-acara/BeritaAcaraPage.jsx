@@ -17,11 +17,13 @@ const statusLabels = {
   pending: "Menunggu Verifikasi",
   approved: "Selesai",
   rejected: "Ditolak",
+  revision_requested: "Perlu Revisi",
 };
 const verificationLabels = {
   pending: "Perlu Verifikasi",
   approved: "Disetujui",
   rejected: "Ditolak",
+  revision_requested: "Menunggu Revisi",
 };
 
 export default function BeritaAcaraPage() {
@@ -223,6 +225,7 @@ export default function BeritaAcaraPage() {
                   <option value="pending">
                     {isVerification ? "Perlu Verifikasi" : "Menunggu Verifikasi"}
                   </option>
+                  <option value="revision_requested">{isVerification ? "Menunggu Revisi" : "Perlu Revisi"}</option>
                   {isVerification ? (
                     <option value="processed">Sudah Diproses</option>
                   ) : (

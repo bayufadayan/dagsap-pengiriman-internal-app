@@ -15,6 +15,13 @@ export const createBaRecordSchema = z
   })
   .strict();
 
+export const submitBaRevisionSchema = z.object({
+  field_values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])),
+  retained_attachment_ids: z.array(
+    z.string().regex(/^[1-9]\d*$/).refine((value) => BigInt(value) <= 18446744073709551615n)
+  ).max(100).refine((ids) => new Set(ids).size === ids.length, 'Lampiran tidak boleh duplikat'),
+}).strict();
+
 export const baTypeIdParamsSchema = z
   .object({
     id: z

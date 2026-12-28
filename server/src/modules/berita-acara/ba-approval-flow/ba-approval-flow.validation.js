@@ -15,6 +15,8 @@ const steps = z
         label: name,
         role,
         position: z.string().trim().max(100).optional().default(''),
+        can_request_revision: z.boolean().optional(),
+        can_reject: z.boolean().optional(),
       })
       .strict()
   )

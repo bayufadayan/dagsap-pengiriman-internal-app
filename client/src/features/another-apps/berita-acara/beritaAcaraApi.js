@@ -1,4 +1,5 @@
 import api from "@/lib/api/client";
+
 import { createBaRecordRequestBody } from "./baAttachments";
 
 export async function getAvailableBaTypes(options = {}) {
@@ -34,6 +35,21 @@ export async function approveBeritaAcara(approvalId) {
 export async function rejectBeritaAcara(approvalId) {
   const response = await api.post(
     `/berita-acara/approvals/${encodeURIComponent(approvalId)}/reject`,
+  );
+  return response.data.data;
+}
+
+export async function requestBeritaAcaraRevision(approvalId, note) {
+  const response = await api.post(
+    `/berita-acara/approvals/${encodeURIComponent(approvalId)}/request-revision`, { note },
+  );
+  return response.data.data;
+}
+
+export async function submitBeritaAcaraRevision(recordId, payload, pages = []) {
+  const response = await api.post(
+    `/berita-acara/records/${encodeURIComponent(recordId)}/submit-revision`,
+    createBaRecordRequestBody(payload, pages),
   );
   return response.data.data;
 }

@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AdminActivityPage from "@/features/admin/pages/AdminActivityPage";
+import AdminBarSettingsPage from "@/features/admin/pages/AdminBarSettingsPage";
+import AdminBaSettingsPage from "@/features/admin/pages/AdminBaSettingsPage";
 import AdminBoxDetailPage from "@/features/admin/pages/AdminBoxDetailPage";
 import AdminBoxesPage from "@/features/admin/pages/AdminBoxesPage";
 import AdminCodeSequenceDetailPage from "@/features/admin/pages/AdminCodeSequenceDetailPage";
@@ -22,8 +24,6 @@ import AdminTripsPage from "@/features/admin/pages/AdminTripsPage";
 import AdminUserDetailPage from "@/features/admin/pages/AdminUserDetailPage";
 import AdminUserRolesPage from "@/features/admin/pages/AdminUserRolesPage";
 import AdminUsersPage from "@/features/admin/pages/AdminUsersPage";
-import AdminBaSettingsPage from "@/features/admin/pages/AdminBaSettingsPage";
-import AdminBarSettingsPage from "@/features/admin/pages/AdminBarSettingsPage";
 import AnotherAppsPage from "@/features/another-apps/AnotherAppsPage";
 import BaRecordDetailPage from "@/features/another-apps/berita-acara/BaRecordDetailPage";
 import BeritaAcaraPage from "@/features/another-apps/berita-acara/BeritaAcaraPage";
@@ -89,6 +89,7 @@ export default function AppRoutes() {
               <Route path="/apps" element={<AnotherAppsPage />} />
               <Route path="/apps/berita-acara" element={<BeritaAcaraPage />} />
               <Route path="/apps/berita-acara/create" element={<CreateBeritaAcaraPage />} />
+              <Route path="/apps/berita-acara/:id/revisi" element={<CreateBeritaAcaraPage />} />
               <Route path="/apps/berita-acara/:id" element={<BaRecordDetailPage />} />
               <Route path="/apps/laporan-audit" element={<AuditReportPage />} />
               <Route path="/apps/laporan-audit/:id" element={<AuditReportDetailPage />} />

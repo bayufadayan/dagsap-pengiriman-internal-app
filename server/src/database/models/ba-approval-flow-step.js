@@ -52,6 +52,16 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.ENUM('creator', 'verificator'),
         allowNull: false,
       },
+      can_request_revision: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
+      can_reject: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
     },
     {
       sequelize,

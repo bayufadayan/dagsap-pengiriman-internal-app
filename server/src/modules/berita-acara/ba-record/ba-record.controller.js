@@ -9,6 +9,13 @@ export const createBaRecordController = asyncHandler(async (req, res) => {
     .json({ success: true, message: 'Berita acara berhasil diajukan', data });
 });
 
+export const submitBaRevisionController = asyncHandler(async (req, res) => {
+  const data = await service.submitBaRevision(
+    req.user.id, req.validatedParams.id, req.validatedBody, req.files ?? []
+  );
+  return res.status(200).json({ success: true, message: 'Revisi berhasil diajukan', data });
+});
+
 export const getBaRecordDetailController = asyncHandler(async (req, res) => {
   const data = await service.getBaRecordDetail(req.user.id, req.validatedParams.id);
   return res
