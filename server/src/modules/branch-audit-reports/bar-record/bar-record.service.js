@@ -1,10 +1,26 @@
 import sequelize from '#config/db.config';
 import * as imageRepository from '#modules/image-management/image-management.repository';
-import { findSignatureById } from '#modules/user/user.repository';
 import { FILE_SOURCE_TYPE } from '#modules/upload/upload.constant';
+import { findSignatureById } from '#modules/user/user.repository';
 import { AppError } from '#shared/errors/app.error';
 
 import * as repository from './bar-record.repository.js';
+import { locationArea, responseRoleIds, viewScopes, visibleRoleIds } from './bar-record-access.js';
+
+const getViewScopes = async (roles, transaction) =>
+  viewScopes(roles, await repository.findRoleViews(roles.map((item) => item.bar_role_id), transaction));
+
+export const getAccess = async (userId) => {
+  const roles = await repository.findUserRoles(userId);
+  if (!roles.length) throw new AppError('Akses laporan audit ditolak', 403);
+  const [responseRoles, scopes] = await Promise.all([
+    repository.findResponseRoleIds(roles.map((item) => item.bar_role_id)), getViewScopes(roles),
+  ]);
+  return {
+    can_respond: responseRoles.size > 0,
+    can_monitor: scopes.length > 0,
+  };
+};
 
 const requireSignature = async (userId, transaction) => {
   const user = await findSignatureById(userId, transaction);
@@ -34,6 +50,8 @@ export const createRecord = (userId, data) =>
     if (!type) throw new AppError('Type tidak ditemukan atau tidak aktif', 400);
     const sections = await repository.findTypeSections(type.id, transaction);
     if (!sections.length) throw new AppError('Type belum memiliki section aktif', 400);
+    if (sections.some((item) => !item.response_role_id))
+      throw new AppError('Role PIC untuk seluruh section type ini belum diatur', 409);
     if (data.location_id && !(await repository.findLocation(data.location_id, transaction)))
       throw new AppError('Lokasi tidak ditemukan', 400);
     if (
@@ -119,8 +137,26 @@ export const submitRecord = (userId, id) =>
       sections.some((item) => !item.report?.trim() || !item.recommendation?.trim())
     )
       throw new AppError('Report dan recommendation wajib diisi pada semua section', 400);
+    const configured = await repository.findTypeSections(record.type_id, transaction);
+    const assignments = new Map(configured.map((item) => [item.section_id, item.response_role_id]));
+    if (sections.some((section) => !assignments.get(section.section_id)))
+      throw new AppError('Konfigurasi PIC section berubah atau belum lengkap. Hubungi admin akses.', 409);
+    const location = await repository.findLocation(record.location_id, transaction);
+    const area = locationArea(location?.area);
+    if (!area) throw new AppError('Area lokasi harus Barat atau Timur. Hubungi admin lokasi.', 409);
+    const roleIds = [...new Set(sections.map((item) => assignments.get(item.section_id)))];
+    const eligible = new Set((await repository.findEligibleMembers(roleIds, area, transaction)).map((item) => item.bar_role_id));
+    const unassigned = sections.filter((section) => !eligible.has(assignments.get(section.section_id)));
+    if (unassigned.length) {
+      const names = unassigned.map((section) => section.section?.name ?? 'Section').join(', ');
+      throw new AppError(`Belum ada PIC aktif untuk area lokasi pada section ${names}. Hubungi admin akses.`, 409);
+    }
+    for (const section of sections) {
+      const roleId = assignments.get(section.section_id);
+      if (section.response_role_id !== roleId) await section.update({ response_role_id: roleId }, { transaction });
+    }
     await record.update(
-      { status: 'WAITING_RESPONSE', submitted_at: new Date() },
+      { status: 'WAITING_RESPONSE', submitted_at: new Date(), location_area: area },
       { transaction }
     );
     return record;
@@ -133,13 +169,16 @@ export const saveResponse = (userId, id, response, submit) =>
     if (record.status !== 'WAITING_RESPONSE')
       throw new AppError('Laporan tidak menunggu tanggapan', 409);
     const roles = await repository.findUserRoles(userId, transaction);
-    const roleIds = roles.map((item) => item.bar_role_id);
+    const roleIds = responseRoleIds(roles, record.location_area);
     const sections = await repository.findRecordSections(id, transaction);
     const assigned = sections.filter(
       (item) => roleIds.includes(item.response_role_id) && !item.response_id
     );
-    if (!assigned.length)
+    if (!assigned.length) {
+      if (sections.some((item) => roleIds.includes(item.response_role_id)))
+        throw new AppError('Section sudah ditanggapi oleh PIC lain', 409);
       throw new AppError('Tidak ada section yang dapat ditanggapi', 403);
+    }
     if (submit && !response?.trim()) throw new AppError('Tanggapan wajib diisi', 400);
     const signatureUrl = submit ? await requireSignature(userId, transaction) : null;
     let item = await repository.findResponse(id, userId, transaction);
@@ -206,15 +245,19 @@ export const getRecord = async (userId, id) => {
   const isReviewer =
     roles.some((item) => item.role.code === 'pic_auditor') &&
     ['WAITING_REVIEW', 'WAITING_FINAL_SUBMIT', 'COMPLETED'].includes(record.status);
-  const roleIds = roles.map((item) => item.bar_role_id);
+  const roleIds = responseRoleIds(roles, record.location_area);
   const ownSections = sections.filter((section) =>
     roleIds.includes(section.response_role_id)
   );
-  if (!isAuditor && !isReviewer && (record.status === 'DRAFT' || !ownSections.length))
+  const scopes = await getViewScopes(roles);
+  const monitoredIds = visibleRoleIds(scopes, record.location_area);
+  const monitoredSections = sections.filter((section) => monitoredIds.includes(section.response_role_id));
+  if (!isAuditor && !isReviewer && (record.status === 'DRAFT' || (!ownSections.length && !monitoredSections.length)))
     throw new AppError('Akses laporan audit ditolak', 403);
   const responses = await repository.findRecordResponses(id);
   const review = isAuditor || isReviewer ? await repository.findRecordReview(id) : null;
-  const visibleSections = isAuditor || isReviewer ? sections : ownSections;
+  const visibleSections = isAuditor || isReviewer ? sections : sections.filter((section) =>
+    roleIds.includes(section.response_role_id) || monitoredIds.includes(section.response_role_id));
   const images = visibleSections.length
     ? await imageRepository.listActiveImagesBySources(
         FILE_SOURCE_TYPE.BAR_SECTION_ATTACHMENT,
@@ -222,7 +265,7 @@ export const getRecord = async (userId, id) => {
       )
     : [];
   const visibleResponseIds = visibleSections.map((section) => section.response_id);
-  const ownResponse = responses.find((item) => item.user_id === userId);
+  const ownResponse = responses.find((item) => item.user_id === userId && !item.submitted_at);
   const canExportPdf = record.status === 'COMPLETED' && (isAuditor || isReviewer);
   const { auditor_signature_url: signatureUrl, ...recordData } = record.get({ plain: true });
   return {
@@ -231,6 +274,8 @@ export const getRecord = async (userId, id) => {
     can_export_pdf: canExportPdf,
     sections: visibleSections.map((section) => ({
       ...(typeof section.get === 'function' ? section.get({ plain: true }) : section),
+      can_respond: record.status === 'WAITING_RESPONSE' &&
+        roleIds.includes(section.response_role_id) && !section.response_id,
       attachments: images
         .filter((image) => String(image.source_row_id) === String(section.id))
         .map((image) => ({
@@ -257,8 +302,14 @@ export const getRecord = async (userId, id) => {
 export const listRecords = async (userId, query) => {
   const roles = await repository.findUserRoles(userId);
   if (!roles.length) throw new AppError('Akses laporan audit ditolak', 403);
-  if (query.view === 'history')
-    return repository.listRecords({ location_id: query.location_id, status: 'COMPLETED' });
+  const globalRead = roles.some((item) => ['auditor', 'pic_auditor'].includes(item.role.code));
+  const ownScopes = roles.map((item) => ({ roleId: item.bar_role_id, area: item.area }));
+  if (query.view === 'history') {
+    if (globalRead) return repository.listRecords({ location_id: query.location_id, status: 'COMPLETED' });
+    return repository.findScopedRecords([...ownScopes, ...(await getViewScopes(roles))], {
+      locationId: query.location_id, status: 'COMPLETED',
+    });
+  }
   if (query.view === 'mine') {
     if (!roles.some((item) => item.role.code === 'auditor'))
       throw new AppError('Akses auditor ditolak', 403);
@@ -269,5 +320,6 @@ export const listRecords = async (userId, query) => {
       throw new AppError('Akses PIC Auditor ditolak', 403);
     return repository.listRecords({ status: 'WAITING_REVIEW' });
   }
-  return repository.findAssignedRecords(roles.map((item) => item.bar_role_id));
+  if (query.view === 'monitoring') return repository.findScopedRecords(await getViewScopes(roles));
+  return repository.findScopedRecords(ownScopes, { status: 'WAITING_RESPONSE', pending: true });
 };

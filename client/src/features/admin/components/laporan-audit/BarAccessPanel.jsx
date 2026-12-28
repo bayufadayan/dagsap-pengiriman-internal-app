@@ -1,34 +1,27 @@
 import "../../pages/AdminMasterPage.css";
 import "../berita-acara/BaSettingsPanel.css";
+import "./BarAccessPanel.css";
 
+import { Plus, RefreshCw, UserRoundCog, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import Modal from "react-bootstrap/Modal";
 
-import ActionButton from "@/components/ui/action-button/ActionButton";
 import DeleteButton from "@/components/ui/action-button/DeleteButton";
 import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
-import {
-  deleteBarItem,
-  getBarRoles,
-  getBarUserRoles,
-  saveBarUserRoles,
-} from "@/features/admin/api/barSettingsApi";
+import { deleteBarItem, getBarRoles, getBarTypes } from "@/features/admin/api/barSettingsApi";
 import AdminDataGrid from "@/features/admin/components/AdminDataGrid";
 
-import BarAccessModal from "./BarAccessModal";
+import BarRoleSettingsModal from "./BarRoleSettingsModal";
 
 export default function BarAccessPanel() {
   const { showToast } = useToast();
-  const [view, setView] = useState("roles");
   const [roles, setRoles] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [types, setTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -37,17 +30,16 @@ export default function BarAccessPanel() {
       setLoading(true);
       setError("");
       try {
-        const [roleData, userData] = await Promise.all([
-          getBarRoles({ signal: controller.signal }),
-          getBarUserRoles({ signal: controller.signal }),
+        const [roleData, typeData] = await Promise.all([
+          getBarRoles({ signal: controller.signal }), getBarTypes({ signal: controller.signal }),
         ]);
         if (!controller.signal.aborted) {
           setRoles(roleData);
-          setUsers(userData);
+          setTypes(typeData);
         }
       } catch (requestError) {
         if (!controller.signal.aborted)
-          setError(requestError.response?.data?.message ?? "Data akses gagal dimuat.");
+          setError(requestError.response?.data?.message ?? "Pengaturan akses gagal dimuat.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -59,165 +51,81 @@ export default function BarAccessPanel() {
   function saved() {
     setEditing(null);
     setRefresh((value) => value + 1);
-    showToast({ message: "Pengaturan akses berhasil disimpan.", variant: "success" });
+    showToast({ message: "Pengaturan role berhasil disimpan.", variant: "success" });
   }
 
   async function remove() {
     setSaving(true);
-    setDeleteError("");
+    setError("");
     try {
-      if (view === "roles") await deleteBarItem("roles", deleting.id);
-      else await saveBarUserRoles(deleting.id, []);
+      await deleteBarItem("roles", deleting.id);
       setDeleting(null);
       setRefresh((value) => value + 1);
-      showToast({ message: "Data berhasil dihapus.", variant: "success" });
+      showToast({ message: "Role berhasil dihapus.", variant: "success" });
     } catch (requestError) {
-      setDeleteError(requestError.response?.data?.message ?? "Data gagal dihapus.");
+      setError(requestError.response?.data?.message ?? "Role gagal dihapus.");
+      setDeleting(null);
     } finally {
       setSaving(false);
     }
   }
 
-  const columns =
-    view === "roles"
-      ? [
-          { field: "code", headerName: "Code", minWidth: 160 },
-          { field: "name", headerName: "Nama Role", minWidth: 200 },
-          { field: "user_count", headerName: "Jumlah User", minWidth: 140 },
-          {
-            headerName: "Aksi",
-            minWidth: 260,
-            sortable: false,
-            cellRenderer: ({ data }) =>
-              data && (
-                <div className="d-flex gap-2">
-                  <EditButton onClick={() => setEditing({ mode: "role", item: data })} />
-                  <ActionButton
-                    label="User"
-                    onClick={() => setEditing({ mode: "roleUsers", item: data })}
-                  />
-                  <DeleteButton
-                    onClick={() => {
-                      setDeleteError("");
-                      setDeleting(data);
-                    }}
-                  />
-                </div>
-              ),
-          },
-        ]
-      : [
-          { field: "employee_id", headerName: "NIK", minWidth: 150 },
-          { field: "name", headerName: "Nama User", minWidth: 200 },
-          {
-            headerName: "Role",
-            minWidth: 220,
-            valueGetter: ({ data }) => data?.roles?.map((role) => role.name).join(", ") ?? "",
-          },
-          {
-            headerName: "Aksi",
-            minWidth: 180,
-            sortable: false,
-            cellRenderer: ({ data }) =>
-              data && (
-                <div className="d-flex gap-2">
-                  <EditButton onClick={() => setEditing({ mode: "userRoles", item: data })} />
-                  <DeleteButton
-                    onClick={() => {
-                      setDeleteError("");
-                      setDeleting(data);
-                    }}
-                  />
-                </div>
-              ),
-          },
-        ];
+  const rows = roles.map((role) => ({
+    ...role,
+    sectionCount: types.flatMap((type) => type.typeSections ?? [])
+      .filter((entry) => entry.response_role_id === role.id).length,
+  }));
+  const columns = [
+    { field: "name", headerName: "Nama Role", minWidth: 200, flex: 1 },
+    { field: "code", headerName: "Code", minWidth: 140 },
+    { field: "sectionCount", headerName: "Section PIC", minWidth: 130 },
+    { field: "user_count", headerName: "Anggota", minWidth: 110 },
+    {
+      headerName: "Aksi", minWidth: 170, sortable: false,
+      cellRenderer: ({ data }) => data && (
+        <div className="d-flex gap-2">
+          <EditButton onClick={() => setEditing(data)} />
+          <DeleteButton disabled={["auditor", "pic_auditor"].includes(data.code)}
+            title={["auditor", "pic_auditor"].includes(data.code) ? "Role sistem tidak dapat dihapus" : "Hapus Role"}
+            onClick={() => setDeleting(data)} />
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <section id="bar-settings-panel-access" role="tabpanel" aria-labelledby="bar-settings-tab-access" tabIndex={0} className="admin-master admin-master__panel ba-settings__panel">
+    <section id="bar-settings-panel-access" role="tabpanel" aria-labelledby="bar-settings-tab-access"
+      tabIndex={0} className="admin-master admin-master__panel ba-settings__panel">
       <div className="ba-settings__panel-heading">
-        <div>
-          <h2>Kelola Akses Laporan Audit</h2>
-          <p>Atur role dan pengguna aplikasi laporan audit.</p>
+        <div className="bar-access__heading">
+          <span className="bar-access__icon"><UserRoundCog size={21} aria-hidden="true" /></span>
+          <div>
+            <h2>Role dan Akses</h2>
+            <p>Atur section PIC, anggota per area, dan akses pantau dari setiap role.</p>
+          </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={loading || Boolean(error)}
-          onClick={() => setEditing({ mode: view === "roles" ? "role" : "userRoles", item: null })}
-        >
-          {view === "roles" ? "Tambah Role" : "Daftarkan Pengguna"}
-        </button>
-      </div>
-      <div className="ba-settings__filters">
-        <label htmlFor="bar-access-view">Tampilkan berdasarkan
-          <select id="bar-access-view" className="form-select" value={view} onChange={(event) => setView(event.target.value)}>
-            <option value="roles">Role</option>
-            <option value="users">User</option>
-          </select>
-        </label>
+        <div className="ba-settings__header-actions">
+          <button type="button" className="btn btn-outline-primary" title="Muat ulang"
+            aria-label="Muat ulang" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+          <button type="button" className="btn btn-primary bar-access__action" disabled={loading || Boolean(error)}
+            onClick={() => setEditing({})}><Plus size={17} aria-hidden="true" /> Tambah Role</button>
+        </div>
       </div>
       <div className="admin-master__table-top">
-        <span>{view === "roles" ? `${roles.length} role` : `${users.length} pengguna`}</span>
-        <button
-          type="button"
-          className="btn btn-sm btn-outline-primary"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Muat ulang
-        </button>
+        <span className="bar-access__count"><UsersRound size={15} aria-hidden="true" /> {roles.length} role</span>
       </div>
-      {error ? (
-        <div className="alert alert-danger" role="alert">
-          {error}
-        </div>
-      ) : (
-        <AdminDataGrid
-          key={view}
-          rows={view === "roles" ? roles : users}
-          columns={columns}
-          isLoading={loading}
-        />
-      )}
-      {editing && (
-        <BarAccessModal
-          mode={editing.mode}
-          item={editing.item}
-          roles={roles}
-          registeredUsers={users}
-          onClose={() => setEditing(null)}
-          onSaved={saved}
-        />
-      )}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      <AdminDataGrid rows={rows} columns={columns} isLoading={loading} />
+      {editing && <BarRoleSettingsModal role={editing.id ? editing : null} roles={roles} types={types}
+        onClose={() => setEditing(null)} onSaved={saved} />}
       {deleting && (
-        <Modal show centered onHide={saving ? undefined : () => setDeleting(null)}>
-          <Modal.Header closeButton={!saving}>
-            <Modal.Title>Hapus {view === "roles" ? "Role" : "Akses Pengguna"}</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {deleteError && (
-              <div className="alert alert-danger" role="alert">
-                {deleteError}
-              </div>
-            )}
-            Hapus {view === "roles" ? "role" : "semua role pengguna"}{" "}
-            <strong>{deleting.name}</strong>?
-          </Modal.Body>
-          <Modal.Footer>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              disabled={saving}
-              onClick={() => setDeleting(null)}
-            >
-              Batal
-            </button>
-            <button type="button" className="btn btn-danger" disabled={saving} onClick={remove}>
-              {saving ? "Menghapus..." : "Hapus"}
-            </button>
-          </Modal.Footer>
-        </Modal>
+        <div className="bar-access__confirm" role="alert">
+          <span>Hapus role <strong>{deleting.name}</strong>? Role yang masih digunakan tidak dapat dihapus.</span>
+          <button type="button" className="btn btn-outline-secondary" disabled={saving} onClick={() => setDeleting(null)}>Batal</button>
+          <button type="button" className="btn btn-danger" disabled={saving} onClick={remove}>Hapus Role</button>
+        </div>
       )}
     </section>
   );

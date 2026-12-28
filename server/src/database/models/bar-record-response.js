@@ -54,7 +54,7 @@ export default (sequelize, DataTypes) => {
       timestamps: true,
       createdAt: 'created_at',
       updatedAt: 'updated_at',
-      indexes: [{ unique: true, fields: ['record_id', 'user_id'] }],
+      indexes: [{ fields: ['record_id', 'user_id'] }],
     }
   );
   return BarRecordResponse;

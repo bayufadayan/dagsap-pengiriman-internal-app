@@ -18,6 +18,7 @@ import {
   createRecordController,
   deleteAttachmentController,
   downloadAttachmentController,
+  getAccessController,
   getRecordController,
   listAvailableTypesController,
   listRecordsController,
@@ -43,6 +44,7 @@ import {
 const router = express.Router();
 router.use(authenticate);
 router.get('/available-types', listAvailableTypesController);
+router.get('/access', getAccessController);
 router.get('/', validateQuery(listRecordsSchema), listRecordsController);
 router.post('/', validateBody(createRecordSchema), createRecordController);
 router.get('/:id/email-recipients', validateParams(idParamsSchema), listRecordEmailRecipientsController);

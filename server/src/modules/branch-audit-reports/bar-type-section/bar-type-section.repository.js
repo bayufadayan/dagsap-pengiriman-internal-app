@@ -2,6 +2,9 @@ import { Op } from 'sequelize';
 
 import db from '#database/models/index';
 
+export const lockTypeSectionMappings = (where, transaction) =>
+  db.BarTypeSection.findAll({ where, transaction, lock: transaction.LOCK.UPDATE });
+
 export const findTypeSectionsByTypeId = async (typeId, transaction) => {
   return db.BarTypeSection.findAll({
     where: { type_id: typeId },

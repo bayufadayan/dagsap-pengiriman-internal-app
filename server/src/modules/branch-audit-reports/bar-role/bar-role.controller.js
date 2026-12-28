@@ -2,6 +2,16 @@ import { asyncHandler } from '#shared/utils/async-handler';
 
 import * as service from './bar-role.service.js';
 
+export const getRoleSettingsController = asyncHandler(async (req, res) => {
+  const data = await service.getRoleSettings(req.validatedParams.id);
+  return res.json({ success: true, data });
+});
+
+export const saveRoleSettingsController = asyncHandler(async (req, res) => {
+  const data = await service.saveRoleSettings(req.validatedParams?.id, req.validatedBody);
+  return res.json({ success: true, data });
+});
+
 export const listBarRolesController = asyncHandler(async (req, res) => {
   const data = await service.listBarRoles();
   return res

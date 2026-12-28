@@ -5,6 +5,18 @@ export async function getBarRoles(options = {}) {
   return response.data.data;
 }
 
+export async function getBarRoleSettings(id, options = {}) {
+  const response = await api.get(`/bar/roles/${id}/settings`, options);
+  return response.data.data;
+}
+
+export async function saveBarRoleSettings(id, payload) {
+  const response = id
+    ? await api.put(`/bar/roles/${id}/settings`, payload)
+    : await api.post("/bar/roles/settings", payload);
+  return response.data.data;
+}
+
 export async function getBarUserRoles(options = {}) {
   const response = await api.get("/bar/user-roles", options);
   return response.data.data;

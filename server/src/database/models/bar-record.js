@@ -49,6 +49,10 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.STRING(21),
         allowNull: true,
       },
+      location_area: {
+        type: DataTypes.ENUM('barat', 'timur'),
+        allowNull: true,
+      },
       start_visit_date: {
         type: DataTypes.DATEONLY,
         allowNull: true,

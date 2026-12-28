@@ -1,5 +1,10 @@
 import api from "@/lib/api/client";
 
+export async function getAuditAccess(options = {}) {
+  const response = await api.get("/bar/records/access", options);
+  return response.data.data;
+}
+
 export async function getAuditTypes(options = {}) {
   const response = await api.get("/bar/records/available-types", options);
   return response.data.data;

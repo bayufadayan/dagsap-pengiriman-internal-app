@@ -15,6 +15,15 @@ const name = z.string().trim().min(1).max(100);
 export const idParamsSchema = z.object({ id }).strict();
 export const emptyQuerySchema = z.object({}).strict();
 export const createRoleSchema = z.object({ code, name }).strict();
+export const roleSettingsSchema = z.object({
+  code, name,
+  section_ids: z.array(id).refine((items) => new Set(items).size === items.length, 'Section duplikat'),
+  visible_role_ids: z.array(id).refine((items) => new Set(items).size === items.length, 'Role duplikat'),
+  members: z.array(z.object({
+    user_id: z.string().trim().min(1).max(21),
+    area: z.enum(['all', 'barat', 'timur']),
+  }).strict()).refine((items) => new Set(items.map((item) => item.user_id)).size === items.length, 'User duplikat'),
+}).strict();
 export const patchRoleSchema = z
   .object({ code, name })
   .partial()

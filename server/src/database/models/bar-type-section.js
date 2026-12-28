@@ -42,7 +42,7 @@ export default (sequelize, DataTypes) => {
       },
       response_role_id: {
         type: DataTypes.INTEGER,
-        allowNull: false,
+        allowNull: true,
       },
       sort_order: {
         type: DataTypes.INTEGER,
