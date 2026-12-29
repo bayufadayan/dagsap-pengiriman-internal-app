@@ -10,7 +10,6 @@ import EditButton from "@/components/ui/action-button/EditButton";
 import useToast from "@/components/ui/toast/useToast";
 import {
   deleteBarItem,
-  getBarRoles,
   getBarSections,
   getBarTypes,
   saveBarItem,
@@ -24,7 +23,6 @@ export default function BarCatalogPanel() {
   const [view, setView] = useState("types");
   const [types, setTypes] = useState([]);
   const [sections, setSections] = useState([]);
-  const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -43,15 +41,13 @@ export default function BarCatalogPanel() {
       setLoading(true);
       setError("");
       try {
-        const [typeData, sectionData, roleData] = await Promise.all([
+        const [typeData, sectionData] = await Promise.all([
           getBarTypes({ signal: controller.signal }),
           getBarSections({ signal: controller.signal }),
-          getBarRoles({ signal: controller.signal }),
         ]);
         if (!controller.signal.aborted) {
           setTypes(typeData);
           setSections(sectionData);
-          setRoles(roleData);
         }
       } catch (requestError) {
         if (!controller.signal.aborted)
@@ -279,7 +275,6 @@ export default function BarCatalogPanel() {
           item={mapping}
           types={types}
           sections={sections}
-          roles={roles}
           onClose={() => {
             setMapping(null);
             setRefresh((value) => value + 1);

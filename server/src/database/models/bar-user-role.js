@@ -34,6 +34,11 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+      area: {
+        type: DataTypes.ENUM('all', 'barat', 'timur'),
+        allowNull: false,
+        defaultValue: 'all',
+      },
     },
     {
       sequelize,

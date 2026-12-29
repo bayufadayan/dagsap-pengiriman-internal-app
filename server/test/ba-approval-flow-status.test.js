@@ -7,6 +7,8 @@ let flow;
 let defaultMapping;
 let validated;
 let flowSteps;
+let hasRecords;
+let hasMappings;
 
 if (typeof mock.module !== 'function') {
   test('status Flow', { skip: 'Memerlukan --experimental-test-module-mocks' }, () => {});
@@ -34,6 +36,11 @@ if (typeof mock.module !== 'function') {
       findBaApprovalFlowSteps: async () => flowSteps,
       updateBaApprovalFlow: async (item, values) => Object.assign(item, values),
       clearDefaultBaApprovalFlows: async () => {},
+      countBaApprovalFlowRecords: async () => hasRecords,
+      countBaApprovalFlowMappings: async () => hasMappings,
+      updateBaApprovalFlowStepPermissions: async (items) => {
+        items.forEach((item) => Object.assign(flowSteps.find((step) => step.id === item.id), item));
+      },
     },
   });
   mock.module(moduleUrl('modules/berita-acara/ba-pic-mapping/ba-pic-mapping.repository.js'), {
@@ -53,10 +60,28 @@ if (typeof mock.module !== 'function') {
     flow = { id: '2', ba_type_id: '1', name: 'Flow', status: 'draft', is_default: false };
     defaultMapping = null;
     validated = false;
+    hasRecords = 0;
+    hasMappings = 0;
     flowSteps = [
       { id: '4', role: 'creator', sequence: 1 },
       { id: '5', role: 'verificator', sequence: 2 },
     ];
+  });
+
+  test('izin step flow yang sudah dipakai dapat diperbarui tanpa mengganti step', async () => {
+    hasMappings = 1;
+    hasRecords = 1;
+    flowSteps = [
+      { id: '4', role: 'creator', sequence: 1, label: 'Creator', position: '', can_request_revision: false, can_reject: true },
+      { id: '5', role: 'verificator', sequence: 2, label: 'Pemeriksa', position: '', can_request_revision: false, can_reject: true },
+    ];
+    const updated = await patchBaApprovalFlow({}, flow.id, { steps: [
+      { sequence: 1, label: 'Creator', role: 'creator', position: '' },
+      { sequence: 2, label: 'Pemeriksa', role: 'verificator', position: '', can_request_revision: true, can_reject: false },
+    ] });
+    assert.deepEqual(updated.steps.map((step) => step.id), ['4', '5']);
+    assert.equal(updated.steps[1].can_request_revision, true);
+    assert.equal(updated.steps[1].can_reject, false);
   });
 
   test('Flow baru selalu Draft', async () => {

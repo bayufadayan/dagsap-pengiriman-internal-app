@@ -99,7 +99,8 @@ export default function MainLayout({ children }) {
           activeKey={activeKey}
           isCollapsed={isCollapsed}
           onToggle={() => setIsCollapsed(!isCollapsed)}
-          user={showsAccountPanel ? user : null}
+          user={user}
+          showAccountPanel={showsAccountPanel}
           availableRoles={availableRoles}
           onRoleChange={handleRoleChange}
           onActionClick={handleActionClick}

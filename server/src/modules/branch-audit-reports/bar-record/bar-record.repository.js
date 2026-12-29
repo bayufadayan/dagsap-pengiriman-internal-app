@@ -64,7 +64,7 @@ export const createRecordSections = (data, transaction) =>
   db.BarRecordSection.bulkCreate(data, { transaction });
 export const findResponse = (recordId, userId, transaction) =>
   db.BarRecordResponse.findOne({
-    where: { record_id: recordId, user_id: userId },
+    where: { record_id: recordId, user_id: userId, submitted_at: null },
     transaction,
   });
 export const createResponse = (data, transaction) =>
@@ -74,6 +74,7 @@ export const createReview = (data, transaction) =>
 export const listRecords = (where, include = []) =>
   db.BarRecord.findAll({
     where,
+    attributes: { exclude: ['auditor_signature_url'] },
     include: [
       { association: 'type', attributes: ['id', 'code', 'name'] },
       { association: 'location', attributes: ['id', 'code', 'name'] },
@@ -84,12 +85,44 @@ export const listRecords = (where, include = []) =>
       ['id', 'DESC'],
     ],
   });
-export const findAssignedRecords = (roleIds) =>
-  listRecords({ status: 'WAITING_RESPONSE' }, [
-    {
-      association: 'sections',
-      attributes: [],
-      required: true,
-      where: { response_role_id: { [Op.in]: roleIds }, response_id: null },
-    },
+export const findRoleViews = (roleIds, transaction) => db.BarRoleViewRole.findAll({
+  where: { role_id: { [Op.in]: roleIds } }, raw: true, transaction,
+});
+
+export const findResponseRoleIds = async (roleIds) => {
+  const rows = await Promise.all([
+    db.BarTypeSection.findAll({ where: { response_role_id: { [Op.in]: roleIds } }, attributes: ['response_role_id'], group: ['response_role_id'], raw: true }),
+    db.BarRecordSection.findAll({ where: { response_role_id: { [Op.in]: roleIds } }, attributes: ['response_role_id'], group: ['response_role_id'], raw: true }),
   ]);
+  return new Set(rows.flat().map((row) => row.response_role_id));
+};
+
+export const findScopedRecords = (scopes, { status, locationId, pending = false } = {}) => {
+  if (!scopes.length) return [];
+  const conditions = scopes.map(({ roleId, area }) => ({
+    '$sections.response_role_id$': roleId,
+    ...(area !== 'all' && { location_area: area }),
+    ...(pending && { '$sections.response_id$': null }),
+  }));
+  return db.BarRecord.findAll({
+    attributes: { exclude: ['auditor_signature_url'] },
+    where: {
+      status: status ?? { [Op.ne]: 'DRAFT' },
+      ...(locationId && { location_id: locationId }),
+      [Op.or]: conditions,
+    },
+    include: [
+      { association: 'type', attributes: ['id', 'code', 'name'] },
+      { association: 'location', attributes: ['id', 'code', 'name'] },
+      { association: 'sections', attributes: [], required: true },
+    ],
+    subQuery: false,
+    order: [['created_at', 'DESC'], ['id', 'DESC']],
+  });
+};
+
+export const findEligibleMembers = (roleIds, area, transaction) => db.BarUserRole.findAll({
+  where: { bar_role_id: { [Op.in]: roleIds }, area: { [Op.in]: ['all', area] } },
+  include: [{ association: 'user', attributes: [], where: { is_active: true }, required: true }],
+  attributes: ['bar_role_id'], transaction,
+});

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, mock, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 
 import db from '#database/models/index';
 import { hasImageReferences } from '#modules/admin/support/support.repository';
@@ -11,6 +11,7 @@ import {
   submitReview,
 } from '#modules/branch-audit-reports/bar-record/bar-record.service';
 
+beforeEach(() => mock.method(db.BarRoleViewRole, 'findAll', async () => []));
 afterEach(() => mock.restoreAll());
 
 const transaction = { LOCK: { UPDATE: 'UPDATE' } };
@@ -49,7 +50,7 @@ test('satu tanggapan PIC menghubungkan semua section yang belum ditanggapi', asy
   ];
   mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
   mock.method(db.BarRecord, 'findByPk', async () => record);
-  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1 }]);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, area: 'all' }]);
   mock.method(db.BarRecordSection, 'findAll', async () => sections);
   mock.method(db.BarRecordResponse, 'findOne', async () => null);
   const response = model({ id: 9 });
@@ -83,7 +84,7 @@ test('PIC hanya melihat section yang sesuai dan dapat merespons jika belum ditan
     auditor_id: 'bayu', status: 'WAITING_RESPONSE',
     get: () => ({ id: 1, status: 'WAITING_RESPONSE' }),
   }));
-  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, role: { code: 'pic_stock' } }]);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, area: 'all', role: { code: 'pic_stock' } }]);
   mock.method(db.BarRecordSection, 'findAll', async () => [
     { id: 1, response_role_id: 1, response_id: null },
     { id: 2, response_role_id: 2, response_id: null },
@@ -107,7 +108,7 @@ test('PDF hanya tersedia untuk laporan selesai dengan akses penuh', async () => 
   mock.method(db.BarRecord, 'findByPk', async () => ({
     auditor_id: 'bayu', status, get: () => ({ id: 1, status }),
   }));
-  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, role: { code } }]);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, area: 'all', role: { code } }]);
   mock.method(db.BarRecordSection, 'findAll', async () => [{ id: 1, response_role_id: 1 }]);
   mock.method(db.BarRecordResponse, 'findAll', async () => []);
   mock.method(db.BarRecordReview, 'findOne', async () => null);
@@ -146,7 +147,7 @@ test('PIC tidak bisa mengirim tanggapan tanpa tanda tangan tetapi bisa menyimpan
   const record = model({ status: 'WAITING_RESPONSE' });
   mock.method(db.sequelize, 'transaction', async (callback) => callback(transaction));
   mock.method(db.BarRecord, 'findByPk', async () => record);
-  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1 }]);
+  mock.method(db.BarUserRole, 'findAll', async () => [{ bar_role_id: 1, area: 'all' }]);
   mock.method(db.BarRecordSection, 'findAll', async () => [model({ response_role_id: 1, response_id: null })]);
   mock.method(db.BarRecordResponse, 'findOne', async () => null);
   mock.method(db.BarRecordResponse, 'create', async () => model({ id: 9 }));

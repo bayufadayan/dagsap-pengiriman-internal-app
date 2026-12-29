@@ -9,6 +9,8 @@ function formatSteps(steps) {
     label: step.label.trim(),
     role: step.role,
     position: (step.position ?? "").trim(),
+    can_request_revision: step.role === "verificator" && Boolean(step.can_request_revision),
+    can_reject: step.role === "verificator" && (step.can_reject ?? true),
   }));
 }
 
@@ -18,7 +20,9 @@ function hasStepChanges(steps, originalSteps) {
   return formatted.length !== original.length || formatted.some((step, index) => {
     const previous = original[index];
     return !previous || step.sequence !== previous.sequence || step.label !== previous.label ||
-      step.role !== previous.role || step.position !== (previous.position ?? "");
+      step.role !== previous.role || step.position !== (previous.position ?? "") ||
+      step.can_request_revision !== (previous.role === "verificator" && Boolean(previous.can_request_revision)) ||
+      step.can_reject !== (previous.role === "verificator" && (previous.can_reject ?? true));
   });
 }
 
@@ -82,6 +86,7 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
   return (
     <form className="ba-type-flow__card ba-type-flow__editor" onSubmit={save}>
       {error && <div className="alert alert-danger mb-0" role="alert">{error}</div>}
+      <p className="ba-type-flow__permission-hint">Setujui selalu tersedia. Izin tindakan berlaku untuk BA yang diajukan setelah perubahan disimpan.</p>
       <div className="ba-type-flow__editor-timeline">
         <div className="ba-type-flow__timeline-toolbar">
           <div className="ba-type-flow__icon-actions">
@@ -142,6 +147,13 @@ export default function BaTypeFlowEditor({ flow, statusIndicator, saving, setSav
                       value={step.position ?? ""}
                       onChange={(event) => updateStep(index, { position: event.target.value })}
                     />
+                    {step.role === "verificator" && (
+                      <fieldset className="ba-type-flow__permissions">
+                        <legend>Tindakan</legend>
+                        <label><input type="checkbox" aria-label={`Izinkan revisi step ${index + 1}`} checked={Boolean(step.can_request_revision)} disabled={saving} onChange={(event) => updateStep(index, { can_request_revision: event.target.checked })} /> Minta revisi</label>
+                        <label><input type="checkbox" aria-label={`Izinkan penolakan step ${index + 1}`} checked={step.can_reject ?? true} disabled={saving} onChange={(event) => updateStep(index, { can_reject: event.target.checked })} /> Tolak</label>
+                      </fieldset>
+                    )}
                     {index > 0 && (
                       <div className="ba-type-flow__edit-actions">
                         <button type="button" className="btn btn-sm btn-outline-secondary" aria-label={`Pindah step ${index + 1} ke kiri`} disabled={saving || index === 1} onClick={() => moveStep(index, -1)}><ArrowLeft size={14} aria-hidden="true" /></button>

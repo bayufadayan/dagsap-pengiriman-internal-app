@@ -6,8 +6,11 @@ import * as recordRepository from '../ba-record/ba-record.repository.js';
 import * as userRoleRepository from '../ba-user-role/ba-user-role.repository.js';
 import * as repository from './ba-approval.repository.js';
 
-export const decideBaApproval = (userId, approvalId, decision) =>
+export const decideBaApproval = (userId, approvalId, decision, note) =>
   sequelize.transaction(async (transaction) => {
+    if (!['approved', 'rejected', 'revision_requested'].includes(decision)) {
+      throw new AppError('Keputusan verifikasi tidak valid', 400);
+    }
     const existing = await repository.findBaApprovalById(approvalId);
     if (!existing) throw new AppError('Approval BA tidak ditemukan', 404);
     const record = await recordRepository.findBaRecordById(
@@ -46,6 +49,29 @@ export const decideBaApproval = (userId, approvalId, decision) =>
     );
     if (earlier.some((item) => item.status !== 'approved'))
       throw new AppError('Step sebelumnya belum selesai', 409);
+    if (decision === 'rejected' && approval.can_reject != null && !approval.can_reject) {
+      throw new AppError('Penolakan tidak diizinkan pada step ini', 403);
+    }
+    if (decision === 'revision_requested') {
+      if (!approval.can_request_revision) {
+        throw new AppError('Revisi tidak diizinkan pada step ini', 403);
+      }
+      if (typeof note !== 'string' || !note.trim() || note.trim().length > 2000) {
+        throw new AppError('Catatan revisi wajib diisi dan maksimal 2000 karakter', 400);
+      }
+      const history = Array.isArray(record.revision_history) ? record.revision_history : [];
+      await repository.updateBaRecord(record, {
+        status: 'revision_requested',
+        revision_history: [...history, {
+          step_id: String(approval.ba_approval_flow_step_id),
+          requested_by: userId,
+          note: note.trim(),
+          requested_at: new Date().toISOString(),
+          submitted_at: null,
+        }],
+      }, transaction);
+      return { id: approval.id, ba_record_id: record.id, status: decision, record_status: record.status };
+    }
     let signatureUrl = null;
     if (decision === 'approved') {
       const user = await findSignatureById(userId, transaction);

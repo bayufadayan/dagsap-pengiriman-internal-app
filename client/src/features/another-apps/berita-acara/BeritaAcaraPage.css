@@ -318,7 +318,8 @@
   font-weight: 600;
   max-width: 100%;
 }
-.ba-dashboard__status--pending {
+.ba-dashboard__status--pending,
+.ba-dashboard__status--revision_requested {
   color: #8a5b00;
   background: #fff3d6;
 }

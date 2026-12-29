@@ -277,3 +277,17 @@
     zoom: 0.65;
   }
 }
+.ba-create-revision-note {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid #c28a1a;
+  border-radius: 0.35rem;
+  color: #47340e;
+  background: #fffbf0;
+}
+
+.ba-create-revision-note p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

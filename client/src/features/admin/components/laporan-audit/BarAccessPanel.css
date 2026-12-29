@@ -1,0 +1,92 @@
+.bar-access__heading,
+.bar-access__action,
+.bar-access__count {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.bar-access__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: .7rem;
+  color: #175ba5;
+  background: #eaf2fc;
+}
+
+.bar-access__count {
+  padding: .3rem .7rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 2rem;
+  color: #415a72;
+  background: #f6f9fc;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.bar-access__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #e7b8bd;
+  border-radius: .6rem;
+  background: #fff6f6;
+}
+
+.bar-access__confirm span { flex: 1 1 16rem; }
+.bar-role-settings__hint { color: #51677d; font-size: .9rem; margin: 1rem 0; }
+
+.bar-role-settings__group {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: .6rem .9rem;
+  border: 1px solid #d5e0e9;
+  border-radius: .65rem;
+}
+
+.bar-role-settings__group legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 .3rem;
+  color: #263e58;
+  font-size: .95rem;
+  font-weight: 700;
+}
+
+.bar-role-settings__option {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.35rem;
+  cursor: pointer;
+}
+
+.bar-role-settings__option .form-check-input { float: none; margin: 0; flex: none; }
+.bar-role-settings__option small { margin-left: auto; color: #62778a; text-align: right; }
+.bar-role-settings__option:has(input:disabled) { color: #62778a; cursor: default; }
+.bar-role-settings__members { margin-top: 1rem; }
+
+.bar-role-settings__member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid #d5e0e9;
+}
+
+.bar-role-settings__member small { display: block; color: #62778a; }
+.bar-role-settings .ba-settings__tabs { overflow-y: hidden; }
+.bar-role-settings :focus-visible { outline: 2px solid #1d5f98; outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .bar-role-settings__member { grid-template-columns: minmax(0, 1fr) auto; }
+  .bar-role-settings__member > div { grid-column: 1 / -1; }
+}

@@ -13,9 +13,11 @@ import {
   deleteBarRoleController,
   getBarRoleController,
   getBarRoleUsersController,
+  getRoleSettingsController,
   listBarRolesController,
   patchBarRoleController,
   replaceBarRoleUsersController,
+  saveRoleSettingsController,
 } from './bar-role.controller.js';
 import {
   createRoleSchema,
@@ -23,6 +25,7 @@ import {
   idParamsSchema,
   patchRoleSchema,
   replaceRoleUsersSchema,
+  roleSettingsSchema,
 } from './bar-role.validation.js';
 
 const router = express.Router();
@@ -30,6 +33,9 @@ const admin = [authenticate, authorize([ROLE.SUPER_ADMIN])];
 
 router.get('/', admin, validateQuery(emptyQuerySchema), listBarRolesController);
 router.post('/', admin, validateBody(createRoleSchema), createBarRoleController);
+router.post('/settings', admin, validateBody(roleSettingsSchema), saveRoleSettingsController);
+router.get('/:id/settings', admin, validateParams(idParamsSchema), getRoleSettingsController);
+router.put('/:id/settings', admin, validateParams(idParamsSchema), validateBody(roleSettingsSchema), saveRoleSettingsController);
 router.get('/:id', admin, validateParams(idParamsSchema), getBarRoleController);
 router.get('/:id/users', admin, validateParams(idParamsSchema), getBarRoleUsersController);
 router.put(

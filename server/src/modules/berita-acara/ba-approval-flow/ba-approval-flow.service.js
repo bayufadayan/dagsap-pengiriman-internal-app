@@ -129,6 +129,14 @@ export const patchBaApprovalFlow = (actor, id, data) =>
         (step, index) =>
           (step.position ?? '') !== (data.steps[index]?.position ?? '')
       );
+    const permissionsChanged =
+      data.steps &&
+      currentSteps.some((step, index) =>
+        (data.steps[index]?.can_request_revision !== undefined &&
+          data.steps[index].can_request_revision !== step.can_request_revision) ||
+        (data.steps[index]?.can_reject !== undefined &&
+          data.steps[index].can_reject !== step.can_reject)
+      );
     if ((hasMappings || hasRecords) && structureChanged) {
       throw new AppError('Step flow sudah digunakan; buat flow baru', 409);
     }
@@ -144,6 +152,16 @@ export const patchBaApprovalFlow = (actor, id, data) =>
         if (positionsChanged) {
           await repository.updateBaApprovalFlowStepPositions(
             currentSteps.map((step, index) => ({ id: step.id, position: steps[index].position })),
+            transaction
+          );
+        }
+        if (permissionsChanged) {
+          await repository.updateBaApprovalFlowStepPermissions(
+            currentSteps.map((step, index) => ({
+              id: step.id,
+              can_request_revision: steps[index].can_request_revision ?? step.can_request_revision,
+              can_reject: steps[index].can_reject ?? step.can_reject,
+            })),
             transaction
           );
         }

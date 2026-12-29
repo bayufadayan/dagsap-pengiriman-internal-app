@@ -31,7 +31,7 @@ test('mapping section-types allows the same order across different types', () =>
 });
 
 test('replacing type sections saves the response role and order in one transaction', async () => {
-  const transaction = {};
+  const transaction = { LOCK: { UPDATE: 'UPDATE' } };
   const sections = [
     { section_id: 10, response_role_id: 20, sort_order: 1 },
     { section_id: 11, response_role_id: 20, sort_order: 2 },

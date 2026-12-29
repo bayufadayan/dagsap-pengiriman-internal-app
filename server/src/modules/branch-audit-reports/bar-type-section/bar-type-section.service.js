@@ -21,18 +21,24 @@ export const replaceTypeSections = (typeId, sections) =>
         transaction
       ),
       repository.findRolesByIds(
-        sections.map((item) => item.response_role_id),
+        sections.map((item) => item.response_role_id).filter(Boolean),
         transaction
       ),
     ]);
     if (sectionRows.length !== sections.length) {
       throw new AppError('Satu atau lebih section BAR tidak ditemukan', 400);
     }
-    if (roleRows.length !== new Set(sections.map((item) => item.response_role_id)).size) {
+    if (roleRows.length !== new Set(sections.map((item) => item.response_role_id).filter(Boolean)).size) {
       throw new AppError('Satu atau lebih role PIC tidak ditemukan', 400);
     }
+    const current = await repository.lockTypeSectionMappings({ type_id: typeId }, transaction);
+    const preserved = sections.map((item) => ({ ...item,
+      response_role_id: item.response_role_id === undefined
+        ? current.find((row) => row.section_id === item.section_id)?.response_role_id ?? null
+        : item.response_role_id,
+    }));
     await repository.deleteTypeSections(typeId, transaction);
-    await repository.createTypeSections(typeId, sections, transaction);
+    await repository.createTypeSections(typeId, preserved, transaction);
     return repository.findTypeSectionsByTypeId(typeId, transaction);
   });
 
@@ -54,14 +60,14 @@ export const replaceSectionTypes = (sectionId, types) =>
         transaction
       ),
       repository.findRolesByIds(
-        types.map((item) => item.response_role_id),
+        types.map((item) => item.response_role_id).filter(Boolean),
         transaction
       ),
     ]);
     if (typeRows.length !== types.length) {
       throw new AppError('Satu atau lebih type BAR tidak ditemukan', 400);
     }
-    if (roleRows.length !== new Set(types.map((item) => item.response_role_id)).size) {
+    if (roleRows.length !== new Set(types.map((item) => item.response_role_id).filter(Boolean)).size) {
       throw new AppError('Satu atau lebih role PIC tidak ditemukan', 400);
     }
     const existingOrders = await repository.findOtherTypeSectionSortOrders(
@@ -79,7 +85,13 @@ export const replaceSectionTypes = (sectionId, types) =>
     ) {
       throw new AppError('Urutan section sudah digunakan pada salah satu type', 409);
     }
+    const current = await repository.lockTypeSectionMappings({ section_id: sectionId }, transaction);
+    const preserved = types.map((item) => ({ ...item,
+      response_role_id: item.response_role_id === undefined
+        ? current.find((row) => row.type_id === item.type_id)?.response_role_id ?? null
+        : item.response_role_id,
+    }));
     await repository.deleteSectionTypes(sectionId, transaction);
-    await repository.createSectionTypes(sectionId, types, transaction);
+    await repository.createSectionTypes(sectionId, preserved, transaction);
     return repository.findTypeSectionsBySectionId(sectionId, transaction);
   });

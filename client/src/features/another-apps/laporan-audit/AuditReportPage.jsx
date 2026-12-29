@@ -10,7 +10,7 @@ import ShipmentLocationSelect from "@/components/shared/create-shipment-modal/Sh
 import PageHeader from "@/components/shared/page-header/PageHeader";
 import { useAuth } from "@/features/auth/context/AuthContext";
 
-import { createAuditRecord, getAuditRecords, getAuditTypes } from "./auditReportApi";
+import { createAuditRecord, getAuditAccess, getAuditRecords, getAuditTypes } from "./auditReportApi";
 import { auditStatusLabels, formatAuditPeriod, getAuditStatusClass } from "./auditReportUi";
 
 export default function AuditReportPage() {
@@ -21,11 +21,15 @@ export default function AuditReportPage() {
     user?.apps?.find((app) => app.code === "branch_audit_reports" && app.access)?.roles ?? [];
   const canAudit = roles.includes("auditor");
   const canReview = roles.includes("pic_auditor");
-  const hasPicRole = roles.some((role) => role !== "auditor");
+  const [access, setAccess] = useState(null);
+  const [accessError, setAccessError] = useState("");
+  const [accessRefresh, setAccessRefresh] = useState(0);
+  const hasPicRole = Boolean(access?.can_respond);
   const tabs = [
     ...(canAudit ? [{ id: "mine", label: "Laporan Saya" }] : []),
     ...(hasPicRole ? [{ id: "responses", label: "Perlu Tanggapan" }] : []),
     ...(canReview ? [{ id: "reviews", label: "Perlu Review" }] : []),
+    ...(access?.can_monitor ? [{ id: "monitoring", label: "Pantauan" }] : []),
     ...(roles.length ? [{ id: "history", label: "Riwayat" }] : []),
   ];
   const requestedTab = searchParams.get("tab");
@@ -43,6 +47,18 @@ export default function AuditReportPage() {
   const [typeError, setTypeError] = useState("");
   const [reload, setReload] = useState(0);
   const locationId = activeTab === "history" ? location?.id : null;
+
+  useEffect(() => {
+    if (!roles.length) return undefined;
+    const controller = new AbortController();
+    getAuditAccess({ signal: controller.signal }).then((data) => {
+      if (!controller.signal.aborted) setAccess(data);
+    }).catch((requestError) => {
+      if (!controller.signal.aborted)
+        setAccessError(requestError.response?.data?.message ?? "Akses laporan gagal dimuat.");
+    });
+    return () => controller.abort();
+  }, [roles.length, accessRefresh]);
 
   useEffect(() => {
     if (!activeTab || (activeTab === "history" && !locationId)) return undefined;
@@ -117,6 +133,13 @@ export default function AuditReportPage() {
         <div className="alert alert-secondary">Anda belum memiliki akses laporan audit.</div>
       ) : (
         <>
+          {accessError && <div className="alert alert-danger" role="alert">
+            {accessError}{" "}
+            <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => {
+              setAccessError("");
+              setAccessRefresh((value) => value + 1);
+            }}>Coba lagi</button>
+          </div>}
           <nav className="ba-dashboard__tabs" aria-label="Daftar laporan audit">
             {tabs.map((tab) => (
               <button

@@ -44,7 +44,7 @@ export const reviewSchema = z
   .strict();
 export const listRecordsSchema = z
   .object({
-    view: z.enum(['mine', 'responses', 'reviews', 'history']),
+    view: z.enum(['mine', 'responses', 'reviews', 'history', 'monitoring']),
     location_id: userId.optional(),
   })
   .strict()

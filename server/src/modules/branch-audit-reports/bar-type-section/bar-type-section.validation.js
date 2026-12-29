@@ -12,7 +12,7 @@ const id = z
 const mapping = z
   .object({
     section_id: id,
-    response_role_id: id,
+    response_role_id: id.nullable().optional(),
     sort_order: z.number().int().positive().max(2147483647),
   })
   .strict();
@@ -31,7 +31,7 @@ const typeMappings = z
     z
       .object({
         type_id: id,
-        response_role_id: id,
+        response_role_id: id.nullable().optional(),
         sort_order: z.number().int().positive().max(2147483647),
       })
       .strict()

@@ -3,7 +3,7 @@ import Modal from "react-bootstrap/Modal";
 
 import { getBarMapping, saveBarItem, saveBarMapping } from "@/features/admin/api/barSettingsApi";
 
-export default function BarMappingModal({ kind, item, types, sections, roles, onClose, onSaved }) {
+export default function BarMappingModal({ kind, item, types, sections, onClose, onSaved }) {
   const [candidates, setCandidates] = useState(kind === "types" ? sections : types);
   const [selected, setSelected] = useState([]);
   const [query, setQuery] = useState("");
@@ -101,12 +101,11 @@ export default function BarMappingModal({ kind, item, types, sections, roles, on
     if (
       selected.some(
         (entry) =>
-          !entry.response_role_id ||
           !Number.isInteger(Number(entry.sort_order)) ||
           Number(entry.sort_order) < 1,
       )
     ) {
-      setError("Pilih role dan isi urutan yang valid untuk setiap relasi.");
+      setError("Isi urutan yang valid untuk setiap relasi.");
       return;
     }
     if (
@@ -120,7 +119,6 @@ export default function BarMappingModal({ kind, item, types, sections, roles, on
     try {
       const items = selected.map((entry) => ({
         [kind === "types" ? "section_id" : "type_id"]: entry.id,
-        response_role_id: Number(entry.response_role_id),
         sort_order: Number(entry.sort_order),
       }));
       await saveBarMapping(kind, item.id, items);
@@ -158,7 +156,7 @@ export default function BarMappingModal({ kind, item, types, sections, roles, on
             </div>
           )}
           <p className="text-muted">
-            Pilih {kind === "types" ? "section" : "type"}, lalu atur role PIC dan urutannya.
+            Pilih {kind === "types" ? "section" : "type"}, lalu atur urutannya. Role PIC diatur di tab Access.
           </p>
           {kind === "types" && (
             <div className="mb-3">
@@ -233,25 +231,8 @@ export default function BarMappingModal({ kind, item, types, sections, roles, on
                   </label>
                   {entry && (
                     <div className="row g-2 mt-1">
-                      <div className="col-sm-8">
-                        <label className="form-label" htmlFor={`bar-role-${candidate.id}`}>
-                          Role PIC
-                        </label>
-                        <select
-                          id={`bar-role-${candidate.id}`}
-                          className="form-select"
-                          value={entry.response_role_id}
-                          onChange={(event) =>
-                            update(candidate.id, "response_role_id", event.target.value)
-                          }
-                        >
-                          <option value="">Pilih role</option>
-                          {roles.map((role) => (
-                            <option key={role.id} value={role.id}>
-                              {role.name}
-                            </option>
-                          ))}
-                        </select>
+                      <div className="col-sm-8 text-muted small align-self-end pb-2">
+                        Role PIC {entry.response_role_id ? "sudah diatur" : "diatur melalui Access"}
                       </div>
                       <div className="col-sm-4">
                         <label className="form-label" htmlFor={`bar-order-${candidate.id}`}>

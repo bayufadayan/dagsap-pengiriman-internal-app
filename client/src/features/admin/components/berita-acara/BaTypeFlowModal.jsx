@@ -315,6 +315,11 @@ function FlowSteps({ steps = [] }) {
               )}
             </span>
             {step.position && <span>{step.position}</span>}
+            {step.role === "verificator" && (
+              <span className="ba-type-flow__permission-summary">
+                {["Setujui", ...(step.can_request_revision ? ["Revisi"] : []), ...(step.can_reject !== false ? ["Tolak"] : [])].join(" · ")}
+              </span>
+            )}
           </div>
         </li>
       ))}

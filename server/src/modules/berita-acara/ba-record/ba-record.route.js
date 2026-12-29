@@ -13,13 +13,15 @@ import {
   getBaRecordDetailController,
   listAvailableBaTypesController,
   listMyBaRecordsController,
+  submitBaRevisionController,
 } from './ba-record.controller.js';
+import { uploadBaRecordAttachments } from './ba-record.upload.middleware.js';
 import {
   baTypeIdParamsSchema,
   createBaRecordSchema,
   listBaRecordsQuerySchema,
+  submitBaRevisionSchema,
 } from './ba-record.validation.js';
-import { uploadBaRecordAttachments } from './ba-record.upload.middleware.js';
 
 const router = express.Router();
 
@@ -51,6 +53,15 @@ router.get(
   authenticate,
   validateParams(baTypeIdParamsSchema),
   getBaRecordDetailController
+);
+
+router.post(
+  '/:id/submit-revision',
+  authenticate,
+  validateParams(baTypeIdParamsSchema),
+  uploadBaRecordAttachments,
+  validateBody(submitBaRevisionSchema),
+  submitBaRevisionController
 );
 
 export default router;

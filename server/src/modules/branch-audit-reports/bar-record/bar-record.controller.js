@@ -4,6 +4,11 @@ import { asyncHandler } from '#shared/utils/async-handler';
 import * as service from './bar-record.service.js';
 import * as attachments from './bar-record-attachments.service.js';
 
+export const getAccessController = asyncHandler(async (req, res) => {
+  const data = await service.getAccess(req.user.id);
+  return res.json({ success: true, data });
+});
+
 export const uploadAttachmentController = asyncHandler(async (req, res) => {
   const { id, sectionId } = req.validatedParams;
   const data = await attachments.uploadBarAttachment(req.user.id, id, sectionId, req.file);

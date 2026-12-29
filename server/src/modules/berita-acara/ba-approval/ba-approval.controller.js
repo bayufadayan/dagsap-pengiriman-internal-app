@@ -19,3 +19,10 @@ export const rejectBaController = asyncHandler(async (req, res) => {
   );
   return res.status(200).json({ success: true, message: 'Berita acara ditolak', data });
 });
+
+export const requestBaRevisionController = asyncHandler(async (req, res) => {
+  const data = await service.decideBaApproval(
+    req.user.id, req.validatedParams.id, 'revision_requested', req.validatedBody.note
+  );
+  return res.status(200).json({ success: true, message: 'Revisi berhasil diminta', data });
+});

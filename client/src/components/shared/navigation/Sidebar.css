@@ -27,16 +27,122 @@
   }
 
   .sidebar__brand {
+    display: grid;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar__brand-logo {
     display: inline-flex;
     align-items: center;
     min-width: 0;
-
   }
 
-  .sidebar__brand img {
+  .sidebar__brand-logo img {
     width: 7rem;
     max-width: 100%;
     height: auto;
+  }
+
+  .sidebar__account-header {
+    display: grid;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: 2.75rem;
+  }
+
+  .sidebar__account-logo,
+  .sidebar__account-links {
+    grid-area: 1 / 1;
+    min-width: 0;
+    transition: opacity 160ms ease, transform 180ms ease;
+  }
+
+  .sidebar__account-logo img {
+    display: block;
+    width: 7rem;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .sidebar__account-links {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    opacity: 0;
+    transform: translateY(2px);
+    pointer-events: none;
+  }
+
+  .sidebar__home-link {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid #d8e7f5;
+    border-radius: 0.65rem;
+    color: #155b95;
+    background: #edf5fc;
+  }
+
+  .sidebar__home-link:hover {
+    border-color: #9bbce2;
+    background: #dcecff;
+  }
+
+  .sidebar__profile-link {
+    display: grid;
+    min-width: 0;
+    padding-block: 0.2rem;
+    color: #17324f;
+    text-decoration: none;
+  }
+
+  .sidebar__profile-link:hover .sidebar__account-name {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .sidebar__account-name,
+  .sidebar__account-position {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar__account-name {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .sidebar__account-position {
+    margin-top: 0.125rem;
+    color: #52657b;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+  }
+
+  .sidebar__account-header:is(:hover, :focus-within) .sidebar__account-logo {
+    opacity: 0;
+    transform: translateY(-2px);
+    pointer-events: none;
+  }
+
+  .sidebar__account-header:is(:hover, :focus-within) .sidebar__account-links {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .sidebar__home-link:focus-visible,
+  .sidebar__profile-link:focus-visible {
+    outline: 2px solid #1d72b8;
+    outline-offset: 3px;
   }
 
   .sidebar__toggle {
@@ -141,19 +247,19 @@
     transform: scale(0.82);
   }
 
-  .sidebar--collapsed .sidebar__header:hover .sidebar__brand {
+  .sidebar--collapsed .sidebar__header:is(:hover, :focus-within) .sidebar__brand {
     opacity: 0;
     transform: scale(0.82);
     pointer-events: none;
   }
 
-  .sidebar--collapsed .sidebar__header:hover .sidebar__toggle--collapsed {
+  .sidebar--collapsed .sidebar__header:is(:hover, :focus-within) .sidebar__toggle--collapsed {
     opacity: 1;
     transform: scale(1);
     margin-left: 4px;
   }
 
-  .sidebar--collapsed .sidebar__brand img {
+  .sidebar--collapsed .sidebar__brand-logo img {
     width: 2.75rem;
   }
 
@@ -195,7 +301,25 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar {
+  .sidebar,
+  .sidebar__brand-logo,
+  .sidebar__account-logo,
+  .sidebar__account-links,
+  .sidebar--collapsed .sidebar__brand,
+  .sidebar--collapsed .sidebar__toggle--collapsed {
     transition: none;
+  }
+}
+
+@media (min-width: 48rem) and (hover: none) {
+  .sidebar__account-logo {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sidebar__account-links {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
   }
 }

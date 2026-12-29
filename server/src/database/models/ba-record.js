@@ -74,8 +74,12 @@ export default (sequelize, DataTypes) => {
         type: DataTypes.JSON,
         allowNull: false,
       },
+      revision_history: {
+        type: DataTypes.JSON,
+        allowNull: true,
+      },
       status: {
-        type: DataTypes.ENUM('draft', 'pending', 'approved', 'rejected'),
+        type: DataTypes.ENUM('draft', 'pending', 'approved', 'rejected', 'revision_requested'),
         allowNull: false,
         defaultValue: 'draft',
       },

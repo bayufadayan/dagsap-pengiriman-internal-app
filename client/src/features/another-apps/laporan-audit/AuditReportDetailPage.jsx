@@ -78,7 +78,7 @@ export default function AuditReportDetailPage() {
         setStartDate(data.start_visit_date ?? "");
         setEndDate(data.end_visit_date ?? "");
         setResponseText(
-          data.responses?.find((entry) => entry.user_id === user?.id)?.response ?? "",
+          data.responses?.find((entry) => entry.user_id === user?.id && !entry.submitted_at)?.response ?? "",
         );
       } catch (requestError) {
         if (!controller.signal.aborted)
@@ -387,6 +387,7 @@ export default function AuditReportDetailPage() {
                             <span className="bar-audit-detail__section-number">{String(index + 1).padStart(2, "0")}</span>
                             {section.section?.name ?? "Section"}
                           </h3>
+                          {section.can_respond && <span className="badge text-bg-primary mb-2">Perlu tanggapan Anda</span>}
                           {canEdit ? (
                             <div className="d-flex flex-column gap-3">
                               <div>
